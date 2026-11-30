@@ -55,12 +55,20 @@
     "readySince": null,
     "lastChange": "2026-11-20T23:04:28.930185+01:00"
   },
-  "zh_Hans": {
+  "tr": {
     "percent": 0,
     "total": 1748,
-    "translated": 4,
-    "fuzzy": 1744,
+    "translated": 0,
+    "fuzzy": 0,
     "readySince": null,
-    "lastChange": "2026-11-24T14:51:33.946085+01:00"
+    "lastChange": "2026-11-29T15:54:48.055296+01:00"
+  },
+  "zh_Hans": {
+    "percent": 4,
+    "total": 1748,
+    "translated": 73,
+    "fuzzy": 1675,
+    "readySince": null,
+    "lastChange": "2026-11-29T15:29:28.126089+01:00"
   }
 }
