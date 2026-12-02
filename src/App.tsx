@@ -26,6 +26,8 @@ import { useUpdateService } from './hooks/useUpdateCheck'
 import { useSoundfontService } from './hooks/useSoundfonts'
 import EmptyState from './components/EmptyState'
 import { useStore, libraryRestored } from './store'
+import { keyboardFloats } from './utils/keyLayout'
+import SmallKeyboardSpace from './components/Keyboard/SmallKeyboardSpace'
 import FloatingKeyboard from './components/Keyboard/FloatingKeyboard'
 import ChordExplorer from './components/ChordExplorer'
 import ScaleExplorer from './components/ScaleExplorer'
@@ -84,7 +86,8 @@ export default function App() {
   useSoundfontService()
   useSupportNoteService()
   const midi = useStore((s) => s.midi)
-  const keyboardMode = useStore((s) => s.keyboardMode)
+  // 25 / 37 / 49 keys always float; 61 / 73 / 88 keep the docked or floating choice
+  const keyboardMode = useStore((s) => keyboardFloats(s) ? 'floating' : 'docked')
   const appTheme = useStore((s) => s.appTheme)
   const presentationMode = useStore((s) => s.presentationMode)
   const practicing = usePractice((s) => s.active)
@@ -618,6 +621,7 @@ export default function App() {
             {midi && scoreView && <ScoreView />}
             <CountInOverlay />
           </div>
+          <SmallKeyboardSpace />
           {practicing && <PracticeStrip />}
           {keyboardMode === 'docked' && <Keyboard />}
           {keyboardMode === 'docked' && !practicing && <KeyboardControls />}

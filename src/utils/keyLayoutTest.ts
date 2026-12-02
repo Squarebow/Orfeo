@@ -2,6 +2,7 @@ import { isBlackKey } from './midiParser'
 import {
   PIANO_RANGES, buildKeyLayoutRatios, buildKeyLayoutView, viewOfRange, whitesBelow,
   rangeOf, octaveLimits, clampOctave, foldIntoRange, isPortableSize,
+  keyboardFloats, portableFloatWidth, rollView, FLOAT_MAX_W,
 } from './keyLayout'
 import { fitKeyboard } from './keyboardRange'
 import { keyHeightFor, labelScaleFor } from './keyView'
@@ -87,6 +88,23 @@ export function runKeyLayoutTest(): number {
   check(h25 === 140 && h37 === 140, `portable keys are no taller than the others (${h25}, ${h37})`)
   check(labelScaleFor(viewOfRange(48, 72)) <= 1.2, 'labels grow only a little')
   check(labelScaleFor(viewOfRange(36, 96)) === 1 && labelScaleFor(viewOfRange(48, 72)) > 1, 'labels grow only on portable sizes')
+
+  // ── Portable sizes always float, with keys of a normal size ────────────────
+  check(keyboardFloats({ keyboardSize: 25, keyboardMode: 'docked' }) && !keyboardFloats({ keyboardSize: 61, keyboardMode: 'docked' })
+    && keyboardFloats({ keyboardSize: 88, keyboardMode: 'floating' }), '25/37/49 always float; 61/73/88 keep their mode')
+  const whiteW = (FLOAT_MAX_W - 2) / 36
+  for (const n of [25, 37, 49]) {
+    const v = viewOfRange(PIANO_RANGES[n].min, PIANO_RANGES[n].max)
+    check(Math.abs((portableFloatWidth(n) - 2) / v.vw - whiteW) < 0.05, `${n} keys float with a widest-61's key width (${portableFloatWidth(n)} px)`)
+  }
+  const v61 = viewOfRange(36, 96)
+  check(rollView(v61, 36, 96).view === v61, 'the roll of 61/73/88 is unchanged')
+  const r25 = rollView(viewOfRange(48, 72), 48, 72)
+  check(r25.view.vw === 36 && r25.lo <= 48 && r25.hi >= 72, 'a 25-key roll has 61 keys of lanes around its keys')
+  const v25 = viewOfRange(48, 72)
+  check(Math.abs(r25.view.v0 + r25.view.vw / 2 - (v25.v0 + v25.vw / 2)) < 1e-9, '…centred on them')
+  const low = rollView(viewOfRange(rangeOf(25, -2).min, rangeOf(25, -2).max), rangeOf(25, -2).min, rangeOf(25, -2).max)
+  check(low.view.v0 >= whitesBelow(21) && low.lo >= 21, 'a low 25-key roll stays on the piano')
 
   console.log(`keyLayout: ${pass} passed, ${fail} failed`)
   console.groupEnd()

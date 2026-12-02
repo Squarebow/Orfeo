@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { BookOpen, PanelLeftClose, Hand, Activity, Expand, StepForward, Sparkles, MessageSquareText, Minus, Music, Share2 } from 'lucide-react'
+import { BookOpen, PanelLeftClose, Hand, Activity, Expand, StepForward, MessageSquareText, Minus, Music, Share2, Piano, HandMetal, Numbers, Tag } from 'lucide-react'
 import { useStore } from '../../../store'
 import { Switch, InlineIcon, OptionBtn, FingerStepper } from '../controls'
 import { useDevPractice, pluggedSim, type PianistStyle } from '../../../practice/devPlay'
@@ -295,7 +295,7 @@ function ShareHandsControl() {
 export const PRACTICE_DEFS: SettingDef[] = [
   {
     // dev mode and test builds only until 2.0
-    id: 'practiceMode', icon: Sparkles, kind: 'switch', useVisible: () => PRACTICE_VISIBLE,
+    id: 'practiceMode', icon: Piano, kind: 'switch', useVisible: () => PRACTICE_VISIBLE,
     Control: () => { const v = useStore(s => s.practiceModeEnabled); return <Switch value={v} onChange={on => {
       const st = useStore.getState()
       st.setPracticeModeEnabled(on)
@@ -324,7 +324,7 @@ export const PRACTICE_DEFS: SettingDef[] = [
     Control: () => { const v = useStore(s => s.practicePlaybar); return <Switch value={v} onChange={useStore.getState().setPracticePlaybar} label={t`Playbar in practice mode`} /> },
   },
   {
-    id: 'fingerHints', icon: Sparkles, kind: 'switch', useVisible: () => PRACTICE_VISIBLE,
+    id: 'fingerHints', icon: HandMetal, kind: 'switch', useVisible: () => PRACTICE_VISIBLE,
     Control: () => { const v = useStore(s => s.fingerHints); return <Switch value={v} onChange={useStore.getState().setFingerHints} label={t`Suggested fingering`} /> },
   },
   {
@@ -341,7 +341,7 @@ export const PRACTICE_DEFS: SettingDef[] = [
     },
   },
   {
-    id: 'practiceFingering', icon: Hand, kind: 'switch', useVisible: () => PRACTICE_VISIBLE,
+    id: 'practiceFingering', icon: Numbers, kind: 'switch', useVisible: () => PRACTICE_VISIBLE,
     Control: () => { const v = useStore(s => s.practiceFingering); return <Switch value={v} onChange={useStore.getState().setPracticeFingering} label={t`Finger numbers on the keyboard`} /> },
   },
 
@@ -368,7 +368,7 @@ export const PRACTICE_DEFS: SettingDef[] = [
     Description: () => <>{t`Automatically hide side panels during playback to maximize the piano roll view. For full-screen view click`} <InlineIcon><Expand size={10} /></InlineIcon> {t`to enter presentation mode.`}</>,
   },
   {
-    id: 'handTags', icon: Hand, kind: 'switch',
+    id: 'handTags', icon: Tag, kind: 'switch',
     Control: () => { const v = useStore(s => s.showHandLetters); return <Switch value={v} onChange={useStore.getState().setShowHandLetters} label={t`Hand tags`} /> },
   },
   {

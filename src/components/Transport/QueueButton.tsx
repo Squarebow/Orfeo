@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
-import { ListOrdered, ChevronUp, ChevronDown, X, ListX, Settings2, Sparkles, ListMusic } from 'lucide-react'
+import { ListOrdered, ChevronUp, ChevronDown, X, ListX, Settings2, Sparkles } from 'lucide-react'
 import { featValue, barIcon } from '../Practice/practiceBar'
 import { useStore } from '../../store'
 import { t } from '../../utils/i18n'
@@ -165,7 +165,7 @@ Click to edit.`} placement="bottom" disabled={!!open || queued}>
           }}>
           {practice ? (
             <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-              <ListMusic {...barIcon} />
+              <ListOrdered {...barIcon} />
               <span style={featValue}>{t`Playlist`}</span>
             </span>
           ) : <>

@@ -1,4 +1,4 @@
-import { Sparkles } from 'lucide-react'
+import { Piano } from 'lucide-react'
 import { useStore } from '../../store'
 import { useMidiSettings } from '../../store/midiSettings'
 import { t } from '../../utils/i18n'
@@ -34,7 +34,7 @@ export default function PracticeButton({ size, strokeWidth, wrapperStyle }: { si
     return (
       <Tooltip title={t`Practice mode - coming soon`} oneLine wrapperStyle={wrapperStyle}>
         <div style={{ color: 'var(--state-disabled)', padding: 3, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'default', opacity: 0.55, borderRadius: 4 }}>
-          <Sparkles size={size} strokeWidth={strokeWidth} />
+          <Piano size={size} strokeWidth={strokeWidth} />
         </div>
       </Tooltip>
     )
@@ -62,7 +62,7 @@ export default function PracticeButton({ size, strokeWidth, wrapperStyle }: { si
           transition: 'color 0.15s',
         }}
       >
-        <Sparkles size={size} strokeWidth={strokeWidth} />
+        <Piano size={size} strokeWidth={strokeWidth} />
       </button>
     </Tooltip>
   )
