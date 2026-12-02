@@ -1,10 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { Application, Graphics } from 'pixi.js'
 import type { Track } from '@tonejs/midi'
-import { useStore } from '../../store'
+import { useStore, playbarOn } from '../../store'
 import { isBlackKey } from '../../utils/midiParser'
 import { buildKeyLayoutViewPx, type KeyLayout, type KeyView } from '../../utils/keyLayout'
 import { startKeyView, foldRange, foldIntoRange } from '../../utils/keyView'
+import { rollView } from '../../utils/keyLayout'
 import { NES } from '../../utils/noteEditorState'
 import {
   cmdAddNote, cmdRemoveNotes, cmdSetRangeVelocity, midiToEditableCopy, copyHandTagsOntoEditBuffer,
@@ -490,7 +491,7 @@ export default function PianoRoll() {
       s.barStarts !== prev.barStarts ||
       s.noteEditorActive !== prev.noteEditorActive ||
       s.showHandLabels !== prev.showHandLabels ||
-      s.playbarVisible !== prev.playbarVisible ||
+      playbarOn(s) !== playbarOn(prev) ||
       s.keyboardTopY !== prev.keyboardTopY ||
       s.hitEffectsEnabled !== prev.hitEffectsEnabled ||
       s.hitEffectPattern !== prev.hitEffectPattern ||
@@ -816,7 +817,8 @@ export default function PianoRoll() {
         app.renderer.resize(cw, ch, dpr)
         lastSizeW = cw; lastSizeH = ch; lastSizeDpr = dpr
 
-        const { keyView: syncView, keyViewLo: syncMin, keyViewHi: syncMax } = storeRef.current
+        const sv = storeRef.current
+        const { view: syncView, lo: syncMin, hi: syncMax } = rollView(sv.keyView, sv.keyViewLo, sv.keyViewHi)
         drawGrid(cw, ch, syncView, syncMin, syncMax)
 
         if (overlayCanvasRef.current) {
@@ -866,8 +868,11 @@ export default function PianoRoll() {
           applyResize(cw, ch, dpr)
         }
 
-        const { midi, currentTime, tracks, detectedKey, zoomLevel, appTheme, keyboardSize, keyboardOctave, keyView, keyViewLo, keyViewHi, showBarNumbers, barStarts: storeBars, noteEditorActive, showHandLabels, playbarVisible, keyboardTopY, hitEffectsEnabled, hitEffectPattern, hitEffectBloomThreshold, hitEffectBloomIntensity, hitEffectBloomSpread, hitEffectColor } = storeRef.current
+        const { midi, currentTime, tracks, detectedKey, zoomLevel, appTheme, keyboardSize, keyboardOctave, keyView: kv, keyViewLo: kvLo, keyViewHi: kvHi, showBarNumbers, barStarts: storeBars, noteEditorActive, showHandLabels, keyboardTopY, hitEffectsEnabled, hitEffectPattern, hitEffectBloomThreshold, hitEffectBloomIntensity, hitEffectBloomSpread, hitEffectColor } = storeRef.current
         const transpose   = (detectedKey as any)?.transpose ?? 0
+        // a portable keyboard's lanes stay as narrow as a 61-key keyboard's
+        const { view: keyView, lo: keyViewLo, hi: keyViewHi } = rollView(kv, kvLo, kvHi)
+        const playbarVisible = playbarOn(storeRef.current)
         const W = app.screen.width, H = app.screen.height
         // ── Hit-line Y position — fixed 80% line by default (unchanged), or the
         // live keyboard top edge when the playbar is hidden. `pps` (pixels per
@@ -1176,7 +1181,8 @@ export default function PianoRoll() {
       }
 
       const getViewParams = () => {
-        const { currentTime, zoomLevel, keyViewLo, keyViewHi, detectedKey } = storeRef.current
+        const { currentTime, zoomLevel, keyView: kv, keyViewLo: kvLo, keyViewHi: kvHi, detectedKey } = storeRef.current
+        const { lo: keyViewLo, hi: keyViewHi } = rollView(kv, kvLo, kvHi)
         const H = app.screen.height
         const py = H * PLAYHEAD_RATIO
         const visibleSecs = VISIBLE_SECONDS / (zoomLevel ?? 1)

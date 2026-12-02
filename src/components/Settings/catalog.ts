@@ -210,7 +210,7 @@ with octave buttons to move them. Notes beyond their edges show fainter on the k
     description: t`Shows bar numbers and horizontal bar lines in the piano roll.`,
     keywords: 'bars grid lines measure numbers' },
   { id: 'playbar', group: 'piano-roll', name: t`Show Playbar`, summary: t`The line where notes meet the keyboard.`,
-    description: t`When off, notes fall toward the keyboard's actual on-screen position instead of a fixed line.`,
+    description: t`When off, notes fall toward the keyboard's actual on-screen position instead of a fixed line. Small keyboards (25, 37 and 49 keys) float, so they always show it.`,
     keywords: 'playbar hit line' },
   { id: 'visualEffects', group: 'piano-roll', name: t`Visual Effects`, summary: t`Animated flourish when notes hit the playbar.`,
     description: t`An animated flourish when notes hit the playbar during playback. Choose which tracks, the colour, the pattern and the glow.`,

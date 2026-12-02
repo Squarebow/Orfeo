@@ -515,6 +515,11 @@ interface OrfeoStore {
   // measurement loop runs — zero overhead when the feature is off).
   keyboardTopY: number | null
   setKeyboardTopY: (y: number | null) => void
+  // Height of the small (25 / 37 / 49-key) floating keyboard window while one
+  // is open, for the room the piano roll leaves under its Playbar
+  // (components/Keyboard/SmallKeyboardSpace.tsx); null otherwise
+  floatKeyboardH: number | null
+  setFloatKeyboardH: (h: number | null) => void
 
   // ── Note-hit visual effects (Phase 2) — additive layer on top of the
   // existing lightKey() glow; off by default.
@@ -668,6 +673,11 @@ export function playerTrackFlags(t: { index: number; muted: boolean; visible: bo
   }
   return { muted: t.muted, visible: t.visible }
 }
+
+// Is the Playbar showing? Small keyboards (25 / 37 / 49 keys) always float, so
+// notes falling onto the window's own top edge would make no sense: they keep
+// the Playbar; the switch applies to 61 / 73 / 88 (user, 2. 12. 2026)
+export const playbarOn = (s: { playbarVisible: boolean; keyboardSize: number }) => s.playbarVisible || isPortableSize(s.keyboardSize)
 
 export const useStore = create<OrfeoStore>((set, get) => ({
   midi: null,
@@ -1253,6 +1263,8 @@ export const useStore = create<OrfeoStore>((set, get) => ({
   playbarVisible: true,
   setPlaybarVisible: (playbarVisible) => set({ playbarVisible }),
   keyboardTopY: null,
+  floatKeyboardH: null,
+  setFloatKeyboardH: (floatKeyboardH) => set({ floatKeyboardH }),
   setKeyboardTopY: (keyboardTopY) => set({ keyboardTopY }),
 
   hitEffectsEnabled: true,
@@ -1549,6 +1561,7 @@ async function restoreLibraryPrefs() {
     if (typeof prefs.unsavedWarningEnabled === 'boolean') store.setUnsavedWarningEnabled(prefs.unsavedWarningEnabled)
     if (typeof prefs.saveTrackChangesEnabled === 'boolean') store.setSaveTrackChangesEnabled(prefs.saveTrackChangesEnabled)
     if (typeof prefs.portableKeyboards === 'boolean') store.setPortableKeyboards(prefs.portableKeyboards)
+    if (prefs.keyboardMode === 'docked' || prefs.keyboardMode === 'floating') store.setKeyboardMode(prefs.keyboardMode)
     if (typeof prefs.autoMuteNonKeyboard === 'boolean') store.setAutoMuteNonKeyboard(prefs.autoMuteNonKeyboard)
     if (prefs.settingsGroupsCollapsed && typeof prefs.settingsGroupsCollapsed === 'object' && !Array.isArray(prefs.settingsGroupsCollapsed)) {
       const defaults = store.settingsGroupsCollapsed
@@ -1757,6 +1770,7 @@ let _prevTrackVuColorEnabled: boolean | null = null
 let _prevUnsavedWarningEnabled: boolean | null = null
 let _prevSaveTrackChangesEnabled: boolean | null = null
 let _prevPortableKeyboards: boolean | null = null
+let _prevKeyboardMode: string | null = null
 let _prevAutoMuteNonKeyboard: boolean | null = null
 let _prevSettingsGroupsCollapsed: string | null = null
 let _prevNoteEditorWalkthroughSeen: boolean | null = null
@@ -1840,6 +1854,7 @@ const _unsubPrefs = useStore.subscribe((state) => {
     _prevUnsavedWarningEnabled = state.unsavedWarningEnabled
     _prevSaveTrackChangesEnabled = state.saveTrackChangesEnabled
     _prevPortableKeyboards = state.portableKeyboards
+    _prevKeyboardMode = state.keyboardMode
     _prevAutoMuteNonKeyboard = state.autoMuteNonKeyboard
     _prevSettingsGroupsCollapsed = JSON.stringify(state.settingsGroupsCollapsed)
     _prevNoteEditorWalkthroughSeen = state.noteEditorWalkthroughSeen
@@ -1926,6 +1941,7 @@ const _unsubPrefs = useStore.subscribe((state) => {
     state.unsavedWarningEnabled !== _prevUnsavedWarningEnabled ||
     state.saveTrackChangesEnabled !== _prevSaveTrackChangesEnabled ||
     state.portableKeyboards !== _prevPortableKeyboards ||
+    state.keyboardMode !== _prevKeyboardMode ||
     state.autoMuteNonKeyboard !== _prevAutoMuteNonKeyboard ||
     JSON.stringify(state.settingsGroupsCollapsed) !== _prevSettingsGroupsCollapsed ||
     state.noteEditorWalkthroughSeen !== _prevNoteEditorWalkthroughSeen ||
@@ -2004,6 +2020,7 @@ const _unsubPrefs = useStore.subscribe((state) => {
     _prevUnsavedWarningEnabled = state.unsavedWarningEnabled
     _prevSaveTrackChangesEnabled = state.saveTrackChangesEnabled
     _prevPortableKeyboards = state.portableKeyboards
+    _prevKeyboardMode = state.keyboardMode
     _prevAutoMuteNonKeyboard = state.autoMuteNonKeyboard
     _prevSettingsGroupsCollapsed = JSON.stringify(state.settingsGroupsCollapsed)
     _prevNoteEditorWalkthroughSeen = state.noteEditorWalkthroughSeen
@@ -2089,6 +2106,7 @@ const _unsubPrefs = useStore.subscribe((state) => {
       unsavedWarningEnabled: state.unsavedWarningEnabled,
       saveTrackChangesEnabled: state.saveTrackChangesEnabled,
       portableKeyboards: state.portableKeyboards,
+      keyboardMode: state.keyboardMode,
       autoMuteNonKeyboard: state.autoMuteNonKeyboard,
       settingsGroupsCollapsed: state.settingsGroupsCollapsed,
       noteEditorWalkthroughSeen: state.noteEditorWalkthroughSeen,

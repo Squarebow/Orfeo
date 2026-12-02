@@ -1,5 +1,5 @@
 import { useMemo, useState, useRef, useEffect } from 'react'
-import { ChevronRight, Eye, Volume2, VolumeX, ChevronDown, AudioLines, ListTree, SlidersVertical, GripVertical, Sparkles } from 'lucide-react'
+import { ChevronRight, Eye, Volume2, VolumeX, ChevronDown, AudioLines, ListTree, SlidersVertical, GripVertical, Piano } from 'lucide-react'
 import { useStore } from '../../store'
 import { t, tName } from '../../utils/i18n'
 import { trackLabel } from '../../utils/trackLabel'
@@ -315,7 +315,7 @@ export default function TrackPanel() {
               border: '1px dashed var(--border2)', borderRadius: 4,
             }}
           >
-            <Sparkles size={18} />
+            <Piano size={18} />
           </div>
           </Tooltip>
         </div>
@@ -423,7 +423,7 @@ for every track and apply compression.`} wrapperStyle={{ marginTop: 8 }}>
             >
               {/* strokeWidth compensates for this icon's larger render size (20 vs
                   siblings' 16), same reason as the AudioLines note-editor instances above. */}
-              <Sparkles size={20} strokeWidth={1.6} />
+              <Piano size={20} strokeWidth={1.6} />
             </div>
             </Tooltip>
           </div>

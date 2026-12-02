@@ -119,3 +119,33 @@ export function buildKeyLayout(W: number, midiMin: number, midiMax: number): Key
 export function buildKeyLayoutViewPx(W: number, view: KeyView, lo: number, hi: number): KeyLayout[] {
   return buildKeyLayoutView(view, lo, hi).map(k => ({ x: k.x * W, width: k.width * W }))
 }
+
+// ── Portable sizes: always floating, keys of a normal size ───────────────────
+// A 25, 37 or 49-key keyboard always floats (the docked or floating choice is
+// kept for 61 / 73 / 88 and comes back with them). Its keys are as wide as a
+// 61-key keyboard's in the floating window dragged to its widest, so the window
+// is just shorter; the piano roll shows at least 61 keys' worth of lanes, so
+// the falling notes are as narrow as on a 61-key keyboard (user, 2. 12. 2026).
+export const FLOAT_MAX_W = 1200
+const FLOAT_BORDER = 2
+const NORMAL_WHITES = whitesBelow(PIANO_RANGES[61].max + 1) - whitesBelow(PIANO_RANGES[61].min) // 36
+
+export function keyboardFloats(s: { keyboardSize: number; keyboardMode: 'docked' | 'floating' }): boolean {
+  return isPortableSize(s.keyboardSize) || s.keyboardMode === 'floating'
+}
+
+export function portableFloatWidth(size: number): number {
+  const r = PIANO_RANGES[size]
+  const whites = whitesBelow(r.max + 1) - whitesBelow(r.min)
+  return Math.round(whites * (FLOAT_MAX_W - FLOAT_BORDER) / NORMAL_WHITES) + FLOAT_BORDER
+}
+
+export function rollView(view: KeyView, lo: number, hi: number): { view: KeyView; lo: number; hi: number } {
+  if (view.vw >= NORMAL_WHITES) return { view, lo, hi }
+  const first = whitesBelow(PIANO_LOW), last = whitesBelow(PIANO_HIGH + 1)
+  const v0 = Math.max(first, Math.min(last - NORMAL_WHITES, view.v0 - (NORMAL_WHITES - view.vw) / 2))
+  let l = lo, h = hi
+  while (l > PIANO_LOW && whitesBelow(l) > v0) l--
+  while (h < PIANO_HIGH && whitesBelow(h + 1) < v0 + NORMAL_WHITES) h++
+  return { view: { v0, vw: NORMAL_WHITES }, lo: l, hi: h }
+}

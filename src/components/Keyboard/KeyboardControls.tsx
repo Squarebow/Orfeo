@@ -84,7 +84,11 @@ export default function KeyboardControls() {
   const rawPct = rawBoundary !== null ? noteToLeftPct(rawBoundary, whiteKeys) : null
   const smoothedPct = useSmoothedPct(rawPct)
 
-  const isDocked = keyboardMode === 'docked'
+  // 25 / 37 / 49 keys always float, in a shorter window (utils/keyLayout.ts):
+  // no Dock button, Shift+Click hint text or note counter there, so the row
+  // fits (the step-through arrows stay)
+  const portableNow = isPortableSize(keyboardSize)
+  const isDocked = !portableNow && keyboardMode === 'docked'
 
   // ── Practice-mode line and the shift+click hint share the same center
   // spot — moving line wins when it's actually rendering (stored hand
@@ -133,7 +137,7 @@ export default function KeyboardControls() {
         background: 'var(--bg-modal-header)',
         borderTop: '1px solid var(--bg-tile)',
         display: 'grid',
-        gridTemplateColumns: 'minmax(0,1fr) minmax(0,1fr) minmax(0,1fr)',
+        gridTemplateColumns: portableNow ? 'auto minmax(0,1fr) auto' : 'minmax(0,1fr) minmax(0,1fr) minmax(0,1fr)',
         alignItems: 'center',
         padding: '0 var(--space-4)',
         flexShrink: 0,
@@ -184,7 +188,16 @@ export default function KeyboardControls() {
         <div style={{ width: 1, height: 14, background: 'var(--border)' }} />
 
         {/* ── Dock / Float toggle — hidden in Presentation Mode ────────────────── */}
-        {!presentationMode && <Tooltip
+        {!presentationMode && portableNow && <Tooltip title={t`Always floating`} description={t`Small keyboards always float. Switch to 61, 73 or 88 keys to dock the keyboard.`}>
+          <span aria-label={t`Always floating`} style={{ display: 'flex', alignItems: 'center', color: 'var(--text-amber)', padding: '2px 6px', opacity: 0.65 }}>
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+              <polyline points="5 9 2 12 5 15"/><polyline points="9 5 12 2 15 5"/>
+              <polyline points="15 19 12 22 9 19"/><polyline points="19 9 22 12 19 15"/>
+              <line x1="2" y1="12" x2="22" y2="12"/><line x1="12" y1="2" x2="12" y2="22"/>
+            </svg>
+          </span>
+        </Tooltip>}
+        {!presentationMode && !portableNow && <Tooltip
           title={isDocked ? (undockBlocked ? t`Can't float yet` : t`Float keyboard`) : t`Dock keyboard`}
           description={isDocked
             ? (undockBlocked ? t`Close the open modal first — it shares the keyboard's anchor point.` : t`Detaches the keyboard so it can be moved and resized independently.`)
@@ -229,9 +242,9 @@ export default function KeyboardControls() {
         {!practiceLineActive && !presentationMode && (
           <span ref={hintRef} style={{ display: 'inline-flex', alignItems: 'center', gap: 28, transform: `translateX(${hintShift}px)` }}>
             {stepThroughEnabled && <StepArrow dir={-1} enabled={hasSong} />}
-            <span style={{ fontSize: 11, color: 'var(--text-faint)', fontFamily: 'var(--font-ui)', userSelect: 'none', whiteSpace: 'nowrap' }}>
+            {!portableNow && <span style={{ fontSize: 11, color: 'var(--text-faint)', fontFamily: 'var(--font-ui)', userSelect: 'none', whiteSpace: 'nowrap' }}>
               {t`Shift+Click three keys or more to build & lock a chord`}
-            </span>
+            </span>}
             {stepThroughEnabled && <StepArrow dir={1} enabled={hasSong} />}
           </span>
         )}
@@ -275,7 +288,7 @@ export default function KeyboardControls() {
       })()}
 
       {/* ── Note counter ───────────────────────────────────────────────────── */}
-      {!presentationMode && <NoteCounter />}
+      {!presentationMode && !portableNow && <NoteCounter />}
 
       {/* ── Presentation Mode toggle — replaces Docked/NoteCounter in PM footer ─ */}
       <Tooltip

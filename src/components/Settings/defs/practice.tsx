@@ -1,4 +1,4 @@
-import { BookOpen, PanelLeftClose, Hand, Activity, Expand, StepForward } from 'lucide-react'
+import { BookOpen, PanelLeftClose, Hand, Activity, Expand, StepForward, Tag } from 'lucide-react'
 import { useStore } from '../../../store'
 import { Switch, InlineIcon } from '../controls'
 import type { SettingDef } from '../types'
@@ -28,7 +28,7 @@ export const PRACTICE_DEFS: SettingDef[] = [
     Description: () => <>{t`Automatically hide side panels during playback to maximize the piano roll view. For full-screen view click`} <InlineIcon><Expand size={10} /></InlineIcon> {t`to enter presentation mode.`}</>,
   },
   {
-    id: 'handTags', icon: Hand, kind: 'switch',
+    id: 'handTags', icon: Tag, kind: 'switch',
     Control: () => { const v = useStore(s => s.showHandLetters); return <Switch value={v} onChange={useStore.getState().setShowHandLetters} label={t`Hand tags`} /> },
   },
   {
