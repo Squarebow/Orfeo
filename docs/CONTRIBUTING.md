@@ -275,9 +275,11 @@ step 4.
 
 #### Windows code signing (SignPath)
 
-The Windows files are code-signed by [SignPath](https://about.signpath.io/)
-through the SignPath Foundation's free open-source program, in the Windows build
-(`.github/workflows/windows.yml`, which the Release workflow calls), in two rounds: first the program files built from this repository (`Orfeo.exe`,
+The Windows files will be code-signed by [SignPath](https://about.signpath.io/)
+through the SignPath Foundation's free open-source program. Until the real
+certificate is there, releases are built unsigned and the signing build
+(`.github/workflows/windows.yml`) only runs as a test; the Release workflow will
+then call it for its Windows build. It signs in two rounds: first the program files built from this repository (`Orfeo.exe`,
 `orfeo_audio.node`, `orfeo-review.exe`), then the installer and portable app made
 from them. `latest.yml` and the blockmap are rebuilt from the signed installer
 (`scripts/signed-update-info.mjs`), since signing changes its checksum.

@@ -1,8 +1,9 @@
 # Builds the Windows installer and portable app, code-signed by SignPath, and keeps
 # them as the run artifact "windows-release" (installer, its blockmap, portable app,
 # latest.yml). Used two ways:
-#   • by the Release workflow (release.yml → "2. Build (Windows)"), from the tag;
-#     release.yml then uploads the files into the draft release;
+#   • later, by the Release workflow (release.yml → "2. Build (Windows)"), from the
+#     tag, once the real certificate is in SignPath (until then releases are built
+#     unsigned there); release.yml then uploads the files into the draft release;
 #   • by hand, as a signing test that releases nothing:
 #     Actions → Windows SignPath build → Run workflow.
 #
