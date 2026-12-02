@@ -789,13 +789,13 @@ export const useStore = create<OrfeoStore>((set, get) => ({
   muteGroup: (group, muted) =>
     set((s) => ({ tracks: s.tracks.map((t) => t.group === group ? { ...t, muted } : t) })),
 
-  keyboardSize: 73,
-  portableKeyboards: false,
+  keyboardSize: 49,
+  portableKeyboards: true,
   keyboardOctave: 0,
   lastStandardSize: 73,
-  keyView: viewOfRange(PIANO_RANGES[73].min, PIANO_RANGES[73].max),
-  keyViewLo: PIANO_RANGES[73].min,
-  keyViewHi: PIANO_RANGES[73].max,
+  keyView: viewOfRange(PIANO_RANGES[49].min, PIANO_RANGES[49].max),
+  keyViewLo: PIANO_RANGES[49].min,
+  keyViewHi: PIANO_RANGES[49].max,
   keyboardMode: 'docked',
   activeKeys: new Set(),
   midiHeldKeys: new Set(),
