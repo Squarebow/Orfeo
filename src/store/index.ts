@@ -883,7 +883,7 @@ export const useStore = create<OrfeoStore>((set, get) => ({
   chordExplorerMinimized: false,
   pendingChordExplorerSeed: null,
   setPendingChordExplorerSeed: (pendingChordExplorerSeed) => set({ pendingChordExplorerSeed }),
-  scaleExplorerOpen: false,
+  scaleExplorerOpen: true,
   scaleExplorerMinimized: false,
   lockedChordModalOpen: false,
   setLockedChordModalOpen: (lockedChordModalOpen) => set({ lockedChordModalOpen }),
