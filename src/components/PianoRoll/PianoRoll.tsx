@@ -494,9 +494,7 @@ export default function PianoRoll() {
       s.showBarNumbers !== prev.showBarNumbers ||
       s.barStarts !== prev.barStarts ||
       s.noteEditorActive !== prev.noteEditorActive ||
-      s.playbarVisible !== prev.playbarVisible ||
-      s.playbarOverride !== prev.playbarOverride ||
-
+      playbarOn(s) !== playbarOn(prev) ||
       s.keyboardTopY !== prev.keyboardTopY ||
       s.hitEffectsEnabled !== prev.hitEffectsEnabled ||
       s.hitEffectPattern !== prev.hitEffectPattern ||

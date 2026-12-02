@@ -5,6 +5,10 @@
 # docs/CHANGELOG.md on main must have a [1.5.0] section. Step-by-step guide:
 # docs/CONTRIBUTING.md → "Releasing a new version".
 #
+# Windows builds here are not code-signed yet: SignPath signing (windows.yml) is
+# only for test runs until the real certificate is there; then this workflow's
+# Windows build moves to windows.yml again (as in f75c035 / a9e1a5a).
+#
 # 1. Check   — version, tag, package.json and changelog all agree; builds the notes
 # 2. Build   — on Windows, from the tag: installer, portable, latest.yml → draft release;
 #              the Microsoft Store package (.appx) is kept as a run artifact, not on GitHub

@@ -5,6 +5,38 @@
      list of 2–4 one-line bullets, then ### New / ### Changed / ### Fixed.
      Newest version at the top. -->
 
+## [1.8.3] — 2. 12. 2026 — Guitar Pro files and small keyboards
+
+**In short**
+- Guitar Pro files keep their track names, and every instrument keeps its own sound.
+- Free piano scores with "up" and "down" staves show the two hands in the right colours.
+- Small keyboards (25, 37 and 49 keys) float with keys of a normal size; Orfeo remembers docked or floating between launches.
+
+### Changed
+- **Small keyboards (25, 37 and 49 keys) always float now, with keys of a normal size.** Docked across
+  the bottom of the window, their few keys grew enormous. They now sit in a shorter floating window
+  with keys as wide as a 61-key keyboard's, and the falling notes are as narrow as a 61-key keyboard's
+  too. They open below the Playbar (which stays on for them, whatever Show Playbar says), and where you
+  move them is kept until you close Orfeo. 61, 73 and 88 keys keep docking or floating as you last had
+  them, and Orfeo now remembers that between launches.
+
+### Fixed
+- **Guitar Pro files lost their track names** when Orfeo opened them: every track came in unnamed. The
+  names from the file ("Piano Bass", "Vocals", "Strings 1" …) now stay.
+- **In a Guitar Pro file with many tracks, one instrument could play with another one's sound**: two
+  instruments ended up on the same channel, so a piano part could sound like strings. Every instrument
+  now has a channel of its own.
+- **A piano written in Guitar Pro as two tracks, one per hand** ("Melody" and "Bass", "treble" and
+  "bass", or "Piano" twice) now comes in as one piano with two staves, the upper one the right hand.
+- **A piano score exported with its staves named "up" and "down"** (as many free classical scores are)
+  had each staff's hands guessed on its own, so with Hand Assignment on both colours were spread over
+  both staves. The two staves are now read as the two hands.
+- **With Hand Assignment off, a two-track piano showed the upper staff in the left hand's colour** and
+  the lower staff in the right's. The track that plays the right hand now gets the right hand's colour.
+- **On a first start, "Set your MIDI folder" went on blinking** after the welcome tour was closed and
+  while the folder was being chosen, so it looked like a tour step left open. It now blinks only until
+  it's clicked, and not while a tour is showing.
+
 ## [1.8.2] — 22. 11. 2026 — Minimising the window
 
 **In short**
