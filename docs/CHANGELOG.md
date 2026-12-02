@@ -5,14 +5,20 @@
      list of 2–4 one-line bullets, then ### New / ### Changed / ### Fixed.
      Newest version at the top. -->
 
-## [1.8.3] — 23. 11. 2026 — Guitar Pro files
+## [1.8.3] — 2. 12. 2026 — Guitar Pro files and small keyboards
+
+**In short**
+- Guitar Pro files keep their track names, and every instrument keeps its own sound.
+- Free piano scores with "up" and "down" staves show the two hands in the right colours.
+- Small keyboards (25, 37 and 49 keys) float with keys of a normal size; Orfeo remembers docked or floating between launches.
 
 ### Changed
 - **Small keyboards (25, 37 and 49 keys) always float now, with keys of a normal size.** Docked across
   the bottom of the window, their few keys grew enormous. They now sit in a shorter floating window
   with keys as wide as a 61-key keyboard's, and the falling notes are as narrow as a 61-key keyboard's
   too. They open below the Playbar (which stays on for them, whatever Show Playbar says), and where you
-  move them is kept until you close Orfeo. 61, 73 and 88 keys keep docking or floating as you last had them, and Orfeo now remembers that between launches.
+  move them is kept until you close Orfeo. 61, 73 and 88 keys keep docking or floating as you last had
+  them, and Orfeo now remembers that between launches.
 
 ### Fixed
 - **Guitar Pro files lost their track names** when Orfeo opened them: every track came in unnamed. The
