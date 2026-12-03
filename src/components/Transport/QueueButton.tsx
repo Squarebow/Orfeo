@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
-import { ListOrdered, ChevronUp, ChevronDown, X, ListX, Settings2 } from 'lucide-react'
+import { ListOrdered, ChevronUp, ChevronDown, X, ListX, Settings2, Sparkles } from 'lucide-react'
+import { featValue, barIcon } from '../Practice/practiceBar'
 import { useStore } from '../../store'
 import { t } from '../../utils/i18n'
 import { neighbour, stepAround } from '../../utils/practiceQueue'
@@ -10,6 +11,62 @@ import { libraryDisplayName } from '../../utils/libraryNames'
 import { LibrarySongName } from '../SettingsPanel/LibrarySongName'
 import Tooltip from '../Tooltip'
 import { nameStyle } from '../Settings/QuickRow'  // same look as a setting's name in Setup
+import { PRACTICE_PREP_VISIBLE } from '../../utils/practiceReadiness'
+import { useReadyScan, scanForPracticeReady, stopReadyScan, readyToAdd } from '../../practice/scanReady'
+import { useHandPrescan } from '../../practice/handPrescan'
+
+// ── Scan for practice-ready songs (practice/scanReady.ts): the last row of the
+// queue's drop-down, in playback and in practice mode. Dev mode only until 2.0.
+function ScanReadyRow({ onClear }: { onClear?: (() => void) | null }) {
+  const { running, done, total, added, versions } = useReadyScan()
+  // the background reading has looked at the whole Library: the answer is known, adding is instant
+  const bgDone = useHandPrescan(s => !s.running && s.finished !== null)
+  const queued = useStore(s => s.queue.paths)
+  // how many of them aren't in the queue yet
+  const bg = useMemo(() => {
+    if (!bgDone) return null
+    return readyToAdd(queued).add.length
+  }, [bgDone, queued, added])
+  const row: React.CSSProperties = {
+    width: '100%', padding: '7px 10px', border: 'none', borderTop: '1px solid var(--bg-tile)', background: 'none', textAlign: 'left',
+    display: 'flex', alignItems: 'center', gap: 6, fontSize: 10, fontFamily: 'var(--font-ui)', boxSizing: 'border-box',
+  }
+  if (running) {
+    return (
+      <div style={{ ...row, color: 'var(--text-muted)' }}>
+        <Sparkles size={11} style={{ color: 'var(--text-amber)', flexShrink: 0 }} />
+        <span style={{ flex: 1 }}>{t`Looking for songs ready to practise… ${done} of ${total}`}</span>
+        <button onClick={stopReadyScan} style={{ padding: 0, border: 'none', background: 'none', cursor: 'pointer', color: 'var(--text-amber)', fontSize: 10, fontFamily: 'var(--font-ui)', textDecoration: 'underline', textUnderlineOffset: 2 }}>
+          {t`Stop`}
+        </button>
+      </div>
+    )
+  }
+  return (
+    <div style={{ ...row, padding: '8px 10px', gap: 10 }}>
+      <Tooltip title={bg !== null ? t`Add practice-ready songs` : t`Scan for practice-ready songs`}
+        description={bg !== null
+          ? t`Adds the songs ready to practise to the end of the queue (a piano as a left-hand and a right-hand track, or one hand throughout). Orfeo found them while reading your Library in the background.`
+          : t`Reads every song in your Library and adds the ones ready to practise to the end of the queue: a piano as a left-hand and a right-hand track, or one hand throughout.`}>
+        <button onClick={() => void scanForPracticeReady()}
+          style={{
+            display: 'inline-flex', alignItems: 'center', gap: 6, padding: '5px 12px', borderRadius: 'var(--radius-sm)', cursor: 'pointer',
+            border: '1px solid var(--accent-amber-strong)', background: 'var(--accent-amber-subtle)', color: 'var(--text-amber)',
+            fontSize: 'var(--text-xs)', fontFamily: 'var(--font-ui)', fontWeight: 600, whiteSpace: 'nowrap',
+          }}>
+          <Sparkles size={12} /> {bg !== null ? t`Add ${bg} practice-ready songs` : t`Scan for practice-ready songs`}
+        </button>
+      </Tooltip>
+      {added !== null && (
+        <span style={{ color: 'var(--text-dim)', fontSize: 10 }}>
+          {added === 0 ? t`none new found` : added === 1 ? t`1 added` : t`${added} added`}
+          {versions > 0 && (versions === 1 ? t` · 1 other version of a song left out` : t` · ${versions} other versions of songs left out`)}
+        </span>
+      )}
+      {onClear && <ClearQueueButton onClick={onClear} style={{ marginLeft: 'auto', width: 'auto', padding: 0, borderTop: 'none' }} />}
+    </div>
+  )
+}
 
 // ── Practice queue in the top bar (Settings › Practice queue), after the key ──
 // A button showing how many songs are queued; a click drops down the queue:
@@ -37,7 +94,8 @@ const iconBtn = (enabled: boolean): CSSProperties => ({
 
 const norm = (p: string | undefined) => (p ?? '').replace(/\\/g, '/').toLowerCase()
 
-export function QueueButton() {
+// `practice`: practice mode's header look (icon + PLAYLIST), same list
+export function QueueButton({ practice = false }: { practice?: boolean } = {}) {
   const count = useStore(s => s.queue.paths.length)
   // the open song is the queue's current one (opened from the queue, or Alt + ↓ / ↑)
   const queued = useStore(s => {
@@ -90,7 +148,7 @@ export function QueueButton() {
   const active = !!open || dragOver
   return (
     <>
-      <Tooltip title={t`Practice queue`} description={t`Create your practice playlist.
+      <Tooltip title={practice ? t`Playlist` : t`Practice queue`} description={practice ? t`Click to open your practice queue.` : t`Create your practice playlist.
 Click to edit.`} placement="bottom" disabled={!!open || queued}>
         <button ref={btnRef} className="app-no-drag" aria-label={t`Practice queue: ${count} songs`} aria-expanded={!!open}
           onMouseEnter={() => { if (queued) showCard() }}
@@ -105,6 +163,12 @@ Click to edit.`} placement="bottom" disabled={!!open || queued}>
             border: dragOver ? '1px dashed var(--text-amber)' : '1px solid transparent', borderRadius: 'var(--radius-md)',
             cursor: 'pointer', flexShrink: 0,
           }}>
+          {practice ? (
+            <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+              <ListOrdered {...barIcon} />
+              <span style={featValue}>{t`Playlist`}</span>
+            </span>
+          ) : <>
           <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 1 }}>
             <span style={{ ...label, color: active ? 'var(--text-amber)' : 'var(--text-muted)' }}>{t`PRACTICE`}</span>
             <span style={{ ...label, color: active ? 'var(--text-amber)' : 'var(--text-muted)' }}>{t`QUEUE`}</span>
@@ -114,10 +178,11 @@ Click to edit.`} placement="bottom" disabled={!!open || queued}>
           </span>
           <ChevronDown size={11} style={{ color: active ? 'var(--text-amber)' : 'var(--text-muted)', flexShrink: 0,
             transform: open ? 'rotate(180deg)' : 'none', transition: 'transform 0.12s' }} />
+          </>}
         </button>
       </Tooltip>
       {card && queued && !open && btnRef.current && createPortal(
-        <QueuedSongCard anchor={btnRef.current.getBoundingClientRect()} onEnter={showCard} onLeave={leaveCard} onDone={() => setCard(false)} />,
+        <QueuedSongCard anchor={btnRef.current.getBoundingClientRect()} onEnter={showCard} onLeave={leaveCard} onDone={() => setCard(false)} practice={practice} />,
         document.body)}
       {open && createPortal(<QueuePanel panelRef={panelRef} x={open.x} y={open.y} onOpenSong={() => setOpen(null)} />, document.body)}
     </>
@@ -125,7 +190,7 @@ Click to edit.`} placement="bottom" disabled={!!open || queued}>
 }
 
 // ── The card for a song opened from the queue ────────────────────────────────
-function QueuedSongCard({ anchor, onEnter, onLeave, onDone }: { anchor: DOMRect; onEnter: () => void; onLeave: () => void; onDone: () => void }) {
+function QueuedSongCard({ anchor, onEnter, onLeave, onDone, practice = false }: { anchor: DOMRect; onEnter: () => void; onLeave: () => void; onDone: () => void; practice?: boolean }) {
   const queue = useStore(s => s.queue)
   const action = useStore(s => s.queueEndAction)
   const tooltipsOn = useStore(s => s.tooltipsEnabled)
@@ -153,7 +218,7 @@ function QueuedSongCard({ anchor, onEnter, onLeave, onDone }: { anchor: DOMRect;
       </div>
       <div style={{ fontSize: 10, fontFamily: 'var(--font-ui)', lineHeight: 1.4, color: 'var(--text-muted)', display: 'flex', flexDirection: 'column', gap: 4 }}>
         <span>{t`Press Play when you're ready. When this song ends, ${ends[action]}`}</span>
-        <span>{t`Alt + ↓ and Alt + ↑ open the next and previous song, going round at either end.`}</span>
+        {!practice && <span>{t`Alt + ↓ and Alt + ↑ open the next and previous song, going round at either end.`}</span>}
       </div>
       <button onClick={() => { onDone(); useStore.getState().openSettingsWindow('midi-files-library') }}
         style={{ alignSelf: 'flex-start', display: 'flex', alignItems: 'center', gap: 4, padding: 0, border: 'none', background: 'none', cursor: 'pointer',
@@ -259,17 +324,23 @@ function QueuePanel({ panelRef, x, y, onOpenSong }: { panelRef: React.RefObject<
           )
         })}
       </div>
-      {queue.paths.length > 0 && (
-        <button onClick={() => useStore.getState().queueClear()}
-          style={{ width: '100%', padding: '7px 10px', border: 'none', borderTop: '1px solid var(--bg-tile)', background: 'none', textAlign: 'left', cursor: 'pointer',
-            display: 'flex', alignItems: 'center', gap: 5,
-            fontSize: 10, color: 'var(--text-muted)', fontFamily: 'var(--font-ui)' }}
-          onMouseEnter={e => { e.currentTarget.style.color = 'var(--text-amber)' }}
-          onMouseLeave={e => { e.currentTarget.style.color = 'var(--text-muted)' }}>
-          {t`Clear queue`}
-          <ListX size={11} style={{ color: 'var(--text-amber)', flexShrink: 0 }} />
-        </button>
-      )}
+      {/* Clear queue: on the scan row, right, when that row is there */}
+      {queue.paths.length > 0 && !PRACTICE_PREP_VISIBLE && <ClearQueueButton onClick={() => useStore.getState().queueClear()} />}
+      {PRACTICE_PREP_VISIBLE && <ScanReadyRow onClear={queue.paths.length > 0 ? () => useStore.getState().queueClear() : null} />}
     </div>
+  )
+}
+
+function ClearQueueButton({ onClick, style }: { onClick: () => void; style?: CSSProperties }) {
+  return (
+    <button onClick={onClick}
+      style={{ width: '100%', padding: '7px 10px', border: 'none', borderTop: '1px solid var(--bg-tile)', background: 'none', textAlign: 'left', cursor: 'pointer',
+        display: 'flex', alignItems: 'center', gap: 5, flexShrink: 0,
+        fontSize: 10, color: 'var(--text-muted)', fontFamily: 'var(--font-ui)', ...style }}
+      onMouseEnter={e => { e.currentTarget.style.color = 'var(--text-amber)' }}
+      onMouseLeave={e => { e.currentTarget.style.color = 'var(--text-muted)' }}>
+      {t`Clear queue`}
+      <ListX size={11} style={{ color: 'var(--text-amber)', flexShrink: 0 }} />
+    </button>
   )
 }

@@ -46,6 +46,9 @@ export interface ParsedNote {
   // Absent has the same meaning as 'computed' for any note that predates
   // this field (old hints, notes assigned before this existed). ────────────
   handSource?: 'computed' | 'manual'
+  // ── Fingering, 1 (thumb) to 5, set by the player in the Note Editor and
+  // kept in the saved file (utils/fingering.ts). Never suggested by Orfeo.
+  finger?: number
 }
 
 export interface SustainEvent {
@@ -129,6 +132,15 @@ export interface TrackState {
   pan: number
   chorus: number
   reverb: number
+  // Practice mode: the part you play — silent unless you ask to hear it, but
+  // always shown (utils/trackShown.ts). Never saved.
+  practicePart?: boolean
+  // which hand this piano track is, in practice mode (the song has one track per hand)
+  practiceHand?: 'L' | 'R'
+  // practice mode: a keyboard in the band (organ, harpsichord, another piano)
+  // drawn on the piano roll too, faded in its own colour, so its harmony can be
+  // read; never on the keyboard or the score, never waited for (off by default)
+  practiceOnRoll?: boolean
 }
 
 // 25, 37 and 49 are the portable sizes (Settings › Keyboard › Portable keyboards)
@@ -244,6 +256,11 @@ declare global {
       deleteLibraryFolder: (libraryFolder: string, name: string) => Promise<{ ok: boolean; reason?: string }>
       renameLibraryFile: (filePath: string, newName: string) => Promise<{ ok: boolean; reason?: string; newPath?: string }>
       getFileLog:  (filePath: string) => Promise<{ type: string; timestamp: number; summary: string }[]>
+      // Practice numbers per song (practice mode), kept in their own files
+      practiceLoad: (song: string) => Promise<unknown | null>
+      practiceSave: (song: string, data: unknown) => Promise<boolean>
+      practiceForget: (song: string) => Promise<void>
+      practiceSaveCsv: (name: string, text: string) => Promise<string | null>
       logFileEvent: (filePath: string, type: string, summary: string) => Promise<void>
       listFileVersions: (filePath: string) => Promise<{ name: string; path: string; version: number; mtime: number }[]>
       moveLibraryFiles:    (filePaths: string[], libraryFolder: string, destFolderName: string | null) => Promise<{ oldPath: string; newPath: string }[]>
@@ -265,6 +282,12 @@ declare global {
       takeOpenWithFile:    () => Promise<string | null>
       onOpenWithFile:      (fn: (filePath: string) => void) => void
       simulateOpenWith:    (filePath: string) => Promise<void>
+      /** dev and test builds: the trained hand model reads hands in the main process too (saving) */
+      setHandModel:        (on: boolean) => Promise<void>
+      handReadsLoad:       () => Promise<{ readings: [string, string][]; done: string[] }>
+      handReadsAdd:        (readings: [string, string][], done: string[]) => Promise<void>
+      handReadsForget:     () => Promise<void>
+      saveHandShare:       (name: string, bytes: Uint8Array) => Promise<string | null>
       copyMidiToLibrary:   (sourcePath: string, libraryFolder: string) => Promise<string>
       // Foreign format import cache
       getCachedImport:     (sourcePath: string, cachePath: string) => Promise<string | null>

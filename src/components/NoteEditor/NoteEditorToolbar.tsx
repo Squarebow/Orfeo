@@ -1,11 +1,13 @@
 import { useEffect, useState, useReducer, useRef, useCallback, useMemo } from 'react'
-import { PenLine, SquareDashed, CircleDashed, Hand, WholeWord, Music4, Save, Magnet, Play, Pause, Check } from 'lucide-react'
+import { PenLine, SquareDashed, CircleDashed, Hand, WholeWord, Numbers, Music4, Save, Magnet, Play, Pause, Check, Split, Undo2 } from 'lucide-react'
+import { usePracticeAway, awayFromPractice, backToPractice } from '../../practice/editRoundTrip'
 import { useStore } from '../../store'
 import { NES, buildNoteEditSummary, noteEditsChangeMusic, type NETool } from '../../utils/noteEditorState'
 import { confirmDialog } from '../../utils/confirmController'
 import { editableCopyToBuffer } from '../../utils/noteEditorCommands'
 import { restoreLeadForSave } from '../../utils/smfLead'
 import { buildHandExportHint } from '../../utils/handMetadata'
+import { fingerMeta, isFingerMeta } from '../../utils/fingering'
 import { parseMidiBuffer } from '../../utils/midiParser'
 import { songKey } from '../../utils/songIdentity'
 import { carryCorrection } from '../../utils/tempoCorrection'
@@ -18,6 +20,8 @@ import { t } from '../../utils/i18n'
 import { keepUnsavedAround } from '../../utils/sessionSave'
 import { getLowConfidencePassages, estimateHandAccuracy } from '../../utils/handPreview'
 import { goToPassage, togglePassagePlay, markPassageCorrect, fixPassageByHand } from '../../utils/handCheck'
+import { pianoSet, guessAcrossPiano, reshapePianoToHands } from '../../practice/pianoSet'
+import { PRACTICE_PREP_VISIBLE } from '../../utils/practiceReadiness'
 
 // ── Toolbar SVG icons ─────────────────────────────────────────────────────────
 const IconVelocity = () => (
@@ -63,6 +67,8 @@ export default function NoteEditorToolbar() {
   const [quantizeOpen,    setQuantizeOpen]  = useState(false)
   const [quantizePos,     setQuantizePos]   = useState({ top: 0, left: 0 })
   const [showCloseConfirm, setShowCloseConfirm] = useState(false)
+  // came here from practice mode: the buttons lead back there (practice/editRoundTrip.ts)
+  const away = usePracticeAway(s => s.away !== null)
   // ── Icon hover hint — replaces native `title` tooltips for every icon in
   // this panel. Hovering an icon shows its description in the row-3
   // tooltip section instead of a browser tooltip popup; moving off it
@@ -133,8 +139,16 @@ export default function NoteEditorToolbar() {
     // copyHandTagsOntoEditBuffer) never reach the saved file: editing
     // anything and saving silently discarded whatever hand tags existed.
     const editMidi = NES.editMidi
+    // The piano saved as two tracks, Left Hand and Right Hand, every note on
+    // its hand's track (practice/pianoSet.ts). The first time this splits a
+    // track or turns two parts into the hands, it's a new version.
+    const storeNow = useStore.getState()
+    const pianoIdx = storeNow.noteEditorSoloTracks && storeNow.noteEditorSoloTracks.length > 0
+      ? pianoSet(storeNow.tracks, storeNow.noteEditorSoloTracks[0]).filter(i => storeNow.tracks.find(t => t.index === i && t.group === 'piano'))
+      : []
+    const reshaped = NES.reassignHandsMode && pianoIdx.length > 0 && PRACTICE_PREP_VISIBLE ? reshapePianoToHands(editMidi, pianoIdx) : false
     const keptMeta = ((editMidi.header as any).meta ?? []).filter(
-      (m: any) => !(typeof m.text === 'string' && m.text.startsWith('ORFEO_HAND_MAP:'))
+      (m: any) => !(typeof m.text === 'string' && m.text.startsWith('ORFEO_HAND_MAP:')) && !isFingerMeta(m.text)
     )
     ;(editMidi.header as any).meta = keptMeta
     editMidi.tracks.forEach(track => {
@@ -150,6 +164,11 @@ export default function NoteEditorToolbar() {
       const hint = buildHandExportHint((track as any).index, track.name, track.notes as any)
       track.name = hint.name
       if (hint.meta) (editMidi.header as any).meta.push(hint.meta)
+    })
+    // the fingering, kept in the file the same way (utils/fingering.ts)
+    editMidi.tracks.forEach(track => {
+      const meta = fingerMeta((track as any).index, track.notes as any)
+      if (meta) (editMidi.header as any).meta.push(meta)
     })
 
     // A song opened with its empty bars skipped is saved with them put back:
@@ -169,7 +188,7 @@ export default function NoteEditorToolbar() {
     // dialog (a dialog defaulting to a not-yet-created folder can silently
     // fall back to wherever the OS last had one open, e.g. Downloads).
     // only hands assigned or confirmed: saved into the same edit file (orfeoVersioning.ts)
-    const newVersion = noteEditsChangeMusic(NES.history.appliedDescriptions())
+    const newVersion = reshaped || noteEditsChangeMusic(NES.history.appliedDescriptions())
     const result = await window.electronAPI.saveNoteEditor({ filePath: sourcePath, base64, summary: saveSummary, newVersion })
     if (!result.ok) return false
 
@@ -217,8 +236,8 @@ export default function NoteEditorToolbar() {
         const freshTracks = useStore.getState().tracks
         const kbTrack = freshTracks.find(t => HAND_ASSIGN_GROUPS.has(t.group) && !t.isDrum)
         if (kbTrack) {
-          useStore.setState({ noteEditorSoloTrackIndex: null, preSoloTrackVisibility: null })
-          useStore.getState().soloTrackForEdit(kbTrack.index, { keepPlayhead: true })
+          useStore.setState({ noteEditorSoloTrackIndex: null, noteEditorSoloTracks: null, preSoloTrackVisibility: null })
+          useStore.getState().soloTrackForEdit(kbTrack.index, { keepPlayhead: true, also: pianoSet(freshTracks, kbTrack.index) })
         }
       }, 0)
     }
@@ -237,6 +256,8 @@ export default function NoteEditorToolbar() {
       setShowCloseConfirm(true)
       return
     }
+    // came from practice mode: straight back there, at the bar you left
+    if (awayFromPractice()) { void backToPractice(); return }
     unsoloTrackForEdit()
     setNoteEditorActive(false)
     NES.reset()
@@ -246,6 +267,7 @@ export default function NoteEditorToolbar() {
     setShowCloseConfirm(false)
     const saved = await handleSave()
     if (!saved) return   // user cancelled save dialog — stay in editor
+    if (awayFromPractice()) { void backToPractice(); return }
     unsoloTrackForEdit()
     setNoteEditorActive(false)
     NES.reset()
@@ -253,6 +275,7 @@ export default function NoteEditorToolbar() {
 
   const doConfirmDiscardAndClose = useCallback(() => {
     setShowCloseConfirm(false)
+    if (awayFromPractice()) { void backToPractice(); return }
     unsoloTrackForEdit()
     setNoteEditorActive(false)
     NES.reset()
@@ -358,6 +381,11 @@ export default function NoteEditorToolbar() {
     NES.showNoteNamesRef.current = next
     setNoteNamesDisplay(next)
   }
+  // read straight from NES on each render (setting a finger turns it on from the roll)
+  const toggleFingers = () => {
+    NES.showFingersRef.current = !NES.showFingersRef.current
+    forceUpdate()
+  }
   const doUndo = () => {
     if (NES.history.undo()) { NES.syncEditedNotes(); NES.needsFlatRebuild = true; NES.onHistoryChange?.() }
   }
@@ -413,7 +441,10 @@ export default function NoteEditorToolbar() {
     if (!kbTrack) return
     NES.reassignHandsMode = true
     setReassignHandsDisplay(true)
-    if (noteEditorSoloTrackIndex !== kbTrack.index) soloTrackForEdit(kbTrack.index, { keepPlayhead: true })
+    // the piano as one instrument: its one or two tracks together (practice/pianoSet.ts)
+    const set = pianoSet(tracks, kbTrack.index)
+    if (noteEditorSoloTrackIndex !== kbTrack.index || set.length > 1) soloTrackForEdit(kbTrack.index, { keepPlayhead: true, also: set })
+    guessAcrossPiano(set)
   // once, as the editor opens
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
@@ -426,7 +457,11 @@ export default function NoteEditorToolbar() {
       const kbTrack = tracks.find(t => HAND_ASSIGN_GROUPS.has(t.group) && !t.isDrum)
       // keepPlayhead — engaging hand-reassign mode must not move the playhead;
       // the user is paused at a specific bar to correct a note they just heard.
-      if (kbTrack && noteEditorSoloTrackIndex !== kbTrack.index) soloTrackForEdit(kbTrack.index, { keepPlayhead: true })
+      if (kbTrack) {
+        const set = pianoSet(tracks, kbTrack.index)
+        if (noteEditorSoloTrackIndex !== kbTrack.index || set.length > 1) soloTrackForEdit(kbTrack.index, { keepPlayhead: true, also: set })
+        guessAcrossPiano(set)
+      }
     } else {
       unsoloTrackForEdit()
     }
@@ -559,6 +594,10 @@ export default function NoteEditorToolbar() {
           <WholeWord size={16} />
         </ToolBtn>
 
+        <ToolBtn active={NES.showFingersRef.current} onClick={toggleFingers} onHint={setIconHint} hint={t`Finger numbers — show the fingering on notes`}>
+          <Numbers size={15} />
+        </ToolBtn>
+
         <ToolBtn active={reassignHands} onClick={toggleReassignHands} onHint={setIconHint} hint={t`Reassign hands — show LH/RH colors and enable Assign LH/RH`}>
           <Hand size={13} />
         </ToolBtn>
@@ -678,6 +717,19 @@ export default function NoteEditorToolbar() {
           >
             {t`Reset`}
           </button>
+          {away ? (
+            <button
+              onClick={() => void doClose()}
+              {...hintHandlers(t`Back to practice mode, at the bar you left. With changes, it asks whether to save them first.`)}
+              style={{
+                ...btnBase, flex: 1, justifyContent: 'center', fontSize: 12, fontWeight: 600,
+                color: 'var(--text-near-black)', border: 'none', background: 'var(--text-amber)',
+                whiteSpace: 'nowrap', padding: '0 4px', gap: 5,
+              }}
+            >
+              <Undo2 size={12} /> {t`Back to practice`}
+            </button>
+          ) : (
           <button
             onClick={() => void handleSave()}
             {...hintHandlers(t`Save & Reload — changed notes make a new version (_ORFEO_vN); hands alone save into the same copy`)}
@@ -689,6 +741,7 @@ export default function NoteEditorToolbar() {
           >
             <Save size={12} /> {t`Save & Reload`}
           </button>
+          )}
         </div>
       </div>
 
@@ -707,13 +760,13 @@ export default function NoteEditorToolbar() {
             onClick={() => void doConfirmSaveAndClose()}
             style={{ ...btnBase, borderColor: 'var(--accent-amber-active-border)', color: 'var(--text-amber)', background: 'var(--accent-amber-active-bg)', fontSize: 11 }}
           >
-            {t`Save & Exit`}
+            {away ? t`Save & back to practice` : t`Save & Exit`}
           </button>
           <button
             onClick={doConfirmDiscardAndClose}
             style={{ ...btnBase, borderColor: 'var(--status-error-border)', color: 'var(--status-error)', fontSize: 11 }}
           >
-            {t`Discard`}
+            {away ? t`Discard & back` : t`Discard`}
           </button>
           <button
             onClick={() => setShowCloseConfirm(false)}
@@ -797,10 +850,41 @@ function HandPassagesRow({ onHint }: { onHint: (h: string | null, amber?: boolea
   const rev = useStore(s => s.handCheckRev)
   const playing = useStore(s => s.playbackState === 'playing')
   const barStarts = useStore(s => s.barStarts)
-  const notes = useMemo(() => midi?.tracks.find(tr => tr.index === solo)?.notes ?? [], [midi, solo])
+  const soloSet = useStore(s => s.noteEditorSoloTracks)
+  // the whole piano: its one or two tracks, in time order
+  const notes = useMemo(() => {
+    const ids = soloSet ?? (solo !== null ? [solo] : [])
+    return ids.flatMap(i => midi?.tracks.find(tr => tr.index === i)?.notes ?? []).sort((a, b) => a.time - b.time)
+  }, [midi, solo, soloSet, rev])
   const passages = useMemo(() => getLowConfidencePassages(notes), [notes, rev])
   const estimate = useMemo(() => estimateHandAccuracy(notes), [notes, rev])
   const fromScore = !!(midi as any)?._stavePairs?.some((pr: [number, number]) => solo !== null && pr.includes(solo))
+  // Prepare for practice walked every passage: one step left, saving
+  const prepared = useStore(s => s.handCheckDone)
+  if (solo !== null && prepared && passages.length === 0) {
+    // Save: the piano becomes a Left Hand and a Right Hand track (practice/pianoSet.ts)
+    // came from practice mode: back there at once, the song now ready
+    const splitAndSave = async () => { const ok = await NES.onSaveRequest?.(); if (ok && awayFromPractice()) void backToPractice() }
+    return (
+      <div style={{ borderTop: '1px solid var(--state-hover-bg)', display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto', columnGap: 16, padding: '8px 8px' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 6, minWidth: 0 }}>
+          <span style={{ ...rowLabelStyle, lineHeight: '26px' }}>{t`HANDS`}</span>
+          <p style={{ margin: 0, fontSize: 11, color: 'var(--text-amber)', lineHeight: 1.45 }}>
+            {awayFromPractice()
+              ? t`Every passage checked. Listen right through (each hand alone too), then Split & Save: each hand gets its own track, and you're back in practice mode.`
+              : t`Every passage checked. Listen right through (each hand alone too), then Split & Save: each hand gets its own track, and the song is ready to practise.`}
+          </p>
+        </div>
+        <div style={{ display: 'flex', alignItems: 'flex-end' }}>
+          <button onClick={splitAndSave}
+            onMouseEnter={() => onHint(t`Save the piano as a Left Hand and a Right Hand track`, true)} onMouseLeave={() => onHint(null)}
+            style={{ ...btnBase, gap: 5, fontWeight: 600, background: 'var(--text-amber)', border: '1px solid var(--text-amber)', color: 'var(--bg-modal-header)' }}>
+            <Split size={12} /> {t`Split & Save`}
+          </button>
+        </div>
+      </div>
+    )
+  }
   if (solo === null || fromScore || passages.length === 0) return null
 
   const checking = hc && hc.track === solo ? hc : null

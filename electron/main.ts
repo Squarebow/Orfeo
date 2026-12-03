@@ -13,11 +13,14 @@ import { Midi } from '@tonejs/midi'
 import { Chord, Note } from 'tonal'
 import PDFDocument from 'pdfkit'
 import { assignHands, assignHandsByTrack, findStavePairs } from '../src/utils/handAssignment'
+import { setHandModelOn } from '../src/utils/handModelReader'
+import { addReadings, allReadings, forgetReadings, type StoredReadings } from '../src/utils/handReadCache'
 import { buildHandExportHint, withHandSuffix, nameHandFromSuffix, parseHandMapMeta, handsToRestore, RESTORED_CONFIDENCE } from '../src/utils/handMetadata'
 import { getGMGroup } from '../src/utils/gmInstruments'
 import { exportsDir, nextFreeName, safeExportBaseName } from './exportName'
 import { scanMidiFolder, listFolderNames } from './libraryScan'
 import { fileFromArgs } from './openWith'
+import { practiceStore } from './practiceHistory'
 import { fileHasLyrics } from '../src/utils/lyricsCheck'
 import { KEYBOARD_GROUPS } from '../src/utils/keyboardGroups'
 import { nextOrfeoVersion, stripOrfeoSuffix, isOrfeoVersionBase } from '../src/utils/orfeoVersioning'
@@ -436,6 +439,7 @@ function appendFileLogEvent(filePath: string, event: FileLogEvent) {
 // the renderer's remapLibraryPaths (favourites/hidden) already uses.
 function remapFileLog(pairs: { oldPath: string; newPath: string }[]) {
   if (pairs.length === 0) return
+  try { practice().remap(pairs) } catch {}   // practice numbers follow the song too
   const log = loadFileLog()
   let changed = false
   for (const { oldPath, newPath } of pairs) {
@@ -473,6 +477,31 @@ function parseHistoryFromMidi(midi: Midi): FileLogEvent[] {
   }
   return events.sort((a, b) => a.timestamp - b.timestamp)
 }
+
+// ── Practice numbers per song (practice mode): their own files, see practiceHistory.ts ──
+const practice = () => practiceStore(join(app.getPath('userData'), 'practice'))
+// a new version of a song carries on its practice history (practiceHistory.ts carry)
+function carryPracticeHistory(from: string | undefined, to: string): void {
+  if (from) try { practice().carry(from, to) } catch {}
+}
+ipcMain.handle('practice:load', async (_e, song: string) => { try { return practice().load(song) } catch { return null } })
+ipcMain.handle('practice:save', async (_e, song: string, data: unknown) => { try { practice().save(song, data); return true } catch { return false } })
+ipcMain.handle('practice:forget', async (_e, song: string) => { try { practice().forget(song) } catch {} })
+ipcMain.handle('practice:saveCsv', async (_e, name: string, text: string) => {
+  const result = await saveDialog({ defaultPath: join(app.getPath('documents'), name), filters: [{ name: 'CSV', extensions: ['csv'] }] })
+  if (result.canceled || !result.filePath) return null
+  await writeFile(result.filePath, '\ufeff' + text, 'utf-8')   // the mark tells spreadsheets it's UTF-8
+  return result.filePath
+})
+
+// Share my hands for research (practice/shareHands.ts): the compressed file of
+// anonymous numbers, saved where the player chooses (Documents by default)
+ipcMain.handle('hands:saveShare', async (_e, name: string, bytes: Uint8Array) => {
+  const result = await saveDialog({ defaultPath: join(app.getPath('documents'), name), filters: [{ name: 'Orfeo hands', extensions: ['gz'] }] })
+  if (result.canceled || !result.filePath) return null
+  await writeFile(result.filePath, Buffer.from(bytes))
+  return result.filePath
+})
 
 ipcMain.handle('fileinfo:getLog', async (_e, filePath: string) => {
   const sidecar = loadFileLog()[normLogPath(filePath)] ?? []
@@ -1604,6 +1633,7 @@ ipcMain.handle('editor:save', async (_e, payload: {
 
     const outBuf = Buffer.from(midi.toArray())
     writeFileSync(outputPath, outBuf)
+    carryPracticeHistory(payload.filePath, outputPath)
 
     // ── Return file data so the renderer can reload inline ────────────────────
     const fileName = outputPath.split(/[\\/]/).pop() ?? outputPath
@@ -1656,6 +1686,7 @@ ipcMain.handle('mixer:save', async (_e, payload: {
 
     const outBuf = Buffer.from(midi.toArray())
     writeFileSync(outputPath, outBuf)
+    carryPracticeHistory(payload.filePath, outputPath)
 
     const fileName = outputPath.split(/[\\/]/).pop() ?? outputPath
     return { ok: true, message: t`Saved: ${fileName}`, filePath: outputPath, fileName, base64: outBuf.toString('base64') }
@@ -1726,6 +1757,7 @@ ipcMain.handle('tempoKey:save', async (_e, payload: {
 
     const outBuf = Buffer.from(midi.toArray())
     writeFileSync(outputPath, outBuf)
+    carryPracticeHistory(payload.filePath, outputPath)
 
     const fileName = outputPath.split(/[\\/]/).pop() ?? outputPath
     return { ok: true, message: t`Saved: ${fileName}`, filePath: outputPath, fileName, base64: outBuf.toString('base64') }
@@ -2248,6 +2280,7 @@ ipcMain.handle('noteEditor:save', async (_e, payload: { filePath: string; base64
     })
     const buf = Buffer.from(midi.toArray())
     writeFileSync(outputPath, buf)
+    carryPracticeHistory(payload.filePath, outputPath)
     const fileName = outputPath.split(/[\\/]/).pop() ?? ''
     return { ok: true, filePath: outputPath, fileName, base64: buf.toString('base64') }
   } catch (e: any) {
@@ -2508,6 +2541,45 @@ ipcMain.handle('openWith:take', () => {
   return song
 })
 // Dev mode: open a file exactly as if the system had sent it
+// The trained hand model (dev and test builds): the renderer switches it, and
+// the hands a save works out here follow (handModelReader.ts)
+ipcMain.handle('hands:model', (_e, on: boolean) => { setHandModelOn(!!on); if (on) loadHandReads() })
+
+// The model's readings, kept between sessions (practice/handPrescan.ts reads
+// the library ahead in the background). This process keeps them too, so the
+// hands a save works out come from them. One JSON file beside the settings.
+const handReadsPath = () => join(app.getPath('userData'), 'hand-reads.json')
+const HAND_READS_DONE_MAX = 20000
+let handReadsDone: string[] = []
+let handReadsLoaded = false
+let handReadsTimer: ReturnType<typeof setTimeout> | null = null
+function loadHandReads(): void {
+  if (handReadsLoaded) return
+  handReadsLoaded = true
+  try {
+    const f = JSON.parse(readFileSync(handReadsPath(), 'utf-8'))
+    if (f?.version === 1) { addReadings(f.readings ?? []); handReadsDone = f.done ?? [] }
+  } catch { /* none yet, or unreadable: start empty */ }
+}
+function saveHandReadsSoon(): void {
+  if (handReadsTimer) clearTimeout(handReadsTimer)
+  handReadsTimer = setTimeout(() => {
+    handReadsTimer = null
+    void writeFile(handReadsPath(), JSON.stringify({ version: 1, readings: allReadings(), done: handReadsDone.slice(-HAND_READS_DONE_MAX) }), 'utf-8').catch(() => {})
+  }, 2000)
+}
+ipcMain.handle('handReads:load', () => { loadHandReads(); return { readings: allReadings(), done: handReadsDone } })
+ipcMain.handle('handReads:add', (_e, readings: StoredReadings, done: string[]) => {
+  loadHandReads()
+  addReadings(readings)
+  handReadsDone.push(...done)
+  saveHandReadsSoon()
+})
+ipcMain.handle('handReads:forget', async () => {
+  forgetReadings(); handReadsDone = []
+  try { await writeFile(handReadsPath(), JSON.stringify({ version: 1, readings: [], done: [] }), 'utf-8') } catch { /* nothing kept */ }
+})
+
 ipcMain.handle('openWith:simulate', (_e, filePath: string) => {
   bringWindowForward()
   openSong(filePath)

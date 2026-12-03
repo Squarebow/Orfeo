@@ -1,3 +1,4 @@
+import { DEFAULT_SCORE_OPTIONS, readScoreOptions, type ScoreOptions } from '../notation/scoreOptions'
 import { create } from 'zustand'
 import type {
   ParsedMidi, ParsedTrack, PlaybackState, TrackState,
@@ -33,6 +34,9 @@ import { syncMutedOnRoll } from '../utils/trackShown'
 // ── Focus mode: every track's mute + eye from just before Focus went on, so
 // the second click puts back exactly what you had. Null while Focus is off.
 let _focusSnapshot: Map<number, { muted: boolean; visible: boolean }> | null = null
+// ── Practice mode: every track's mute, eye and solo from just before it
+// started, put back exactly when it ends (practice/practiceMode.ts) ──
+let _practiceSnapshot: Map<number, { muted: boolean; visible: boolean; solo: boolean }> | null = null
 
 // Only these groups light up the piano keyboard
 const KEYBOARD_DISPLAY_GROUPS = new Set(['piano', 'chromatic', 'organ'])
@@ -221,6 +225,13 @@ interface OrfeoStore {
   setPresentationMode: (v: boolean) => void
   noteEditorEnabled: boolean
   setNoteEditorEnabled: (v: boolean) => void
+  // Settings › Practice › Practice mode (dev mode only until 2.0)
+  practiceModeEnabled: boolean
+  setPracticeModeEnabled: (v: boolean) => void
+  practiceSummaryEnabled: boolean          // practice mode: a few words on how it went, after playing
+  scoreOptions: ScoreOptions               // practice mode: how the score is written and looks (Settings › Score)
+  setScoreOptions: (patch: Partial<ScoreOptions>) => void
+  setPracticeSummaryEnabled: (v: boolean) => void
   // ── Tempo/Key save — off by default. When on, changing BPM/transpose from
   // the loaded file's own values offers a "Save changes" button in the
   // header that bakes them into a new versioned file (see TopBar.tsx). ────
@@ -258,7 +269,8 @@ interface OrfeoStore {
   // Quick Settings' gear icons / Open settings button / Ctrl + , ──────────
   settingsWindowOpen: boolean
   settingsWindowGroup: SettingsGroupId
-  openSettingsWindow: (group?: SettingsGroupId) => void
+  settingsWindowTab: string | null          // a tab to open on (its key), if any
+  openSettingsWindow: (group?: SettingsGroupId, tab?: string) => void
   closeSettingsWindow: () => void
   // ── Saved: has Samples ever been used? The first time it's chosen from
   // Quick Settings, the Settings window opens on Audio to show the loading. ─
@@ -305,7 +317,12 @@ interface OrfeoStore {
   handCheck: { track: number; index: number; panel: boolean } | null
   // bumped when "The hands are right" changes the passages
   handCheckRev: number
-  soloTrackForEdit: (index: number, opts?: { keepPlayhead?: boolean }) => void
+  // Prepare for practice walked every passage: "save, and it's ready" shows
+  handCheckDone: boolean
+  // `also`: tracks edited together with it (the song's two piano tracks, practice/pianoSet.ts)
+  soloTrackForEdit: (index: number, opts?: { keepPlayhead?: boolean; also?: number[] }) => void
+  // every track the Note Editor is editing (index first, then `also`); null when none
+  noteEditorSoloTracks: number[] | null
   unsoloTrackForEdit: () => void
   noteEditorWalkthroughSeen: boolean
   setNoteEditorWalkthroughSeen: (v: boolean) => void
@@ -484,14 +501,20 @@ interface OrfeoStore {
   // ── Focus on/off for the loaded song (see focusRole, utils/keyboardGroups.ts) ──
   setTrackMuteFilter: (filtered: boolean) => void
   focusActive: boolean
+  // ── Practice mode's tracks: the piano alone, your part silent but shown,
+  // the band muted and hidden; off puts every track back (practice/practiceMode.ts)
+  practiceActive: boolean
+  setPracticeTracks: (on: boolean, hands?: Record<number, 'L' | 'R'>) => void
+  // practice mode: show a band keyboard's notes on the piano roll (TrackState.practiceOnRoll)
+  setPracticeOnRoll: (index: number, on: boolean) => void
+  // the hand you practise is silent (unless you hear it too); the other is heard
+  setPracticeSound: (hand: 'L' | 'B' | 'R', hearMine: boolean) => void
   // Mute is sound only; what shows on the roll and keyboard is the eye (visible)
   setTrackMuted: (index: number, muted: boolean) => void
 
   settingsGroupsCollapsed: Record<string, boolean>
   setSettingsGroupCollapsed: (id: string, collapsed: boolean) => void
 
-  showHandLabels: boolean
-  setShowHandLabels: (v: boolean) => void
 
   // ── Reflect piano roll on keyboard (paused/scrubbing only) — a testing aid
   // so chord-hunting doesn't need a manual "Show on keyboard" every time.
@@ -528,6 +551,20 @@ interface OrfeoStore {
   // (components/Keyboard/SmallKeyboardSpace.tsx); null otherwise
   floatKeyboardH: number | null
   setFloatKeyboardH: (h: number | null) => void
+  // Practice mode decides the playbar for itself (practice/practiceMode.ts):
+  // never in Split (the notes fall straight onto the keyboard), its own switch
+  // in the piano roll view. Null outside practice mode: playbarVisible rules.
+  practicePlaybar: boolean                 // the switch, kept with the settings
+  setPracticePlaybar: (v: boolean) => void
+  practiceFingering: boolean               // finger numbers on the piano roll in practice mode
+  fingerHints: boolean                     // suggested fingering where you haven't set your own (practice/fingerHints.ts)
+  setFingerHints: (v: boolean) => void
+  handSize: 'small' | 'medium' | 'large'   // for suggested fingering: how far the hand reaches
+  toPlayShows: 'chords' | 'notes'          // practice mode's TO PLAY: the song's chords, or every note of your part
+  setToPlayShows: (v: 'chords' | 'notes') => void
+  setHandSize: (v: 'small' | 'medium' | 'large') => void
+  setPracticeFingering: (v: boolean) => void
+  playbarOverride: boolean | null
 
   // ── Note-hit visual effects (Phase 2) — additive layer on top of the
   // existing lightKey() glow; off by default.
@@ -612,19 +649,12 @@ interface OrfeoStore {
   setUnsavedWarningEnabled: (v: boolean) => void
   setSaveTrackChangesEnabled: (v: boolean) => void
 
-  handLabelMode: 'practice' | 'performance'
-  setHandLabelMode: (mode: 'practice' | 'performance') => void
 
   // ── Accessibility — an "L"/"R" letter badge on hand-colored keys, for
-  // colorblind users who can't rely on the blue/pink alone. Independent of
-  // showHandLabels: a genuine split-hand track's keys stay blue/pink even
-  // with Left/Right Hand off (see handColors.ts), so this needs its own
-  // toggle rather than riding on that one. ──────────────────────────────────
+  // colorblind users who can't rely on the blue/pink alone. ────────────────
   showHandLetters: boolean
   setShowHandLetters: (v: boolean) => void
 
-  performanceSplitSensitivity: number
-  setPerformanceSplitSensitivity: (n: number) => void
 
   // ── Max fingers per hand — drives the hand-assignment engine's hard cap on
   // how many notes of a wide chord one hand can take (RH from the top, LH
@@ -670,6 +700,9 @@ function makeTrackState(track: ParsedTrack): TrackState {
  *  hidden tracks are only for the moment, so its snapshot of before counts. */
 export function playerTrackFlags(t: { index: number; muted: boolean; visible: boolean }): { muted: boolean; visible: boolean } {
   const s = useStore.getState()
+  // practice mode's arrangement is only for the session too
+  const practiced = s.practiceActive ? _practiceSnapshot?.get(t.index) : undefined
+  if (practiced) return { muted: practiced.muted, visible: practiced.visible }
   const before = s.focusActive ? _focusSnapshot?.get(t.index) : undefined
   if (before) return before
   // The Note Editor's hand view hides the other tracks only for the moment;
@@ -682,10 +715,12 @@ export function playerTrackFlags(t: { index: number; muted: boolean; visible: bo
   return { muted: t.muted, visible: t.visible }
 }
 
-// Is the Playbar showing? Small keyboards (25 / 37 / 49 keys) always float, so
-// notes falling onto the window's own top edge would make no sense: they keep
-// the Playbar; the switch applies to 61 / 73 / 88 (user, 2. 12. 2026)
-export const playbarOn = (s: { playbarVisible: boolean; keyboardSize: number }) => s.playbarVisible || isPortableSize(s.keyboardSize)
+/** Is the playbar shown? Practice mode's own rule, else the setting */
+// Small keyboards (25 / 37 / 49 keys) always float, so notes falling onto the
+// window's own top edge would make no sense: they keep the Playbar; the switch
+// applies to 61 / 73 / 88 (user, 2. 12. 2026)
+export const playbarOn = (s: { playbarVisible: boolean; playbarOverride: boolean | null; keyboardSize: number }) =>
+  isPortableSize(s.keyboardSize) || (s.playbarOverride ?? s.playbarVisible)
 
 export const useStore = create<OrfeoStore>((set, get) => ({
   midi: null,
@@ -731,9 +766,11 @@ export const useStore = create<OrfeoStore>((set, get) => ({
       }
     }
     _focusSnapshot = null
+    _practiceSnapshot = null
     set({
       ...sessionReset,
       focusActive: false,
+      practiceActive: false,
       midi,
       songKey: key,
       currentTrust: null,
@@ -881,7 +918,7 @@ export const useStore = create<OrfeoStore>((set, get) => ({
   drawerTab: 'library',
   setDrawerTab: (drawerTab) => set({ drawerTab }),
   // seen until the saved mark says otherwise, so nothing shows before the settings are back
-  toursSeen: { firstLaunch: true, firstSong: true },
+  toursSeen: { firstLaunch: true, firstSong: true, practice: true },
   tourActive: null,
   startTour: (tourActive) => set({ tourActive }),
   // ending a tour, by Done, Skip or Esc, counts it as seen
@@ -997,6 +1034,12 @@ export const useStore = create<OrfeoStore>((set, get) => ({
 
   noteEditorEnabled: false,
   setNoteEditorEnabled: (noteEditorEnabled) => set({ noteEditorEnabled }),
+  practiceModeEnabled: false,
+  setPracticeModeEnabled: (practiceModeEnabled) => set({ practiceModeEnabled }),
+  practiceSummaryEnabled: true,
+  scoreOptions: DEFAULT_SCORE_OPTIONS,
+  setScoreOptions: (patch) => set((s) => ({ scoreOptions: { ...s.scoreOptions, ...patch } })),
+  setPracticeSummaryEnabled: (practiceSummaryEnabled) => set({ practiceSummaryEnabled }),
   saveTempoKeyChangesEnabled: false,
   setSaveTempoKeyChangesEnabled: (saveTempoKeyChangesEnabled) => set({ saveTempoKeyChangesEnabled }),
   songKey: null,
@@ -1033,7 +1076,8 @@ export const useStore = create<OrfeoStore>((set, get) => ({
   setKeepDrumCountIn: (keepDrumCountIn) => set({ keepDrumCountIn }),
   settingsWindowOpen: false,
   settingsWindowGroup: 'audio',
-  openSettingsWindow: (group) => set((s) => ({ settingsWindowOpen: true, settingsWindowGroup: group ?? s.settingsWindowGroup })),
+  settingsWindowTab: null,
+  openSettingsWindow: (group, tab) => set((s) => ({ settingsWindowOpen: true, settingsWindowGroup: group ?? s.settingsWindowGroup, settingsWindowTab: tab ?? null })),
   closeSettingsWindow: () => set({ settingsWindowOpen: false }),
   samplesIntroduced: false,
   setSamplesIntroduced: (samplesIntroduced) => set({ samplesIntroduced }),
@@ -1077,6 +1121,7 @@ export const useStore = create<OrfeoStore>((set, get) => ({
   preSoloTrackVisibility: null,
   handCheck: null,
   handCheckRev: 0,
+  handCheckDone: false,
   soloTrackForEdit: (index, opts) => {
     const s = get()
     if (s.noteEditorSoloTrackIndex === index) {
@@ -1084,12 +1129,15 @@ export const useStore = create<OrfeoStore>((set, get) => ({
       const restored = s.preSoloTrackVisibility
         ? s.tracks.map((t, i) => ({ ...t, visible: s.preSoloTrackVisibility![i] ?? true }))
         : s.tracks
-      set({ tracks: restored, noteEditorSoloTrackIndex: null, preSoloTrackVisibility: null })
+      set({ tracks: restored, noteEditorSoloTrackIndex: null, noteEditorSoloTracks: null, preSoloTrackVisibility: null })
     } else {
       // ── Solo: snapshot visibility, hide all tracks except target ────────
-      const preSolo   = s.tracks.map(t => t.visible)
-      const soloed    = s.tracks.map(t => ({ ...t, visible: t.index === index }))
-      set({ tracks: soloed, noteEditorSoloTrackIndex: index, preSoloTrackVisibility: preSolo })
+      // (and the tracks edited with it). A track already soloed keeps the
+      // snapshot taken before it, so the player's own eye comes back.
+      const set_      = [index, ...(opts?.also ?? []).filter(i => i !== index)]
+      const preSolo   = s.preSoloTrackVisibility ?? s.tracks.map(t => t.visible)
+      const soloed    = s.tracks.map(t => ({ ...t, visible: set_.includes(t.index) }))
+      set({ tracks: soloed, noteEditorSoloTrackIndex: index, noteEditorSoloTracks: set_, preSoloTrackVisibility: preSolo })
 
       // ── Jump playback to just before this track's first note — otherwise
       // soloing a track whose notes start much later than the current
@@ -1113,8 +1161,9 @@ export const useStore = create<OrfeoStore>((set, get) => ({
     const restored = s.preSoloTrackVisibility
       ? s.tracks.map((t, i) => ({ ...t, visible: s.preSoloTrackVisibility![i] ?? true }))
       : s.tracks
-    set({ tracks: restored, noteEditorSoloTrackIndex: null, preSoloTrackVisibility: null })
+    set({ tracks: restored, noteEditorSoloTrackIndex: null, noteEditorSoloTracks: null, preSoloTrackVisibility: null })
   },
+  noteEditorSoloTracks: null,
   noteEditorWalkthroughSeen: false,
   setNoteEditorWalkthroughSeen: (noteEditorWalkthroughSeen) => set({ noteEditorWalkthroughSeen }),
   velocityPanelOpen: false,
@@ -1246,6 +1295,27 @@ export const useStore = create<OrfeoStore>((set, get) => ({
   }),
   setTrackMuted: (index, muted) =>
     set((s) => ({ tracks: s.tracks.map((t) => (t.index === index ? { ...t, muted } : t)) })),
+  practiceActive: false,
+  setPracticeOnRoll: (index, on) => set((s) => ({ tracks: s.tracks.map(t => (t.index === index && !t.practicePart ? { ...t, practiceOnRoll: on } : t)) })),
+  setPracticeTracks: (on, hands = {}) => set((s) => {
+    if (on) {
+      if (!s.practiceActive) _practiceSnapshot = new Map(s.tracks.map(t => [t.index, { muted: t.muted, visible: t.visible, solo: t.solo }]))
+      return { practiceActive: true, tracks: s.tracks.map(t => hands[t.index]
+        ? { ...t, practicePart: true, practiceHand: hands[t.index], muted: true, visible: true, solo: false }
+        : { ...t, practicePart: undefined, practiceHand: undefined, practiceOnRoll: false, muted: true, visible: false, solo: false }) }
+    }
+    const snap = _practiceSnapshot
+    _practiceSnapshot = null
+    return { practiceActive: false, tracks: s.tracks.map(t => {
+      const { practicePart: _p, practiceHand: _h, practiceOnRoll: _r, ...rest } = t
+      return { ...rest, ...(snap?.get(t.index) ?? {}) }
+    }) }
+  }),
+  setPracticeSound: (hand, hearMine) => set((s) => s.practiceActive
+    ? { tracks: s.tracks.map(t => (t.practicePart
+        ? { ...t, muted: hand === 'B' || t.practiceHand === hand ? !hearMine : false }
+        : t)) }
+    : {}),
 
   // ── Settings group collapse state — keyed by group id; true = collapsed.
   // All expanded by default so a fresh install's first Settings open shows
@@ -1269,8 +1339,6 @@ export const useStore = create<OrfeoStore>((set, get) => ({
   })),
 
   // ── Hand labels — show LEFT/RIGHT HAND labels on the keyboard ────────────
-  showHandLabels: false,
-  setShowHandLabels: (showHandLabels) => set({ showHandLabels }),
 
   reflectPianoRollOnKeyboard: false,
   setReflectPianoRollOnKeyboard: (reflectPianoRollOnKeyboard) => set({ reflectPianoRollOnKeyboard }),
@@ -1280,6 +1348,17 @@ export const useStore = create<OrfeoStore>((set, get) => ({
 
   playbarVisible: true,
   setPlaybarVisible: (playbarVisible) => set({ playbarVisible }),
+  practicePlaybar: true,
+  setPracticePlaybar: (practicePlaybar) => set({ practicePlaybar }),
+  practiceFingering: true,
+  setPracticeFingering: (practiceFingering) => set({ practiceFingering }),
+  fingerHints: false,
+  setFingerHints: (fingerHints) => set({ fingerHints }),
+  handSize: 'medium',
+  toPlayShows: 'chords',
+  setToPlayShows: (toPlayShows) => set({ toPlayShows }),
+  setHandSize: (handSize) => set({ handSize }),
+  playbarOverride: null,
   keyboardTopY: null,
   floatKeyboardH: null,
   setFloatKeyboardH: (floatKeyboardH) => set({ floatKeyboardH }),
@@ -1348,20 +1427,9 @@ export const useStore = create<OrfeoStore>((set, get) => ({
   setUnsavedWarningEnabled: (unsavedWarningEnabled) => set({ unsavedWarningEnabled }),
   setSaveTrackChangesEnabled: (saveTrackChangesEnabled) => set({ saveTrackChangesEnabled }),
 
-  // ── Hand label mode — practice (static, tag-based) or performance (per-note, live) ─
-  // Practice mode's UI toggle is disabled (see SettingsPanel.tsx) — proves
-  // inconsistent, may return once improved. Always performance until then.
-  handLabelMode: 'performance' as 'practice' | 'performance',
-  setHandLabelMode: (handLabelMode) => set({ handLabelMode }),
-
   showHandLetters: false,
   setShowHandLetters: (showHandLetters) => set({ showHandLetters }),
 
-  // ── Performance split sensitivity — hardware-input fallback only (file notes
-  // read their exact stored tag, no sensitivity involved); semitone gap
-  // threshold, persisted ──────────────────────────────────────────────────────
-  performanceSplitSensitivity: 8,
-  setPerformanceSplitSensitivity: (n) => set({ performanceSplitSensitivity: Math.max(2, Math.min(16, n)) }),
 
   rhMaxFingers: 4 as 4 | 5,
   setRhMaxFingers: (rhMaxFingers) => set({ rhMaxFingers }),
@@ -1498,6 +1566,14 @@ async function restoreLibraryPrefs() {
     applySamplesIntroducedPref(prefs, store)
     if (typeof prefs.showBarNumbers === 'boolean') store.setShowBarNumbers(prefs.showBarNumbers)
     if (typeof prefs.noteEditorEnabled === 'boolean') store.setNoteEditorEnabled(prefs.noteEditorEnabled)
+    if (typeof prefs.practiceModeEnabled === 'boolean') store.setPracticeModeEnabled(prefs.practiceModeEnabled)
+    if (typeof prefs.practiceSummaryEnabled === 'boolean') store.setPracticeSummaryEnabled(prefs.practiceSummaryEnabled)
+    if (prefs.scoreOptions) useStore.setState({ scoreOptions: readScoreOptions(prefs.scoreOptions) })
+    if (typeof prefs.practicePlaybar === 'boolean') store.setPracticePlaybar(prefs.practicePlaybar)
+    if (typeof prefs.practiceFingering === 'boolean') store.setPracticeFingering(prefs.practiceFingering)
+    if (typeof prefs.fingerHints === 'boolean') store.setFingerHints(prefs.fingerHints)
+    if (prefs.handSize === 'small' || prefs.handSize === 'medium' || prefs.handSize === 'large') store.setHandSize(prefs.handSize)
+    if (prefs.toPlayShows === 'chords' || prefs.toPlayShows === 'notes') store.setToPlayShows(prefs.toPlayShows)
     if (typeof prefs.saveTempoKeyChangesEnabled === 'boolean') store.setSaveTempoKeyChangesEnabled(prefs.saveTempoKeyChangesEnabled)
     if (typeof prefs.tapTempoPadEnabled === 'boolean') store.setTapTempoPadEnabled(prefs.tapTempoPadEnabled)
     if (prefs.tapTempoMode === 'beat' || prefs.tapTempoMode === 'bar') store.setTapTempoMode(prefs.tapTempoMode)
@@ -1553,14 +1629,9 @@ async function restoreLibraryPrefs() {
     if (typeof prefs.splitBreakpointNote === 'number') store.setSplitBreakpointNote(prefs.splitBreakpointNote)
     if (typeof prefs.splitBreakpointRangeStart === 'number') store.setSplitBreakpointRangeStart(prefs.splitBreakpointRangeStart)
     if (typeof prefs.splitBreakpointRangeEnd === 'number') store.setSplitBreakpointRangeEnd(prefs.splitBreakpointRangeEnd)
-    if (typeof prefs.showHandLabels === 'boolean') store.setShowHandLabels(prefs.showHandLabels)
     if (typeof prefs.reflectPianoRollOnKeyboard === 'boolean') store.setReflectPianoRollOnKeyboard(prefs.reflectPianoRollOnKeyboard)
     if (typeof prefs.loopRegionEnabled === 'boolean') store.setLoopRegionEnabled(prefs.loopRegionEnabled)
-    // Only 'performance' is restorable — Practice's UI toggle is disabled,
-    // so a stale saved 'practice' pref must not resurrect it with no way back.
-    if (prefs.handLabelMode === 'performance') store.setHandLabelMode(prefs.handLabelMode)
     if (typeof prefs.showHandLetters === 'boolean') store.setShowHandLetters(prefs.showHandLetters)
-    if (typeof prefs.performanceSplitSensitivity === 'number') store.setPerformanceSplitSensitivity(prefs.performanceSplitSensitivity)
     if (prefs.rhMaxFingers === 4 || prefs.rhMaxFingers === 5) store.setRhMaxFingers(prefs.rhMaxFingers)
     if (prefs.lhMaxFingers === 4 || prefs.lhMaxFingers === 5) store.setLhMaxFingers(prefs.lhMaxFingers)
     if (typeof prefs.showOctaveLabels === 'boolean') store.setShowOctaveLabels(prefs.showOctaveLabels)
@@ -1737,6 +1808,14 @@ let _prevMasterVolume: number | null = null
 let _prevAudioEngine: string | null = null
 let _prevShowBarNumbers: boolean | null = null
 let _prevNoteEditorEnabled:    boolean | null = null
+let _prevPracticeModeEnabled:  boolean | null = null
+let _prevPracticeSummaryEnabled: boolean | null = null
+let _prevScoreOptions: ScoreOptions | null = null
+let _prevPracticePlaybar: boolean | null = null
+let _prevPracticeFingering: boolean | null = null
+let _prevFingerHints: boolean | null = null
+let _prevHandSize: string | null = null
+let _prevToPlayShows: string | null = null
 let _prevSaveTempoKeyChangesEnabled: boolean | null = null
 let _prevTapTempoPadEnabled: boolean | null = null
 let _prevTapTempoMode: string | null = null
@@ -1764,12 +1843,9 @@ let _prevSplitBreakpointType: string | null = null
 let _prevSplitBreakpointNote: number | null = null
 let _prevSplitBreakpointRangeStart: number | null = null
 let _prevSplitBreakpointRangeEnd: number | null = null
-let _prevShowHandLabels: boolean | null = null
 let _prevReflectPianoRollOnKeyboard: boolean | null = null
 let _prevLoopRegionEnabled: boolean | null = null
-let _prevHandLabelMode: string | null = null
 let _prevShowHandLetters: boolean | null = null
-let _prevPerformanceSplitSensitivity: number | null = null
 let _prevRhMaxFingers: number | null = null
 let _prevLhMaxFingers: number | null = null
 let _prevShowOctaveLabels: boolean | null = null
@@ -1821,6 +1897,14 @@ const _unsubPrefs = useStore.subscribe((state) => {
     _prevAudioEngine = state.audioEngine
     _prevShowBarNumbers = state.showBarNumbers
     _prevNoteEditorEnabled = state.noteEditorEnabled
+    _prevPracticeModeEnabled = state.practiceModeEnabled
+    _prevPracticeSummaryEnabled = state.practiceSummaryEnabled
+    _prevScoreOptions = state.scoreOptions
+    _prevPracticePlaybar = state.practicePlaybar
+    _prevPracticeFingering = state.practiceFingering
+    _prevFingerHints = state.fingerHints
+    _prevHandSize = state.handSize
+    _prevToPlayShows = state.toPlayShows
     _prevSaveTempoKeyChangesEnabled = state.saveTempoKeyChangesEnabled
     _prevTapTempoPadEnabled = state.tapTempoPadEnabled
     _prevTapTempoMode = state.tapTempoMode
@@ -1848,12 +1932,9 @@ const _unsubPrefs = useStore.subscribe((state) => {
     _prevSplitBreakpointNote = state.splitBreakpointNote
     _prevSplitBreakpointRangeStart = state.splitBreakpointRangeStart
     _prevSplitBreakpointRangeEnd = state.splitBreakpointRangeEnd
-    _prevShowHandLabels = state.showHandLabels
     _prevReflectPianoRollOnKeyboard = state.reflectPianoRollOnKeyboard
     _prevLoopRegionEnabled = state.loopRegionEnabled
-    _prevHandLabelMode = state.handLabelMode
     _prevShowHandLetters = state.showHandLetters
-    _prevPerformanceSplitSensitivity = state.performanceSplitSensitivity
     _prevRhMaxFingers = state.rhMaxFingers
     _prevLhMaxFingers = state.lhMaxFingers
     _prevShowOctaveLabels = state.showOctaveLabels
@@ -1908,6 +1989,14 @@ const _unsubPrefs = useStore.subscribe((state) => {
     state.audioEngine !== _prevAudioEngine ||
     state.showBarNumbers !== _prevShowBarNumbers ||
     state.noteEditorEnabled !== _prevNoteEditorEnabled ||
+    state.practiceModeEnabled !== _prevPracticeModeEnabled ||
+    state.practiceSummaryEnabled !== _prevPracticeSummaryEnabled ||
+    state.scoreOptions !== _prevScoreOptions ||
+    state.practicePlaybar !== _prevPracticePlaybar ||
+    state.practiceFingering !== _prevPracticeFingering ||
+    state.fingerHints !== _prevFingerHints ||
+    state.handSize !== _prevHandSize ||
+    state.toPlayShows !== _prevToPlayShows ||
     state.saveTempoKeyChangesEnabled !== _prevSaveTempoKeyChangesEnabled ||
     state.tapTempoPadEnabled !== _prevTapTempoPadEnabled ||
     state.tapTempoMode !== _prevTapTempoMode ||
@@ -1935,12 +2024,9 @@ const _unsubPrefs = useStore.subscribe((state) => {
     state.splitBreakpointNote !== _prevSplitBreakpointNote ||
     state.splitBreakpointRangeStart !== _prevSplitBreakpointRangeStart ||
     state.splitBreakpointRangeEnd !== _prevSplitBreakpointRangeEnd ||
-    state.showHandLabels !== _prevShowHandLabels ||
     state.reflectPianoRollOnKeyboard !== _prevReflectPianoRollOnKeyboard ||
     state.loopRegionEnabled !== _prevLoopRegionEnabled ||
-    state.handLabelMode !== _prevHandLabelMode ||
     state.showHandLetters !== _prevShowHandLetters ||
-    state.performanceSplitSensitivity !== _prevPerformanceSplitSensitivity ||
     state.rhMaxFingers !== _prevRhMaxFingers ||
     state.lhMaxFingers !== _prevLhMaxFingers ||
     state.showOctaveLabels !== _prevShowOctaveLabels ||
@@ -1987,6 +2073,14 @@ const _unsubPrefs = useStore.subscribe((state) => {
     _prevAudioEngine = state.audioEngine
     _prevShowBarNumbers = state.showBarNumbers
     _prevNoteEditorEnabled = state.noteEditorEnabled
+    _prevPracticeModeEnabled = state.practiceModeEnabled
+    _prevPracticeSummaryEnabled = state.practiceSummaryEnabled
+    _prevScoreOptions = state.scoreOptions
+    _prevPracticePlaybar = state.practicePlaybar
+    _prevPracticeFingering = state.practiceFingering
+    _prevFingerHints = state.fingerHints
+    _prevHandSize = state.handSize
+    _prevToPlayShows = state.toPlayShows
     _prevSaveTempoKeyChangesEnabled = state.saveTempoKeyChangesEnabled
     _prevTapTempoPadEnabled = state.tapTempoPadEnabled
     _prevTapTempoMode = state.tapTempoMode
@@ -2014,12 +2108,9 @@ const _unsubPrefs = useStore.subscribe((state) => {
     _prevSplitBreakpointNote = state.splitBreakpointNote
     _prevSplitBreakpointRangeStart = state.splitBreakpointRangeStart
     _prevSplitBreakpointRangeEnd = state.splitBreakpointRangeEnd
-    _prevShowHandLabels = state.showHandLabels
     _prevReflectPianoRollOnKeyboard = state.reflectPianoRollOnKeyboard
     _prevLoopRegionEnabled = state.loopRegionEnabled
-    _prevHandLabelMode = state.handLabelMode
     _prevShowHandLetters = state.showHandLetters
-    _prevPerformanceSplitSensitivity = state.performanceSplitSensitivity
     _prevRhMaxFingers = state.rhMaxFingers
     _prevLhMaxFingers = state.lhMaxFingers
     _prevShowOctaveLabels = state.showOctaveLabels
@@ -2072,6 +2163,14 @@ const _unsubPrefs = useStore.subscribe((state) => {
       audioEngine: state.audioEngine,
       showBarNumbers: state.showBarNumbers,
       noteEditorEnabled: state.noteEditorEnabled,
+      practiceModeEnabled: state.practiceModeEnabled,
+      practiceSummaryEnabled: state.practiceSummaryEnabled,
+      scoreOptions: state.scoreOptions,
+      practicePlaybar: state.practicePlaybar,
+      practiceFingering: state.practiceFingering,
+      fingerHints: state.fingerHints,
+      handSize: state.handSize,
+      toPlayShows: state.toPlayShows,
       saveTempoKeyChangesEnabled: state.saveTempoKeyChangesEnabled,
       tapTempoPadEnabled: state.tapTempoPadEnabled,
       tapTempoMode: state.tapTempoMode,
@@ -2099,12 +2198,9 @@ const _unsubPrefs = useStore.subscribe((state) => {
       splitBreakpointNote: state.splitBreakpointNote,
       splitBreakpointRangeStart: state.splitBreakpointRangeStart,
       splitBreakpointRangeEnd: state.splitBreakpointRangeEnd,
-      showHandLabels: state.showHandLabels,
       reflectPianoRollOnKeyboard: state.reflectPianoRollOnKeyboard,
       loopRegionEnabled: state.loopRegionEnabled,
-      handLabelMode: state.handLabelMode,
       showHandLetters: state.showHandLetters,
-      performanceSplitSensitivity: state.performanceSplitSensitivity,
       rhMaxFingers: state.rhMaxFingers,
       lhMaxFingers: state.lhMaxFingers,
       showOctaveLabels: state.showOctaveLabels,

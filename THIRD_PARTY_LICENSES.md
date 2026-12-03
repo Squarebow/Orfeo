@@ -347,10 +347,10 @@ Orfeo doesn't ship yet, so they aren't in any download.
 <!-- rust-crates:start -->
 | License | Crates |
 |---|---|
-| Apache-2.0 OR MIT | `ctor 1.0.13`, `nohash-hasher 0.2.0`, `pin-project-lite 0.2.17`, `rustc-hash 2.1.3` |
-| ISC | `libloading 0.9.0` |
-| MIT | `midir 0.11.1`, `napi 3.14.2`, `napi-sys 3.4.0`, `slab 0.4.12`, `wasapi 0.26.0` |
-| MIT OR Apache-2.0 | `bitflags 2.13.2`, `cfg-if 1.0.5`, `crossbeam-deque 0.8.8`, `crossbeam-epoch 0.9.21`, `crossbeam-utils 0.8.23`, `either 1.19.0`, `futures 0.3.34`, `futures-channel 0.3.34`, `futures-core 0.3.34`, `futures-executor 0.3.34`, `futures-io 0.3.34`, `futures-sink 0.3.34`, `futures-task 0.3.34`, `futures-util 0.3.34`, `lock_api 0.4.14`, `log 0.4.34`, `num-integer 0.1.47`, `num-traits 0.2.19`, `parking_lot 0.12.5`, `parking_lot_core 0.9.12`, `rayon 1.12.0`, `rayon-core 1.13.0`, `rtrb 0.4.0`, `scopeguard 1.2.0`, `smallvec 1.16.3`, `thiserror 2.0.21`, `windows 0.62.2`, `windows-collections 0.3.2`, `windows-core 0.62.2`, `windows-future 0.3.2`, `windows-link 0.2.1`, `windows-numerics 0.3.1`, `windows-result 0.4.1`, `windows-strings 0.5.1`, `windows-threading 0.2.1` |
+| Apache-2.0 OR MIT | `ctor 1.0.14`, `nohash-hasher 0.2.0`, `pin-project-lite 0.2.18`, `rustc-hash 2.1.3` |
+| ISC | `libloading 0.9.1` |
+| MIT | `midir 0.11.2`, `napi 3.16.3`, `napi-sys 3.4.1`, `slab 0.4.12`, `wasapi 0.26.0` |
+| MIT OR Apache-2.0 | `bitflags 2.13.2`, `cfg-if 1.0.5`, `crossbeam-deque 0.8.8`, `crossbeam-epoch 0.9.21`, `crossbeam-utils 0.8.23`, `either 1.19.0`, `futures 0.3.34`, `futures-channel 0.3.34`, `futures-core 0.3.34`, `futures-executor 0.3.34`, `futures-io 0.3.34`, `futures-sink 0.3.34`, `futures-task 0.3.34`, `futures-util 0.3.34`, `lock_api 0.4.14`, `log 0.4.35`, `num-integer 0.1.47`, `num-traits 0.2.19`, `parking_lot 0.12.5`, `parking_lot_core 0.9.12`, `rayon 1.12.0`, `rayon-core 1.13.0`, `rtrb 0.4.1`, `scopeguard 1.2.0`, `smallvec 1.16.6`, `thiserror 2.0.21`, `windows 0.62.2`, `windows-collections 0.3.2`, `windows-core 0.62.2`, `windows-future 0.3.2`, `windows-link 0.2.1`, `windows-numerics 0.3.1`, `windows-result 0.4.1`, `windows-strings 0.5.1`, `windows-threading 0.2.1` |
 | Unlicense | `midly 0.5.3` |
 | Unlicense OR MIT | `memchr 2.8.3` |
 <!-- rust-crates:end -->
@@ -405,7 +405,7 @@ Chromium and its components. Their notices ship beside the app, unchanged, as
 
 ## Fonts
 
-All four fonts are under the SIL Open Font License 1.1. The full text is in
+All six fonts are under the SIL Open Font License 1.1. The full text is in
 `public/fonts/OFL.txt` and `src/assets/fonts/OFL.txt`, and it ships with the app.
 
 | Font | Used for | Copyright |
@@ -414,6 +414,8 @@ All four fonts are under the SIL Open Font License 1.1. The full text is in
 | [IBM Plex Mono](https://github.com/IBM/plex) | Numbers, chord names, labels | Copyright © 2017 IBM Corp. with Reserved Font Name "Plex" |
 | [Inter](https://github.com/rsms/inter) | The logo, PDF export | Copyright 2016 The Inter Project Authors |
 | [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono) | PDF export | Copyright 2020 The JetBrains Mono Project Authors |
+| [Bravura](https://github.com/steinbergmedia/bravura) | Music notation (practice mode score), built into VexFlow | Copyright © 2015, Steinberg Media Technologies GmbH |
+| [Academico](https://www.npmjs.com/package/@vexflow-fonts/academico) | Text in the notation, built into VexFlow | Copyright © 2022, Steinberg Media Technologies GmbH, with Reserved Font Name "Academico" |
 
 ---
 
@@ -432,7 +434,7 @@ credits ship with the app in `public/Demo/CREDITS.txt`.
 ---
 
 <!-- npm-packages:start -->
-## MIT — [full text](https://opensource.org/license/mit) (75 packages)
+## MIT — [full text](https://opensource.org/license/mit) (76 packages)
 
 <details>
 <summary>Show license text</summary>
@@ -463,7 +465,6 @@ THE SOFTWARE.
 |---|---|---|
 | `@noble/ciphers@1.3.0` | paulmillr/noble-ciphers | Copyright (c) 2022 Paul Miller (https://paulmillr.com) |
 | `@noble/hashes@1.8.0` | paulmillr/noble-hashes | Copyright (c) 2022 Paul Miller (https://paulmillr.com) |
-| `@pixi/colord@2.9.6` | omgovich/colord | Vlad Shilov <omgovich@ya.ru> |
 | `@tonaljs/abc-notation@4.9.1` | — | Copyright (c) 2015 danigb |
 | `@tonaljs/array@4.8.4` | — | Copyright (c) 2015 danigb |
 | `@tonaljs/chord@6.1.2` | — | Copyright (c) 2015 danigb |
@@ -498,6 +499,7 @@ THE SOFTWARE.
 | `brotli@1.3.3` | devongovett/brotli.js | Devon Govett <devongovett@gmail.com> |
 | `builder-util-runtime@9.7.0` | electron-userland/electron-builder | Copyright (c) 2015 Loopline Systems |
 | `clone@2.1.2` | pvorb/node-clone | Copyright © 2011-2015 Paul Vorbach <paul@vorba.ch> |
+| `colord@2.14.1` | omgovich/colord | Copyright (c) 2020 Vlad Shilov omgovich@ya.ru |
 | `debug@4.4.3` | debug-js/debug | Copyright (c) 2014-2017 TJ Holowaychuk <tj@vision-media.ca> |
 | `dfa@1.2.0` | devongovett/dfa | Devon Govett <devongovett@gmail.com> |
 | `electron-updater@6.8.11` | electron-userland/electron-builder | Copyright (c) 2015 Loopline Systems |
@@ -522,7 +524,7 @@ THE SOFTWARE.
 | `parse-svg-path@0.2.0` | jkroso/parse-svg-path | Copyright (c) 2013 Jake Rosoman <jkroso@gmail.com> |
 | `pdfkit@0.20.2` | foliojs/pdfkit | Copyright (c) 2014 Devon Govett |
 | `pixi-filters@6.1.5` | pixijs/filters | Copyright (c) 2013-2025 Mathew Groves, Chad Engler |
-| `pixi.js@8.22.0` | pixijs/pixijs | Copyright (c) 2013-2023 Mathew Groves, Chad Engler |
+| `pixi.js@8.23.0` | pixijs/pixijs | Copyright (c) 2013-2023 Mathew Groves, Chad Engler |
 | `png-js@2.0.0` | devongovett/png.js | Copyright (c) 2017 Devon Govett |
 | `react@19.3.1` | react/react | Copyright (c) Meta Platforms, Inc. and affiliates. |
 | `react-dom@19.3.1` | react/react | Copyright (c) Meta Platforms, Inc. and affiliates. |
@@ -534,12 +536,13 @@ THE SOFTWARE.
 | `unicode-properties@1.4.1` | devongovett/unicode-properties | Copyright 2018 |
 | `unicode-trie@2.0.0` | devongovett/unicode-trie | Copyright 2018 |
 | `universalify@2.0.1` | RyanZim/universalify | Copyright (c) 2017, Ryan Zimmerman <opensrc@ryanzim.com> |
+| `vexflow@5.11.0` | vexflow/vexflow | Copyright (c) 2023-2026 VexFlow contributors (see AUTHORS.md) |
 | `wasm-media-encoders@0.7.0` | arseneyr/wasm-media-encoders | Copyright (c) 2020-2024 arseneyr |
-| `zustand@5.0.16` | pmndrs/zustand | Copyright (c) 2019 Paul Henschel |
+| `zustand@5.1.0` | pmndrs/zustand | Copyright (c) 2019 Paul Henschel |
 
 ---
 
-## ISC — [full text](https://opensource.org/license/isc-license-txt) (4 packages)
+## ISC — [full text](https://opensource.org/license/isc-license-txt) (5 packages)
 
 <details>
 <summary>Show license text</summary>
@@ -564,8 +567,9 @@ OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 |---|---|---|
 | `earcut@3.2.3` | mapbox/earcut | Copyright (c) 2026, Mapbox |
 | `graceful-fs@4.2.11` | isaacs/node-graceful-fs | Copyright (c) 2011-2022 Isaac Z. Schlueter, Ben Noordhuis, and Contributors |
-| `lucide-react@1.70.0` | lucide-icons/lucide | Copyright (c) 2026 Lucide Icons and Contributors |
+| `lucide-react@1.79.0` | lucide-icons/lucide | Copyright (c) 2026 Lucide Icons and Contributors |
 | `semver@7.7.4` | npm/node-semver | Copyright (c) Isaac Z. Schlueter and Contributors |
+| `structured-clone-es@1.0.0` | antfu/structured-clone-es | Copyright (c) 2021, Andrea Giammarchi, @WebReflection |
 
 ---
 
@@ -1206,7 +1210,7 @@ Exhibit B - "Incompatible With Secondary Licenses" Notice
 
 | Package | Repository | Copyright |
 |---|---|---|
-| `@coderline/alphatab@1.8.4` | coderline/alphaTab | Copyright © 2025, Daniel Kuschny and Contributors, All rights reserved. |
+| `@coderline/alphatab@1.9.0` | CoderLine/alphaTab | Copyright © 2025, Daniel Kuschny and Contributors, All rights reserved. |
 
 ---
 

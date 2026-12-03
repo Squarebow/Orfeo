@@ -26,7 +26,12 @@ import { KEYBOARD_GROUPS, HAND_ASSIGN_GROUPS } from '../../utils/keyboardGroups'
 import { NES } from '../../utils/noteEditorState'
 import { nextOrfeoBaseName, isOrfeoVersionBase } from '../../utils/orfeoVersioning'
 import { getHandPreviewStats, getLowConfidencePassages, estimateHandAccuracy, passageKey, isPassageSeen } from '../../utils/handPreview'
-import { goToPassage } from '../../utils/handCheck'
+import { goToPassage, startPracticePrep, passagesOf } from '../../utils/handCheck'
+import { PRACTICE_PREP_VISIBLE, rescoreForCheck } from '../../utils/practiceReadiness'
+import { currentSongPractice, currentSongCheck, applyMeterFix } from '../../practice/practiceMode'
+import type { Suggestion } from '../../practice/songCheck'
+import LessonCheck from './LessonCheck'
+import { pianoSet, guessAcrossPiano } from '../../practice/pianoSet'
 import { withHandSuffix } from '../../utils/handMetadata'
 import { getGMName, getGMGroup } from '../../utils/gmInstruments'
 import { computeTempoKeyPayload } from '../../utils/tempoKeySave'
@@ -860,7 +865,6 @@ export default function MidiEditor() {
     `${t.index}:${t.name}:${t.gmName}:${t.trackName ?? ''}:${t.program}:${t.group ?? ''}:${t.isDrum}:${t.color}:${t.colorSource ?? ''}:${t.muted}:${t.visible}:${t.showOnKeyboard}`
   ).join('|'))
   const tracks           = useMemo(() => useStore.getState().tracks, [trackSignature])
-  const showHandLabels   = useStore((s) => s.showHandLabels)
   const midiEditorOpen   = useStore((s) => s.midiEditorOpen)
   const setMidiEditorOpen = useStore((s) => s.setMidiEditorOpen)
   const saveTempoKeyChangesEnabled = useStore((s) => s.saveTempoKeyChangesEnabled)
@@ -1097,6 +1101,18 @@ export default function MidiEditor() {
     return () => ro.disconnect()
   }, [state?.fileName])
 
+  // ── Lesson check (2.0): read from the song as saved, again when it reloads
+  // or a track's instrument changes in the store ─────────────────────────────
+  const trackKinds = tracks.map(t => `${t.index}:${t.group}:${t.isDrum}:${t.trackName}`).join('|')
+  // the song's beat as set (Tap Tempo, the meter fix): the check reads it too
+  const beatSet = useStore(s => (s.songKey ? s.tempoCorrections[s.songKey] : undefined))
+  const lessonCheck = useMemo(() => (PRACTICE_PREP_VISIBLE && midiEditorOpen ? currentSongCheck() : null),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [(midi as any)?._raw, trackKinds, midiEditorOpen, beatSet])
+  // the rows before the check's changes (for Undo), and which suggestions went in
+  const [checkApplied, setCheckApplied] = useState<{ rows: EditorTrack[]; done: boolean[] } | null>(null)
+  useEffect(() => { setCheckApplied(null) }, [midiEditorOpen, (midi as any)?._raw])
+
   // ── Not open and never initialised → nothing to render ───────────────────────
   if (!midiEditorOpen || !state) return null
 
@@ -1126,6 +1142,44 @@ export default function MidiEditor() {
       const newRows  = [...without.slice(0, firstIdx), mergedRow, ...without.slice(firstIdx)]
       return { ...s, rows: newRows, outputPath: orfeoName(s.filePath) }
     })
+  }
+
+  // ── Lesson check: the same edits as the Include and Merge columns ─────────────
+  const applyCheck = (list: Suggestion[]) => {
+    if (!lessonCheck) return
+    const before = checkApplied?.rows ?? state.rows
+    const done = [...(checkApplied?.done ?? lessonCheck.suggestions.map(() => false))]
+    for (const sug of list) {
+      const i = lessonCheck.suggestions.indexOf(sug)
+      if (i >= 0) done[i] = true
+      if (sug.kind === 'leave-out') update(sug.track, { included: false })
+      else if (sug.kind === 'instrument') {
+        const row = state.rows.find(r => r.index === sug.track)
+        update(sug.track, {
+          newProgram: sug.program, group: getGMGroup(sug.program, false),
+          ...(row && row.trackName === row.gmName ? { trackName: getGMName(sug.program), gmName: getGMName(sug.program) } : {}),
+        })
+      } else {
+        setState(st => st && ({ ...st, rows: st.rows.map(r => ({ ...r, mergeSelected: sug.tracks.includes(r.index) && r.included && !r.isMerged && !r.splitHand })) }))
+        handleMerge()
+      }
+    }
+    setCheckApplied({ rows: before, done })
+  }
+  const undoCheck = () => {
+    if (!checkApplied) return
+    setState(st => st && ({ ...st, rows: checkApplied.rows, outputPath: orfeoName(st.filePath) }))
+    setCheckApplied(null)
+  }
+  const rowName = (index: number) => {
+    const r = state.rows.find(x => x.index === index) ?? checkApplied?.rows.find(x => x.index === index)
+    // the name the file gives the track (what the check read), unless renamed here
+    const fileName = ((midi as any)?.tracks?.find((t: { index: number }) => t.index === index)?.name ?? '').trim()
+    const shown = r && r.trackName !== r.gmName ? r.trackName : fileName || r?.trackName || r?.name
+    // the row shows its instrument; the channel ties the two together
+    const label = (shown || String(index + 1)).trim()
+    if (!r) return `“${label}”`
+    return label !== r.trackName ? `“${label}” (${r.trackName}, ch ${r.channel + 1})` : `“${label}” (ch ${r.channel + 1})`
   }
 
   // ── Unmerge: reset rows from current store state (no IPC needed) ──────────────
@@ -1352,7 +1406,8 @@ export default function MidiEditor() {
   // fresh every render, so it always closes over already-initialized
   // bindings. ─────────────────────────────────────────────────────────────
   // check: "check the passages" — opens on the first passage, looped, with its choices
-  const handleOpenInNoteEditor = async (trackIndex: number, check = false) => {
+  // prepare: Prepare for practice — the same check, ending with "save, and it's ready"
+  const handleOpenInNoteEditor = async (trackIndex: number, check = false, prepare = false) => {
     const summary = buildSaveSummary()
     if (summary) {
       const choice = await confirmDialog({
@@ -1373,7 +1428,9 @@ export default function MidiEditor() {
         })
       }
     }
-    useStore.getState().soloTrackForEdit(trackIndex)
+    // the piano as one instrument: its one or two tracks together (practice/pianoSet.ts)
+    const set = pianoSet(useStore.getState().tracks, trackIndex)
+    useStore.getState().soloTrackForEdit(trackIndex, { also: set })
     // This icon only ever appears on a hand-split-eligible keyboard track
     // (see splitEligible below), so opening from here should land the
     // editor ready to correct hand tags immediately — not require a
@@ -1385,9 +1442,81 @@ export default function MidiEditor() {
       NES.reassignHandsMode = true
       NES.onReassignHandsModeChange?.()
     }
+    if (prepare) {
+      // after any save above, so it reads the song as it is now: how sure
+      // Orfeo is of each saved hand, and its guess across two piano parts
+      const { rhMaxFingers, lhMaxFingers } = useStore.getState()
+      for (const i of set) rescoreForCheck(useStore.getState().midi?.tracks.find(t => t.index === i)?.notes ?? [], { rhMaxFingers, lhMaxFingers })
+      guessAcrossPiano(set)
+      startPracticePrep(trackIndex)
+    }
     useStore.getState().setNoteEditorActive(true)
-    if (check) goToPassage(trackIndex, 0)
+    if (check || prepare) {
+      // nothing unsure: straight to "listen through, then Split & Save"
+      if (prepare && passagesOf(trackIndex).length === 0) useStore.setState({ handCheckDone: true })
+      else goToPassage(trackIndex, 0)
+    }
     setMidiEditorOpen(false)
+  }
+
+  // ── Ready for practice? (utils/practiceReadiness.ts) — the rule: the piano
+  // as two tracks, Left Hand and Right Hand (or one hand throughout, for
+  // one-hand practice). On each piano track: ready, or Prepare for practice
+  // (the Note Editor shows the piano as one; saving makes the hand tracks),
+  // or why it can't be practised. Read from the song as saved, so it hides
+  // while track changes are staged here. ──────────────────────────────────
+  const stagedLayout = state.rows.some(r => r.isMerged || r.splitHand || !r.included || r.newProgram !== r.program)
+  const songPractice = PRACTICE_PREP_VISIBLE && !stagedLayout ? currentSongPractice() : null
+  const practiceFor = (trackIndex: number) => {
+    const st = songPractice
+    if (!st) return null
+    const base: CSSProperties = { fontSize: 10, fontFamily: 'var(--font-ui)', whiteSpace: 'nowrap', display: 'inline-flex', alignItems: 'center', gap: 4, flexShrink: 0, lineHeight: '12px' }
+    const btn = (enabled: boolean): CSSProperties => ({
+      ...base, padding: '2px 8px', borderRadius: 4, border: '1px solid var(--accent-amber-strong)',
+      background: 'var(--accent-amber-subtle)', color: 'var(--text-amber)',
+      cursor: enabled ? 'pointer' : 'default', opacity: enabled ? 1 : 0.5,
+    })
+    const link: CSSProperties = { background: 'none', border: 'none', padding: 0, cursor: 'pointer', color: 'var(--text-amber)', fontSize: 10, fontFamily: 'var(--font-ui)', textDecoration: 'underline', textUnderlineOffset: 2 }
+    if (st.state === 'cant') {
+      if (st.reason === 'no-piano') return null
+      return (
+        <Tooltip title={t`Not ready to practise`} description={t`Practice mode needs one piano, as a left-hand and a right-hand track. This song has ${st.pianos}: merge them, or give the extra ones another instrument.`}>
+          <span style={{ ...base, color: 'var(--text-inactive)' }}><AlertCircle size={11} /> {t`${st.pianos} piano tracks, too many to practise`}</span>
+        </Tooltip>
+      )
+    }
+    if (st.state === 'ready') {
+      return (
+        <Tooltip title={t`Ready to practise`} description={t`One track for each hand.`}>
+          <span style={{ ...base, color: 'var(--text-dim)' }}><Check size={11} style={{ color: 'var(--status-success)' }} /> {t`Ready to practise`}</span>
+        </Tooltip>
+      )
+    }
+    if (st.state === 'one-hand') {
+      return (
+        <span style={{ ...base, color: 'var(--text-dim)' }}>
+          <Tooltip title={t`Ready to practise, one hand`} description={t`The piano part is one hand throughout, so it's practised with that hand.`}>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><Check size={11} style={{ color: 'var(--status-success)' }} /> {st.hand === 'L' ? t`Ready · left hand only` : t`Ready · right hand only`}</span>
+          </Tooltip>
+          <Tooltip title={t`Two hands?`} description={t`If some notes are clearly for the other hand, check the hands in the Note Editor; saving then gives each hand its own track.`}>
+            <button onClick={() => { if (noteEditorEnabled) handleOpenInNoteEditor(st.track, false, true) }} disabled={!noteEditorEnabled} style={link}>{t`Two hands? Edit`}</button>
+          </Tooltip>
+        </span>
+      )
+    }
+    // prepare: one track with both hands, or two parts that aren't the hands
+    const label = st.passages === 0 ? t`Prepare for practice`
+      : st.passages === 1 ? t`Prepare for practice · 1 passage` : t`Prepare for practice · ${st.passages} passages`
+    return (
+      <Tooltip title={t`Prepare for practice`}
+        description={noteEditorEnabled
+          ? t`Opens the piano in the Note Editor, with the hands in colour. Check the passages where Orfeo isn't sure, fix any note in the wrong hand, listen through, then Split & Save: each hand gets its own track.`
+          : t`Turn on MIDI Note Editor in Settings`}>
+        <button onClick={() => { if (noteEditorEnabled) handleOpenInNoteEditor(st.tracks[0], st.passages > 0, true) }} disabled={!noteEditorEnabled} style={btn(noteEditorEnabled)}>
+          <PianoKeysIcon width={11} height={11} /> {label}
+        </button>
+      </Tooltip>
+    )
   }
 
   // ── Split — two-step: first click arms the preview, second STAGES the split
@@ -1412,7 +1541,12 @@ export default function MidiEditor() {
 
   const handleSplitConfirm = () => {
     if (pendingSplitIndex === null) return
-    const trackIndex = pendingSplitIndex
+    if (stageSplit(pendingSplitIndex)) setSplitResult({ ok: true, msg: t`Staged — apply with Save & Reload` })
+  }
+
+  // Stage the split of one track into a left-hand and a right-hand track
+  // (nothing on disk until the save). False when it hasn't got two hands.
+  const stageSplit = (trackIndex: number): boolean => {
     const parsedTrack = midi?.tracks.find(t => t.index === trackIndex)
     const notes = parsedTrack?.notes ?? []
     const lhCount = notes.filter(n => n.hand === 'L').length
@@ -1420,7 +1554,7 @@ export default function MidiEditor() {
     setPendingSplitIndex(null)
     if (lhCount === 0 || rhCount === 0) {
       setSplitResult({ ok: false, msg: t`Could not find two independent hands in this track` })
-      return
+      return false
     }
     setPreSplitRows(state.rows)
     setState(s => {
@@ -1448,8 +1582,9 @@ export default function MidiEditor() {
       rows.splice(idx, 1, lhRow, rhRow)
       return { ...s, rows, outputPath: orfeoName(s.filePath) }
     })
-    setSplitResult({ ok: true, msg: t`Staged — apply with Save & Reload` })
+    return true
   }
+
 
   // ── Render ────────────────────────────────────────────────────────────────────
 
@@ -1532,6 +1667,12 @@ export default function MidiEditor() {
         </button>
       </div>
 
+      {lessonCheck && lessonCheck.pianos.length + lessonCheck.suggestions.length > 0 && (
+        <LessonCheck check={lessonCheck} name={rowName}
+          applied={checkApplied?.done ?? lessonCheck.suggestions.map(() => false)}
+          onApply={applyCheck} onUndo={undoCheck} onFixMeter={p => applyMeterFix(p.fix)} />
+      )}
+
       {/* ── Column headers ───────────────────────────────────────────────────── */}
       <div style={{ display: 'grid', gridTemplateColumns: ROW_COLS, alignItems: 'center', padding: `6px ${14 + SCROLLBAR_W}px 6px 14px`, borderBottom: '1px solid var(--bg-tile)', background: 'var(--bg-modal-header)', flexShrink: 0, gap: 6 }}>
         {[
@@ -1583,6 +1724,10 @@ export default function MidiEditor() {
           ? midi?.tracks.find(t => t.index === track.index)?.notes ?? []
           : []
         const infoStats = infoNotes.length > 0 ? getHandPreviewStats(infoNotes) : null
+        const hasInfoStrip = !!(infoStats && infoStats.taggedNotes > 0)
+        // Prepare for practice, on every piano track that plays
+        const practiceEl = track.group === 'piano' && !track.isDrum && track.included ? practiceFor(track.index) : null
+        const practiceLine = !!practiceEl && !hasInfoStrip && pendingSplitIndex !== track.index
         return (
         <div key={track.index}>
           <TrackRow track={track}
@@ -1622,8 +1767,14 @@ export default function MidiEditor() {
               useStore.getState().updateTrack(track.index, { trackName: newName })
             }}
             onPickColor={openColorPopover}
-            showBottomBorder={!(infoStats && infoStats.taggedNotes > 0) && pendingSplitIndex !== track.index}
+            showBottomBorder={!hasInfoStrip && pendingSplitIndex !== track.index && !practiceLine}
           />
+          {practiceLine && (
+            <div style={{ display: 'grid', gridTemplateColumns: ROW_COLS, gap: 6, padding: '3px 14px 5px 14px', borderBottom: '1px solid var(--border-row)' }}>
+              <div />
+              <div style={{ gridColumn: '2 / -1', minWidth: 0, display: 'flex', alignItems: 'center' }}>{practiceEl}</div>
+            </div>
+          )}
           {infoStats && infoStats.taggedNotes > 0 && (() => {
             const expanded = expandedInfoRows.has(track.index)
             const passages = getLowConfidencePassages(infoNotes)
@@ -1702,6 +1853,7 @@ export default function MidiEditor() {
                         <AudioLines size={11} />
                       </button>
                     </Tooltip>
+                    {practiceEl && <span style={{ marginLeft: 'auto', display: 'flex', flexShrink: 0 }}>{practiceEl}</span>}
                   </div>
                 </div>
 

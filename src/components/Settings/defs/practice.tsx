@@ -1,14 +1,354 @@
-import { BookOpen, PanelLeftClose, Hand, Activity, Expand, StepForward, Tag } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { BookOpen, PanelLeftClose, Hand, Activity, Expand, StepForward, MessageSquareText, Minus, Music, Share2, Piano, HandMetal, Numbers, Tag } from 'lucide-react'
 import { useStore } from '../../../store'
-import { Switch, InlineIcon } from '../controls'
+import { Switch, InlineIcon, OptionBtn, FingerStepper } from '../controls'
+import { useDevPractice, pluggedSim, type PianistStyle } from '../../../practice/devPlay'
+import { useMidiSettings } from '../../../store/midiSettings'
 import type { SettingDef } from '../types'
 import { t } from '../../../utils/i18n'
+import { PRACTICE_VISIBLE } from '../../../practice/practiceMode'
+import { currentSession, showCardFor, useSession } from '../../../practice/session'
+import { loadHistory, forgetHistory, allTakes, type SongHistory } from '../../../practice/history'
+import type { TakeRecord } from '../../../practice/take'
+import { takesCsv } from '../../../practice/words'
+import { openReview } from '../../../practice/review'
+import { openProgress } from '../../Practice/PracticeProgress'
+import { useSongScore } from '../../Practice/ScoreView'
+import { usePractice } from '../../../practice/practiceMode'
+import { keySpecOf } from '../../../notation/score'
+import { madeUpFingering, FINGER_VERSION } from '../../../utils/fingering'
+import { assignHands, setSecondHandReader } from '../../../utils/handAssignment'
+import { setHandModelOn, handModelOn, shippedHandModel, HAND_MODEL_NAME } from '../../../utils/handModelReader'
+import { readingStats } from '../../../utils/handReadCache'
+import { useHandPrescan, prescanLibrary, forgetAndRescan } from '../../../practice/handPrescan'
+import { useShareHands, shareMyHands, stopSharing } from '../../../practice/shareHands'
 
 const PrompterIcon = () => (
   <svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><rect width="10" height="8" x="7" y="8" rx="1"/></svg>
 )
 
+// ── Dev Tools for practice mode (cards in defs/devtools.tsx). Dev-only words,
+// not translated. Everything plays through a simulated keyboard. ──
+const devBox: React.CSSProperties = { marginTop: 12, padding: 8, border: '1px dashed var(--border2)', borderRadius: 4, fontSize: 10, color: 'var(--text-muted)', fontFamily: 'var(--font-ui)', display: 'grid', rowGap: 6 }
+const devHead: React.CSSProperties = { fontSize: 9, fontWeight: 600, letterSpacing: '0.1em', textTransform: 'uppercase' }
+function NeedsSim() {
+  useMidiSettings(s => s.devices)
+  return pluggedSim() ? null : <div style={{ color: 'var(--text-amber)' }}>Plug in a simulated keyboard first (Simulated keyboards, above).</div>
+}
+
+export function PracticeKeysPanel() {
+  const { keysPlay, octave } = useDevPractice()
+  return (
+    <div style={devBox}>
+      <div style={devHead}>Play without a keyboard · practice mode · session only</div>
+      <Switch value={keysPlay} onChange={v => useDevPractice.setState({ keysPlay: v })} label="Clicks and computer keys play" />
+      <div>In practice mode, clicking the on-screen keys and the computer keys play the simulated keyboard, so Orfeo hears them as your playing.</div>
+      <div style={{ fontFamily: 'var(--font-mono)' }}>Q 2 W 3 E R 5 T 6 Y 7 U I 9 O 0 P = C{octave} up<br />Z S X D C V G B H N J M , L . = C{octave - 1} up<br />[ and ] = an octave down / up</div>
+      <NeedsSim />
+    </div>
+  )
+}
+
+const STYLES: { v: PianistStyle; label: string }[] = [
+  { v: 'off', label: 'Off' }, { v: 'spot', label: 'Spot on' }, { v: 'early', label: 'Early' }, { v: 'late', label: 'Late' },
+  { v: 'wrong', label: 'Wrong notes' }, { v: 'missed', label: 'Missed notes' }, { v: 'hesitate', label: 'Hesitating' },
+  { v: 'rolled', label: 'Rolled chords' }, { v: 'oneHand', label: 'Right hand only' },
+]
+export function PianistPanel() {
+  const style = useDevPractice(s => s.pianist)
+  return (
+    <div style={devBox}>
+      <div style={devHead}>Virtual pianist · practice mode · session only</div>
+      <div>While practice mode plays, the pianist plays your part on the simulated keyboard, the way you choose. Early and late are 80 ms; wrong and missed, about one note in seven; hesitating stops 0.6 s before every sixth step.</div>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
+        {STYLES.map(x => <OptionBtn key={x.v} active={style === x.v} onClick={() => useDevPractice.setState({ pianist: x.v })}>{x.label}</OptionBtn>)}
+      </div>
+      <NeedsSim />
+    </div>
+  )
+}
+
+export function ListenTestPanel() {
+  const on = useDevPractice(s => s.listenPanel)
+  return (
+    <div style={devBox}>
+      <div style={devHead}>Orfeo listens · session only</div>
+      <Switch value={on} onChange={v => useDevPractice.setState({ listenPanel: v })} label="Show the listening panel" />
+      <div>In practice mode, a panel top right lists what Orfeo heard while the song plays: right, missed and extra notes, per hand, how early or late, and the last notes one by one.</div>
+    </div>
+  )
+}
+
+// Made-up takes, to read the words without playing
+function sample(kind: string): { take: TakeRecord; opts: Parameters<typeof showCardFor>[1] } {
+  const bars = (rows: number[][]) => rows.map(r => r as TakeRecord['bars'][number])
+  const base: TakeRecord = {
+    at: Date.now(), way: 'practise', hand: 'R', level: 1, wait: false, ramp: false, speed: 100, from: 0, to: 16, fromBar: 1, toBar: 8,
+    end: 'pause', realSec: 16, overTempo: 1, counts: { hit: 32, missed: 0, extra: 0 }, L: { hit: 0, missed: 0, extra: 0 }, R: { hit: 32, missed: 0, extra: 0 },
+    bars: bars([1, 2, 3, 4, 5, 6, 7, 8].map(b => [b, 4, 0, 0, 0, 0])), timing: { mean: 4, spread: 25, n: 32 }, waits: 0, waitSec: 0,
+  }
+  if (kind === 'rough') return { take: { ...base, counts: { hit: 22, missed: 10, extra: 4 }, R: { hit: 22, missed: 10, extra: 4 }, timing: { mean: -38, spread: 70, n: 22 },
+    bars: bars([[1, 4, 0, 0, 0, 0], [2, 4, 0, 0, 0, 0], [3, 2, 2, 0, 0, 0], [4, 4, 0, 0, 0, 0], [5, 1, 3, 2, 0, 0], [6, 1, 3, 2, 0, 0], [7, 2, 2, 0, 0, 0], [8, 4, 0, 0, 0, 0]]) }, opts: {} }
+  if (kind === 'hands') return { take: { ...base, hand: 'B', counts: { hit: 52, missed: 12, extra: 1 }, L: { hit: 20, missed: 12, extra: 1 }, R: { hit: 32, missed: 0, extra: 0 },
+    bars: bars([1, 2, 3, 4, 5, 6, 7, 8].map(b => [b, 6, b === 6 || b === 7 ? 5 : 0, b === 7 ? 1 : 0, 0, 0])), timing: { mean: 10, spread: 95, n: 52 } }, opts: { metronome: true } }
+  if (kind === 'wait') return { take: { ...base, way: 'wait', hand: 'B', wait: true, realSec: 22, overTempo: 1.38, counts: { hit: 64, missed: 0, extra: 3 },
+    bars: bars([1, 2, 3, 4, 5, 6, 7, 8].map(b => [b, 8, 0, b === 5 ? 3 : 0, b === 5 ? 2 : b === 2 ? 1 : 0, b === 5 ? 4.5 : b === 2 ? 0.8 : 0])), waits: 3, waitSec: 5.3, timing: { mean: 0, spread: 0, n: 0 } },
+    opts: { earlier: [{ ...base, way: 'wait', hand: 'B', wait: true, overTempo: 1.9, waits: 9, at: 0 }] } }
+  const round = (clean: boolean): TakeRecord => ({ ...base, end: 'loop', ramp: true, speed: 65, from: 4, to: 12, fromBar: 3, toBar: 6, bars: bars([3, 4, 5, 6].map(b => [b, 4, clean ? 0 : 1, 0, 0, 0])) })
+  return { take: round(true), opts: { session: [round(false), round(true), round(true)], rampedTo: 70 } }
+}
+
+// Three weeks of made-up practice, getting better (nothing saved): right hand
+// in Practise climbing in speed and accuracy, and Wait for me flowing closer
+// to the tempo, with bars 5–6 tidying up and bar 9 still tricky
+export function madeUpWeeks(): TakeRecord[] {
+  const DAY = 86400000, start = Date.now() - 20 * DAY
+  const out: TakeRecord[] = []
+  const days = [0, 1, 3, 4, 6, 8, 9, 11, 13, 15, 16, 18, 20]
+  days.forEach((d, i) => {
+    const p = i / (days.length - 1)
+    const at = start + d * DAY + 18 * 3600000
+    const right = Math.round(32 * (0.6 + 0.37 * p))
+    const bars: TakeRecord['bars'] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(b => [b, 3, b === 5 || b === 6 ? Math.round(3 * (1 - p)) : b === 9 ? 1 : 0, b === 9 ? 1 : 0, 0, 0])
+    out.push({ at, way: 'practise', hand: 'R', level: 1, wait: false, ramp: true, speed: Math.min(100, 60 + 5 * Math.floor(i * 0.8)), from: 0, to: 20, fromBar: 1, toBar: 10, end: 'loop',
+      realSec: 30, overTempo: 1, counts: { hit: right, missed: 32 - right, extra: 1 }, L: { hit: 0, missed: 0, extra: 0 }, R: { hit: right, missed: 32 - right, extra: 1 },
+      bars, timing: { mean: 5, spread: Math.round(95 - 50 * p), n: right }, waits: 0, waitSec: 0 })
+    if (i % 2 === 0) out.push({ at: at + 600000, way: 'wait', hand: 'B', level: 1, wait: true, ramp: false, speed: 100, from: 0, to: 20, fromBar: 1, toBar: 10, end: 'pause',
+      realSec: Math.round(20 / (0.5 + 0.42 * p)), overTempo: 1, counts: { hit: 60, missed: 0, extra: 2 }, L: { hit: 28, missed: 0, extra: 1 }, R: { hit: 32, missed: 0, extra: 1 },
+      bars: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(b => [b, 6, 0, 0, b === 9 ? 2 : b === 5 ? Math.round(3 * (1 - p)) : 0, 0]), timing: { mean: 0, spread: 0, n: 0 }, waits: 4, waitSec: 6 })
+  })
+  return out
+}
+
+function HistoryNumbers() {
+  useSession(s => s.card)
+  const { song, session } = currentSession()
+  const [h, setH] = useState<SongHistory | null>(null)
+  useEffect(() => { let live = true; if (song) loadHistory(song).then(x => { if (live) setH(x) }); return () => { live = false } }, [song])
+  if (!song) return <div>No song open in practice mode (or the song has no place in the Library): nothing is kept.</div>
+  const takes = allTakes(h)
+  const last = session?.takes[session.takes.length - 1]
+  return (
+    <>
+      <div>{song.replace(/\\/g, '/').split('/').pop()}: {h?.sessions.length ?? 0} sessions, {takes.length} takes kept · this session {session?.takes.length ?? 0}</div>
+      {last && <div style={{ fontFamily: 'var(--font-mono)' }}>last: bars {last.fromBar}–{last.toBar} · right {last.counts.hit} missed {last.counts.missed} extra {last.counts.extra} · {last.timing.n ? `${last.timing.mean} ms ±${last.timing.spread}` : `waited ${last.waits}× ${last.waitSec} s`} · {last.overTempo}× tempo · ended by {last.end}</div>}
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
+        {last && <OptionBtn active={false} onClick={() => showCardFor(last, { earlier: takes.filter(k => k !== last) })}>Show the words for the last take</OptionBtn>}
+        <OptionBtn active={false} onClick={() => { void window.electronAPI?.practiceSaveCsv?.('practice.csv', takesCsv(takes)) }}>Save as CSV</OptionBtn>
+        <OptionBtn active={false} onClick={() => openReview()}>Open the review (last take)</OptionBtn>
+        <OptionBtn active={false} onClick={() => openProgress()}>Show progress</OptionBtn>
+        <OptionBtn active={false} onClick={() => openProgress(madeUpWeeks())}>Progress: three made-up weeks</OptionBtn>
+        <OptionBtn active={false} onClick={async () => { await forgetHistory(song); setH({ ...(await loadHistory(song)) }) }}>Forget this song's practice</OptionBtn>
+      </div>
+    </>
+  )
+}
+
+export function PracticeHistoryPanel() {
+  return (
+    <div style={devBox}>
+      <div style={devHead}>How it went · practice history</div>
+      <div>Every take's numbers are kept per song in Orfeo's data folder (practice/), never in the file. After you stop, a card says how it went. Try the words without playing (go into practice mode, then close Settings to see the card):</div>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
+        {[['good', 'All right'], ['rough', 'A rough go'], ['hands', 'One hand weaker'], ['wait', 'Wait for me'], ['rounds', 'Loop rounds + speed up']].map(([k, label]) => (
+          <OptionBtn key={k} active={false} onClick={() => { const s = sample(k); showCardFor(s.take, s.opts) }}>{label}</OptionBtn>
+        ))}
+      </div>
+      <HistoryNumbers />
+    </div>
+  )
+}
+
+// Dev Tools: fingering on the open song's piano, to look at (only saved if
+// the Note Editor saves the song)
+function setFingers(on: boolean) {
+  const s = useStore.getState()
+  if (!s.midi) return
+  for (const ts of s.tracks) {
+    if (!ts.practicePart || !ts.practiceHand) continue
+    const notes = (s.midi.tracks.find(t => t.index === ts.index)?.notes ?? []) as { midi: number; time: number; hand?: 'L' | 'R'; finger?: number }[]
+    if (on) madeUpFingering(notes.map(n => Object.assign(n, { hand: ts.practiceHand! })))
+    else for (const n of notes) delete n.finger
+  }
+  FINGER_VERSION.n++
+  useStore.setState({ tracks: [...s.tracks] })
+}
+
+export function ScoreTestPanel() {
+  const active = usePractice(s => s.active)
+  const view = usePractice(s => s.view)
+  const { score, tight, simple, options } = useSongScore()
+  const bars = score?.bars ?? []
+  const notes = bars.reduce((a, b) => a + b.R.filter(e => e.keys && !e.tie).length + b.L.filter(e => e.keys && !e.tie).length, 0)
+  return (
+    <div style={devBox}>
+      <div style={devHead}>The score · practice mode</div>
+      <div>The score shows in practice mode (strip: Score). Built from the two piano tracks: sixteenths and triplets, or eighths when the song looks played in by hand (fewer than 85 % of notes on the grid); swung songs written straight; held notes under moving ones as a second voice; the sustain pedal; chord names above the treble staff. Its choices live in Settings › Score.</div>
+      {!active || !score ? <div style={{ color: 'var(--text-amber)' }}>Go into practice mode on a ready song first.</div> : (
+        <div style={{ fontFamily: 'var(--font-mono)' }}>
+          {bars.length} bars · {notes} chords and notes written · key {keySpecOf(score.keyFifths)} · on the grid {Math.round(tight * 100)} % · {simple ? 'simplified (eighths)' : 'as written'} · triplets {bars.reduce((a, b) => a + new Set([...b.R, ...b.L].filter(e => e.triplet !== undefined).map(e => e.triplet)).size, 0)} · second voices in {bars.filter(b => b.R2 || b.L2).length} bars · pedal marks {bars.reduce((a, b) => a + (b.pedal?.length ?? 0), 0)} · chord names {bars.reduce((a, b) => a + (b.chords?.length ?? 0), 0)} · {score.swing ? 'swung' : 'straight'} · choice: {options.writing}
+        </div>
+      )}
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
+        <OptionBtn active={view === 'score'} onClick={() => usePractice.setState({ view: 'score' })}>Show the score</OptionBtn>
+        <OptionBtn active={view === 'split'} onClick={() => usePractice.setState({ view: 'split' })}>Show Split</OptionBtn>
+        <OptionBtn active={view === 'roll'} onClick={() => usePractice.setState({ view: 'roll' })}>Show the piano roll</OptionBtn>
+        <OptionBtn active={false} onClick={() => useStore.getState().openSettingsWindow('practice', 'score')}>Score settings</OptionBtn>
+        <OptionBtn active={false} onClick={() => setFingers(true)}>Made-up fingering (shown, not saved)</OptionBtn>
+        <OptionBtn active={false} onClick={() => setFingers(false)}>Clear fingering (not saved)</OptionBtn>
+      </div>
+    </div>
+  )
+}
+
+// Dev mode: which reads the hands of a one-track piano (the trained model or
+// today's engine), and the two compared on the open song. Session only.
+interface HandRow { name: string; notes: number; changed: number; engineSure: number; modelSure: number; ms: number }
+export function HandReadingPanel() {
+  const midi = useStore(s => s.midi)
+  const [on, setOn] = useState(handModelOn())
+  const [rows, setRows] = useState<HandRow[] | null>(null)
+  const pick = (v: boolean) => { setHandModelOn(v); setOn(v); if (v) void prescanLibrary() }
+  const scan = useHandPrescan()
+  const stats = readingStats()
+  const reopen = async () => {
+    const path = (midi as any)?._filePath as string | undefined
+    if (path) await window.electronAPI.simulateOpenWith(path)
+  }
+  const compare = () => {
+    if (!midi) return
+    const pianos = midi.tracks.filter(t => t.group === 'piano' && !t.isDrum && t.notes.length)
+    const parts = pianos.map(t => ({ name: t.name || t.gmName, notes: t.notes }))
+    if (pianos.length > 1) parts.push({ name: 'All piano tracks as one', notes: pianos.flatMap(t => t.notes) })
+    const was = handModelOn()
+    setSecondHandReader(null) // the engine alone
+    const out: HandRow[] = []
+    for (const p of parts) {
+      const notes = p.notes.map(n => ({ midi: n.midi, time: n.time, duration: n.duration }))
+      const eng = assignHands(notes).assignments
+      const t0 = performance.now()
+      const m = shippedHandModel().read(notes, eng.map(a => ({ hand: a.hand, confidence: a.confidence })))
+      const ms = performance.now() - t0
+      out.push({ name: p.name, notes: notes.length, ms,
+        changed: m.filter((r, i) => r.hand !== eng[i].hand).length,
+        engineSure: eng.filter(a => a.confidence >= 0.9).length, modelSure: m.filter(r => r.confidence >= 0.9).length })
+    }
+    setHandModelOn(was)
+    setRows(out)
+  }
+  const pc = (a: number, b: number) => `${b ? Math.round(100 * a / b) : 0} %`
+  return (
+    <div style={devBox}>
+      <div style={devHead}>Hand reading · test builds only</div>
+      <div>Which reads the hands of a piano part Orfeo has to guess (one track, two pianos played as one, Prepare for practice). The file's own staves or hand tracks are never re-read. After switching, open the song again: a song already split and saved keeps its hands.</div>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
+        <OptionBtn active={on} onClick={() => pick(true)}>Trained model ({HAND_MODEL_NAME})</OptionBtn>
+        <OptionBtn active={!on} onClick={() => pick(false)}>Today's engine</OptionBtn>
+        <OptionBtn active={false} onClick={() => { void reopen() }}>Open the song again</OptionBtn>
+        <OptionBtn active={false} onClick={compare}>Compare on the open song</OptionBtn>
+      </div>
+      <div style={{ ...devHead, marginTop: 6 }}>Background reading</div>
+      <div>A few seconds after Orfeo opens, the model reads every song in the Library, one at a time on its own processor core, and pauses while a song plays. Each song is read once (again only when its file, the hand settings or the model change), so songs open on readings already made.</div>
+      <div style={{ fontFamily: 'var(--font-mono)' }}>
+        {scan.running ? `Reading: ${scan.done} / ${scan.total} songs looked at, ${scan.read} read now${scan.current ? ` · ${scan.current}` : ''}`
+          : scan.finished ? `Done: ${scan.total} songs looked at, ${scan.read} read now, in ${scan.seconds} s` : on ? 'Not started yet' : "Off (today's engine needs no reading ahead)"}
+        <br />Readings kept: {stats.kept} · this session: {stats.hits} used, {stats.misses} made on the spot
+      </div>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
+        <OptionBtn active={false} onClick={() => { void prescanLibrary() }}>Read the Library now</OptionBtn>
+        <OptionBtn active={false} onClick={() => { void forgetAndRescan() }}>Forget all readings and read again</OptionBtn>
+      </div>
+      {!midi && <div style={{ color: 'var(--text-amber)' }}>Open a song first.</div>}
+      {rows && (rows.length ? (
+        <div style={{ fontFamily: 'var(--font-mono)', display: 'grid', rowGap: 2 }}>
+          {rows.map((r, i) => <div key={i}>{r.name}: {r.notes} notes · the model moves {r.changed} to the other hand · sure: engine {pc(r.engineSure, r.notes)}, model {pc(r.modelSure, r.notes)} · {Math.round(r.ms)} ms</div>)}
+        </div>
+      ) : <div>No piano tracks in this song.</div>)}
+    </div>
+  )
+}
+
+// ── Share my hands for research: the button, what it found, where it went ──
+function ShareHandsControl() {
+  const s = useShareHands()
+  const found = s.staves + s.named + s.orfeo
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}>
+      <div style={{ display: 'flex', gap: 'var(--space-1)' }}>
+        {s.running
+          ? <OptionBtn active={false} onClick={stopSharing}>{t`Stop`}</OptionBtn>
+          : <OptionBtn active={false} onClick={() => { void shareMyHands() }}>{t`Save my hands to share`}</OptionBtn>}
+      </div>
+      {s.running && <div style={{ fontSize: 11, color: 'var(--text-dim)' }}>{t`Looking through your Library: ${s.done} of ${s.total} songs, ${found} with two hands so far.`}</div>}
+      {!s.running && s.savedTo && (
+        <div style={{ fontSize: 11, color: 'var(--text-dim)' }}>
+          {t`${found} songs saved (${s.orfeo} you prepared in Orfeo, ${s.staves} with two staves, ${s.named} with a track for each hand), ${s.sizeKb} KB:`}
+          <div style={{ fontFamily: 'var(--font-mono)', wordBreak: 'break-all', color: 'var(--text-default)' }}>{s.savedTo}</div>
+        </div>
+      )}
+      {!s.running && s.cancelled && <div style={{ fontSize: 11, color: 'var(--text-dim)' }}>{t`Nothing saved.`}</div>}
+      {!s.running && !s.savedTo && !s.cancelled && s.total > 0 && found === 0 && <div style={{ fontSize: 11, color: 'var(--text-dim)' }}>{t`No song in your Library has its piano as two hands yet.`}</div>}
+    </div>
+  )
+}
+
 export const PRACTICE_DEFS: SettingDef[] = [
+  {
+    // dev mode and test builds only until 2.0
+    id: 'practiceMode', icon: Piano, kind: 'switch', useVisible: () => PRACTICE_VISIBLE,
+    Control: () => { const v = useStore(s => s.practiceModeEnabled); return <Switch value={v} onChange={on => {
+      const st = useStore.getState()
+      st.setPracticeModeEnabled(on)
+      // practice mode plays songs from the practice queue: turning it on turns the queue on too
+      if (on && !st.queueEnabled) st.setQueueEnabled(true)
+    }} label={t`Practice mode`} /> },
+  },
+  {
+    id: 'shareHands', icon: Share2, kind: 'choice', useVisible: () => PRACTICE_VISIBLE, Control: ShareHandsControl,
+  },
+  {
+    id: 'toPlayShows', icon: Music, kind: 'choice', useVisible: () => PRACTICE_VISIBLE,
+    Control: () => {
+      const v = useStore(s => s.toPlayShows)
+      return (
+        <div style={{ display: 'flex', gap: 'var(--space-1)' }}>
+          {([['chords', t`Chords`], ['notes', t`Every note`]] as const).map(([k, label]) => (
+            <OptionBtn key={k} active={v === k} onClick={() => useStore.getState().setToPlayShows(k)}>{label}</OptionBtn>
+          ))}
+        </div>
+      )
+    },
+  },
+  {
+    id: 'practicePlaybar', icon: Minus, kind: 'switch', useVisible: () => PRACTICE_VISIBLE,
+    Control: () => { const v = useStore(s => s.practicePlaybar); return <Switch value={v} onChange={useStore.getState().setPracticePlaybar} label={t`Playbar in practice mode`} /> },
+  },
+  {
+    id: 'fingerHints', icon: HandMetal, kind: 'switch', useVisible: () => PRACTICE_VISIBLE,
+    Control: () => { const v = useStore(s => s.fingerHints); return <Switch value={v} onChange={useStore.getState().setFingerHints} label={t`Suggested fingering`} /> },
+  },
+  {
+    id: 'handSize', icon: Hand, kind: 'choice', useVisible: () => PRACTICE_VISIBLE,
+    Control: () => {
+      const v = useStore(s => s.handSize)
+      return (
+        <div style={{ display: 'flex', gap: 'var(--space-1)' }}>
+          {([['small', t`Small`], ['medium', t`Medium`], ['large', t`Large`]] as const).map(([k, label]) => (
+            <OptionBtn key={k} active={v === k} onClick={() => useStore.getState().setHandSize(k)}>{label}</OptionBtn>
+          ))}
+        </div>
+      )
+    },
+  },
+  {
+    id: 'practiceFingering', icon: Numbers, kind: 'switch', useVisible: () => PRACTICE_VISIBLE,
+    Control: () => { const v = useStore(s => s.practiceFingering); return <Switch value={v} onChange={useStore.getState().setPracticeFingering} label={t`Finger numbers on the keyboard`} /> },
+  },
+
+  {
+    id: 'practiceSummary', icon: MessageSquareText, kind: 'switch', useVisible: () => PRACTICE_VISIBLE,
+    Control: () => { const v = useStore(s => s.practiceSummaryEnabled); return <Switch value={v} onChange={useStore.getState().setPracticeSummaryEnabled} label={t`How it went`} /> },
+  },
   {
     id: 'stepThrough', icon: StepForward, kind: 'switch',
     Control: () => { const v = useStore(s => s.stepThroughEnabled); return <Switch value={v} onChange={useStore.getState().setStepThroughEnabled} label={t`Step Through`} /> },
@@ -30,6 +370,28 @@ export const PRACTICE_DEFS: SettingDef[] = [
   {
     id: 'handTags', icon: Tag, kind: 'switch',
     Control: () => { const v = useStore(s => s.showHandLetters); return <Switch value={v} onChange={useStore.getState().setShowHandLetters} label={t`Hand tags`} /> },
+  },
+  {
+    // how many notes of a wide chord each hand takes (handAssignment.ts); was
+    // under the Hand Assignment switch, which went on 25. 11.: the piano you'd
+    // play shows its hands by itself (utils/handColouredTracks.ts)
+    id: 'maxFingers', icon: Hand, kind: 'choice',
+    Control: () => {
+      const lh = useStore(s => s.lhMaxFingers)
+      const rh = useStore(s => s.rhMaxFingers)
+      return (
+        <div style={{ display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+            <span style={{ fontSize: 10, color: 'var(--text-default)', fontFamily: 'var(--font-ui)', whiteSpace: 'nowrap' }}>{t`Left hand`}</span>
+            <FingerStepper value={lh} onChange={useStore.getState().setLhMaxFingers} />
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+            <span style={{ fontSize: 10, color: 'var(--text-default)', fontFamily: 'var(--font-ui)', whiteSpace: 'nowrap' }}>{t`Right hand`}</span>
+            <FingerStepper value={rh} onChange={useStore.getState().setRhMaxFingers} />
+          </div>
+        </div>
+      )
+    },
   },
   {
     id: 'trackVu', icon: Activity, kind: 'switch',

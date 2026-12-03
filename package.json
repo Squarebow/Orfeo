@@ -191,7 +191,7 @@
     }
   },
   "dependencies": {
-    "@coderline/alphatab": "^1.8.4",
+    "@coderline/alphatab": "^1.9.0",
     "@tonejs/midi": "^2.0.28",
     "docx-preview": "^0.4.1",
     "electron-updater": "^6.8.11",
@@ -206,24 +206,25 @@
     "pdfjs-dist": "^6.5.438",
     "pdfkit": "^0.20.2",
     "pixi-filters": "^6.1.5",
-    "pixi.js": "^8.22.0",
+    "pixi.js": "^8.23.0",
     "soundfont-player": "^0.12.0",
     "spessasynth_core": "^4.3.22",
-    "spessasynth_lib": "^4.3.13",
-    "tonal": "^6.4.0",
+    "spessasynth_lib": "^4.3.14",
+    "tonal": "6.4.3",
     "tone": "^15.1.22",
+    "vexflow": "5.11.0",
     "wasm-media-encoders": "^0.7.0",
-    "zustand": "^5.0.16"
+    "zustand": "^5.1.0"
   },
   "devDependencies": {
     "@types/pdfkit": "^0.17.7",
-    "@types/react": "^19.2.18",
+    "@types/react": "^19.3.1",
     "@types/react-dom": "^19.2.4",
     "@vitejs/plugin-react": "^4.5.2",
     "electron": "^44.10.2",
     "electron-builder": "^26.15.3",
     "electron-vite": "^3.1.0",
-    "lucide-react": "^1.70.0",
+    "lucide-react": "^1.79.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "typescript": "^5.8.3"

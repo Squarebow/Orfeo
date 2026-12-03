@@ -12,6 +12,7 @@
 // - Save all: note edits first (their own save), then mixer, tempo & key and
 //   shown / lights / mute together in one version.
 import { useStore, playerTrackFlags } from '../store'
+import { pianoSet } from '../practice/pianoSet'
 import type { TrackState } from '../types'
 import { NES, buildNoteEditSummary } from './noteEditorState'
 import { computeTempoKeyPayload, saveTempoKeyChanges } from './tempoKeySave'
@@ -92,7 +93,7 @@ export function collectUnsaved(): UnsavedRow[] {
     if (f.muted) parts.push(plural(f.muted, t`1 muted or unmuted`, t`${f.muted} muted or unmuted`))
     rows.push({ kind: 'tracks', label: t`Tracks`, detail: parts.join(' · ') })
   }
-  if (countUnsaved(s.tracks, s.mixerBaseline, s.focusActive).playbackEditor) rows.push({ kind: 'playbackEditor', label: t`Playback Editor`, detail: t`Open, with edits` })
+  if (countUnsaved(s.tracks, s.mixerBaseline, s.focusActive || s.practiceActive).playbackEditor) rows.push({ kind: 'playbackEditor', label: t`Playback Editor`, detail: t`Open, with edits` })
   if (s.pendingImportedFile) rows.push({ kind: 'import', label: t`Imported file`, detail: t`Not saved as MIDI yet` })
   return rows
 }
@@ -163,8 +164,9 @@ export async function keepUnsavedAround(save: () => Promise<boolean>, saves: Set
     setTimeout(() => {
       const st = useStore.getState()
       if (!st.noteEditorActive || st.preSoloTrackVisibility !== handBefore || !st.tracks.some(tr => tr.index === handTrack)) return
-      useStore.setState({ noteEditorSoloTrackIndex: null, preSoloTrackVisibility: null })
-      useStore.getState().soloTrackForEdit(handTrack, { keepPlayhead: true })
+      useStore.setState({ noteEditorSoloTrackIndex: null, noteEditorSoloTracks: null, preSoloTrackVisibility: null })
+      const set = pianoSet(useStore.getState().tracks, handTrack)
+      useStore.getState().soloTrackForEdit(handTrack, { keepPlayhead: true, also: set })
     }, 0)
   }
   return ok
@@ -210,6 +212,7 @@ export function undoMixer() {
 
 export function undoTrackFlags() {
   const s = useStore.getState()
+  if (s.practiceActive) s.setPracticeTracks(false)  // practice mode puts its own back first
   if (s.focusActive) s.setTrackMuteFilter(false)  // Focus mode puts its own back first
   const now = useStore.getState()
   for (const tr of now.tracks) {

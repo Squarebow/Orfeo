@@ -1,5 +1,21 @@
 import { useEffect, useState, useCallback, useRef } from 'react'
 import TopBar from './components/Transport/TopBar'
+import PracticeTopBar from './components/Practice/PracticeTopBar'
+import PracticeStrip from './components/Practice/PracticeStrip'
+import ListenPanel from './components/Practice/ListenPanel'
+import PracticeSummaryCard from './components/Practice/PracticeSummaryCard'
+import PracticePickSong from './components/Practice/PracticePickSong'
+import PracticeTrialCard from './components/Practice/PracticeTrialCard'
+import PracticeReview from './components/Practice/PracticeReview'
+import PracticeProgress from './components/Practice/PracticeProgress'
+import ScoreView from './components/Practice/ScoreView'
+import './practice/listen'      // Orfeo listens in practice mode
+import './practice/waiting'     // the song waits for your notes
+import './practice/session'     // every take kept, and how it went in words
+import './practice/keyFingers'  // your fingering on the keyboard
+import './practice/practiceLights'  // a lighted keyboard: the notes you play next
+import './practice/devPlay'     // Dev Tools: playing without a keyboard
+import { usePractice } from './practice/practiceMode'
 import PianoRoll from './components/PianoRoll/PianoRoll'
 import Keyboard from './components/Keyboard/Keyboard'
 import KeyboardControls from './components/Keyboard/KeyboardControls'
@@ -78,11 +94,15 @@ export default function App() {
   const keyboardMode = useStore((s) => keyboardFloats(s) ? 'floating' : 'docked')
   const appTheme = useStore((s) => s.appTheme)
   const presentationMode = useStore((s) => s.presentationMode)
+  const practicing = usePractice((s) => s.active)
+  const scoreView = usePractice((s) => s.active && s.view === 'score')
+  // Split: the score above, the piano roll below it (by the keyboard), half and half
+  const splitView = usePractice((s) => s.active && s.view === 'split')
   const noteEditorActive = useStore((s) => s.noteEditorActive)
-  const cofInline = useStore((s) => s.scaleExplorerOpen)
-  const solfegeInline = useStore((s) => s.solfegeInline)
-  const videoInline = useStore((s) => s.videoInline)
-  const documentsInline = useStore((s) => s.documentsInline)
+  const cofInline = useStore((s) => s.scaleExplorerOpen) && !practicing
+  const solfegeInline = useStore((s) => s.solfegeInline) && !practicing
+  const videoInline = useStore((s) => s.videoInline) && !practicing
+  const documentsInline = useStore((s) => s.documentsInline) && !practicing
   const [miniViewer, setMiniViewer] = useState<DocumentMiniViewer | null>(null)
   const [miniSlot, setMiniSlot] = useState<HTMLDivElement | null>(null)
   const [mainViewerSlot, setMainViewerSlot] = useState<HTMLDivElement | null>(null)
@@ -567,7 +587,10 @@ export default function App() {
 
       {/* ── Presentation Mode: TopBar slides in from top on hover ─────────────
           In normal mode TopBar is in-flow; in PM it becomes a fixed overlay. ── */}
-      {presentationMode ? (
+      {practicing ? (
+        // ── Practice mode: its own narrow top bar, nothing else around the roll ──
+        <><PracticeTopBar /><PracticePickSong /><ListenPanel /><PracticeSummaryCard /><PracticeTrialCard /><PracticeReview /><PracticeProgress /></>
+      ) : presentationMode ? (
         <>
           {/* Hover zone — 8px strip at top edge that reveals the header ────── */}
           <div
@@ -617,8 +640,10 @@ export default function App() {
         onDragLeave={handleDragLeave}
         onDrop={handleDrop}
       >
-        {!presentationMode && <SettingsPanel />}
+        {!presentationMode && !practicing && <SettingsPanel />}
         <div style={{ display: 'flex', flexDirection: 'column', flex: 1, minWidth: 0, overflow: 'hidden' }}>
+          {/* (always in this place, so the piano roll below never starts again when the view changes) */}
+          {midi && splitView ? <div data-score-area style={{ flex: 1, minHeight: 0, position: 'relative' }}><ScoreView /></div> : null}
           <div data-piano-roll-area style={{ flex: 1, minHeight: 0, position: 'relative', paddingTop: 6 }}>
             {everDocuments && (
               <div inert={!documentsInline} style={{ position: 'absolute', inset: 0, zIndex: 3, opacity: documentsInline ? 1 : 0 }}>
@@ -646,13 +671,15 @@ export default function App() {
               </DockedView>
             )}
             {!anyInline && (midi ? <PianoRoll /> : <EmptyState />)}
+            {midi && scoreView && <ScoreView />}
             <CountInOverlay />
           </div>
           <SmallKeyboardSpace />
+          {practicing && <PracticeStrip />}
           {keyboardMode === 'docked' && <Keyboard />}
-          {keyboardMode === 'docked' && <KeyboardControls />}
+          {keyboardMode === 'docked' && !practicing && <KeyboardControls />}
         </div>
-        {!presentationMode && <TrackPanel />}
+        {!presentationMode && !practicing && <TrackPanel />}
 
         {/* ── Drag-over highlight overlay — pointer-events none so it doesn't ─
             block any child interaction; visible only while dragging ── */}

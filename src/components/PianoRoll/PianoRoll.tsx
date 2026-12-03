@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react'
+import { handColouredTracks } from '../../utils/handColouredTracks'
 import { Application, Graphics } from 'pixi.js'
 import type { Track } from '@tonejs/midi'
 import { useStore, playbarOn } from '../../store'
@@ -18,6 +19,9 @@ import { HAND_LH_CSS, HAND_RH_CSS } from '../../utils/handColors'
 import { HitEffectsRenderer } from './HitEffects'
 import { drainHitEffects } from '../../utils/hitEffectQueue'
 import { isOnRoll } from '../../utils/trackShown'
+import { usePractice, practisedHand as practisedHandOf } from '../../practice/practiceMode'
+import { useReview } from '../../practice/reviewState'
+import { reviewMarks, REVIEW_COLORS } from '../../practice/review'
 import { t } from '../../utils/i18n'
 
 const VISIBLE_SECONDS  = 6
@@ -113,7 +117,7 @@ function resolvePianoRollColorsFromCSS() {
 // noteRef — only populated during edit mode's rebuild (see below), so the
 // base fill loop can check editNewNotes.has(ef.noteRef) and skip filling a
 // brand-new, not-yet-saved note (outline-only, drawn by the edit overlay).
-interface FlatNote { midi: number; time: number; duration: number; trackIndex: number; hand?: Hand; noteRef?: ToneNote }
+interface FlatNote { midi: number; time: number; duration: number; trackIndex: number; hand?: Hand; noteRef?: ToneNote; src?: { finger?: number } }
 
 // ── EditFlatNote — actual @tonejs/midi Note references for edit hit-testing ───
 interface EditFlatNote {
@@ -490,7 +494,6 @@ export default function PianoRoll() {
       s.showBarNumbers !== prev.showBarNumbers ||
       s.barStarts !== prev.barStarts ||
       s.noteEditorActive !== prev.noteEditorActive ||
-      s.showHandLabels !== prev.showHandLabels ||
       playbarOn(s) !== playbarOn(prev) ||
       s.keyboardTopY !== prev.keyboardTopY ||
       s.hitEffectsEnabled !== prev.hitEffectsEnabled ||
@@ -502,6 +505,8 @@ export default function PianoRoll() {
       s.playbackState !== prev.playbackState
     ) dirtyRef.current = true
   }), [])
+  // the practice review: its passage and take change what's drawn
+  useEffect(() => useReview.subscribe(() => { dirtyRef.current = true }), [])
 
   // ── Wheel to scrub — disabled in edit mode ───────────────────────────────────
   useEffect(() => {
@@ -579,11 +584,13 @@ export default function PianoRoll() {
       const grid     = new Graphics()
       const barLines = new Graphics()   // bar dividers — behind notes, above key grid
       const notes    = new Graphics()
+      const reviewG  = new Graphics()   // practice review marks — above the notes
       const playhead = new Graphics()
       const editG    = new Graphics()   // edit overlay — must be last (on top)
       app.stage.addChild(grid)
       app.stage.addChild(barLines)
       app.stage.addChild(notes)
+      app.stage.addChild(reviewG)
       app.stage.addChild(playhead)
       const hitEffects = new HitEffectsRenderer(app.stage)   // above playhead, below edit overlay
       hitEffectsRef.current = hitEffects
@@ -651,7 +658,7 @@ export default function PianoRoll() {
 
         const { tracks } = storeRef.current
         const parsedMidi = storeRef.current.midi as any
-        const trackMap = new Map<number, { visible: boolean; muted: boolean; solo: boolean; color: string }>()
+        const trackMap = new Map<number, { visible: boolean; muted: boolean; solo: boolean; color: string; practicePart?: boolean; practiceHand?: 'L' | 'R' }>()
         for (const t of tracks) trackMap.set(t.index, t)
         const hasSolo = tracks.some((t: any) => t.solo)
 
@@ -868,11 +875,11 @@ export default function PianoRoll() {
           applyResize(cw, ch, dpr)
         }
 
-        const { midi, currentTime, tracks, detectedKey, zoomLevel, appTheme, keyboardSize, keyboardOctave, keyView: kv, keyViewLo: kvLo, keyViewHi: kvHi, showBarNumbers, barStarts: storeBars, noteEditorActive, showHandLabels, keyboardTopY, hitEffectsEnabled, hitEffectPattern, hitEffectBloomThreshold, hitEffectBloomIntensity, hitEffectBloomSpread, hitEffectColor } = storeRef.current
+        const { midi, currentTime, tracks, detectedKey, zoomLevel, appTheme, keyboardSize, keyboardOctave, keyView: kv, keyViewLo: kvLo, keyViewHi: kvHi, showBarNumbers, barStarts: storeBars, noteEditorActive, keyboardTopY, hitEffectsEnabled, hitEffectPattern, hitEffectBloomThreshold, hitEffectBloomIntensity, hitEffectBloomSpread, hitEffectColor } = storeRef.current
         const transpose   = (detectedKey as any)?.transpose ?? 0
+        const playbarVisible = playbarOn(storeRef.current)   // practice mode may decide it for itself
         // a portable keyboard's lanes stay as narrow as a 61-key keyboard's
         const { view: keyView, lo: keyViewLo, hi: keyViewHi } = rollView(kv, kvLo, kvHi)
-        const playbarVisible = playbarOn(storeRef.current)
         const W = app.screen.width, H = app.screen.height
         // ── Hit-line Y position — fixed 80% line by default (unchanged), or the
         // live keyboard top edge when the playbar is hidden. `pps` (pixels per
@@ -987,6 +994,7 @@ export default function PianoRoll() {
         }
 
         notes.clear()
+        reviewG.clear()
 
         const ctx = overlayCtxRef.current
         const ov  = overlayCanvasRef.current
@@ -1015,7 +1023,7 @@ export default function PianoRoll() {
           for (const track of midi.tracks) {
             let allSameHand: Hand | null | undefined = undefined
             for (const note of track.notes) {
-              flat.push({ midi: note.midi, time: note.time, duration: note.duration, trackIndex: track.index, hand: note.hand })
+              flat.push({ midi: note.midi, time: note.time, duration: note.duration, trackIndex: track.index, hand: note.hand, src: note })
               if (allSameHand === null) continue
               if (!note.hand) { allSameHand = null; continue }
               if (allSameHand === undefined) allSameHand = note.hand
@@ -1030,19 +1038,31 @@ export default function PianoRoll() {
 
         barStartsRef.current = storeBars
 
-        const trackMap = new Map<number, { visible: boolean; muted: boolean; solo: boolean; color: string }>()
+        const trackMap = new Map<number, { visible: boolean; muted: boolean; solo: boolean; color: string; practicePart?: boolean; practiceHand?: 'L' | 'R'; practiceOnRoll?: boolean }>()
         for (const t of tracks) trackMap.set(t.index, t)
         const hasSolo = tracks.some((t: any) => t.solo)
+        const practiceOn = usePractice.getState().active
+        // the tracks whose notes show their hands (the piano you'd play)
+        const handTracks = handColouredTracks(midi, tracks)
 
         const flat     = flatNotesRef.current
         const startIdx = lowerBound(flat, visStart - visibleSecs)
+        // practice mode, one hand: the other hand's track plays along, drawn faded
+        const practisedHand = usePractice.getState().active ? practisedHandOf() : 'B'
+        // fingering: the numbers on the notes in the Note Editor, where you set
+        // them (in practice mode they're on the keyboard: practice/keyFingers.ts)
+        const showFingers = noteEditorActive && NES.showFingersRef.current
+        const fingerMarks: { x: number; y: number; f: number; hint?: boolean }[] = []
+        const hintsOn = useStore.getState().fingerHints
         for (let i = startIdx; i < flat.length; i++) {
           const note = flat[i]
           if (note.time > visEnd) break
           if (note.time + note.duration < visStart) continue
 
           const ts = trackMap.get(note.trackIndex)
-          if (ts && !isOnRoll(ts, hasSolo)) continue   // what's on the roll: eye, mute and solo — mute kept on with Muted tracks stay on the roll (trackShown.ts)
+          // a band keyboard shown for its harmony (practice mode's band panel): faded, its own colour
+          const bandKeys = practiceOn && !!ts?.practiceOnRoll && !ts.practicePart
+          if (ts && !bandKeys && !isOnRoll(ts, hasSolo)) continue   // what's on the roll: eye, mute and solo — mute kept on with Muted tracks stay on the roll (trackShown.ts)
 
           let shownMidi = note.midi + transpose
           let folded = false
@@ -1065,14 +1085,16 @@ export default function PianoRoll() {
           // notes (no hand tag) keep their normal per-track palette color throughout.
           const isSplitTrack = homogeneousHandTracksRef.current.has(note.trackIndex)
           const trackColorNum = parseInt((ts?.color ?? '#e8a027').replace('#', ''), 16)
-          // Global Settings LH/RH toggle stays authoritative for whether
-          // hand colors SHOW — opening the Note Editor must never itself
-          // change what's on screen. The editor's own Reassign-hands toggle
-          // only ADDS to that (lets you preview hand colors even with the
-          // global toggle off, and gates Assign LH/RH availability); it
-          // never takes display away from what was already showing. ───────
-          const handColoringOn = showHandLabels || (noteEditorActive && NES.reassignHandsMode)
-          const color = !note.hand
+          // The piano you'd play shows its hands, by itself (handColouredTracks.ts);
+          // the Note Editor's own Reassign-hands toggle only ADDS to that (hand
+          // colours on the track being edited, and Assign LH/RH). ───────
+          const handColoringOn = handTracks.has(note.trackIndex) || (noteEditorActive && NES.reassignHandsMode)
+          // practice mode: your part in the colour of the hand it asks you to play,
+          // always (25. 11., the user)
+          const partHand = practiceOn && ts?.practicePart ? ts.practiceHand : undefined
+          const color = partHand && !bandKeys
+            ? (partHand === 'L' ? HAND_LH_COLOR : HAND_RH_COLOR)
+            : !note.hand || bandKeys
             ? trackColorNum
             : (isSplitTrack || handColoringOn)
               ? (note.hand === 'L' ? HAND_LH_COLOR : HAND_RH_COLOR)
@@ -1087,8 +1109,9 @@ export default function PianoRoll() {
           if (noteEditorActive && note.noteRef && NES.newNotes.has(note.noteRef)) continue
 
           const drawW = Math.max(key.width - 2, 1)
+          const otherHand = practisedHand !== 'B' && !!ts?.practiceHand && ts.practiceHand !== practisedHand
           notes.roundRect(key.x + 1, topY, drawW, noteH, NOTE_RADIUS)
-          notes.fill({ color, alpha: folded ? 0.4 : 0.9 })
+          notes.fill({ color, alpha: (folded ? 0.4 : 0.9) * (otherHand ? 0.35 : 1) * (bandKeys ? 0.4 : 1) })
           notes.rect(key.x + 1, topY, drawW, 2)
           notes.fill({ color: NOTE_HIGHLIGHT_COLOR, alpha: folded ? 0.12 : 0.25 })
 
@@ -1100,6 +1123,69 @@ export default function PianoRoll() {
             const edgeX = note.hand === 'L' ? key.x + 1 : key.x + 1 + drawW - edgeW
             notes.rect(edgeX, topY, edgeW, noteH)
             notes.fill({ color: 0xffffff, alpha: 0.55 })
+          }
+          const finger = (note.noteRef as any)?.finger ?? note.src?.finger
+          // Orfeo's suggestion where you haven't set one (Suggested fingering on): grey, in italics
+          const hint = !finger && hintsOn ? ((note.noteRef as any)?.fingerHint ?? (note.src as any)?.fingerHint) : undefined
+          if (finger || hint) fingerMarks.push({ x: key.x + 1 + drawW / 2, y: botY - Math.min(8, noteH / 2), f: finger ?? hint, hint: !finger })
+        }
+
+        // ── Fingering in the Note Editor: the finger number on each note ──────
+        if (showFingers) {
+          if (ctx && fingerMarks.length) {
+            ctx.save()
+            ctx.font = `bold 10px ${FONT_MONO_STR}`
+            ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
+            ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,0.75)'; ctx.fillStyle = '#ffffff'
+            for (const m of fingerMarks) {
+              ctx.font = m.hint ? `italic 10px ${FONT_MONO_STR}` : `bold 10px ${FONT_MONO_STR}`
+              ctx.fillStyle = m.hint ? '#b4b4bc' : '#ffffff'
+              ctx.strokeText(String(m.f), m.x, m.y); ctx.fillText(String(m.f), m.x, m.y)
+            }
+            ctx.restore()
+          }
+        }
+
+        // ── Practice review (stage 5): how each note went, on the music itself.
+        // The passage under review stands out (the rest dimmed); each note gets
+        // a mark of its own shape: ● fine, ○ a little early or late (a line to
+        // where the note is), × missed (its outline), ◆ an extra key. ───────
+        const rv = useReview.getState()
+        if (rv.open && !noteEditorActive) {
+          const yOf = (t: number) => py - (t - currentTime) * pps
+          const pStart = storeBars[rv.from - 1] ?? 0
+          const pEnd = rv.to < storeBars.length ? storeBars[rv.to] : midi.duration
+          const yTop = yOf(pEnd), yBot = yOf(pStart)
+          if (yTop > 0) { reviewG.rect(0, 0, W, yTop); reviewG.fill({ color: 0x000000, alpha: 0.5 }) }
+          if (yBot < H) { reviewG.rect(0, yBot, W, H - yBot); reviewG.fill({ color: 0x000000, alpha: 0.5 }) }
+          const col = (k: keyof typeof REVIEW_COLORS) => parseInt(REVIEW_COLORS[k].slice(1), 16)
+          for (const m of reviewMarks()) {
+            if (Math.max(m.t, m.exp + m.dur) < visStart - 0.5 || Math.min(m.t, m.exp) > visEnd + 0.5) continue
+            let km = m.midi
+            if (fold && (km < fold.min || km > fold.max)) km = foldIntoRange(km, fold.min, fold.max)
+            const key = keyLayoutRef.current[km - midiMin]
+            if (!key) continue
+            const cx = key.x + key.width / 2
+            const r = Math.max(3, Math.min(6, key.width / 2))
+            const y = yOf(m.t)
+            if (m.kind === 'fine') {
+              reviewG.circle(cx, y, r); reviewG.fill({ color: col('fine') })
+              reviewG.circle(cx, y, r); reviewG.stroke({ width: 1, color: 0x101010, alpha: 0.8 })
+            } else if (m.kind === 'early' || m.kind === 'late') {
+              const ye = yOf(m.exp)
+              reviewG.moveTo(cx, ye); reviewG.lineTo(cx, y); reviewG.stroke({ width: 2, color: col(m.kind) })
+              reviewG.circle(cx, y, r); reviewG.fill({ color: 0x101010, alpha: 0.6 })
+              reviewG.circle(cx, y, r); reviewG.stroke({ width: 2, color: col(m.kind) })
+            } else if (m.kind === 'missed') {
+              const top = yOf(m.exp + m.dur)
+              reviewG.rect(key.x + 1, top, Math.max(key.width - 2, 1), Math.max(y - top, 2)); reviewG.stroke({ width: 1.5, color: col('missed'), alpha: 0.9 })
+              reviewG.moveTo(cx - r, y - r); reviewG.lineTo(cx + r, y + r); reviewG.moveTo(cx + r, y - r); reviewG.lineTo(cx - r, y + r)
+              reviewG.stroke({ width: 2, color: col('missed') })
+            } else {
+              const d = r + 1
+              reviewG.moveTo(cx, y - d); reviewG.lineTo(cx + d, y); reviewG.lineTo(cx, y + d); reviewG.lineTo(cx - d, y); reviewG.closePath()
+              reviewG.fill({ color: col('extra') })
+            }
           }
         }
 
@@ -1197,12 +1283,12 @@ export default function PianoRoll() {
       // the DOM Keyboard matches the note's actual on-screen piano-roll
       // color instead of always defaulting to amber. ───────────────────────
       const getNoteColorHex = (note: any, trackIndex: number): string => {
-        const { tracks: stTracks, noteEditorActive: neActive, showHandLabels: shl } = storeRef.current
+        const { tracks: stTracks, noteEditorActive: neActive, midi: md } = storeRef.current
         const ts = stTracks.find((t: any) => t.index === trackIndex)
         const trackColorHex = ts?.color ?? '#e8a027'
         if (!note.hand) return trackColorHex
         const isSplitTrack   = homogeneousHandTracksRef.current.has(trackIndex)
-        const handColoringOn = shl || (neActive && NES.reassignHandsMode)
+        const handColoringOn = handColouredTracks(md, stTracks).has(trackIndex) || (neActive && NES.reassignHandsMode)
         if (isSplitTrack || handColoringOn) return note.hand === 'L' ? HAND_LH_CSS : HAND_RH_CSS
         return trackColorHex
       }
@@ -1783,6 +1869,10 @@ export default function PianoRoll() {
               onClick: () => { assignSelectedHand('R'); setContextMenu(null) },
             })
           }
+          // fingering (keys 1–5 do the same, 0 clears)
+          for (const f of [1, 2, 3, 4, 5]) options.push({ label: t`Finger ${f}`, onClick: () => { setSelectedFinger(f); setContextMenu(null) } })
+          if ([...editSelectedNotes].some(n => (n as any).finger)) options.push({ label: t`No finger`, onClick: () => { setSelectedFinger(undefined); setContextMenu(null) } })
+          if ([...editSelectedNotes].some(n => (n as any).fingerHint && !(n as any).finger)) options.push({ label: t`Keep suggested fingering`, onClick: () => { keepSuggestedFingers(); setContextMenu(null) } })
           if (editSelectedNotes.size >= 2) {
             options.push({
               label: t`Flatten Velocity (selected notes: ${editSelectedNotes.size})`,
@@ -1855,6 +1945,45 @@ export default function PianoRoll() {
         NES.onHistoryChange?.()
       }
 
+      // ── keepSuggestedFingers — Orfeo's suggested finger becomes yours on every
+      // selected note that has one and no finger of yours; one undoable step ──
+      const keepSuggestedFingers = () => {
+        const take = [...editSelectedNotes].filter(n => (n as any).fingerHint && !(n as any).finger)
+        if (!take.length) return
+        const cmd = {
+          description: take.length === 1 ? 'Keep the suggested finger' : `Keep the suggested fingering on ${take.length} notes`,
+          apply() { for (const n of take) (n as any).finger = (n as any).fingerHint },
+          revert() { for (const n of take) delete (n as any).finger },
+        }
+        cmd.apply()
+        NES.history.push(cmd)
+        NES.dirty            = true
+        NES.needsFlatRebuild = true
+        NES.onHistoryChange?.()
+        dirtyRef.current = true
+      }
+
+      // ── setSelectedFinger — fingering on every selected note (1–5, or
+      // none), one undoable step; never a new version (only how it's played) ──
+      const setSelectedFinger = (finger: number | undefined) => {
+        if (editSelectedNotes.size === 0) return
+        // a finger you've just set should be seen
+        if (finger) NES.showFingersRef.current = true
+        const before = [...editSelectedNotes].map(n => ({ note: n, finger: (n as any).finger as number | undefined }))
+        const count = before.length
+        const cmd = {
+          description: finger ? (count === 1 ? `Set finger ${finger}` : `Set finger ${finger} on ${count} notes`) : (count === 1 ? 'Clear fingering' : `Clear fingering on ${count} notes`),
+          apply() { for (const b of before) (b.note as any).finger = finger },
+          revert() { for (const b of before) (b.note as any).finger = b.finger },
+        }
+        cmd.apply()
+        NES.history.push(cmd)
+        NES.dirty            = true
+        NES.needsFlatRebuild = true
+        NES.onHistoryChange?.()
+        dirtyRef.current = true
+      }
+
       // ── onEditKey — Ctrl+Z/Y undo/redo, Delete to remove ─────────────────
       const onEditKey = (e: KeyboardEvent) => {
         if (!storeRef.current.noteEditorActive) return
@@ -1873,6 +2002,10 @@ export default function PianoRoll() {
         } else if ((e.key === 'Delete' || e.key === 'Backspace') && editSelectedNotes.size > 0) {
           e.preventDefault()
           deleteSelectedNotes()
+        } else if (/^[0-5]$/.test(e.key) && !e.ctrlKey && !e.altKey && !e.metaKey && editSelectedNotes.size > 0) {
+          // fingering: 1 the thumb … 5 the little finger, 0 clears
+          e.preventDefault()
+          setSelectedFinger(e.key === '0' ? undefined : Number(e.key))
         }
       }
 

@@ -28,6 +28,8 @@ export const NES = {
   snapRef:            { current: true },
   quantizeDivisorRef: { current: 8 as NEQuantize },
   showNoteNamesRef:   { current: false },
+  // finger numbers on the notes (on by default; setting a finger turns them on)
+  showFingersRef:     { current: true },
   history:            createNoteEditorHistory(),
   dirty:              false,
   newNotes:           new Set<ToneNote>(),
@@ -97,6 +99,7 @@ export const NES = {
     this.snapRef.current            = true
     this.quantizeDivisorRef.current = 8
     this.showNoteNamesRef.current   = false
+    this.showFingersRef.current     = true
     this.activeTool                 = 'select'
     this.reassignHandsMode          = false
   },
@@ -109,7 +112,8 @@ export const NES = {
 /** Do these Note Editor edits change the music (a new version), or only
  *  which hand plays the notes (saved into the same edit file)? */
 export function noteEditsChangeMusic(descriptions: string[]): boolean {
-  return descriptions.some(d => !/^(Assign (left|right) hand|Confirm hands)/i.test(d))
+  // hands and fingering are about how you play it, not the music: no new version
+  return descriptions.some(d => !/^(Assign (left|right) hand|Confirm hands|Set finger|Clear fingering)/i.test(d))
 }
 
 export function buildNoteEditSummary(descriptions: string[]): string {

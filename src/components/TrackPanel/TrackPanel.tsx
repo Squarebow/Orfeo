@@ -9,6 +9,7 @@ import { MarqueeText } from '../MarqueeText'
 import { usePlayback } from '../../hooks/usePlayback'
 import { NES } from '../../utils/noteEditorState'
 import Tooltip from '../Tooltip'
+import PracticeButton from '../Practice/PracticeButton'
 import PianoKeysIcon from '../PianoKeysIcon'
 import { saveTrackFlags } from '../../utils/sessionSave'
 import { isOnRoll } from '../../utils/trackShown'
@@ -306,18 +307,7 @@ export default function TrackPanel() {
           {/* ── Dashed outline + low opacity — a same-shade disabled icon read as
               a normal, clickable nav icon until hovered; this makes "not yet
               shipped" visible at rest, not just on tooltip. ──────────────── */}
-          <Tooltip title={t`A dedicated Practice mode is planned but not built yet.`} oneLine wrapperStyle={{ marginTop: 8 }}>
-          <div
-            style={{
-              color: 'var(--state-disabled)', padding: 3,
-              display: 'flex', alignItems: 'center', justifyContent: 'center',
-              cursor: 'default', opacity: 0.55,
-              border: '1px dashed var(--border2)', borderRadius: 4,
-            }}
-          >
-            <Piano size={18} />
-          </div>
-          </Tooltip>
+          <PracticeButton size={18} wrapperStyle={{ marginTop: 8 }} />
         </div>
       )}
 
@@ -412,20 +402,9 @@ for every track and apply compression.`} wrapperStyle={{ marginTop: 8 }}>
             </button>
             </Tooltip>
             {/* ── Dashed outline + low opacity — see collapsed-strip twin above ── */}
-            <Tooltip title={t`Practice mode - coming soon`} oneLine wrapperStyle={{ marginTop: 8 }}>
-            <div
-              style={{
-                color: 'var(--state-disabled)', padding: 3,
-                display: 'flex', alignItems: 'center', justifyContent: 'center',
-                cursor: 'default', opacity: 0.55,
-                border: '1px dashed var(--border2)', borderRadius: 4,
-              }}
-            >
-              {/* strokeWidth compensates for this icon's larger render size (20 vs
-                  siblings' 16), same reason as the AudioLines note-editor instances above. */}
-              <Piano size={20} strokeWidth={1.6} />
-            </div>
-            </Tooltip>
+            {/* strokeWidth compensates for this icon's larger render size (20 vs
+                siblings' 16), same reason as the AudioLines note-editor instances above. */}
+            <PracticeButton size={20} strokeWidth={1.6} wrapperStyle={{ marginTop: 8 }} />
           </div>
 
           {/* ── Track content ─────────────────────────────────────────────── */}
@@ -668,15 +647,6 @@ function TrackRow({
   const trackVuColorEnabled = useStore(s => s.trackVuColorEnabled)
   const vuFillRef = useRef<HTMLDivElement>(null)
   const vuLevel   = useRef(0)
-  // ── One piano track played by both hands, with Hand Assignment on: a blue and
-  // a pink meter side by side, each following its own hand, so the mode shows at
-  // a glance. A track already split to one hand keeps its single meter. ─────────
-  const showHandLabels = useStore(s => s.showHandLabels)
-  const trackNotes = useStore(s => (s.midi as any)?.tracks?.find((t: any) => t.index === track.index)?.notes)
-  const twoHands = useMemo(() => showHandLabels && !!trackNotes?.some((n: any) => n.hand === 'L') && !!trackNotes?.some((n: any) => n.hand === 'R'),
-    [showHandLabels, trackNotes])
-  const vuFillLhRef = useRef<HTMLDivElement>(null)
-  const vuLevelLh   = useRef(0)
   useEffect(() => {
     if (!trackVuColorEnabled) return
     const unsub = useStore.subscribe(state => {
@@ -686,28 +656,24 @@ function TrackRow({
       if (!tr || tr.muted) return
       const pt = (md as any).tracks?.find((t: any) => t.index === track.index)
       if (!pt) return
-      let maxVel = 0, maxVelLh = 0
+      let maxVel = 0
       for (const note of pt.notes) {
         // Notes are sorted by time — skip once past current window
         if (note.time > currentTime + 0.02) break
         if (currentTime >= note.time + note.duration) continue
-        if (twoHands && note.hand === 'L') { if (note.velocity > maxVelLh) maxVelLh = note.velocity }
-        else if (note.velocity > maxVel) maxVel = note.velocity
+        if (note.velocity > maxVel) maxVel = note.velocity
       }
       if (maxVel > 0) vuLevel.current = maxVel * tr.volume
-      if (maxVelLh > 0) vuLevelLh.current = maxVelLh * tr.volume
     })
     let raf = 0
     const loop = () => {
       vuLevel.current = Math.max(0, vuLevel.current - 0.013)
-      vuLevelLh.current = Math.max(0, vuLevelLh.current - 0.013)
       if (vuFillRef.current) vuFillRef.current.style.transform = `scaleY(${Math.min(1, vuLevel.current)})`
-      if (vuFillLhRef.current) vuFillLhRef.current.style.transform = `scaleY(${Math.min(1, vuLevelLh.current)})`
       raf = requestAnimationFrame(loop)
     }
     raf = requestAnimationFrame(loop)
     return () => { unsub(); cancelAnimationFrame(raf) }
-  }, [trackVuColorEnabled, track.index, twoHands])
+  }, [trackVuColorEnabled, track.index])
 
   // The colour pill beside the name: a VU meter, or a plain bar with the meters off
   const pill = (color: string, fillRef: React.RefObject<HTMLDivElement | null>, style?: React.CSSProperties) => trackVuColorEnabled ? (
@@ -778,9 +744,7 @@ function TrackRow({
         >
           <GripVertical size={11} />
         </div>
-        {/* Left hand left of right hand; the left pill sits in the row's gap, so names stay put */}
-        {twoHands && pill('var(--hand-lh)', vuFillLhRef, { marginLeft: -5, marginRight: -4 })}
-        {pill(twoHands ? 'var(--hand-rh)' : track.color, vuFillRef)}
+        {pill(track.color, vuFillRef)}
         <MarqueeText name={trackLabel(track) ?? ''} spanStyle={{ fontSize: 'var(--text-sm)', fontWeight: 500, color: 'var(--text-muted)' }} />
       </div>
 
@@ -866,8 +830,8 @@ function UnsavedTracksLine() {
       if (!b) continue
       // one change per button that differs (mute, eye, keyboard lights)
       if (tr.showOnKeyboard !== b.showOnKeyboard) n++
-      if (!s.focusActive && tr.muted !== b.muted) n++
-      if (!s.focusActive && !handView && tr.visible !== b.visible) n++
+      if (!s.focusActive && !s.practiceActive && tr.muted !== b.muted) n++
+      if (!s.focusActive && !s.practiceActive && !handView && tr.visible !== b.visible) n++
     }
     return n
   })
