@@ -51,9 +51,11 @@ export default function PracticePickSong() {
       {open && notReady && (
         <div style={{ padding: '0 16px 10px', fontSize: 12, lineHeight: 1.45, color: 'var(--text-muted)' }}>
           {t`${open.replace(/\.(mid|midi)$/i, '')} can't be practised yet.`} {notReady === 'prepare'
-            ? t`The piano needs a track for each hand first: check the hands, then Split & Save, and you're back here.`
+            ? t`The piano needs a track for each hand first: Orfeo splits it, you check the hands, then Approve, and you're back here.`
+            : notReady === 'check'
+            ? t`Orfeo split the piano into its two hands, but nobody has checked them yet: check the hands, then Approve, and you're back here.`
             : reasonText(notReady)}
-          {notReady !== 'prepare' && !canTry && (
+          {notReady !== 'prepare' && notReady !== 'check' && !canTry && (
             <div style={{ marginTop: 8 }}>
               <button onClick={() => leavePractice()}
                 style={{
@@ -62,7 +64,7 @@ export default function PracticePickSong() {
                 }}>{t`Play it outside practice mode`}</button>
             </div>
           )}
-          {(notReady === 'prepare' || canTry) && (
+          {(notReady === 'prepare' || notReady === 'check' || canTry) && (
             <div style={{ marginTop: 8, display: 'flex', gap: 8, flexWrap: 'wrap' }}>
               {canTry && (
                 <button onClick={() => { startTrial() }}
@@ -72,13 +74,13 @@ export default function PracticePickSong() {
                     border: '1px solid var(--accent-amber-strong)', background: 'var(--accent-amber-subtle)', color: AMBER,
                   }}>{t`Try it as it is`}</button>
               )}
-              {notReady === 'prepare' && <button disabled={!editorOn} onClick={() => { prepareFromPractice() }}
+              {(notReady === 'prepare' || notReady === 'check') && <button disabled={!editorOn} onClick={() => { prepareFromPractice() }}
                 title={editorOn ? undefined : t`Turn on MIDI Note Editor in Settings › Editing`}
                 style={{
                   padding: '4px 12px', borderRadius: 'var(--radius-sm)', fontFamily: 'var(--font-ui)', fontSize: 12, fontWeight: 600,
                   cursor: editorOn ? 'pointer' : 'default', border: 'none',
                   background: editorOn ? AMBER : 'var(--bg-tile)', color: editorOn ? 'var(--text-near-black)' : 'var(--text-dim)',
-                }}>{t`Prepare it now`}</button>}
+                }}>{notReady === 'check' ? t`Check the hands now` : t`Prepare it now`}</button>}
             </div>
           )}
         </div>

@@ -83,7 +83,7 @@ function applySongDefaults(): void {
 }
 
 // ── May practice mode open? ──────────────────────────────────────────────────
-export type GateReason = 'off' | 'no-keyboard' | 'no-song' | 'editing' | 'no-piano' | 'too-many' | 'messy' | 'prepare'
+export type GateReason = 'off' | 'no-keyboard' | 'no-song' | 'editing' | 'no-piano' | 'too-many' | 'messy' | 'prepare' | 'check'
 
 export function keyboardConnected(): boolean {
   return useMidiSettings.getState().devices.some(d => d.connected && !d.virtual)
@@ -97,7 +97,7 @@ export function currentSongPractice(): SongPractice | null {
     const ts = s.tracks.find(x => x.index === t.index)
     return { ...t, group: ts?.group ?? t.group, isDrum: ts?.isDrum ?? t.isDrum, trackName: ts?.trackName }
   })
-  return songPracticeState(tracks, { stavePairs: (s.midi as any)._stavePairs ?? [], options: { rhMaxFingers: s.rhMaxFingers, lhMaxFingers: s.lhMaxFingers } })
+  return songPracticeState(tracks, { stavePairs: (s.midi as any)._stavePairs ?? [], options: { rhMaxFingers: s.rhMaxFingers, lhMaxFingers: s.lhMaxFingers }, unchecked: !!s.midi._handsUnchecked })
 }
 
 /** The lesson check of the open song (practice/songCheck.ts): what to leave
@@ -137,6 +137,7 @@ export function practiceGate(): { ok: true; hands: Record<number, 'L' | 'R'>; on
   if (st.state === 'ready') return { ok: true, hands: { [st.left]: 'L', [st.right]: 'R' }, onlyHand: null }
   if (st.state === 'one-hand') return { ok: true, hands: { [st.track]: st.hand }, onlyHand: st.hand }
   if (st.state === 'prepare') return { ok: false, reason: 'prepare', passages: st.passages }
+  if (st.state === 'check') return { ok: false, reason: 'check', passages: st.passages }
   return { ok: false, reason: st.reason, pianos: st.pianos }
 }
 
@@ -248,14 +249,23 @@ export function fixHandsFromPractice(): void {
   s.setNoteEditorActive(true)
 }
 
-/** The open song needs preparing (Pick a song card): leave practice mode for
- *  Prepare for practice in the Note Editor; Split & Save brings you back */
+/** The open song needs preparing (Pick a song card): leave practice mode;
+ *  the piano is split into its two hands at once (unless it is already),
+ *  then the Note Editor walks the places Orfeo isn't sure of, and Approve
+ *  brings you back (3. 12.) */
 export function prepareFromPractice(): boolean {
   const st = currentSongPractice()
-  if (!st || st.state !== 'prepare' || !useStore.getState().noteEditorEnabled) return false
+  if (!st || (st.state !== 'prepare' && st.state !== 'check') || !useStore.getState().noteEditorEnabled) return false
   rememberPracticePlace('prepare')
   leavePractice()
-  openPrepare(st.tracks[0])
+  if (st.state === 'check') { openPrepare(st.left); return true }
+  void (async () => {
+    const { splitPianoNow } = await import('./handsSave')
+    const split = await splitPianoNow(st.tracks[0]).catch(() => false)
+    const now = currentSongPractice()
+    if (split && now?.state === 'check') openPrepare(now.left)
+    else if (!split) openPrepare(st.tracks[0])
+  })()
   return true
 }
 

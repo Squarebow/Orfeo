@@ -2,6 +2,7 @@ import type { ParsedTrack } from '../types'
 import {
   encodeHandRLE, decodeHandRLE, buildHandExportHint, restoreHandTagsFromHints,
   withHandSuffix, nameHandFromSuffix, HAND_ENGINE_VERSION, RESTORED_CONFIDENCE,
+  handsUncheckedIn, setHandsUnchecked,
 } from './handMetadata'
 
 // ── runHandMetadataTest ────────────────────────────────────────────────────
@@ -25,6 +26,8 @@ export function runHandMetadataTest(): number {
   testStaleHintIsIgnored()
   testUnversionedHintIsIgnored()
   testOlderVersionKeepsManualCorrections()
+  testHandTrackKeepsConfirmations()
+  testUncheckedMark()
 
   console.groupEnd()
   return failures
@@ -168,4 +171,29 @@ function testOlderVersionKeepsManualCorrections(): void {
 
   const plain = makeTrack({ index: 8, notes: [{ midi: 60, time: 0, duration: 0.5, velocity: 0.8, trackIndex: 8 }] })
   check(!restoreHandTagsFromHints([plain], [{ text: `ORFEO_HAND_MAP:${HAND_ENGINE_VERSION - 1}:8:L1` }]), 'an older hint with no corrections restores nothing')
+}
+
+// ── A hand track saved halfway through checking keeps what you confirmed ──
+function testHandTrackKeepsConfirmations(): void {
+  const notes = [
+    { midi: 60, time: 0, duration: 0.5, velocity: 0.8, trackIndex: 3, hand: 'R' as const, handSource: 'manual' as const },
+    { midi: 64, time: 0.5, duration: 0.5, velocity: 0.8, trackIndex: 3, hand: 'R' as const, handSource: 'computed' as const },
+  ]
+  const hint = buildHandExportHint(3, 'Piano', notes)
+  check(hint.name === 'Piano RH', 'a one-hand track still gets its hand in the name')
+  check(hint.meta !== null, 'a one-hand track with a confirmed note also carries the map')
+  const track = makeTrack({ index: 3, name: hint.name, notes: notes.map(({ hand: _h, handSource: _s, ...n }) => n) })
+  restoreHandTagsFromHints([track], hint.meta ? [hint.meta] : [])
+  check(track.notes[0].hand === 'R' && track.notes[0].handSource === 'manual', 'the confirmed note comes back as yours')
+  check(track.notes[1].handSource !== 'manual', 'the rest stay as Orfeo read them')
+}
+
+// ── Orfeo's split, not approved yet: the song's mark goes in and out ──
+function testUncheckedMark(): void {
+  const meta = [{ text: 'ORFEO_TRACK_NAME:0:Piano' }]
+  const on = setHandsUnchecked(meta, true)
+  check(handsUncheckedIn(on), 'the mark is found after putting it in')
+  check(setHandsUnchecked(on, true).filter(m => handsUncheckedIn([m])).length === 1, 'putting it in twice leaves one')
+  const off = setHandsUnchecked(on, false)
+  check(!handsUncheckedIn(off) && off.length === 1, 'approving takes only the mark out')
 }

@@ -27,11 +27,12 @@ import { NES } from '../../utils/noteEditorState'
 import { nextOrfeoBaseName, isOrfeoVersionBase } from '../../utils/orfeoVersioning'
 import { getHandPreviewStats, getLowConfidencePassages, estimateHandAccuracy, passageKey, isPassageSeen } from '../../utils/handPreview'
 import { goToPassage, startPracticePrep, passagesOf } from '../../utils/handCheck'
-import { PRACTICE_PREP_VISIBLE, rescoreForCheck } from '../../utils/practiceReadiness'
+import { PRACTICE_PREP_VISIBLE } from '../../utils/practiceReadiness'
 import { currentSongPractice, currentSongCheck, applyMeterFix } from '../../practice/practiceMode'
 import type { Suggestion } from '../../practice/songCheck'
 import LessonCheck from './LessonCheck'
-import { pianoSet, guessAcrossPiano } from '../../practice/pianoSet'
+import { pianoSet, guessAcrossPiano, rescorePiano } from '../../practice/pianoSet'
+import { splitPianoNow } from '../../practice/handsSave'
 import { withHandSuffix } from '../../utils/handMetadata'
 import { getGMName, getGMGroup } from '../../utils/gmInstruments'
 import { computeTempoKeyPayload } from '../../utils/tempoKeySave'
@@ -875,6 +876,7 @@ export default function MidiEditor() {
   const [saving, setSaving] = useState(false)
   const [saveResult, setSaveResult] = useState<{ ok: boolean; msg: string; filePath?: string } | null>(null)
   const [splitResult, setSplitResult] = useState<{ ok: boolean; msg: string } | null>(null)
+  const [preparingSplit, setPreparingSplit] = useState(false)
   const [pendingSplitIndex, setPendingSplitIndex] = useState<number | null>(null)
   // ── Which tracks' hand-split info row is expanded to show the preview
   // graphic — collapsed by default, per-track, info only (no actions). ──────
@@ -1407,15 +1409,16 @@ export default function MidiEditor() {
   // bindings. ─────────────────────────────────────────────────────────────
   // check: "check the passages" — opens on the first passage, looped, with its choices
   // prepare: Prepare for practice — the same check, ending with "save, and it's ready"
-  const handleOpenInNoteEditor = async (trackIndex: number, check = false, prepare = false) => {
+  // Changes staged here are saved or dropped first (false: Cancel, stay)
+  const settleStaged = async (forNoteEditor: boolean): Promise<boolean> => {
     const summary = buildSaveSummary()
     if (summary) {
       const choice = await confirmDialog({
-        title: t`Save changes before editing?`,
-        message: t`This session ${summary}. Save before opening the Note Editor?`,
+        title: forNoteEditor ? t`Save changes before editing?` : t`Save changes first?`,
+        message: forNoteEditor ? t`This session ${summary}. Save before opening the Note Editor?` : t`This session ${summary}. Save before the piano is split into its hands?`,
         buttons: [t`Save`, t`Discard`, t`Cancel`],
       })
-      if (choice === 2) return // Cancel — stay in Playback Editor
+      if (choice === 2) return false // Cancel — stay in Playback Editor
       if (choice === 0) {
         await performSave()
       } else {
@@ -1428,6 +1431,22 @@ export default function MidiEditor() {
         })
       }
     }
+    return true
+  }
+
+  // Prepare for practice, step one (3. 12.): the piano split into a Left
+  // Hand and a Right Hand track at once, Orfeo's guess, saved as a new
+  // version. The row then says how many places need checking.
+  const handlePrepareSplit = async (trackIndex: number) => {
+    if (preparingSplit || !(await settleStaged(false))) return
+    setPreparingSplit(true)
+    const ok = await splitPianoNow(trackIndex).catch(() => false)
+    setPreparingSplit(false)
+    setSplitResult(ok ? { ok: true, msg: t`Split into Left Hand and Right Hand. Now check the hands and approve them.` } : { ok: false, msg: t`Could not find two hands in the piano` })
+  }
+
+  const handleOpenInNoteEditor = async (trackIndex: number, check = false, prepare = false) => {
+    if (!(await settleStaged(true))) return
     // the piano as one instrument: its one or two tracks together (practice/pianoSet.ts)
     const set = pianoSet(useStore.getState().tracks, trackIndex)
     useStore.getState().soloTrackForEdit(trackIndex, { also: set })
@@ -1444,9 +1463,9 @@ export default function MidiEditor() {
     }
     if (prepare) {
       // after any save above, so it reads the song as it is now: how sure
-      // Orfeo is of each saved hand, and its guess across two piano parts
-      const { rhMaxFingers, lhMaxFingers } = useStore.getState()
-      for (const i of set) rescoreForCheck(useStore.getState().midi?.tracks.find(t => t.index === i)?.notes ?? [], { rhMaxFingers, lhMaxFingers })
+      // Orfeo is of each saved hand (across both hands), and its guess
+      // across two piano parts
+      rescorePiano(set)
       guessAcrossPiano(set)
       startPracticePrep(trackIndex)
     }
@@ -1504,16 +1523,30 @@ export default function MidiEditor() {
         </span>
       )
     }
+    // check: Orfeo split the piano into its hands; nobody has approved them yet
+    if (st.state === 'check') {
+      if (trackIndex !== st.left && trackIndex !== st.right) return null
+      const label = st.passages === 0 ? t`Needs checking · Check hands`
+        : st.passages === 1 ? t`Needs checking · 1 place` : t`Needs checking · ${st.passages} places`
+      return (
+        <Tooltip title={t`Check the hands`}
+          description={noteEditorEnabled
+            ? (st.passages === 0
+              ? t`Orfeo split the piano into its two hands and is sure of every note, but nobody has listened yet. Opens both hands in the Note Editor: listen through, then Approve, and the song is ready to practise.`
+              : t`Orfeo split the piano into its two hands. Opens both hands in the Note Editor, at the places Orfeo isn't sure of: keep or fix each one, listen through, then Approve, and the song is ready to practise.`)
+            : t`Turn on MIDI Note Editor in Settings`}>
+          <button onClick={() => { if (noteEditorEnabled) handleOpenInNoteEditor(st.left, st.passages > 0, true) }} disabled={!noteEditorEnabled} style={btn(noteEditorEnabled)}>
+            <PianoKeysIcon width={11} height={11} /> {label}
+          </button>
+        </Tooltip>
+      )
+    }
     // prepare: one track with both hands, or two parts that aren't the hands
-    const label = st.passages === 0 ? t`Prepare for practice`
-      : st.passages === 1 ? t`Prepare for practice · 1 passage` : t`Prepare for practice · ${st.passages} passages`
     return (
       <Tooltip title={t`Prepare for practice`}
-        description={noteEditorEnabled
-          ? t`Opens the piano in the Note Editor, with the hands in colour. Check the passages where Orfeo isn't sure, fix any note in the wrong hand, listen through, then Split & Save: each hand gets its own track.`
-          : t`Turn on MIDI Note Editor in Settings`}>
-        <button onClick={() => { if (noteEditorEnabled) handleOpenInNoteEditor(st.tracks[0], st.passages > 0, true) }} disabled={!noteEditorEnabled} style={btn(noteEditorEnabled)}>
-          <PianoKeysIcon width={11} height={11} /> {label}
+        description={t`Splits the piano into a Left Hand and a Right Hand track, Orfeo's guess at each note's hand, saved as a new version. Then you check the places Orfeo isn't sure of and approve the hands.`}>
+        <button onClick={() => { void handlePrepareSplit(st.tracks[0]) }} disabled={preparingSplit} style={btn(!preparingSplit)}>
+          <PianoKeysIcon width={11} height={11} /> {preparingSplit ? t`Splitting…` : t`Prepare for practice`}
         </button>
       </Tooltip>
     )

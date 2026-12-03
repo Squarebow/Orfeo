@@ -60,7 +60,7 @@ export function countPracticePianos(rows: { group: string; isDrum?: boolean; inc
 export const NOT_A_PIANO_LESSON = new Set([6, 7])
 /** Raised with every change to what counts as ready: the background reading's
  *  kept answers (practice/handPrescan.ts) are then worked out again */
-export const READY_RULES = 4
+export const READY_RULES = 5
 export const isPracticePiano = (t: { group?: string; isDrum?: boolean; program?: number }): boolean =>
   t.group === 'piano' && !t.isDrum && !NOT_A_PIANO_LESSON.has(t.program ?? 0)
 
@@ -86,8 +86,13 @@ export const isPracticePiano = (t: { group?: string; isDrum?: boolean; program?:
 //                            piano as one, you check the hands, and saving
 //                            makes the two hand tracks
 //   none, or three or more → can't be practised (decide in the Playback Editor)
+//   two hand tracks Orfeo made, not approved yet (the song's mark, utils/
+//   handMetadata.ts)
+//                          → Check hands: the Note Editor walks the places
+//                            Orfeo isn't sure of, then you approve (3. 12.)
 export type SongPractice =
   | { state: 'ready'; left: number; right: number }
+  | { state: 'check'; left: number; right: number; passages: number }
   | { state: 'one-hand'; track: number; hand: 'L' | 'R' }
   | { state: 'prepare'; tracks: number[]; passages: number }
   | { state: 'cant'; reason: 'no-piano' | 'too-many' | 'messy'; pianos: number }
@@ -140,7 +145,7 @@ export function ownHandPair<T extends { index: number; name?: string; trackName?
 
 export function songPracticeState(
   tracks: { index: number; group?: string; isDrum?: boolean; name?: string; trackName?: string; notes: ParsedNote[]; program?: number }[],
-  { stavePairs = [], options = {} }: { stavePairs?: [number, number][]; options?: HandAssignOptions } = {},
+  { stavePairs = [], options = {}, unchecked = false }: { stavePairs?: [number, number][]; options?: HandAssignOptions; unchecked?: boolean } = {},
 ): SongPractice {
   const others = tracks.some(t => !isPracticePiano(t) && t.notes.length > 0)
   const pianos = tracks.filter(t => isPracticePiano(t) && t.notes.length > 0 && (!others || t.notes.length >= MIN_PRACTICE_NOTES))
@@ -154,6 +159,12 @@ export function songPracticeState(
   // "always exactly two piano tracks, never more")
   if (pianos.length > MAX_PRACTICE_PIANOS) return { state: 'cant', reason: 'too-many', pianos: pianos.length }
   const own = ownHandPair(pianos, stavePairs)
+  // Orfeo's own split, not approved yet: how many places to check, read
+  // across both hands together (one hand alone says nothing about the other)
+  if (own && unchecked) {
+    const both = [...(pianos.find(t => t.index === own.left)?.notes ?? []), ...(pianos.find(t => t.index === own.right)?.notes ?? [])]
+    return { state: 'check', left: own.left, right: own.right, passages: trackPracticeState(pianoNotes(both), { options }).passages }
+  }
   if (own) return { state: 'ready', left: own.left, right: own.right }
   // notes no lesson can be made of: the same key struck twice at once, or
   // re-struck faster than a hand can, all through (practice/songCheck.ts)
@@ -166,10 +177,22 @@ export function songPracticeState(
     return { state: 'prepare', tracks: [t.index], passages: trackPracticeState(t.notes, { options }).passages }
   }
   const [a, b] = pianos
-  const both = [...a.notes, ...b.notes].sort((x, y) => x.time - y.time)
+  const both = pianoNotes([...a.notes, ...b.notes])
   const check = trackPracticeState(both, { options })
   // two parts that aren't the hands, or hands that don't hold up: checked as one piano in the Note Editor
   return { state: 'prepare', tracks: [a.index, b.index], passages: check.passages }
+}
+
+// The piano's notes in time order, the same list (same object) for the same
+// notes, so the hands worked out again (freshConfidences) are kept between
+// the readiness, the passage count and the check itself, not read each time
+// (in whatever order the tracks come)
+let lastPiano: { key: Set<ParsedNote>; list: ParsedNote[] } | null = null
+export function pianoNotes(notes: ParsedNote[]): ParsedNote[] {
+  if (lastPiano && lastPiano.key.size === notes.length && notes.every(n => lastPiano!.key.has(n))) return lastPiano.list
+  const list = [...notes].sort((x, y) => x.time - y.time)
+  lastPiano = { key: new Set(notes), list }
+  return list
 }
 
 // A saved song comes back with its hands but not with how sure Orfeo was

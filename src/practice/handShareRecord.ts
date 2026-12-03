@@ -32,9 +32,9 @@ export interface SharedSong {
 
 const MIN_NOTES = 50
 
-export function sharedSong(midi: { tracks: { index: number; group?: string; isDrum?: boolean; name?: string; notes: ParsedNote[] }[]; _stavePairs?: [number, number][] }, options: HandAssignOptions): SharedSong | null {
+export function sharedSong(midi: { tracks: { index: number; group?: string; isDrum?: boolean; name?: string; notes: ParsedNote[] }[]; _stavePairs?: [number, number][]; _handsUnchecked?: boolean }, options: HandAssignOptions): SharedSong | null {
   const pairs = midi._stavePairs ?? []
-  const st = songPracticeState(midi.tracks, { stavePairs: pairs, options })
+  const st = songPracticeState(midi.tracks, { stavePairs: pairs, options, unchecked: !!midi._handsUnchecked })
   if (st.state !== 'ready') return null
   const L = midi.tracks.find(t => t.index === st.left), R = midi.tracks.find(t => t.index === st.right)
   if (!L || !R) return null

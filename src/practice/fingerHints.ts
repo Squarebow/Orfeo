@@ -33,7 +33,7 @@ function update() {
   let parts = s.tracks.filter(t => t.practicePart && t.practiceHand).map(ts => ({ index: ts.index, hand: ts.practiceHand! }))
   if (!parts.length && s.fingerHints) {
     const sp = currentSongPractice()
-    if (sp?.state === 'ready') parts = [{ index: sp.left, hand: 'L' }, { index: sp.right, hand: 'R' }]
+    if (sp?.state === 'ready' || sp?.state === 'check') parts = [{ index: sp.left, hand: 'L' }, { index: sp.right, hand: 'R' }]
     else if (sp?.state === 'one-hand') parts = [{ index: sp.track, hand: sp.hand }]
   }
   const tracks = parts.map(ts => ({ ts: { index: ts.index, practiceHand: ts.hand }, notes: (s.midi?.tracks.find(t => t.index === ts.index)?.notes ?? []) as HNote[] }))

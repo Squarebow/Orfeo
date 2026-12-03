@@ -202,7 +202,10 @@ export function buildHandExportHint(
 
   const allSame = hands.every(h => h === hands[0])
   if (allSame && hands.length === notes.length) {
-    return { name: withHandSuffix(trackName, hands[0]), meta: null }
+    // the hands you set or confirmed ride along in the map, so a hand track
+    // saved halfway through checking keeps them (3. 12.: the name alone lost them)
+    const mine = notes.some(n => n.handSource === 'manual')
+    return { name: withHandSuffix(trackName, hands[0]), meta: mine ? encodeHandMapMeta(trackIndex, hands, tagged.map(n => n.handSource ?? 'computed')) : null }
   }
   const sources = tagged.map(n => n.handSource ?? 'computed')
   return { name: trackName, meta: encodeHandMapMeta(trackIndex, hands, sources) }
@@ -252,4 +255,23 @@ export function restoreHandTagsFromHints(
   }
 
   return restoredAny
+}
+
+// ── Hands Orfeo split but nobody has approved yet ──────────────────────────
+// Orfeo's own split names its tracks Left / Right like an arranger's would, so
+// the names alone can't say who made the hands. This header text event says
+// Orfeo did and nobody has approved them: until you check the unsure places
+// and approve, the song isn't ready to practise (3. 12., the user: a split
+// was a lesson at once, with wrong notes nobody had looked at). Approving
+// takes it out. One mark for the song, not per track: saves renumber tracks.
+export const HANDS_UNCHECKED = 'ORFEO_HANDS_UNCHECKED'
+
+export function handsUncheckedIn(meta: { text?: string }[]): boolean {
+  return meta.some(m => typeof m.text === 'string' && m.text.startsWith(HANDS_UNCHECKED))
+}
+
+/** Put the mark in (true) or take it out (false), on a header meta list */
+export function setHandsUnchecked<T extends { text?: string }>(meta: T[], on: boolean): (T | TextMeta)[] {
+  const rest = meta.filter(m => !(typeof m.text === 'string' && m.text.startsWith(HANDS_UNCHECKED)))
+  return on ? [...rest, { type: 'text', text: HANDS_UNCHECKED, ticks: 0 }] : rest
 }

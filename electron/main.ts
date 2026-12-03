@@ -11,7 +11,7 @@ import PDFDocument from 'pdfkit'
 import { assignHands, assignHandsByTrack, findStavePairs } from '../src/utils/handAssignment'
 import { setHandModelOn } from '../src/utils/handModelReader'
 import { addReadings, allReadings, forgetReadings, type StoredReadings } from '../src/utils/handReadCache'
-import { buildHandExportHint, withHandSuffix, nameHandFromSuffix, parseHandMapMeta, handsToRestore, RESTORED_CONFIDENCE } from '../src/utils/handMetadata'
+import { buildHandExportHint, withHandSuffix, nameHandFromSuffix, parseHandMapMeta, handsToRestore, RESTORED_CONFIDENCE, setHandsUnchecked } from '../src/utils/handMetadata'
 import { getGMGroup } from '../src/utils/gmInstruments'
 import { exportsDir, nextFreeName, safeExportBaseName } from './exportName'
 import { scanMidiFolder, listFolderNames } from './libraryScan'
@@ -1310,6 +1310,12 @@ ipcMain.handle('editor:save', async (_e, payload: {
       // Mute is kept, not a reason to leave a track out (removing = unticking Include)
       if (entry?.muted !== undefined) (midi.header as any).meta.push({ type: 'text', text: `ORFEO_TRACK_MUTED:${outIdx}:${entry.muted ? 1 : 0}`, ticks: 0 })
     })
+
+    // A split here is Orfeo's guess at the hands: not ready to practise until
+    // someone checks and approves it (src/utils/handMetadata.ts, 3. 12.)
+    if (payload.includedTracks.some(it => it.splitHand)) {
+      ;(midi.header as any).meta = setHandsUnchecked((midi.header as any).meta ?? [], true)
+    }
 
     // ── Inject hand-assignment export hint for every tagged track ─────────────
     // Homogeneous track (every note the same hand) → " (RH)"/" (LH)" name

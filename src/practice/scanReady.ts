@@ -36,7 +36,7 @@ export function isPracticeReady(bytes: ArrayBuffer, name: string, path: string):
 function readyAndFingerprint(bytes: ArrayBuffer, name: string, path: string): { ready: boolean; fp: string } {
   const m: any = parseMidiBuffer(bytes, name, path)
   const s = useStore.getState()
-  const st = songPracticeState(m.tracks, { stavePairs: m._stavePairs ?? [], options: { rhMaxFingers: s.rhMaxFingers, lhMaxFingers: s.lhMaxFingers } })
+  const st = songPracticeState(m.tracks, { stavePairs: m._stavePairs ?? [], options: { rhMaxFingers: s.rhMaxFingers, lhMaxFingers: s.lhMaxFingers }, unchecked: !!m._handsUnchecked })
   return { ready: st.state === 'ready' || st.state === 'one-hand', fp: pianoFingerprint(m.tracks) }
 }
 

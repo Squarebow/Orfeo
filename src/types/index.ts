@@ -110,6 +110,8 @@ export interface ParsedMidi {
   // ── The two staves of each keyboard instrument written as two tracks (track
   // indices, upper first): the chord reading treats each pair as one instrument
   _stavePairs?: [number, number][]
+  /** Orfeo split the piano into its hands and nobody has approved them yet (handMetadata.ts) */
+  _handsUnchecked?: boolean
 }
 
 export type PlaybackState = 'stopped' | 'playing' | 'paused'

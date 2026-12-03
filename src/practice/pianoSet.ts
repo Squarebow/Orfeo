@@ -2,7 +2,7 @@ import type { Midi } from '@tonejs/midi'
 import type { ParsedNote } from '../types'
 import { assignHands, type HandAssignOptions } from '../utils/handAssignment'
 import { stripHandSuffix, withHandSuffix } from '../utils/handMetadata'
-import { isPracticePiano, trackHand, MAX_PRACTICE_PIANOS, PRACTICE_PREP_VISIBLE } from '../utils/practiceReadiness'
+import { isPracticePiano, trackHand, MAX_PRACTICE_PIANOS, PRACTICE_PREP_VISIBLE, pianoNotes, rescoreForCheck } from '../utils/practiceReadiness'
 import { useStore } from '../store'
 import { NES } from '../utils/noteEditorState'
 import { copyHandTagsOntoEditBuffer } from '../utils/noteEditorCommands'
@@ -53,6 +53,15 @@ export function guessAcrossPiano(set: number[]): void {
   if (!guessHandsAcross(notes, { rhMaxFingers: s.rhMaxFingers, lhMaxFingers: s.lhMaxFingers })) return
   if (NES.editMidi && s.midi) copyHandTagsOntoEditBuffer(s.midi, NES.editMidi)
   useStore.setState(st => ({ handCheckRev: st.handCheckRev + 1 }))
+}
+
+/** Before checking: how sure Orfeo is of each saved hand, worked out again
+ *  across the whole piano (both hand tracks together: one hand alone says
+ *  nothing about where the other one is) */
+export function rescorePiano(set: number[]): void {
+  const s = useStore.getState()
+  const notes = set.flatMap(i => s.midi?.tracks.find(t => t.index === i)?.notes ?? [])
+  rescoreForCheck(pianoNotes(notes), { rhMaxFingers: s.rhMaxFingers, lhMaxFingers: s.lhMaxFingers })
 }
 
 /** Saving: the piano tracks of the Note Editor's copy become one Left Hand

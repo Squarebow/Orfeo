@@ -9,8 +9,7 @@ import { create } from 'zustand'
 import { useStore } from '../store'
 import { NES } from '../utils/noteEditorState'
 import { endHandCheck, goToPassage, passagesOf, startPracticePrep } from '../utils/handCheck'
-import { rescoreForCheck } from '../utils/practiceReadiness'
-import { pianoSet, guessAcrossPiano } from './pianoSet'
+import { pianoSet, guessAcrossPiano, rescorePiano } from './pianoSet'
 import { HAND_ASSIGN_GROUPS } from '../utils/keyboardGroups'
 
 export interface Away {
@@ -59,8 +58,7 @@ export function openPrepare(track: number): void {
   s.soloTrackForEdit(track, { also: set })
   const t = s.tracks.find(x => x.index === track)
   if (t && HAND_ASSIGN_GROUPS.has(t.group) && !t.isDrum) { NES.reassignHandsMode = true; NES.onReassignHandsModeChange?.() }
-  const { rhMaxFingers, lhMaxFingers } = useStore.getState()
-  for (const i of set) rescoreForCheck(useStore.getState().midi?.tracks.find(x => x.index === i)?.notes ?? [], { rhMaxFingers, lhMaxFingers })
+  rescorePiano(set)
   guessAcrossPiano(set)
   startPracticePrep(track)
   useStore.getState().setNoteEditorActive(true)

@@ -61,7 +61,7 @@ export default function PracticeTrialCard() {
         {report.action && (
           <button onClick={disabled ? undefined : doIt} disabled={disabled} style={btn}
             title={disabled ? t`Turn on MIDI Note Editor in Settings › Editing` : undefined}>
-            {report.action === 'prepare' ? t`Prepare it` : t`Open the Lesson check`}
+            {report.action === 'prepare' ? (report.checking ? t`Check the hands` : t`Prepare it`) : t`Open the Lesson check`}
           </button>
         )}
         <button onClick={close} style={{ marginLeft: 'auto', background: 'none', border: 'none', padding: 0, cursor: 'pointer', fontFamily: 'var(--font-ui)', fontSize: 11, color: 'var(--text-muted)', textDecoration: 'underline', textUnderlineOffset: 2 }}>

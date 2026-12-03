@@ -102,6 +102,11 @@ export function runSongCheckTest(): number {
     ]
     check(songPracticeState(two(rh())).state === 'ready', 'two hand tracks that play like hands: ready')
     check(songPracticeState(two(badR)).state === 'prepare', 'two hand tracks no hand could play: prepare, not ready')
+    // Orfeo's own split, not approved yet (3. 12.): to check, never ready
+    const unchecked = songPracticeState(two(rh()), { unchecked: true })
+    check(unchecked.state === 'check' && unchecked.left === 0 && unchecked.right === 1, "Orfeo's split, not approved: needs checking, not ready")
+    check(unchecked.state === 'check' && unchecked.passages >= 0, 'needs checking: says how many places')
+    check(songPracticeState(two(badR), { unchecked: true }).state === 'prepare', "Orfeo's split no hand could play: prepare again")
     const doubled = [{ index: 0, group: 'piano', isDrum: false, name: 'Piano', notes: pn([...lh(), ...lh(), ...rh(), ...rh()], 'R') }]
     const st = songPracticeState(doubled)
     check(st.state === 'cant' && st.reason === 'messy', 'every note doubled: no lesson')

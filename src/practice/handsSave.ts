@@ -1,0 +1,145 @@
+import type { Midi } from '@tonejs/midi'
+import { useStore } from '../store'
+import { editableCopyToBuffer, midiToEditableCopy, copyHandTagsOntoEditBuffer } from '../utils/noteEditorCommands'
+import { restoreLeadForSave } from '../utils/smfLead'
+import { buildHandExportHint, setHandsUnchecked } from '../utils/handMetadata'
+import { fingerMeta, isFingerMeta } from '../utils/fingering'
+import { parseMidiBuffer } from '../utils/midiParser'
+import { songKey } from '../utils/songIdentity'
+import { carryCorrection } from '../utils/tempoCorrection'
+import { detectKeyFromTracks, parseKeySignature } from '../utils/keyDetection'
+import { keepUnsavedAround } from '../utils/sessionSave'
+import { PRACTICE_PREP_VISIBLE } from '../utils/practiceReadiness'
+import { pianoSet, guessAcrossPiano, reshapePianoToHands } from './pianoSet'
+
+// ── Saving an edited copy of the song ────────────────────────────────────────
+// The Note Editor's save, and Prepare for practice's split (which needs no
+// Note Editor open): the piano reshaped into its two hand tracks, the hands
+// and fingering kept in the file, the song saved and opened again.
+//
+// The hands' mark (utils/handMetadata.ts): a split Orfeo makes is marked
+// "not checked yet"; Approve takes the mark out; any other save keeps it.
+
+/** The piano tracks of the set `track` belongs to (practice/pianoSet.ts) */
+export function pianoIndexes(track: number): number[] {
+  const s = useStore.getState()
+  return pianoSet(s.tracks, track).filter(i => s.tracks.find(t => t.index === i && t.group === 'piano'))
+}
+
+export interface CopySave {
+  editMidi: Midi
+  /** the piano tracks to save as a Left Hand and a Right Hand track (none: leave the tracks as they are) */
+  piano: number[]
+  /** the notes changed (a new version), apart from any split */
+  changesMusic: boolean
+  /** the hands are approved: the "not checked yet" mark comes out */
+  approve?: boolean
+  summary?: string
+}
+
+/** Saves the copy and opens the saved song. False when it didn't save. */
+export async function saveEditedCopy({ editMidi, piano, changesMusic, approve = false, summary }: CopySave): Promise<boolean> {
+  const sourcePath = (useStore.getState().midi as any)?._filePath as string | undefined
+  if (!sourcePath) return false
+
+  // The piano saved as two tracks, Left Hand and Right Hand, every note on
+  // its hand's track. The first time this splits a track or turns two parts
+  // into the hands, it's a new version, and Orfeo's hands wait for approval.
+  const reshaped = piano.length > 0 && PRACTICE_PREP_VISIBLE ? reshapePianoToHands(editMidi, piano) : false
+  let meta: any[] = ((editMidi.header as any).meta ?? []).filter(
+    (m: any) => !(typeof m.text === 'string' && m.text.startsWith('ORFEO_HAND_MAP:')) && !isFingerMeta(m.text)
+  )
+  if (reshaped) meta = setHandsUnchecked(meta, true)
+  if (approve) meta = setHandsUnchecked(meta, false)
+  ;(editMidi.header as any).meta = meta
+  // the hands, kept in the file: a name for a one-hand track, a map for a
+  // mixed one. (track as any).index is the compacted (non-empty tracks only)
+  // index midiToEditableCopy() stamps, which is what the reload matches on.
+  editMidi.tracks.forEach(track => {
+    if (!track.notes.some((n: any) => n.hand !== undefined)) return
+    const hint = buildHandExportHint((track as any).index, track.name, track.notes as any)
+    track.name = hint.name
+    if (hint.meta) (editMidi.header as any).meta.push(hint.meta)
+  })
+  // the fingering, kept in the file the same way (utils/fingering.ts)
+  editMidi.tracks.forEach(track => {
+    const fm = fingerMeta((track as any).index, track.notes as any)
+    if (fm) (editMidi.header as any).meta.push(fm)
+  })
+
+  // A song opened with its empty bars skipped is saved with them put back:
+  // the switch never changes a song on disk (utils/prepareSong.ts)
+  const open = useStore.getState().midi
+  const lead = open?._leadTick ?? 0
+  const buf = editableCopyToBuffer(lead > 0 && open?._origRaw ? restoreLeadForSave(editMidi, open._origRaw, lead) : editMidi)
+  const bytes = new Uint8Array(buf)
+  let binary = ''
+  for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i])
+
+  // only hands assigned or confirmed: saved into the same edit file (orfeoVersioning.ts)
+  const newVersion = reshaped || changesMusic
+  const result = await window.electronAPI.saveNoteEditor({ filePath: sourcePath, base64: btoa(binary), summary, newVersion })
+  if (!result.ok) return false
+  if (result.filePath) useStore.getState().notifyLibrarySaved(result.filePath)
+
+  if (result.base64 && result.fileName && result.filePath) {
+    const b = atob(result.base64)
+    const arr = new Uint8Array(b.length)
+    for (let i = 0; i < b.length; i++) arr[i] = b.charCodeAt(i)
+    const parsed = parseMidiBuffer(arr.buffer, result.fileName, result.filePath)
+    // keep the song's tap-tempo correction on the saved version (timing unchanged)
+    const moved = carryCorrection(useStore.getState().tempoCorrections, useStore.getState().songKey, songKey(arr.buffer), 1)
+    if (moved) useStore.setState({ tempoCorrections: moved })
+    useStore.getState().setMidi(parsed)
+    const raw = parsed as any
+    if (raw._keySignature != null) useStore.getState().setDetectedKey(parseKeySignature(raw._keySignature.key, raw._keySignature.scale))
+    else useStore.getState().setDetectedKey(detectKeyFromTracks(parsed.tracks))
+  }
+  return true
+}
+
+/** Prepare for practice, step one: the piano (one track with both hands, or
+ *  two parts that aren't the hands) becomes a Left Hand and a Right Hand
+ *  track at once, Orfeo's guess, saved as a new version marked "not checked
+ *  yet". Checking and approving come next (3. 12., the user: split first,
+ *  then check, never a lesson before you approve). */
+export async function splitPianoNow(track: number): Promise<boolean> {
+  const s = useStore.getState()
+  const raw = (s.midi as any)?._raw as ArrayBuffer | undefined
+  const piano = pianoIndexes(track)
+  if (!raw || piano.length === 0) return false
+  const notes = piano.flatMap(i => s.midi?.tracks.find(t => t.index === i)?.notes ?? [])
+  if (!notes.some(n => n.hand === 'L') || !notes.some(n => n.hand === 'R')) {
+    // two parts: the guess comes first, then the hands can be told
+    if (piano.length !== 2) return false
+  }
+  // two parts: Orfeo's guess at the hands across both, as one piano
+  guessAcrossPiano(piano)
+  return keepUnsavedAround(async () => {
+    const now = useStore.getState().midi
+    const edit = midiToEditableCopy(raw)
+    copyHandTagsOntoEditBuffer(now, edit)
+    return saveEditedCopy({ editMidi: edit, piano, changesMusic: true, summary: 'Split the piano into a left-hand and a right-hand track' })
+  }, new Set(['notes']), false)
+}
+
+// Approve: the next save takes the "not checked yet" mark out. Set by the
+// Note Editor's Approve button just before it saves.
+let approving = false
+export function approveOnNextSave(): void { approving = true }
+export function takeApproval(): boolean { const a = approving; approving = false; return a }
+
+/** After a save that split the piano in the Note Editor: go straight on to
+ *  checking the two new hand tracks (no trip back to the Playback Editor) */
+export function continueToCheck(): void {
+  setTimeout(async () => {
+    const [{ currentSongPractice }, { startPracticePrep, passagesOf, goToPassage }, { rescorePiano }] =
+      await Promise.all([import('./practiceMode'), import('../utils/handCheck'), import('./pianoSet')])
+    const st = currentSongPractice()
+    if (st?.state !== 'check' || !useStore.getState().noteEditorActive) return
+    rescorePiano([st.left, st.right])
+    startPracticePrep(st.left)
+    if (passagesOf(st.left).length === 0) useStore.setState({ handCheckDone: true })
+    else goToPassage(st.left, 0)
+  }, 50)
+}

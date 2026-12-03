@@ -4,14 +4,6 @@ import { usePracticeAway, awayFromPractice, backToPractice } from '../../practic
 import { useStore } from '../../store'
 import { NES, buildNoteEditSummary, noteEditsChangeMusic, type NETool } from '../../utils/noteEditorState'
 import { confirmDialog } from '../../utils/confirmController'
-import { editableCopyToBuffer } from '../../utils/noteEditorCommands'
-import { restoreLeadForSave } from '../../utils/smfLead'
-import { buildHandExportHint } from '../../utils/handMetadata'
-import { fingerMeta, isFingerMeta } from '../../utils/fingering'
-import { parseMidiBuffer } from '../../utils/midiParser'
-import { songKey } from '../../utils/songIdentity'
-import { carryCorrection } from '../../utils/tempoCorrection'
-import { detectKeyFromTracks, parseKeySignature } from '../../utils/keyDetection'
 import { getPianoRollAreaRect, getPianoRollCenterX } from '../../utils/modalAnchors'
 import { modalCloseButtonStyle, modalCloseButtonHoverColor, modalCloseButtonIdleColor } from '../../utils/modalCloseButtonStyle'
 import { HAND_ASSIGN_GROUPS } from '../../utils/keyboardGroups'
@@ -20,8 +12,8 @@ import { t } from '../../utils/i18n'
 import { keepUnsavedAround } from '../../utils/sessionSave'
 import { getLowConfidencePassages, estimateHandAccuracy } from '../../utils/handPreview'
 import { goToPassage, togglePassagePlay, markPassageCorrect, fixPassageByHand } from '../../utils/handCheck'
-import { pianoSet, guessAcrossPiano, reshapePianoToHands } from '../../practice/pianoSet'
-import { PRACTICE_PREP_VISIBLE } from '../../utils/practiceReadiness'
+import { pianoSet, guessAcrossPiano } from '../../practice/pianoSet'
+import { saveEditedCopy, pianoIndexes, takeApproval, approveOnNextSave, continueToCheck } from '../../practice/handsSave'
 
 // ── Toolbar SVG icons ─────────────────────────────────────────────────────────
 const IconVelocity = () => (
@@ -130,67 +122,18 @@ export default function NoteEditorToolbar() {
   const saveNoteEdits = async (): Promise<boolean> => {
     const sourcePath = (useStore.getState().midi as any)?._filePath as string | undefined
     if (!sourcePath || !NES.editMidi) return false
-
-    // ── Inject hand-assignment export hint before encoding — same mechanism
-    // the Playback Editor's editor:save uses server-side, done here instead
-    // since noteEditor:save receives pre-encoded bytes with no track data of
-    // its own to inject into. Without this, hand tags on NES.editMidi's
-    // notes (copied in from the store at edit-mode entry — see
-    // copyHandTagsOntoEditBuffer) never reach the saved file: editing
-    // anything and saving silently discarded whatever hand tags existed.
-    const editMidi = NES.editMidi
-    // The piano saved as two tracks, Left Hand and Right Hand, every note on
-    // its hand's track (practice/pianoSet.ts). The first time this splits a
-    // track or turns two parts into the hands, it's a new version.
+    // The piano saved as two tracks, Left Hand and Right Hand (practice/
+    // handsSave.ts), the hands and fingering kept in the file
     const storeNow = useStore.getState()
-    const pianoIdx = storeNow.noteEditorSoloTracks && storeNow.noteEditorSoloTracks.length > 0
-      ? pianoSet(storeNow.tracks, storeNow.noteEditorSoloTracks[0]).filter(i => storeNow.tracks.find(t => t.index === i && t.group === 'piano'))
-      : []
-    const reshaped = NES.reassignHandsMode && pianoIdx.length > 0 && PRACTICE_PREP_VISIBLE ? reshapePianoToHands(editMidi, pianoIdx) : false
-    const keptMeta = ((editMidi.header as any).meta ?? []).filter(
-      (m: any) => !(typeof m.text === 'string' && m.text.startsWith('ORFEO_HAND_MAP:')) && !isFingerMeta(m.text)
-    )
-    ;(editMidi.header as any).meta = keptMeta
-    editMidi.tracks.forEach(track => {
-      if (!track.notes.some((n: any) => n.hand !== undefined)) return
-      // (track as any).index — the compacted (non-empty-tracks-only) index
-      // midiToEditableCopy() stamps on this exact object, NOT the raw
-      // forEach position. restoreHandTagsFromHints() on reload matches
-      // ORFEO_HAND_MAP's trackIndex against ParsedTrack.index, which is
-      // that same compacted numbering — using the raw loop index here
-      // (as this used to) wrote the hint under the wrong track whenever an
-      // empty filler track preceded the real one, so the manual/computed
-      // tags silently failed to restore on the very next load.
-      const hint = buildHandExportHint((track as any).index, track.name, track.notes as any)
-      track.name = hint.name
-      if (hint.meta) (editMidi.header as any).meta.push(hint.meta)
+    const piano = NES.reassignHandsMode && storeNow.noteEditorSoloTracks && storeNow.noteEditorSoloTracks.length > 0
+      ? pianoIndexes(storeNow.noteEditorSoloTracks[0]) : []
+    const approve = takeApproval()
+    const ok = await saveEditedCopy({
+      editMidi: NES.editMidi, piano, approve,
+      changesMusic: noteEditsChangeMusic(NES.history.appliedDescriptions()),
+      summary: approve && !NES.history.appliedDescriptions().length ? 'Approved the hands' : buildNoteEditSummary(NES.history.appliedDescriptions()),
     })
-    // the fingering, kept in the file the same way (utils/fingering.ts)
-    editMidi.tracks.forEach(track => {
-      const meta = fingerMeta((track as any).index, track.notes as any)
-      if (meta) (editMidi.header as any).meta.push(meta)
-    })
-
-    // A song opened with its empty bars skipped is saved with them put back:
-    // the switch never changes a song on disk (utils/prepareSong.ts)
-    const open   = useStore.getState().midi
-    const lead   = open?._leadTick ?? 0
-    const buf    = editableCopyToBuffer(lead > 0 && open?._origRaw ? restoreLeadForSave(NES.editMidi, open._origRaw, lead) : NES.editMidi)
-    const bytes  = new Uint8Array(buf)
-    let binary   = ''
-    for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i])
-    const base64 = btoa(binary)
-
-    const saveSummary = buildNoteEditSummary(NES.history.appliedDescriptions())
-
-    // Silent auto-version into the source's sibling Orfeo/ folder — same
-    // convention as the Playback Editor and Mixer Console saves, no save
-    // dialog (a dialog defaulting to a not-yet-created folder can silently
-    // fall back to wherever the OS last had one open, e.g. Downloads).
-    // only hands assigned or confirmed: saved into the same edit file (orfeoVersioning.ts)
-    const newVersion = reshaped || noteEditsChangeMusic(NES.history.appliedDescriptions())
-    const result = await window.electronAPI.saveNoteEditor({ filePath: sourcePath, base64, summary: saveSummary, newVersion })
-    if (!result.ok) return false
+    if (!ok) return false
 
     NES.dirty = false
     // Once saved, edits are no longer "unsaved" — clear the new/edited
@@ -200,23 +143,7 @@ export default function NoteEditorToolbar() {
     NES.editedNotes.clear()
     NES.needsFlatRebuild = true
     NES.onHistoryChange?.()
-    if (result.filePath) useStore.getState().notifyLibrarySaved(result.filePath)
-
-    if (result.base64 && result.fileName && result.filePath) {
-      const b   = atob(result.base64)
-      const arr = new Uint8Array(b.length)
-      for (let i = 0; i < b.length; i++) arr[i] = b.charCodeAt(i)
-      const parsed = parseMidiBuffer(arr.buffer, result.fileName, result.filePath)
-      // keep the song's tap-tempo correction on the saved version (timing unchanged)
-      const moved = carryCorrection(useStore.getState().tempoCorrections, useStore.getState().songKey, songKey(arr.buffer), 1)
-      if (moved) useStore.setState({ tempoCorrections: moved })
-      useStore.getState().setMidi(parsed)
-      const raw = parsed as any
-      if (raw._keySignature != null) {
-        useStore.getState().setDetectedKey(parseKeySignature(raw._keySignature.key, raw._keySignature.scale))
-      } else {
-        useStore.getState().setDetectedKey(detectKeyFromTracks(parsed.tracks))
-      }
+    {
       // setMidi() just rebuilt `tracks` fresh from the reloaded file (all
       // visible by default) — it has no memory of the Hand toggle's visual
       // isolation, which lived only in the old (now-replaced) tracks array.
@@ -861,18 +788,44 @@ function HandPassagesRow({ onHint }: { onHint: (h: string | null, amber?: boolea
   const fromScore = !!(midi as any)?._stavePairs?.some((pr: [number, number]) => solo !== null && pr.includes(solo))
   // Prepare for practice walked every passage: one step left, saving
   const prepared = useStore(s => s.handCheckDone)
-  if (solo !== null && prepared && passages.length === 0) {
-    // Save: the piano becomes a Left Hand and a Right Hand track (practice/pianoSet.ts)
-    // came from practice mode: back there at once, the song now ready
-    const splitAndSave = async () => { const ok = await NES.onSaveRequest?.(); if (ok && awayFromPractice()) void backToPractice() }
+  // the piano is Orfeo's two hand tracks already: the last step is Approve
+  const toApprove = !!(midi as any)?._handsUnchecked && (soloSet?.length ?? 0) === 2
+  if (solo !== null && prepared && passages.length === 0 && toApprove) {
+    // Approve: saved without the "not checked yet" mark, and the song is
+    // ready (practice/handsSave.ts); from practice mode, back there at once
+    const approve = async () => { approveOnNextSave(); const ok = await NES.onSaveRequest?.(); if (ok && awayFromPractice()) void backToPractice() }
     return (
       <div style={{ borderTop: '1px solid var(--state-hover-bg)', display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto', columnGap: 16, padding: '8px 8px' }}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6, minWidth: 0 }}>
           <span style={{ ...rowLabelStyle, lineHeight: '26px' }}>{t`HANDS`}</span>
           <p style={{ margin: 0, fontSize: 11, color: 'var(--text-amber)', lineHeight: 1.45 }}>
             {awayFromPractice()
-              ? t`Every passage checked. Listen right through (each hand alone too), then Split & Save: each hand gets its own track, and you're back in practice mode.`
-              : t`Every passage checked. Listen right through (each hand alone too), then Split & Save: each hand gets its own track, and the song is ready to practise.`}
+              ? t`Nothing left that Orfeo is unsure of. Listen right through (each hand alone too), fix any note still in the wrong hand, then Approve: the song is ready to practise, and you're back in practice mode.`
+              : t`Nothing left that Orfeo is unsure of. Listen right through (each hand alone too), fix any note still in the wrong hand, then Approve: the song is ready to practise.`}
+          </p>
+        </div>
+        <div style={{ display: 'flex', alignItems: 'flex-end' }}>
+          <button onClick={approve}
+            onMouseEnter={() => onHint(t`Approve the hands: the song is ready to practise`, true)} onMouseLeave={() => onHint(null)}
+            style={{ ...btnBase, gap: 5, fontWeight: 600, background: 'var(--text-amber)', border: '1px solid var(--text-amber)', color: 'var(--bg-modal-header)' }}>
+            <Check size={12} /> {t`Approve`}
+          </button>
+        </div>
+      </div>
+    )
+  }
+  if (solo !== null && prepared && passages.length === 0) {
+    // Save: the piano becomes a Left Hand and a Right Hand track (practice/pianoSet.ts),
+    // Orfeo's split, still to be approved
+    const splitAndSave = async () => { if (await NES.onSaveRequest?.()) continueToCheck() }
+    return (
+      <div style={{ borderTop: '1px solid var(--state-hover-bg)', display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto', columnGap: 16, padding: '8px 8px' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 6, minWidth: 0 }}>
+          <span style={{ ...rowLabelStyle, lineHeight: '26px' }}>{t`HANDS`}</span>
+          <p style={{ margin: 0, fontSize: 11, color: 'var(--text-amber)', lineHeight: 1.45 }}>
+            {awayFromPractice()
+              ? t`Every passage checked. Listen right through (each hand alone too), then Split & Save: each hand gets its own track. Then a last listen and Approve, and you're back in practice mode.`
+              : t`Every passage checked. Listen right through (each hand alone too), then Split & Save: each hand gets its own track. Then a last listen and Approve, and the song is ready to practise.`}
           </p>
         </div>
         <div style={{ display: 'flex', alignItems: 'flex-end' }}>
