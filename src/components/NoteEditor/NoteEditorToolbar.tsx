@@ -13,6 +13,7 @@ import { keepUnsavedAround } from '../../utils/sessionSave'
 import { getLowConfidencePassages, estimateHandAccuracy } from '../../utils/handPreview'
 import { goToPassage, togglePassagePlay, markPassageCorrect, fixPassageByHand } from '../../utils/handCheck'
 import { pianoSet, guessAcrossPiano } from '../../practice/pianoSet'
+import { currentSongPractice } from '../../practice/practiceMode'
 import { saveEditedCopy, pianoIndexes, takeApproval, approveOnNextSave, continueToCheck } from '../../practice/handsSave'
 
 // ── Toolbar SVG icons ─────────────────────────────────────────────────────────
@@ -120,6 +121,8 @@ export default function NoteEditorToolbar() {
   // changes (Mixer, tempo & key, shown / lights / mute) back on top of it.
   const handleSave = useCallback((): Promise<boolean> => keepUnsavedAround(saveNoteEdits, new Set(['notes'])), [])
   const saveNoteEdits = async (): Promise<boolean> => {
+    // taken first, so an approval never waits for some later save
+    const approve = takeApproval()
     const sourcePath = (useStore.getState().midi as any)?._filePath as string | undefined
     if (!sourcePath || !NES.editMidi) return false
     // The piano saved as two tracks, Left Hand and Right Hand (practice/
@@ -127,7 +130,6 @@ export default function NoteEditorToolbar() {
     const storeNow = useStore.getState()
     const piano = NES.reassignHandsMode && storeNow.noteEditorSoloTracks && storeNow.noteEditorSoloTracks.length > 0
       ? pianoIndexes(storeNow.noteEditorSoloTracks[0]) : []
-    const approve = takeApproval()
     const ok = await saveEditedCopy({
       editMidi: NES.editMidi, piano, approve,
       changesMusic: noteEditsChangeMusic(NES.history.appliedDescriptions()),
@@ -789,11 +791,19 @@ function HandPassagesRow({ onHint }: { onHint: (h: string | null, amber?: boolea
   // Prepare for practice walked every passage: one step left, saving
   const prepared = useStore(s => s.handCheckDone)
   // the piano is Orfeo's two hand tracks already: the last step is Approve
-  const toApprove = !!(midi as any)?._handsUnchecked && (soloSet?.length ?? 0) === 2
+  const toApprove = useMemo(() => {
+    const st = midi && (midi as any)._handsUnchecked ? currentSongPractice() : null
+    return st?.state === 'check' && !!soloSet?.includes(st.left) && soloSet.includes(st.right)
+  }, [midi, soloSet])
   if (solo !== null && prepared && passages.length === 0 && toApprove) {
     // Approve: saved without the "not checked yet" mark, and the song is
     // ready (practice/handsSave.ts); from practice mode, back there at once
-    const approve = async () => { approveOnNextSave(); const ok = await NES.onSaveRequest?.(); if (ok && awayFromPractice()) void backToPractice() }
+    const approve = async () => {
+      approveOnNextSave()
+      let ok: boolean | undefined
+      try { ok = await NES.onSaveRequest?.() } finally { takeApproval() }
+      if (ok && awayFromPractice()) void backToPractice()
+    }
     return (
       <div style={{ borderTop: '1px solid var(--state-hover-bg)', display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto', columnGap: 16, padding: '8px 8px' }}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6, minWidth: 0 }}>

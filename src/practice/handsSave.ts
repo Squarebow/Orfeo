@@ -113,14 +113,16 @@ export async function splitPianoNow(track: number): Promise<boolean> {
     // two parts: the guess comes first, then the hands can be told
     if (piano.length !== 2) return false
   }
-  // two parts: Orfeo's guess at the hands across both, as one piano
+  // two parts: Orfeo's guess at the hands across both, as one piano.
+  // The tracks keep their places (the right hand is added at the end), so
+  // your unsaved Mixer and track changes are put back on the saved song.
   guessAcrossPiano(piano)
   return keepUnsavedAround(async () => {
     const now = useStore.getState().midi
     const edit = midiToEditableCopy(raw)
     copyHandTagsOntoEditBuffer(now, edit)
     return saveEditedCopy({ editMidi: edit, piano, changesMusic: true, summary: 'Split the piano into a left-hand and a right-hand track' })
-  }, new Set(['notes']), false)
+  }, new Set(['notes']))
 }
 
 // Approve: the next save takes the "not checked yet" mark out. Set by the

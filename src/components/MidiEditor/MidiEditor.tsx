@@ -1544,8 +1544,10 @@ export default function MidiEditor() {
     // prepare: one track with both hands, or two parts that aren't the hands
     return (
       <Tooltip title={t`Prepare for practice`}
-        description={t`Splits the piano into a Left Hand and a Right Hand track, Orfeo's guess at each note's hand, saved as a new version. Then you check the places Orfeo isn't sure of and approve the hands.`}>
-        <button onClick={() => { void handlePrepareSplit(st.tracks[0]) }} disabled={preparingSplit} style={btn(!preparingSplit)}>
+        description={noteEditorEnabled
+          ? t`Splits the piano into a Left Hand and a Right Hand track, Orfeo's guess at each note's hand, saved as a new version. Then you check the places Orfeo isn't sure of and approve the hands.`
+          : t`Turn on MIDI Note Editor in Settings`}>
+        <button onClick={() => { if (noteEditorEnabled) void handlePrepareSplit(st.tracks[0]) }} disabled={preparingSplit || !noteEditorEnabled} style={btn(!preparingSplit && noteEditorEnabled)}>
           <PianoKeysIcon width={11} height={11} /> {preparingSplit ? t`Splitting…` : t`Prepare for practice`}
         </button>
       </Tooltip>
