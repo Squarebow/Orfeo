@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { create } from 'zustand'
 import { useStore } from '../store'
 import type { SoundfontId, SoundfontInfo } from '../types'
-import { initSamplesEngine, loadSelectedSoundfont } from './useSamplesEngine'
+import { initSamplesEngine } from './useSamplesEngine'
 import { measuredOutputLatencySec } from '../audio/engine'
 import { stopNative, useNativeAudio } from '../audio/nativeClient'
 import { t } from '../utils/i18n'
@@ -71,7 +71,6 @@ export function refreshSoundfonts() {
 }
 export async function selectSoundfont(id: SoundfontId) {
   useStore.getState().setSelectedSoundfont(id)
-  if (useStore.getState().audioEngine === 'samples') loadSelectedSoundfont(id).catch(() => {})
 }
 export async function downloadSoundfont(id: SoundfontId) {
   setSf({ error: null })

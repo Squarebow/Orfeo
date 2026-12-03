@@ -15,6 +15,10 @@ import SmallKeyboardSpace from './components/Keyboard/SmallKeyboardSpace'
 import FloatingKeyboard from './components/Keyboard/FloatingKeyboard'
 import ChordExplorer from './components/ChordExplorer'
 import ScaleExplorer from './components/ScaleExplorer'
+import Solfege from './components/Solfege'
+import VideoView from './components/VideoView'
+import DocumentsView from './components/DocumentsView'
+import DockedView, { type DocumentMiniViewer } from './components/DockedView'
 import LockedChordModal from './components/LockedChordModal'
 import QueueEndCard from './components/QueueEndCard'
 import Tour from './components/Onboarding/Tour'
@@ -75,6 +79,30 @@ export default function App() {
   const appTheme = useStore((s) => s.appTheme)
   const presentationMode = useStore((s) => s.presentationMode)
   const noteEditorActive = useStore((s) => s.noteEditorActive)
+  const cofInline = useStore((s) => s.scaleExplorerOpen)
+  const solfegeInline = useStore((s) => s.solfegeInline)
+  const videoInline = useStore((s) => s.videoInline)
+  const documentsInline = useStore((s) => s.documentsInline)
+  const [miniViewer, setMiniViewer] = useState<DocumentMiniViewer | null>(null)
+  const [miniSlot, setMiniSlot] = useState<HTMLDivElement | null>(null)
+  const [mainViewerSlot, setMainViewerSlot] = useState<HTMLDivElement | null>(null)
+  const [hasOpenedVideo, setHasOpenedVideo] = useState(false)
+  const onVideoOpened = useCallback(() => setHasOpenedVideo(true), [])
+  const mini = documentsInline ? miniViewer : null
+  const targetFor = (viewer: DocumentMiniViewer, full: boolean) =>
+    full ? mainViewerSlot : mini === viewer ? miniSlot : null
+  const videoTarget = targetFor('video', videoInline)
+  // Keep each section mounted once first opened, so switching between them
+  // never resets its state (CoF selection, Solfège key, video playback).
+  const [everCof, setEverCof] = useState(false)
+  const [everSolfege, setEverSolfege] = useState(false)
+  const [everVideo, setEverVideo] = useState(false)
+  const [everDocuments, setEverDocuments] = useState(false)
+  useEffect(() => { if (cofInline || mini === 'circle') setEverCof(true) }, [cofInline, mini])
+  useEffect(() => { if (solfegeInline || mini === 'solfege') setEverSolfege(true) }, [solfegeInline, mini])
+  useEffect(() => { if (videoInline) setEverVideo(true) }, [videoInline])
+  useEffect(() => { if (documentsInline) setEverDocuments(true) }, [documentsInline])
+  const anyInline = cofInline || solfegeInline || videoInline || documentsInline
   const { openFile } = useMidiFile()
   const { play, pause, stop } = usePlayback()
   useAudioEngine()
@@ -592,7 +620,32 @@ export default function App() {
         {!presentationMode && <SettingsPanel />}
         <div style={{ display: 'flex', flexDirection: 'column', flex: 1, minWidth: 0, overflow: 'hidden' }}>
           <div data-piano-roll-area style={{ flex: 1, minHeight: 0, position: 'relative', paddingTop: 6 }}>
-            {midi ? <PianoRoll /> : <EmptyState />}
+            {everDocuments && (
+              <div inert={!documentsInline} style={{ position: 'absolute', inset: 0, zIndex: 3, opacity: documentsInline ? 1 : 0 }}>
+                <DocumentsView miniViewer={miniViewer} onMiniViewerChange={setMiniViewer} miniSlotRef={setMiniSlot}
+                  hasOpenedVideo={hasOpenedVideo} />
+              </div>
+            )}
+            <div ref={setMainViewerSlot} style={{
+              position: 'absolute', inset: 0, zIndex: 3,
+              pointerEvents: cofInline || solfegeInline || videoInline ? 'auto' : 'none',
+            }} />
+            {everVideo && (
+              <DockedView target={videoTarget}>
+                <VideoView active={Boolean(videoTarget)} compact={mini === 'video'} onVideoOpened={onVideoOpened} />
+              </DockedView>
+            )}
+            {everCof && (
+              <DockedView target={targetFor('circle', cofInline)}>
+                <ScaleExplorer inline compact={mini === 'circle'} />
+              </DockedView>
+            )}
+            {everSolfege && (
+              <DockedView target={targetFor('solfege', solfegeInline)}>
+                <Solfege compact={mini === 'solfege'} />
+              </DockedView>
+            )}
+            {!anyInline && (midi ? <PianoRoll /> : <EmptyState />)}
             <CountInOverlay />
           </div>
           <SmallKeyboardSpace />
@@ -618,7 +671,6 @@ export default function App() {
       {keyboardMode === 'floating' && <FloatingKeyboard />}
       <SettingsWindow />
       <ChordExplorer />
-      <ScaleExplorer />
       <LockedChordModal />
       <QueueEndCard replay={replaySong} />
       <Tour />

@@ -226,6 +226,19 @@ declare global {
       showItemInFolder:    (filePath: string) => Promise<void>
       // Library folder management — create/rename/delete/move, scoped to libraryFolder
       listLibraryFolders:  (libraryFolder: string) => Promise<string[]>
+      listDir:  (dirPath: string) => Promise<{ ok: boolean; dir: string; entries: { name: string; path: string; isDir: boolean }[]; error?: string }>
+      videoRoot: () => Promise<string>
+      documentsRoot: () => Promise<string>
+      chooseDocumentFolder: (currentFolder: string) => Promise<string | null>
+      readDocument: (filePath: string) => Promise<{ bytes: Uint8Array<ArrayBuffer>; revision: string }>
+      saveWordDocument: (filePath: string, revision: string, bytes: Uint8Array) => Promise<{ ok: true; revision: string } | { ok: false; reason: 'changed' | 'busy' }>
+      renamePath: (targetPath: string, newName: string) => Promise<{ ok: boolean; path?: string; error?: string }>
+      deletePath: (targetPath: string) => Promise<{ ok: boolean; error?: string }>
+      videoEmbedPlay: (payload: { filePath: string; bounds: { left: number; top: number; width: number; height: number } }) => Promise<{ ok: boolean; error?: string }>
+      videoEmbedLayout: (bounds: { left: number; top: number; width: number; height: number }) => Promise<boolean>
+      videoEmbedStop: () => Promise<boolean>
+      videoEmbedVisible: (on: boolean) => Promise<boolean>
+      videoVlc: (action: string, value?: number) => Promise<any>
       createLibraryFolder: (libraryFolder: string, name: string) => Promise<string>
       renameLibraryFolder: (libraryFolder: string, oldName: string, newName: string) => Promise<{ ok: boolean; reason?: string; name?: string; pairs?: { oldPath: string; newPath: string }[] }>
       deleteLibraryFolder: (libraryFolder: string, name: string) => Promise<{ ok: boolean; reason?: string }>

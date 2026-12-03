@@ -2,7 +2,7 @@ import { useCallback, useRef, useEffect, useState } from 'react'
 import {
   Play, Pause, SkipBack, SkipForward, Repeat,
   FolderOpen, RotateCcw, ChevronUp, ChevronDown, Check,
-  Rewind, FastForward,
+  Rewind, FastForward, FileText,
 } from 'lucide-react'
 import { useStore } from '../../store'
 import { usePlayback } from '../../hooks/usePlayback'
@@ -89,6 +89,10 @@ export default function TopBar() {
   const detectedKey = useStore((s) => s.detectedKey)
   const metronomeEnabled = useStore((s) => s.metronomeEnabled)
   const setMetronomeEnabled = useStore((s) => s.setMetronomeEnabled)
+  const cofInline = useStore((s) => s.scaleExplorerOpen)
+  const solfegeInline = useStore((s) => s.solfegeInline)
+  const videoInline = useStore((s) => s.videoInline)
+  const documentsInline = useStore((s) => s.documentsInline)
   const [metroMenu, setMetroMenu] = useState<{ x: number; y: number } | null>(null)
   const [tempoMenu, setTempoMenu] = useState<{ x: number; y: number } | null>(null)   // right-click the tempo: BPM or %
   const countInEnabled = useStore((s) => s.countInEnabled)
@@ -710,6 +714,148 @@ and which note value counts as one beat.`}
           </button>
         </Tooltip>
         {metroMenu && <MetronomeMenu x={metroMenu.x} y={metroMenu.y} onClose={closeMetroMenu} />}
+
+        <div style={{ width: 1, height: 'var(--button-height)', background: 'var(--border)', alignSelf: 'flex-end', marginBottom: 12 }} />
+
+        {/* CIRCLE OF FIFTHS — toggles the Circle of Fifths inline in the main
+            area (same content as the Scales Explorer, no separate window). */}
+        <Tooltip
+          title={cofInline ? t`Circle of Fifths: on` : t`Circle of Fifths`}
+          description={cofInline
+            ? t`Click to hide it and go back to the song view.`
+            : t`Click to show the Circle of Fifths here,\nin place of the song view.`}
+          placement="bottom"
+          wrapperStyle={{ flexShrink: 0 }}
+        >
+          <button
+            data-tour="circle-of-fifths"
+            aria-pressed={cofInline}
+            aria-label={t`Toggle the Circle of Fifths`}
+            onClick={() => {
+              const s = useStore.getState()
+              s.setScaleExplorerOpen(!s.scaleExplorerOpen)
+            }}
+            style={{
+              display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '0 14px',
+              background: 'none', border: 'none', cursor: 'pointer',
+              color: cofInline ? 'var(--text-amber)' : 'var(--text-muted)', transition: 'color 0.15s',
+            }}
+          >
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true">
+              <circle cx="12" cy="12" r="9" />
+              {Array.from({ length: 12 }).map((_, i) => {
+                const a = (i * Math.PI) / 6
+                return <circle key={i} cx={12 + 6.5 * Math.sin(a)} cy={12 - 6.5 * Math.cos(a)} r="1.1" fill="currentColor" stroke="none" />
+              })}
+            </svg>
+            <span style={{ fontSize: 9, fontFamily: 'var(--font-mono)', letterSpacing: '0.08em', lineHeight: 1, marginTop: 6, whiteSpace: 'nowrap' }}>
+              {t`CIRCLE`}
+            </span>
+          </button>
+        </Tooltip>
+
+        <div style={{ width: 1, height: 'var(--button-height)', background: 'var(--border)', alignSelf: 'flex-end', marginBottom: 12 }} />
+
+        {/* SOLFÈGE — Do Re Mi view, inline in the main area */}
+        <Tooltip
+          title={solfegeInline ? t`Solfège: on` : t`Solfège`}
+          description={solfegeInline
+            ? t`Click to hide it and go back to the song view.`
+            : t`Click to see Do Re Mi on the keys, in place of the song view.`}
+          placement="bottom"
+          wrapperStyle={{ flexShrink: 0 }}
+        >
+          <button
+            data-tour="solfege"
+            aria-pressed={solfegeInline}
+            aria-label={t`Toggle Solfège`}
+            onClick={() => {
+              const s = useStore.getState()
+              if (s.solfegeInline) s.setSolfegeInline(false)
+              else { s.setDocumentsInline(false); s.setVideoInline(false); s.setScaleExplorerOpen(false); s.setSolfegeInline(true) }
+            }}
+            style={{
+              display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '0 14px',
+              background: 'none', border: 'none', cursor: 'pointer',
+              color: solfegeInline ? 'var(--text-amber)' : 'var(--text-muted)', transition: 'color 0.15s',
+            }}
+          >
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.3" aria-hidden="true">
+              {[0, 1, 2, 3, 4, 5, 6].map((i) => (
+                <circle key={i} cx={4.5 + i * 2.5} cy={19.5 - i * 2.5} r="1.4" fill="currentColor" stroke="none" />
+              ))}
+            </svg>
+            <span style={{ fontSize: 9, fontFamily: 'var(--font-mono)', letterSpacing: '0.06em', lineHeight: 1, marginTop: 6, whiteSpace: 'nowrap' }}>
+              {t`SOLFÈGE`}
+            </span>
+          </button>
+        </Tooltip>
+
+        <div style={{ width: 1, height: 'var(--button-height)', background: 'var(--border)', alignSelf: 'flex-end', marginBottom: 12 }} />
+
+        {/* VIDEO — file handler + inline player */}
+        <Tooltip
+          title={videoInline ? t`Video: on` : t`Video`}
+          description={videoInline
+            ? t`Click to hide it and go back to the song view.`
+            : t`Click to open the video viewer, in place of the song view.`}
+          placement="bottom"
+          wrapperStyle={{ flexShrink: 0 }}
+        >
+          <button
+            data-tour="video"
+            aria-pressed={videoInline}
+            aria-label={t`Toggle the video viewer`}
+            onClick={() => {
+              const s = useStore.getState()
+              if (s.videoInline) s.setVideoInline(false)
+              else { s.setDocumentsInline(false); s.setScaleExplorerOpen(false); s.setSolfegeInline(false); s.setVideoInline(true) }
+            }}
+            style={{
+              display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '0 14px',
+              background: 'none', border: 'none', cursor: 'pointer',
+              color: videoInline ? 'var(--text-amber)' : 'var(--text-muted)', transition: 'color 0.15s',
+            }}
+          >
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true">
+              <rect x="3" y="5" width="18" height="14" rx="2" />
+              <path d="M10 9.3 L15 12 L10 14.7 Z" fill="currentColor" stroke="none" />
+            </svg>
+            <span style={{ fontSize: 9, fontFamily: 'var(--font-mono)', letterSpacing: '0.08em', lineHeight: 1, marginTop: 6, whiteSpace: 'nowrap' }}>
+              {t`VIDEO`}
+            </span>
+          </button>
+        </Tooltip>
+
+        <div style={{ width: 1, height: 'var(--button-height)', background: 'var(--border)', alignSelf: 'flex-end', marginBottom: 12 }} />
+
+        <Tooltip title={t`Documents`} placement="bottom" wrapperStyle={{ flexShrink: 0 }}>
+          <button
+            className="app-no-drag"
+            aria-pressed={documentsInline}
+            aria-label={t`Toggle the document viewer`}
+            onClick={() => {
+              const s = useStore.getState()
+              if (s.documentsInline) s.setDocumentsInline(false)
+              else {
+                s.setScaleExplorerOpen(false)
+                s.setSolfegeInline(false)
+                s.setVideoInline(false)
+                s.setDocumentsInline(true)
+              }
+            }}
+            style={{
+              display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '0 10px',
+              background: 'none', border: 'none', cursor: 'pointer',
+              color: documentsInline ? 'var(--text-amber)' : 'var(--text-muted)',
+            }}
+          >
+            <FileText size={24} strokeWidth={1.4} aria-hidden />
+            <span style={{ fontSize: 9, fontFamily: 'var(--font-mono)', letterSpacing: '0.08em', lineHeight: 1, marginTop: 6, whiteSpace: 'nowrap' }}>
+              {t`DOCS`}
+            </span>
+          </button>
+        </Tooltip>
 
         <div style={{ width: 1, height: 'var(--button-height)', background: 'var(--border)', alignSelf: 'flex-end', marginBottom: 12 }} />
 

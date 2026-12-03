@@ -1,9 +1,13 @@
 import { app, BrowserWindow, ipcMain, dialog, shell, Menu, utilityProcess, MessageChannelMain, type UtilityProcess } from 'electron'
 import { autoUpdater } from 'electron-updater'
 import { join, basename, dirname, extname, resolve } from 'path'
-import { execFile } from 'child_process'
-import { readFileSync, writeFileSync, existsSync, readdirSync, createWriteStream, statSync } from 'fs'
+import { execFile, spawn } from 'child_process'
+import http from 'node:http'
+import { createServer } from 'node:net'
+import { randomBytes } from 'node:crypto'
+import { readFileSync, writeFileSync, existsSync, readdirSync, createWriteStream, statSync, renameSync } from 'fs'
 import { readPrefsFile, writePrefsFile } from './prefsFile'
+import { readDocument, saveWordDocument } from './documentFiles'
 import { mkdir, access, copyFile, readdir, rename, rmdir, writeFile, readFile, stat } from 'fs/promises'
 import { Midi } from '@tonejs/midi'
 import { Chord, Note } from 'tonal'
@@ -199,6 +203,9 @@ function createWindow() {
     },
   })
   mainWin = win
+  win.on('move', applyVideoBounds)
+  win.on('minimize', () => videoWin?.hide())
+  win.on('restore', () => { if (videoVisible) videoWin?.showInactive() })
 
   // ── App zoom — restore persisted level (re-clamped to THIS window's own
   // current size/cap, in case the window is smaller than when it was last
@@ -602,7 +609,10 @@ ipcMain.handle('audio:soundfontPaths', (_e, extraId: string | null) => {
   }
   return paths
 })
-app.on('before-quit', () => { try { audioHost?.kill() } catch {} })
+app.on('before-quit', () => {
+  vlcProc?.kill('SIGKILL')
+  try { audioHost?.kill() } catch {}
+})
 
 ipcMain.handle('soundfont:list', () => {
   const catalogEntries = Object.entries(SOUNDFONT_CATALOG).map(([id, entry]) => ({
@@ -906,6 +916,248 @@ async function uniqueFolderName(libraryFolder: string, baseName: string): Promis
 // Real subfolder names at libraryFolder root (one level) — includes empty folders,
 // unlike the file-derived grouping the renderer builds from scanMidiFolder results.
 ipcMain.handle('fs:listLibraryFolders', (_e, libraryFolder: string) => listFolderNames(libraryFolder))
+
+// ── Video viewer — browse a folder tree and play local files ───────────────
+ipcMain.handle('fs:listDir', (_e, dirPath: string) => {
+  try {
+    if (typeof dirPath !== 'string' || !dirPath) return { ok: false, dir: '', entries: [] }
+    const entries = readdirSync(dirPath, { withFileTypes: true })
+      .filter((d) => !d.name.startsWith('.'))
+      .map((d) => ({ name: d.name, path: join(dirPath, d.name), isDir: d.isDirectory() }))
+      .sort((a, b) => (a.isDir === b.isDir ? a.name.localeCompare(b.name) : a.isDir ? -1 : 1))
+    return { ok: true, dir: dirPath, entries }
+  } catch (e) {
+    return { ok: false, dir: dirPath, entries: [], error: String(e) }
+  }
+})
+
+// Default browse root: the Desktop training-videos folder, else Downloads, Videos, home
+ipcMain.handle('app:videoRoot', () => {
+  const home = app.getPath('home')
+  const candidates = [
+    join(home, 'Desktop', 'Music Training'),
+    join(home, 'Downloads'),
+    join(home, 'Videos'),
+    home,
+  ]
+  for (const c of candidates) { try { if (statSync(c).isDirectory()) return c } catch { /* next */ } }
+  return home
+})
+
+ipcMain.handle('documents:root', () => {
+  const desktop = app.getPath('desktop')
+  const lyrics = join(desktop, 'Lyrics')
+  try { if (statSync(lyrics).isDirectory()) return lyrics } catch { /* use Desktop */ }
+  return desktop
+})
+
+ipcMain.handle('documents:chooseFolder', async (_e, currentFolder: string) => {
+  const result = await openDialog({ title: t`Choose document folder`, defaultPath: currentFolder, properties: ['openDirectory'] })
+  return result.canceled ? null : result.filePaths[0] ?? null
+})
+
+ipcMain.handle('documents:read', (_e, filePath: string) => readDocument(filePath))
+ipcMain.handle('documents:saveWord', (_e, filePath: string, revision: string, bytes: Uint8Array) => saveWordDocument(filePath, revision, bytes))
+
+// ── File operations for the video file handler ─────────────────────────────
+ipcMain.handle('fs:renamePath', (_e, targetPath: string, newName: string) => {
+  try {
+    if (!newName || basename(newName) !== newName || newName === '.' || newName === '..') return { ok: false }
+    const dest = join(dirname(targetPath), newName)
+    if (existsSync(dest)) return { ok: false }
+    renameSync(targetPath, dest)
+    return { ok: true, path: dest }
+  } catch (e) {
+    return { ok: false, error: String(e) }
+  }
+})
+ipcMain.handle('fs:deletePath', async (_e, targetPath: string) => {
+  try {
+    await shell.trashItem(targetPath)
+    return { ok: true }
+  } catch (e) {
+    return { ok: false, error: String(e) }
+  }
+})
+
+// ── Native playback: VLC's engine rendered into an Orfeo window ────────────
+// We create a frameless child window over the video area and hand its X11 id
+// to VLC (--drawable-xid), so VLC draws straight into the app — every format
+// it supports, no transcoding, no separate player window. ──────────────────
+type VideoArea = { left: number; top: number; width: number; height: number }
+
+let videoWin: BrowserWindow | null = null
+let vlcProc: ReturnType<typeof spawn> | null = null
+let vlcControl: { port: number; password: string } | null = null
+let playRequest = 0
+let videoArea: VideoArea | null = null
+let videoAspect = 0
+let videoVisible = false
+
+function videoBounds(area: VideoArea): Electron.Rectangle {
+  const content = mainWin!.getContentBounds()
+  const zoom = mainWin!.webContents.getZoomFactor()
+  // XWayland can include a 10-DIP resize border in the drawable even with shadows disabled.
+  const inset = process.platform === 'linux' ? 11 : 0
+  const areaWidth = Math.max(1, area.width * zoom - 2 * inset)
+  const areaHeight = Math.max(1, area.height * zoom - 2 * inset)
+  const width = videoAspect ? Math.min(areaWidth, areaHeight * videoAspect) : areaWidth
+  const height = videoAspect ? width / videoAspect : areaHeight
+  const left = content.x + area.left * zoom + inset + (areaWidth - width) / 2
+  const top = content.y + area.top * zoom + inset + (areaHeight - height) / 2
+  const x = Math.ceil(left)
+  const y = Math.ceil(top)
+  return { x, y, width: Math.max(1, Math.floor(left + width) - x), height: Math.max(1, Math.floor(top + height) - y) }
+}
+
+function applyVideoBounds() {
+  if (mainWin && !mainWin.isDestroyed() && videoWin && !videoWin.isDestroyed() && videoArea) {
+    const bounds = videoBounds(videoArea)
+    const previous = videoWin.getBounds()
+    if (previous.x === bounds.x && previous.y === bounds.y && previous.width === bounds.width && previous.height === bounds.height) return
+    videoWin.setBounds(bounds)
+  }
+}
+
+function closeVideoWindow() {
+  if (videoWin && !videoWin.isDestroyed()) videoWin.destroy()
+  videoWin = null
+}
+
+async function stopVlc() {
+  const proc = vlcProc
+  if (!proc?.pid || proc.exitCode !== null || proc.signalCode !== null) return
+  // VLC can stay alive after SIGTERM when its X11 drawable is being replaced.
+  // Wait for this owned process to release the playback control port.
+  await new Promise<void>((resolve) => {
+    const timer = setTimeout(() => proc.kill('SIGKILL'), 300)
+    proc.once('exit', () => { clearTimeout(timer); resolve() })
+    proc.kill('SIGTERM')
+  })
+}
+
+ipcMain.handle('video:embedLayout', (_e, area: VideoArea) => {
+  if (area.width > 0 && area.height > 0) {
+    videoArea = area
+    applyVideoBounds()
+  }
+  return true
+})
+
+ipcMain.handle('video:embedPlay', async (_e, payload: { filePath: string; bounds: VideoArea }) => {
+  if (process.platform !== 'linux' || !process.env.DISPLAY || app.commandLine.getSwitchValue('ozone-platform') === 'wayland') {
+    return { ok: false, error: 'requires-x11' }
+  }
+  const request = ++playRequest
+  videoArea = payload.bounds
+  const vlc = ['/usr/bin/vlc', '/snap/bin/vlc'].find((p) => existsSync(p))
+  if (!vlc) return { ok: false, error: 'no-vlc' }
+
+  const dimensions = new Promise<string>((resolve) => {
+    execFile('/usr/bin/ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height,display_aspect_ratio', '-of', 'json', payload.filePath], { timeout: 1500 }, (err, out) => resolve(err ? '' : out.trim()))
+  })
+  const [dims] = await Promise.all([dimensions, stopVlc()])
+  const port = await freePlaybackPort()
+  if (!port) return { ok: false, error: 'vlc-control-unavailable' }
+  const password = randomBytes(24).toString('hex')
+  if (request !== playRequest || !videoArea || !mainWin || mainWin.isDestroyed()) return { ok: false }
+  closeVideoWindow()
+  videoAspect = 0
+  if (dims) {
+    try {
+      const [stream] = JSON.parse(dims).streams
+      if (stream) {
+        const [numerator, denominator] = (stream.display_aspect_ratio ?? '').split(':').map(Number)
+        if (numerator > 0 && denominator > 0) videoAspect = numerator / denominator
+        else if (stream.width > 0 && stream.height > 0) videoAspect = stream.width / stream.height
+      }
+    } catch { /* Fit the viewport if ffprobe could not describe the video. */ }
+  }
+  const win = new BrowserWindow({
+    ...videoBounds(videoArea),
+    parent: mainWin,
+    frame: false, hasShadow: false, roundedCorners: false, resizable: false, movable: false, minimizable: false, maximizable: false,
+    skipTaskbar: true, focusable: false, backgroundColor: '#000000', show: false,
+    webPreferences: { sandbox: true, contextIsolation: true },
+  })
+  win.setIgnoreMouseEvents(true)
+  videoWin = win
+  if (videoVisible) win.showInactive()
+  const handle = win.getNativeWindowHandle()
+  if (handle.length < 4 || !handle.readUInt32LE(0)) {
+    closeVideoWindow()
+    return { ok: false, error: 'no-xid' }
+  }
+  const proc = spawn(vlc, ['--intf', 'dummy', '--extraintf', 'http', '--http-host', '127.0.0.1', '--http-port', String(port), '--http-password', password, '--no-video-title-show', '--vout=xcb_x11', '--drawable-xid', String(handle.readUInt32LE(0)), payload.filePath, '--play-and-exit'], { stdio: 'ignore' })
+  vlcProc = proc
+  vlcControl = { port, password }
+  const onExit = () => {
+    if (vlcProc !== proc) return
+    vlcProc = null
+    vlcControl = null
+    if (request === playRequest) closeVideoWindow()
+  }
+  proc.once('exit', onExit)
+  proc.once('error', onExit)
+  return { ok: true }
+})
+
+ipcMain.handle('video:embedStop', async () => {
+  ++playRequest
+  await stopVlc()
+  if (!vlcProc) closeVideoWindow()
+  return true
+})
+
+ipcMain.handle('video:embedVisible', (_e, visible: boolean) => {
+  videoVisible = visible
+  if (videoWin && !videoWin.isDestroyed()) {
+    if (visible) { applyVideoBounds(); videoWin.showInactive() }
+    else videoWin.hide()
+  }
+  return true
+})
+
+// VLC's web interface (enabled at spawn) is how the app drives playback:
+// play/pause, stop, seek (seconds) and rate (speed). status.json gives
+// time/length/state for the seek bar and clock.
+function freePlaybackPort(): Promise<number | null> {
+  return new Promise((resolve) => {
+    const server = createServer()
+    server.once('error', () => resolve(null))
+    server.listen(0, '127.0.0.1', () => {
+      const address = server.address()
+      const port = typeof address === 'object' ? address?.port : undefined
+      server.close(() => resolve(port ?? null))
+    })
+  })
+}
+
+function vlcHttp(query: string): Promise<any> {
+  const control = vlcControl
+  if (!control) return Promise.resolve(null)
+  return new Promise((resolve) => {
+    const req = http.get(
+      { host: '127.0.0.1', port: control.port, path: `/requests/status.json${query}`, timeout: 800,
+        headers: { Authorization: 'Basic ' + Buffer.from(':' + control.password).toString('base64') } },
+      (res) => {
+        let d = ''
+        res.on('data', (c) => { d += c })
+        res.on('end', () => { try { resolve(JSON.parse(d)) } catch { resolve(null) } })
+      },
+    )
+    req.on('error', () => resolve(null))
+    req.on('timeout', () => { req.destroy(); resolve(null) })
+  })
+}
+ipcMain.handle('video:vlc', async (_e, action: string, value?: number) => {
+  if (action === 'status') return await vlcHttp('')
+  if (action !== 'seek' && action !== 'rate' && action !== 'pl_pause') return null
+  const cmd = action === 'seek' ? `seek&val=${Number(value) || 0}`
+    : action === 'rate' ? `rate&val=${Number(value) || 1}`
+    : action
+  return await vlcHttp(`?command=${cmd}`)
+})
 
 ipcMain.handle('fs:createLibraryFolder', async (_e, libraryFolder: string, name: string) => {
   const baseName = basename(name).trim() || 'New Folder'

@@ -49,7 +49,7 @@ const ANCHOR_GAP = 6
 const MIN_TOP = 44
 // ── Circle of Fifths drawing scale — the circle is drawn in a 380-unit
 // space and scaled up to fill the explorer area. ──────────────────────────
-const COF_SCALE = 1.12
+const COF_SCALE = 1.34
 const COF_VIEW = { x: -8, y: -8, w: 396, h: 404 }
 
 const defaultPos = (height: number) => ({
@@ -98,6 +98,8 @@ const COF_MAJOR_PC  = [0, 7, 2, 9, 4, 11, 6,  1,  8, 3, 10, 5]
 const COF_MINOR_PC  = [9, 4,11, 6, 1,  8, 3, 10,  5, 0,  7, 2]
 // Key signature: positive = sharps, negative = flats
 const COF_KEYSIG    = [0, 1, 2, 3, 4,  5, 6, -5, -4,-3,  -2,-1]
+// Solfège (movable-do) for the 12 pitch classes relative to the tonic
+const COF_SOLFEGE   = ['Do', 'Ra', 'Re', 'Me', 'Mi', 'Fa', 'Fi', 'Sol', 'Le', 'La', 'Te', 'Ti']
 
 // ── Shared row label style — dim uppercase, used across all control rows ──────
 const ROW_LABEL: React.CSSProperties = {
@@ -339,9 +341,10 @@ function buildScaleChord(
 }
 
 // ── Component ────────────────────────────────────────────────────────────────
-export default function ScaleExplorer() {
+export default function ScaleExplorer({ inline = false, compact = false }: { inline?: boolean; compact?: boolean } = {}) {
   // ── Store subscriptions ───────────────────────────────────────────────────
-  const scaleExplorerOpen       = useStore(s => s.scaleExplorerOpen)
+  const fullScaleExplorerOpen   = useStore(s => s.scaleExplorerOpen)
+  const scaleExplorerOpen = compact || fullScaleExplorerOpen
   const scaleExplorerMinimized  = useStore(s => s.scaleExplorerMinimized)
   const setScaleExplorerOpen    = useStore(s => s.setScaleExplorerOpen)
   const setChordExplorerOpen    = useStore(s => s.setChordExplorerOpen)
@@ -370,14 +373,17 @@ export default function ScaleExplorer() {
   // ── Set on open; the first render after the open state has settled
   // measures the real height and anchors the bottom edge from it. ─────────
   const needsAnchorRef = useRef(false)
-  useKeepBottomOnScreen(panelRef, setPos, scaleExplorerOpen && !scaleExplorerMinimized, MIN_TOP)
-  useFocusTrap(panelRef, scaleExplorerOpen && !scaleExplorerMinimized)
+  useKeepBottomOnScreen(panelRef, setPos, scaleExplorerOpen && !scaleExplorerMinimized && !inline, MIN_TOP)
+  useFocusTrap(panelRef, scaleExplorerOpen && !scaleExplorerMinimized && !inline)
   useClampPositionOnZoom(pos, setPos, panelRef)
 
   // ── CoF + scale selection state ───────────────────────────────────────────
   const [cofPos, setCofPos] = useState<number | null>(null)
   const [cofRing, setCofRing] = useState<'major' | 'minor' | null>(null)
   const [selectedScaleIdx, setSelectedScaleIdx] = useState(0)
+  // ── "Off" in the Scale list: no scale, no lit keys — the keyboard goes back
+  // to normal without closing the explorer. ─────────────────────────────────
+  const [scaleOff, setScaleOff] = useState(true)
   const [selectedDegree, setSelectedDegree] = useState<number | null>(null)
   // ── The chord sounding now, for the Starmap's star — set beside every
   // chord the explorer strikes, cleared when the key or scale changes. ────
@@ -485,7 +491,7 @@ export default function ScaleExplorer() {
 
   // ── Build all diatonic triads when root or scale type changes ─────────────
   const diatonicChords = useMemo<DiatonicChord[]>(() => {
-    if (selectedRoot === null) return []
+    if (selectedRoot === null || scaleOff) return []
     if (scale.chords) {
       return scale.chords
         .map((_, deg) => buildScaleChord(selectedRoot, scale, deg, displayNaming, accidentals, chordNamingStyle))
@@ -494,7 +500,7 @@ export default function ScaleExplorer() {
     return scale.intervals.map((_, deg) =>
       buildDiatonicChord(selectedRoot, scale.intervals, deg, displayNaming, accidentals, chordNamingStyle)
     )
-  }, [selectedRoot, scale, displayNaming, accidentals, chordNamingStyle])
+  }, [selectedRoot, scale, displayNaming, accidentals, chordNamingStyle, scaleOff])
 
   // ── Where each tile sits on the keyboard — the whole row voiced as one run
   // from the tonic under the Voicing mode, starting in the octave the Octave
@@ -518,6 +524,7 @@ export default function ScaleExplorer() {
   // same tonic pitch class. Without this, switching e.g. Cm → Major Pentatonic
   // left "Cm" lit on the circle even though "Key of" had moved to C. ────────
   const selectScaleType = useCallback((idx: number) => {
+    setScaleOff(false)
     setSelectedScaleIdx(idx)
     setInfoRowChord(null)
     setSelectedDegree(null)
@@ -540,6 +547,7 @@ export default function ScaleExplorer() {
     const table = ring === 'major' ? COF_MAJOR_PC : COF_MINOR_PC
     setCofPos(table.indexOf(pc)); setCofRing(ring)
     const side = MINOR_SCALES.has(SCALES[selectedScaleIdx].name) ? 'minor' : 'major'
+    setScaleOff(false)
     if (!keepScale || side !== ring) setSelectedScaleIdx(ring === 'major' ? 0 : 1)
     setInfoRowChord(null); setSelectedDegree(null); clearExplorerChordDisplay()
     playTriggerRef.current += 1; setPlayTrigger(playTriggerRef.current)
@@ -550,7 +558,7 @@ export default function ScaleExplorer() {
   const chooseFit = useCallback((rootPc: number, idx: number) => {
     const ring: 'major' | 'minor' = MINOR_SCALES.has(SCALES[idx].name) ? 'minor' : 'major'
     const table = ring === 'major' ? COF_MAJOR_PC : COF_MINOR_PC
-    setCofRing(ring); setCofPos(table.indexOf(rootPc)); setSelectedScaleIdx(idx)
+    setCofRing(ring); setCofPos(table.indexOf(rootPc)); setSelectedScaleIdx(idx); setScaleOff(false)
     setSelectedDegree(null); setOctaveTileSelected(false)
     playTriggerRef.current += 1; setPlayTrigger(playTriggerRef.current)
   }, [])
@@ -579,9 +587,15 @@ export default function ScaleExplorer() {
     setChordSeqPlaying(false)
   }, [])
 
-  // ── On open: pause playback, reset all transient state ────────────────────
+  const wasCompact = useRef(false)
   useEffect(() => {
+    const comingFromMini = wasCompact.current
+    wasCompact.current = compact
+    // Moving between the two visible surfaces keeps the chosen scale. Opening
+    // the full explorer from another section still starts with Scale Off.
+    if (compact || (scaleExplorerOpen && comingFromMini)) return
     if (scaleExplorerOpen) {
+      setCofPos(null); setCofRing(null); setSelectedScaleIdx(0); setScaleOff(true)
       const kept = useStore.getState().explorerPositions.scale
       setPos(kept ? explorerPosInWindow(kept, MODAL_WIDTH, MODAL_HEIGHT, MIN_TOP) : defaultPos(MODAL_HEIGHT))
       needsAnchorRef.current = !kept
@@ -590,10 +604,6 @@ export default function ScaleExplorer() {
         ;(window as any).__orfeoPlayer?.pause?.()
         useStore.getState().setPlaybackState('paused')
       }
-      // ── Default to C major, as if it were already clicked — keeps the modal
-      // at its fully-expanded height on open instead of the empty placeholder
-      // state. COF_MAJOR_PC[0] === 0 (C), so position 0 on the major ring. ────
-      setCofPos(0); setCofRing('major'); setSelectedScaleIdx(0)
       stopProgression()
       setSelectedProg(null)
       setProgSpeed('med'); speedRef.current = 'med'
@@ -610,9 +620,9 @@ export default function ScaleExplorer() {
       clearExplorerKeys()
       clearExplorerChordDisplay()
     }
-  }, [scaleExplorerOpen, stopProgression, clearScalePlayTimers, stopChordSequence, clearExplorerKeys, clearExplorerChordDisplay])
+  }, [scaleExplorerOpen, compact, stopProgression, clearScalePlayTimers, stopChordSequence, clearExplorerKeys, clearExplorerChordDisplay])
 
-  // ── Once the opening key (C major) is in and the tiles have rendered, put
+  // ── Once a key is selected and the tiles have rendered, put
   // the bottom edge just above the chord display row using the real height
   // (first opening only: after that it opens where you left it). ───────────
   useLayoutEffect(() => {
@@ -656,16 +666,21 @@ export default function ScaleExplorer() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [colorRootNoteEnabled])
 
+  const wasVisible = useRef(false)
   // ── Play scale notes ascending and light keys when root/scale changes ──────
   // Starts on the tonic in the octave the Octave control picks (C3–B3 by
   // default), same register the chords start in.
   useEffect(() => {
-    if (!scaleExplorerOpen || selectedRoot === null) return
+    const returning = !wasVisible.current
+    wasVisible.current = scaleExplorerOpen
+    if (!scaleExplorerOpen) return
     clearScalePlayTimers()
+    if (selectedRoot === null || scaleOff) { clearExplorerKeys(); return }
     const playNote = (window as any).__orfeoPlayNote
     const rootMidi = lowRoot + selectedRoot
     const noteMidis = [...scale.intervals.map(iv => rootMidi + iv), rootMidi + 12]
       .filter(m => m >= EXPLORER_RANGE.min && m <= EXPLORER_RANGE.max)
+    if (returning) return
     lightKeys(noteMidis, selectedRoot)
     setLitChord(null)
     setSelectedDegree(null)
@@ -681,7 +696,7 @@ export default function ScaleExplorer() {
       scalePlayTimersRef.current.push(resetT)
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedRoot, selectedScaleIdx, scaleExplorerOpen, playTrigger])
+  }, [selectedRoot, selectedScaleIdx, scaleExplorerOpen, playTrigger, scaleOff])
 
   // ── Tile name as voiced — slash bass when the voicing doesn't have the
   // chord's root at the bottom. ─────────────────────────────────────────────
@@ -877,18 +892,18 @@ export default function ScaleExplorer() {
   }, [stopProgression, clearExplorerKeys, clearExplorerChordDisplay, setScaleExplorerOpen])
 
   useEffect(() => {
-    if (!scaleExplorerOpen) return
+    if (!scaleExplorerOpen || compact) return
     const handler = (e: KeyboardEvent) => {
       if (e.key === 'Escape') close()
     }
     window.addEventListener('keydown', handler)
     return () => window.removeEventListener('keydown', handler)
-  }, [scaleExplorerOpen, close])
+  }, [scaleExplorerOpen, compact, close])
 
   // ── Spacebar while this modal is open — controls the progression when one
   // is selected, otherwise toggles the "Chords in the Scale" auto-sequence. ─
   useEffect(() => {
-    if (!scaleExplorerOpen) return
+    if (!scaleExplorerOpen || compact) return
     const handler = (e: KeyboardEvent) => {
       if (e.code !== 'Space') return
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return
@@ -901,7 +916,7 @@ export default function ScaleExplorer() {
     }
     window.addEventListener('keydown', handler)
     return () => window.removeEventListener('keydown', handler)
-  }, [scaleExplorerOpen, selectedProg, progPlaying, stopProgression, startProgression, playChordsInSequence])
+  }, [scaleExplorerOpen, compact, selectedProg, progPlaying, stopProgression, startProgression, playChordsInSequence])
 
   // ── Window drag handler ───────────────────────────────────────────────────
   const onDragStart = useCallback((e: React.MouseEvent) => {
@@ -971,13 +986,159 @@ export default function ScaleExplorer() {
   const starmapSide: 'major' | 'minor' = MINOR_SCALES.has(scale.name) ? 'minor' : 'major'
 
   // Closed (open=false): unmount entirely. Minimized (open=true, minimized=true): render but hide.
-  if (!scaleExplorerOpen) return null
+  if (!inline && !scaleExplorerOpen) return null
 
   // ── SVG geometry constants ─────────────────────────────────────────────────
   // Circle centre in SVG coordinate space; viewBox offset (-40) keeps top symbols visible
   const CX = 190, CY = 190
   const R_OUTER1 = 110, R_OUTER2 = 175
   const R_INNER1 = 55,  R_INNER2 = 110
+
+  const turnScaleOff = () => {
+    setScaleOff(true)
+    clearScalePlayTimers()
+    clearExplorerKeys()
+    clearExplorerChordDisplay()
+    setInfoRowChord(null)
+    setSelectedDegree(null)
+    setOctaveTileSelected(false)
+    setLitChord(null)
+  }
+
+  const circleWheel = (
+    <svg
+      width={Math.round(COF_VIEW.w * COF_SCALE)} height={Math.round(COF_VIEW.h * COF_SCALE)}
+      viewBox={`${COF_VIEW.x} ${COF_VIEW.y} ${COF_VIEW.w} ${COF_VIEW.h}`}
+      style={{ overflow: 'visible', flexShrink: 0 }}
+    >
+      {showStarmap ? (
+        <StarmapRing
+          cx={CX} cy={CY}
+          layout={ringLayout}
+          scaleName={scaleOff ? '' : scale.name}
+          tonicPc={selectedRoot}
+          scalePcs={selectedRoot === null || scaleOff ? [] : scale.intervals.map(iv => (selectedRoot + iv) % 12)}
+          blueNotePc={!scaleOff && selectedRoot !== null && scale.blueNote !== undefined ? (selectedRoot + scale.blueNote) % 12 : null}
+          litChord={heldChord ?? litChord}
+          naming={displayNaming}
+          accidentals={accidentals}
+          keyQuality={starmapSide}
+          morphMs={Math.min(400, Math.round(SPEED_MS[progSpeed] * 0.6))}
+          onPickNote={pc => pickKey(pc, starmapSide, true)}
+        />
+      ) : (<>
+      {Array.from({ length: 12 }, (_, i) => {
+        const startDeg = -90 + i * 30
+        const endDeg   = startDeg + 30
+        const midDeg   = startDeg + 15
+        const isSelOuter = cofPos === i && cofRing === 'major'
+        const isSelInner = cofPos === i && cofRing === 'minor'
+        const outerFill = isSelOuter ? 'var(--accent-amber-medium)' : 'var(--border)'
+        const innerFill = isSelInner ? 'var(--accent-amber-medium)' : 'var(--border-row)'
+        const outerLabel = labelPos(CX, CY, (R_OUTER1 + R_OUTER2) / 2, midDeg)
+        const innerLabel = labelPos(CX, CY, (R_INNER1 + R_INNER2) / 2, midDeg)
+        const keySig = getKeySigSymbol(i)
+        // Fixed size for every position — only every second symbol is raised
+        // (superscript-style), never shrunk. Radius is solved per-angle via
+        // keySigRadius() so the visual gap to the ring stays constant.
+        const sigFontSize = KEYSIG_FONT_SIZE
+        const sigR = keySigRadius(midDeg, keySig, R_OUTER2)
+        const sigLabel = labelPos(CX, CY, sigR, midDeg)
+        return (
+          <g key={i}>
+            {/* Outer ring wedge — major key */}
+            <path
+              d={wedgePath(CX, CY, R_OUTER1, R_OUTER2, startDeg, endDeg)}
+              fill={outerFill} stroke="var(--state-hover-bg)" strokeWidth={1}
+              style={{ cursor: 'pointer', transition: 'fill 0.15s' }}
+              onClick={() => pickKey(COF_MAJOR_PC[i], 'major', false)}
+              onMouseEnter={e => { if (!isSelOuter) (e.target as SVGPathElement).setAttribute('fill', 'var(--state-hover-bg)') }}
+              onMouseLeave={e => { if (!isSelOuter) (e.target as SVGPathElement).setAttribute('fill', 'var(--border)') }} />
+            {/* Inner ring wedge — minor key */}
+            <path
+              d={wedgePath(CX, CY, R_INNER1, R_INNER2, startDeg, endDeg)}
+              fill={innerFill} stroke="var(--state-hover-bg)" strokeWidth={1}
+              style={{ cursor: 'pointer', transition: 'fill 0.15s' }}
+              onClick={() => pickKey(COF_MINOR_PC[i], 'minor', false)}
+              onMouseEnter={e => { if (!isSelInner) (e.target as SVGPathElement).setAttribute('fill', 'var(--state-hover-bg-inner)') }}
+              onMouseLeave={e => { if (!isSelInner) (e.target as SVGPathElement).setAttribute('fill', 'var(--border-row)') }} />
+            <circle cx={CX} cy={CY} r={R_INNER1} fill="var(--bg-circle-center)" stroke="var(--state-hover-bg)" strokeWidth={1} style={{ pointerEvents: 'none' }} />
+            {/* Major key label */}
+            <text x={outerLabel.x} y={outerLabel.y}
+              textAnchor="middle" dominantBaseline="middle"
+              fontSize={15} fontWeight={700} fontFamily="var(--font-mono)"
+              fill={isSelOuter ? 'var(--text-amber)' : 'var(--text-key-label)'}
+              style={{ pointerEvents: 'none', userSelect: 'none' }}
+            >{getMajorLabel(i)}<tspan fontSize={9} fontWeight={400} fill="var(--text-dimmest)">{selectedRoot !== null ? ` (${COF_SOLFEGE[(((COF_MAJOR_PC[i] - selectedRoot) % 12) + 12) % 12]})` : ''}</tspan></text>
+            {/* Minor key label */}
+            <text x={innerLabel.x} y={innerLabel.y}
+              textAnchor="middle" dominantBaseline="middle"
+              fontSize={12} fontFamily="var(--font-ui)"
+              fill={isSelInner ? 'var(--text-amber)' : 'var(--text-key-label)'}
+              style={{ pointerEvents: 'none', userSelect: 'none' }}
+            >{getMinorLabel(i)}</text>
+            {/* Key signature accidentals — every second symbol staggered as a
+                raised "superscript" the way engraved key signatures do, same size throughout */}
+            {keySig && (
+              <text x={sigLabel.x} y={sigLabel.y}
+                textAnchor="middle" dominantBaseline="middle"
+                fontSize={sigFontSize} fontFamily="var(--font-ui)"
+                fill="var(--accent-amber-bold)"
+                style={{ pointerEvents: 'none', userSelect: 'none' }}
+              >{renderKeySigTspans(keySig, KEYSIG_RAISE)}</text>
+            )}
+          </g>
+        )
+      })}
+      {/* Centre label — hand-lettered "Circle of Fifths" title */}
+      <CofTitleMark cx={CX} cy={CY} width={80} fill="var(--text-amber)" />
+      </>)}
+    </svg>
+  )
+
+  if (compact) {
+    return (
+      <div className="orfeo-circle-mini">
+        <div className="orfeo-circle-mini-controls">
+          <select className="orfeo-mini-control" aria-label={t`Circle key`}
+            value={cofRing === null || cofPos === null ? '' : cofRing + ':' + cofPos}
+            onChange={(event) => {
+              const [ring, position] = event.currentTarget.value.split(':')
+              if (ring === 'major' || ring === 'minor') {
+                const i = Number(position)
+                pickKey(ring === 'major' ? COF_MAJOR_PC[i] : COF_MINOR_PC[i], ring, false)
+              } else {
+                setCofPos(null); setCofRing(null); turnScaleOff()
+              }
+            }}>
+            <option value="">{t`Key: none`}</option>
+            {(['major', 'minor'] as const).map((ring) => (
+              <optgroup key={ring} label={ring === 'major' ? t`Major keys` : t`Minor keys`}>
+                {COF_MAJOR_PC.map((_, i) => (
+                  <option key={i} value={ring + ':' + i}>{ring === 'major' ? getMajorLabel(i) : getMinorLabel(i)}</option>
+                ))}
+              </optgroup>
+            ))}
+          </select>
+          <select className="orfeo-mini-control" aria-label={t`Scale`} value={scaleOff ? '' : selectedScaleIdx}
+            onChange={(event) => {
+              if (event.currentTarget.value === '') turnScaleOff()
+              else selectScaleType(Number(event.currentTarget.value))
+            }}>
+            <option value="">{t`Scale: off`}</option>
+            {SCALES.map((item, i) => <option key={item.name} value={i}>{tName(item.name)}</option>)}
+          </select>
+        </div>
+        <div className="orfeo-mini-wheel">{circleWheel}</div>
+        {!!diatonicChords.length && (
+          <div className="orfeo-circle-mini-chords" aria-label={t`Chords in the Scale`}>
+            {diatonicChords.map((chord, i) => <button className="orfeo-mini-control" type="button" key={i}
+              aria-pressed={selectedDegree === i} onClick={() => playTile(i, 'click')}>{chord.chordName}</button>)}
+          </div>
+        )}
+      </div>
+    )
+  }
 
   return (
     // ── Modal container — app-no-drag: wherever the modal sits over the top
@@ -990,28 +1151,29 @@ export default function ScaleExplorer() {
       aria-label={t`Scales Explorer`}
       className="orfeo-modal-glow app-no-drag"
       style={{
-        position: 'fixed',
-        left: pos.x,
-        top: pos.y,
-        width: MODAL_WIDTH,
-        maxHeight: '96vh',
+        position: inline ? 'absolute' : 'fixed',
+        left: inline ? 0 : pos.x,
+        top: inline ? 0 : pos.y,
+        width: inline ? '100%' : MODAL_WIDTH,
+        height: inline ? '100%' : undefined,
+        maxHeight: inline ? '100%' : '96vh',
         background: 'var(--bg-modal)',
-        border: '1px solid var(--state-hover-bg)',
-        borderRadius: 10,
-        zIndex: 200,
-        display: scaleExplorerMinimized ? 'none' : 'flex',
+        border: inline ? 'none' : '1px solid var(--state-hover-bg)',
+        borderRadius: inline ? 0 : 10,
+        zIndex: inline ? 1 : 200,
+        display: (scaleExplorerMinimized && !inline) ? 'none' : 'flex',
         flexDirection: 'column',
         overflow: 'hidden',
         fontFamily: 'var(--font-ui)',
-        '--_modal-shadow': 'var(--elevation-explorer)',
+        '--_modal-shadow': inline ? 'none' : 'var(--elevation-explorer)',
       } as CSSProperties}
     >
       {/* Header — drag handle */}
-      <div onMouseDown={onDragStart} style={{
+      <div onMouseDown={inline ? undefined : onDragStart} style={{
         flexShrink: 0, height: 36, display: 'flex', alignItems: 'center',
         justifyContent: 'space-between', padding: '0 var(--space-3)',
         background: 'var(--bg-modal-header)', borderBottom: '1px solid var(--border)',
-        cursor: 'grab', userSelect: 'none',
+        cursor: inline ? 'default' : 'grab', userSelect: 'none',
       }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
           <OrfeoMark height={22} />
@@ -1029,7 +1191,7 @@ export default function ScaleExplorer() {
       </div>
 
       {/* Body — explorer area | settings column */}
-      <div style={{ flex: 1, minHeight: 0, display: 'grid', gridTemplateColumns: `${LEFT_WIDTH}px ${SETTINGS_WIDTH}px` }}>
+      <div style={{ flex: 1, minHeight: 0, display: 'grid', gridTemplateColumns: inline ? `minmax(0, 1fr) ${SETTINGS_WIDTH}px` : `${LEFT_WIDTH}px ${SETTINGS_WIDTH}px` }}>
       <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
 
       {/* CoF section — guideline + scale list | Circle of Fifths + note names,
@@ -1039,7 +1201,7 @@ export default function ScaleExplorer() {
         padding: '14px 12px 10px',
         background: 'var(--bg-modal-header)', borderBottom: '1px solid var(--border)',
       }}>
-        <div style={{ display: 'grid', gridTemplateColumns: '250px minmax(0,1fr)', alignItems: 'start' }}>
+        <div style={{ flex: 1, minHeight: 0, display: 'grid', gridTemplateColumns: '250px minmax(0,1fr)', alignItems: 'start' }}>
           {/* Left — guideline text, evenly broken lines, then the scale list */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: 44, minWidth: 0 }}>
             <div style={{
@@ -1052,8 +1214,20 @@ export default function ScaleExplorer() {
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 1, width: 116 }}>
               <span style={{ ...ROW_LABEL, fontSize: 12, marginBottom: 3, color: 'var(--text-amber)' }}>{t`Scale`}</span>
+              <button key="__scale_off" aria-pressed={scaleOff}
+                onClick={turnScaleOff}
+                style={{
+                  fontFamily: 'var(--font-ui)', fontSize: 12, padding: '4px 6px',
+                  background: scaleOff ? 'var(--accent-amber-medium)' : 'none',
+                  color: scaleOff ? 'var(--text-amber)' : 'var(--text-muted)',
+                  border: `1px solid ${scaleOff ? 'var(--text-amber)' : 'transparent'}`,
+                  borderRadius: 4, cursor: 'pointer', textAlign: 'left',
+                }}
+                onMouseEnter={e => { if (!scaleOff) e.currentTarget.style.color = 'var(--text-list-hover)' }}
+                onMouseLeave={e => { if (!scaleOff) e.currentTarget.style.color = 'var(--text-muted)' }}
+              >{t`Off`}</button>
               {SCALES.map((s, i) => {
-                const sel = selectedScaleIdx === i
+                const sel = !scaleOff && selectedScaleIdx === i
                 return (
                   <button key={s.name} onClick={() => selectScaleType(i)}
                     style={{
@@ -1073,7 +1247,7 @@ export default function ScaleExplorer() {
 
           {/* Right — CoF SVG with the note-names row under it, centred in the
               space beside the guideline/scale column */}
-          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 18, minWidth: 0, position: 'relative' }}>
+          <div style={{ alignSelf: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 18, minWidth: 0, position: 'relative' }}>
           {/* Starmap ring order — by semitone or by fifths, in the corner the
               round disc leaves free */}
           {showStarmap && (
@@ -1095,94 +1269,7 @@ export default function ScaleExplorer() {
               })}
             </div>
           )}
-          <svg
-            width={Math.round(COF_VIEW.w * COF_SCALE)} height={Math.round(COF_VIEW.h * COF_SCALE)}
-            viewBox={`${COF_VIEW.x} ${COF_VIEW.y} ${COF_VIEW.w} ${COF_VIEW.h}`}
-            style={{ overflow: 'visible', flexShrink: 0 }}
-          >
-            {showStarmap ? (
-              <StarmapRing
-                cx={CX} cy={CY}
-                layout={ringLayout}
-                scaleName={scale.name}
-                tonicPc={selectedRoot}
-                scalePcs={selectedRoot === null ? [] : scale.intervals.map(iv => (selectedRoot + iv) % 12)}
-                blueNotePc={selectedRoot !== null && scale.blueNote !== undefined ? (selectedRoot + scale.blueNote) % 12 : null}
-                litChord={heldChord ?? litChord}
-                naming={displayNaming}
-                accidentals={accidentals}
-                keyQuality={starmapSide}
-                morphMs={Math.min(400, Math.round(SPEED_MS[progSpeed] * 0.6))}
-                onPickNote={pc => pickKey(pc, starmapSide, true)}
-              />
-            ) : (<>
-            {Array.from({ length: 12 }, (_, i) => {
-              const startDeg = -90 + i * 30
-              const endDeg   = startDeg + 30
-              const midDeg   = startDeg + 15
-              const isSelOuter = cofPos === i && cofRing === 'major'
-              const isSelInner = cofPos === i && cofRing === 'minor'
-              const outerFill = isSelOuter ? 'var(--accent-amber-medium)' : 'var(--border)'
-              const innerFill = isSelInner ? 'var(--accent-amber-medium)' : 'var(--border-row)'
-              const outerLabel = labelPos(CX, CY, (R_OUTER1 + R_OUTER2) / 2, midDeg)
-              const innerLabel = labelPos(CX, CY, (R_INNER1 + R_INNER2) / 2, midDeg)
-              const keySig = getKeySigSymbol(i)
-              // Fixed size for every position — only every second symbol is raised
-              // (superscript-style), never shrunk. Radius is solved per-angle via
-              // keySigRadius() so the visual gap to the ring stays constant.
-              const sigFontSize = KEYSIG_FONT_SIZE
-              const sigR = keySigRadius(midDeg, keySig, R_OUTER2)
-              const sigLabel = labelPos(CX, CY, sigR, midDeg)
-              return (
-                <g key={i}>
-                  {/* Outer ring wedge — major key */}
-                  <path
-                    d={wedgePath(CX, CY, R_OUTER1, R_OUTER2, startDeg, endDeg)}
-                    fill={outerFill} stroke="var(--state-hover-bg)" strokeWidth={1}
-                    style={{ cursor: 'pointer', transition: 'fill 0.15s' }}
-                    onClick={() => pickKey(COF_MAJOR_PC[i], 'major', false)}
-                    onMouseEnter={e => { if (!isSelOuter) (e.target as SVGPathElement).setAttribute('fill', 'var(--state-hover-bg)') }}
-                    onMouseLeave={e => { if (!isSelOuter) (e.target as SVGPathElement).setAttribute('fill', 'var(--border)') }} />
-                  {/* Inner ring wedge — minor key */}
-                  <path
-                    d={wedgePath(CX, CY, R_INNER1, R_INNER2, startDeg, endDeg)}
-                    fill={innerFill} stroke="var(--state-hover-bg)" strokeWidth={1}
-                    style={{ cursor: 'pointer', transition: 'fill 0.15s' }}
-                    onClick={() => pickKey(COF_MINOR_PC[i], 'minor', false)}
-                    onMouseEnter={e => { if (!isSelInner) (e.target as SVGPathElement).setAttribute('fill', 'var(--state-hover-bg-inner)') }}
-                    onMouseLeave={e => { if (!isSelInner) (e.target as SVGPathElement).setAttribute('fill', 'var(--border-row)') }} />
-                  <circle cx={CX} cy={CY} r={R_INNER1} fill="var(--bg-circle-center)" stroke="var(--state-hover-bg)" strokeWidth={1} style={{ pointerEvents: 'none' }} />
-                  {/* Major key label */}
-                  <text x={outerLabel.x} y={outerLabel.y}
-                    textAnchor="middle" dominantBaseline="middle"
-                    fontSize={15} fontWeight={700} fontFamily="var(--font-mono)"
-                    fill={isSelOuter ? 'var(--text-amber)' : 'var(--text-key-label)'}
-                    style={{ pointerEvents: 'none', userSelect: 'none' }}
-                  >{getMajorLabel(i)}</text>
-                  {/* Minor key label */}
-                  <text x={innerLabel.x} y={innerLabel.y}
-                    textAnchor="middle" dominantBaseline="middle"
-                    fontSize={12} fontFamily="var(--font-ui)"
-                    fill={isSelInner ? 'var(--text-amber)' : 'var(--text-key-label)'}
-                    style={{ pointerEvents: 'none', userSelect: 'none' }}
-                  >{getMinorLabel(i)}</text>
-                  {/* Key signature accidentals — every second symbol staggered as a
-                      raised "superscript" the way engraved key signatures do, same size throughout */}
-                  {keySig && (
-                    <text x={sigLabel.x} y={sigLabel.y}
-                      textAnchor="middle" dominantBaseline="middle"
-                      fontSize={sigFontSize} fontFamily="var(--font-ui)"
-                      fill="var(--accent-amber-bold)"
-                      style={{ pointerEvents: 'none', userSelect: 'none' }}
-                    >{renderKeySigTspans(keySig, KEYSIG_RAISE)}</text>
-                  )}
-                </g>
-              )
-            })}
-            {/* Centre label — hand-lettered "Circle of Fifths" title */}
-            <CofTitleMark cx={CX} cy={CY} width={80} fill="var(--text-amber)" />
-            </>)}
-          </svg>
+          {circleWheel}
           {/* Note-names row — centred under the CoF (same column, same width),
               pushed down below it. Trailing octave-repeat note completes the
               run; each note highlights amber in sequence as the scale plays. ── */}
@@ -1619,7 +1706,7 @@ export default function ScaleExplorer() {
           <Tooltip oneLine title={t`Clear & Reset`}>
             <button
               onClick={() => {
-                setCofPos(null); setCofRing(null); setSelectedScaleIdx(0)
+                setCofPos(null); setCofRing(null); setSelectedScaleIdx(0); setScaleOff(true)
                 setSelectedDegree(null); setOctaveTileSelected(false)
                 stopProgression(); stopChordSequence(); setSelectedProg(null)
                 setProgSpeed('med'); speedRef.current = 'med'

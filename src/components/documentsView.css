@@ -1,0 +1,307 @@
+.orfeo-documents {
+  display: grid;
+  grid-template-columns: clamp(180px, 24%, 340px) minmax(0, 1fr);
+  height: 100%;
+  min-width: 0;
+  color: var(--text-default);
+  background: var(--bg-modal);
+  font: 13px var(--font-ui);
+}
+.orfeo-documents-files,
+.orfeo-documents-reader {
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.orfeo-documents-files {
+  border-right: 1px solid var(--border);
+}
+.orfeo-documents-bar,
+.orfeo-document-pages {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  min-height: 40px;
+  gap: 8px;
+  padding: 4px 10px;
+  border-bottom: 1px solid var(--border);
+}
+.orfeo-documents-bar button,
+.orfeo-document-pages button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  min-height: 28px;
+  padding: 4px;
+  flex-shrink: 0;
+  background: transparent;
+  color: var(--text-muted);
+  border: 1px solid var(--border2);
+  border-radius: 5px;
+  cursor: pointer;
+  font: inherit;
+}
+.orfeo-documents-bar .orfeo-document-action {
+  padding-inline: 9px;
+}
+.orfeo-documents-bar button.is-primary {
+  background: var(--text-amber);
+  color: var(--bg-modal);
+}
+.orfeo-documents button:hover:enabled,
+.orfeo-documents button:focus-visible {
+  border-color: var(--text-amber);
+  outline-color: var(--text-amber);
+}
+.orfeo-documents button:disabled {
+  opacity: .55;
+  cursor: default;
+}
+.orfeo-documents-title,
+.orfeo-documents-folder {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.orfeo-documents-title {
+  font-weight: 600;
+}
+.orfeo-documents-status {
+  color: var(--text-amber);
+  max-width: 55%;
+}
+.orfeo-documents-file-list {
+  min-height: 0;
+  overflow: auto;
+  padding: 6px;
+}
+.orfeo-documents-file-list p {
+  margin: 6px;
+  color: var(--text-muted);
+}
+.orfeo-documents-entry {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 4px 8px;
+  gap: 8px;
+  background: transparent;
+  color: var(--text-muted);
+  border: 1px solid transparent;
+  border-radius: 5px;
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+}
+.orfeo-documents-entry svg {
+  flex-shrink: 0;
+}
+.orfeo-documents-entry span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.orfeo-documents-entry:hover {
+  background: var(--state-hover-bg);
+}
+.orfeo-documents-entry[aria-current="true"] {
+  color: var(--text-amber);
+  background: var(--accent-amber-medium);
+}
+.orfeo-document-message {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  text-align: center;
+  color: var(--text-muted);
+}
+.orfeo-document-pages {
+  justify-content: center;
+  font-family: var(--font-mono);
+}
+.orfeo-document-frame,
+.orfeo-document-canvas,
+.orfeo-word-editor {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  background: var(--bg-deep);
+}
+.orfeo-document-frame iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+.orfeo-document-frame .orfeo-document-message {
+  position: absolute;
+  inset: 0;
+}
+.orfeo-document-canvas {
+  padding: 16px;
+}
+.orfeo-document-canvas canvas {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin-inline: auto;
+  background: white;
+}
+.orfeo-word-editor {
+  padding: 16px;
+}
+.orfeo-word-sheet {
+  max-width: 780px;
+  margin-inline: auto;
+  padding: clamp(14px, 4vw, 48px);
+  background: white;
+  color: #181818;
+}
+.orfeo-word-sheet textarea {
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  min-height: 30px;
+  padding: 4px 6px;
+  color: inherit;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  resize: none;
+  font: 16px/1.45 var(--font-ui);
+  field-sizing: content;
+}
+.orfeo-word-sheet textarea:hover {
+  border-color: #bbb;
+}
+.orfeo-word-sheet textarea:focus-visible {
+  outline: 2px solid #9d6000;
+}
+
+.orfeo-documents-file-list {
+  flex: 1;
+}
+.orfeo-documents-mini-tabs {
+  flex-shrink: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  padding: 6px 8px;
+  border-top: 1px solid var(--border);
+}
+.orfeo-documents-mini-tabs button,
+.orfeo-mini-control {
+  min-height: 28px;
+  color: var(--text-muted);
+  background: var(--bg-tile);
+  border: 1px solid var(--border2);
+  border-radius: 5px;
+  font: inherit;
+}
+.orfeo-documents-mini-tabs button {
+  padding: 2px 5px;
+  cursor: pointer;
+}
+.orfeo-documents-mini-tabs button[aria-pressed="true"] {
+  color: var(--text-amber);
+  border-color: var(--text-amber);
+  background: var(--accent-amber-medium);
+}
+.orfeo-documents-mini-slot {
+  flex-shrink: 0;
+  position: relative;
+  min-width: 0;
+  overflow: hidden;
+  background: var(--bg-modal);
+}
+.orfeo-documents-resize {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-inactive);
+  background: var(--bg-tile);
+  touch-action: none;
+  user-select: none;
+}
+.orfeo-documents-resize:hover,
+.orfeo-documents-resize:focus-visible {
+  color: var(--text-amber);
+  background: var(--state-hover-bg);
+  outline: 1px solid var(--text-amber);
+  outline-offset: -1px;
+}
+.orfeo-documents-resize-width {
+  cursor: col-resize;
+}
+.orfeo-documents-resize-height {
+  flex: 0 0 12px;
+  cursor: row-resize;
+}
+.orfeo-documents-resize svg {
+  flex-shrink: 0;
+  pointer-events: none;
+}
+.orfeo-mini-wheel {
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  display: grid;
+  place-items: center;
+  container-type: size;
+}
+.orfeo-mini-wheel > svg {
+  width: min(calc(100cqw - 12px), calc((100cqh - 8px) * .98));
+  height: auto;
+  display: block;
+}
+.orfeo-mini-control {
+  padding: 2px 6px;
+  color-scheme: dark;
+}
+.orfeo-mini-solfege-ring {
+  width: min(calc(100cqw - 10px), calc(100cqh - 10px), 420px);
+  aspect-ratio: 1;
+}
+.orfeo-mini-video-title {
+  flex: 0 0 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 5px 8px;
+  color: var(--text-muted);
+  font: 12px var(--font-ui);
+}
+.orfeo-circle-mini {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-modal-header);
+}
+.orfeo-circle-mini-controls,
+.orfeo-circle-mini-chords {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 5px;
+  padding: 5px 6px;
+  overflow: auto;
+}
+.orfeo-circle-mini-controls select {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.orfeo-circle-mini-chords button {
+  flex-shrink: 0;
+  cursor: pointer;
+}
+.orfeo-circle-mini-chords button[aria-pressed="true"] {
+  color: var(--text-amber);
+  border-color: var(--text-amber);
+}

@@ -182,6 +182,14 @@ interface OrfeoStore {
   scaleExplorerMinimized: boolean
   setScaleExplorerOpen: (open: boolean) => void
   setScaleExplorerMinimized: (v: boolean) => void
+  // ── Solfège (Do Re Mi) shown inline in the main content area. ──
+  solfegeInline: boolean
+  setSolfegeInline: (v: boolean) => void
+  // ── Video viewer shown inline in the main content area. ──
+  videoInline: boolean
+  setVideoInline: (v: boolean) => void
+  documentsInline: boolean
+  setDocumentsInline: (v: boolean) => void
   // ── Mirrors LockedChordModal's own local `modalOpen` state — exists only
   // so App.tsx's global Escape handler can exclude it the same way it
   // already excludes chordExplorerOpen/scaleExplorerOpen (both listeners
@@ -883,8 +891,11 @@ export const useStore = create<OrfeoStore>((set, get) => ({
   chordExplorerMinimized: false,
   pendingChordExplorerSeed: null,
   setPendingChordExplorerSeed: (pendingChordExplorerSeed) => set({ pendingChordExplorerSeed }),
-  scaleExplorerOpen: true,
+  scaleExplorerOpen: false,
   scaleExplorerMinimized: false,
+  solfegeInline: false,
+  videoInline: false,
+  documentsInline: false,
   lockedChordModalOpen: false,
   setLockedChordModalOpen: (lockedChordModalOpen) => set({ lockedChordModalOpen }),
   mixerOpen: false,
@@ -902,9 +913,16 @@ export const useStore = create<OrfeoStore>((set, get) => ({
   setChordExplorerOpen: (chordExplorerOpen) =>
     chordExplorerOpen ? (get().clearLockedKeys(), set({ chordExplorerOpen, chordExplorerMinimized: false })) : set({ chordExplorerOpen }),
   setChordExplorerMinimized: (chordExplorerMinimized) => set({ chordExplorerMinimized }),
-  setScaleExplorerOpen: (scaleExplorerOpen) =>
-    scaleExplorerOpen ? (get().clearLockedKeys(), set({ scaleExplorerOpen, scaleExplorerMinimized: false })) : set({ scaleExplorerOpen }),
+  setScaleExplorerOpen: (scaleExplorerOpen) => {
+    if (scaleExplorerOpen) {
+      get().clearLockedKeys()
+      set({ scaleExplorerOpen, scaleExplorerMinimized: false, solfegeInline: false, videoInline: false, documentsInline: false })
+    } else set({ scaleExplorerOpen })
+  },
   setScaleExplorerMinimized: (scaleExplorerMinimized) => set({ scaleExplorerMinimized }),
+  setSolfegeInline: (solfegeInline) => set({ solfegeInline }),
+  setVideoInline: (videoInline) => set({ videoInline }),
+  setDocumentsInline: (documentsInline) => set({ documentsInline }),
   setMixerOpen: (mixerOpen) => set({ mixerOpen }),
   midiEditorOpen: false,
   setMidiEditorOpen: (midiEditorOpen) => set({ midiEditorOpen }),
@@ -1578,7 +1596,7 @@ async function restoreLibraryPrefs() {
     if (typeof prefs.hitEffectBloomSpread === 'number') store.setHitEffectBloomSpread(prefs.hitEffectBloomSpread)
     if (prefs.hitEffectScope === 'keyboard' || prefs.hitEffectScope === 'all') store.setHitEffectScope(prefs.hitEffectScope)
     if (typeof prefs.hitEffectColor === 'string' || prefs.hitEffectColor === null) store.setHitEffectColor(prefs.hitEffectColor)
-    if (prefs.selectedSoundfont === 'fluidr3-gm' || prefs.selectedSoundfont === 'musescore-general') store.setSelectedSoundfont(prefs.selectedSoundfont)
+    if (typeof prefs.selectedSoundfont === 'string' && prefs.selectedSoundfont) store.setSelectedSoundfont(prefs.selectedSoundfont)
     // The language in use (Follow system, or chosen before the tick list existed) is ticked, as the menu lists it
     const menuNow = useStore.getState().menuLanguages
     const menuWithInUse = withLanguageInUse(menuNow, currentLanguage, c => hasWords(c))

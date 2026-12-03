@@ -30,6 +30,8 @@ import Tooltip, { TooltipBox, useTooltip } from '../Tooltip'
 import { ContextMenu, ContextMenuItem, ContextMenuDivider, ContextMenuLabel } from '../ContextMenu'
 import { UpdateButton, RateButton, DevModeBadge } from '../Settings/controls'
 import QuickSettings from '../Settings/QuickSettings'
+import DocumentResizeHandle from '../DocumentResizeHandle'
+import LibrarySoundfonts from './LibrarySoundfonts'
 import { createPortal } from 'react-dom'
 
 // ── Spin keyframe for transcript loading animation ────────────────────────────
@@ -912,7 +914,7 @@ function LibraryPanel({ hidden = false }: { hidden?: boolean }) {
   }, [hidden])
 
   return (
-    <div style={{ display: hidden ? 'none' : 'flex', flexDirection: 'column', height: '100%' }}>
+    <div style={{ display: hidden ? 'none' : 'flex', flexDirection: 'column', flex: 1, minHeight: 0, overflow: 'hidden' }}>
 
       {/* ── Folder picker row ── */}
       <div data-tour="library-header" style={{ padding: '10px 12px', borderBottom: '1px solid var(--bg-tile)', flexShrink: 0 }}>
@@ -1726,6 +1728,23 @@ export default function SettingsPanel() {
   const [edgeHover, setEdgeHover] = useState(false)
   const edgeRef = useRef<HTMLDivElement>(null)
   const panelRef = useRef<HTMLDivElement>(null)
+  const contentRef = useRef<HTMLDivElement>(null)
+  const [contentHeight, setContentHeight] = useState(0)
+  const [soundfontHeight, setSoundfontHeight] = useState<number | null>(null)
+  useLayoutEffect(() => {
+    const content = contentRef.current
+    if (!settingsPanelOpen || !content) return
+    const measure = () => setContentHeight(content.clientHeight)
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(content)
+    return () => observer.disconnect()
+  }, [settingsPanelOpen])
+  const availableHeight = Math.max(0, contentHeight - 12)
+  const minSoundfontHeight = Math.min(88, Math.floor(availableHeight / 2))
+  const maxSoundfontHeight = Math.max(minSoundfontHeight, availableHeight - 154)
+  const pickerHeight = Math.min(maxSoundfontHeight, Math.max(minSoundfontHeight,
+    soundfontHeight ?? Math.round(availableHeight / 2)))
   // the edge is placed from the panel's position: draw once more after mount
   const [, setPanelMounted] = useState(false)
   useEffect(() => setPanelMounted(true), [])
@@ -1879,10 +1898,15 @@ export default function SettingsPanel() {
           )}
 
           {/* Panel content */}
-          <div style={{ flex: 1, overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
+          <div ref={contentRef} style={{ flex: 1, minHeight: 0, overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
             {/* Library stays mounted behind Setup so its scroll, search and
                 folder state are still there when you switch back */}
             <LibraryPanel hidden={activeTab !== 'library'} />
+            {activeTab === 'library' && (
+              <DocumentResizeHandle axis="height" label={t`Resize Sound Fonts pane`}
+                min={minSoundfontHeight} max={maxSoundfontHeight} size={pickerHeight} onChange={setSoundfontHeight} />
+            )}
+            <LibrarySoundfonts height={pickerHeight} hidden={activeTab !== 'library'} />
             {activeTab === 'settings' && (
               <div style={{ flex: 1, overflowY: 'auto', padding: '4px 0' }}>
 

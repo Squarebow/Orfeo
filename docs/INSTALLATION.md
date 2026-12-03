@@ -234,6 +234,12 @@ install it: `sudo apt install libfuse2t64` (Ubuntu 24.04 and newer),
 
 - **Sound:** GM and Studio. The Native engine is Windows-only for now.
 - **MIDI keyboards:** USB keyboards are picked up automatically.
+- **Embedded training videos:** install VLC and FFmpeg with
+  `sudo apt install vlc ffmpeg` on Ubuntu or Debian. VLC plays the video and
+  FFmpeg supplies `ffprobe` for aspect-ratio detection. Start Orfeo through X11
+  or XWayland. On a Wayland desktop, use `orfeo --ozone-platform=x11`.
+- **Documents:** Orfeo opens PDF and DOCX files without an external viewer. The
+  Documents panel starts at `Desktop/Lyrics` when present, or at the Desktop.
 - **Your data:** `~/.config/Orfeo/`.
 - **Updating:** no auto-update. When a new version is out, a blinking dot
   appears on the update button at the bottom of the left panel. Click it to open
