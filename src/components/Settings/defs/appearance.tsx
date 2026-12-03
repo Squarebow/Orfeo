@@ -1,13 +1,11 @@
 import { useEffect, useState } from 'react'
-import { Palette, ZoomIn, RotateCcw, Sparkles, MessageSquare, Heart, Hand, Signpost, Shrink } from 'lucide-react'
+import { Palette, ZoomIn, RotateCcw, Sparkles, MessageSquare, Hand, Signpost, Shrink } from 'lucide-react'
 import { useStore } from '../../../store'
 import { t } from '../../../utils/i18n'
 import { AppBgBtn, ZoomStepper, GlanceLine, InlineIcon, Switch, SubLabel, useSurface, ButtonRow } from '../controls'
 import { HAND_PRESETS, DEFAULT_HAND_LH, DEFAULT_HAND_RH, handColorWarnings, isHex } from '../../../utils/handPalette'
 import { useAppZoom } from '../../../hooks/useAppZoom'
 import { simAvailable } from '../../../utils/midiSimulator'
-import { previewNewVersion } from '../../../hooks/useUpdateCheck'
-import { previewSupportNote } from '../../../hooks/useSupportNote'
 import type { SettingDef } from '../types'
 import type { TourId } from '../../../utils/tours'
 import { PRACTICE_VISIBLE, usePractice } from '../../../practice/practiceMode'
@@ -160,28 +158,6 @@ function HandColorsExtra() {
   )
 }
 
-// Test builds: see either version's note now instead of on the 5th launch
-export function SupportNotePreview() {
-  if (!simAvailable) return null
-  const btn = (label: string, store: boolean) => (
-    <button onClick={() => previewSupportNote(store)}
-      style={{ padding: '3px 6px', borderRadius: 4, border: '1px dashed var(--border2)', background: 'transparent', color: 'var(--text-inactive)',
-        fontSize: 10, fontFamily: 'var(--font-ui)', cursor: 'pointer' }}>{label}</button>
-  )
-  return (
-    <div style={{ marginTop: 12, padding: 8, border: '1px dashed var(--border2)', borderRadius: 4 }}>
-      <div style={{ fontSize: 9, fontWeight: 600, letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--text-muted)', marginBottom: 6 }}>{t`Preview · test builds only`}</div>
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
-        {btn(t`Show note`, false)}
-        {btn(t`Microsoft Store version`, true)}
-        <button onClick={previewNewVersion}
-          style={{ padding: '3px 6px', borderRadius: 4, border: '1px dashed var(--border2)', background: 'transparent', color: 'var(--text-inactive)',
-            fontSize: 10, fontFamily: 'var(--font-ui)', cursor: 'pointer' }}>{t`New version dot`}</button>
-      </div>
-    </div>
-  )
-}
-
 export const APPEARANCE_DEFS: SettingDef[] = [
   { id: 'theme', icon: Palette, kind: 'choice', Control: ThemeControl },
   { id: 'handColors', icon: Hand, kind: 'choice', Control: HandColorsControl },
@@ -196,10 +172,6 @@ export const APPEARANCE_DEFS: SettingDef[] = [
     Control: () => { const v = useStore(s => s.tooltipsEnabled); return <Switch value={v} onChange={useStore.getState().setTooltipsEnabled} label={t`Tooltips`} /> },
   },
   { id: 'tours', icon: Signpost, kind: 'choice', Control: ToursControl },
-  {
-    id: 'supportNote', icon: Heart, kind: 'switch',
-    Control: () => { const v = useStore(s => s.supportNoteEnabled); return <Switch value={v} onChange={useStore.getState().setSupportNoteEnabled} label={t`Enjoying Orfeo?`} /> },
-  },
   {
     id: 'starmap', icon: Sparkles, kind: 'switch',
     Control: () => { const v = useStore(s => s.starmapEnabled); return <Switch value={v} onChange={useStore.getState().setStarmapEnabled} label={t`Starmap`} /> },

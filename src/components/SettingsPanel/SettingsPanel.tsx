@@ -29,7 +29,7 @@ import ExportAudioDialog from '../ExportAudioDialog'
 import Tooltip, { TooltipBox, useTooltip } from '../Tooltip'
 import { ContextMenu, ContextMenuItem, ContextMenuDivider, ContextMenuLabel } from '../ContextMenu'
 import { PRACTICE_VISIBLE, trySongInPractice, keyboardConnected } from '../../practice/practiceMode'
-import { UpdateButton, RateButton, DevModeBadge } from '../Settings/controls'
+import { DevModeBadge } from '../Settings/controls'
 import QuickSettings from '../Settings/QuickSettings'
 import DocumentResizeHandle from '../DocumentResizeHandle'
 import LibrarySoundfonts from './LibrarySoundfonts'
@@ -1923,7 +1923,7 @@ export default function SettingsPanel() {
             )}
           </div>
 
-          {/* ── Manual link + update check — always visible at drawer bottom ── */}
+          {/* ── Manual link — always visible at drawer bottom ── */}
           <div style={{
             flexShrink: 0,
             borderTop: '1px solid var(--bg-tile)',
@@ -1947,8 +1947,6 @@ export default function SettingsPanel() {
             </button>
             </Tooltip>
             <DevModeBadge />
-            <RateButton />
-            <UpdateButton />
           </div>
 
         </div>

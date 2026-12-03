@@ -131,7 +131,7 @@ const FLOAT_BORDER = 2
 const NORMAL_WHITES = whitesBelow(PIANO_RANGES[61].max + 1) - whitesBelow(PIANO_RANGES[61].min) // 36
 
 export function keyboardFloats(s: { keyboardSize: number; keyboardMode: 'docked' | 'floating' }): boolean {
-  return isPortableSize(s.keyboardSize) || s.keyboardMode === 'floating'
+  return s.keyboardMode === 'floating'
 }
 
 export function portableFloatWidth(size: number): number {

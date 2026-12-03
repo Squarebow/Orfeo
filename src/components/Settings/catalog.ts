@@ -31,11 +31,11 @@ export type SettingId =
   | 'displaySystem' | 'accidentals' | 'chordTracking' | 'chordReading' | 'chordNaming'
   | 'keyRange' | 'portableKeyboards' | 'showOctaves' | 'showNoteNames' | 'reflectPianoRoll' | 'preciseScrubTime' | 'explorerPause' | 'mutedOnRoll' | 'tempoDisplay'
   | 'rollZoom' | 'barNumbers' | 'playbar' | 'visualEffects'
-  | 'theme' | 'handColors' | 'appZoom' | 'fitToWindow' | 'tooltips' | 'tours' | 'supportNote' | 'starmap'
+  | 'theme' | 'handColors' | 'appZoom' | 'fitToWindow' | 'tooltips' | 'tours' | 'starmap'
   | 'showLanguageSwitcher' | 'followSystemLanguage' | 'menuLanguages' | 'translations' | 'translationUpdates'
   | 'midiKeyboards' | 'midiReconnect' | 'liveResponse' | 'latencyOffset' | 'gmOutput' | 'touchResponse' | 'duplicateFilter'
   | 'pedalsControls' | 'delayCheck' | 'midiTools'
-  | 'keyLights' | 'devKeyboard' | 'devKeyRange' | 'devKeyLights' | 'devExplorers' | 'devClosingWarning' | 'devQueue' | 'devLyrics' | 'devOpenWith' | 'devSupportNote' | 'devTranslations' | 'devPracticeKeys' | 'devPianist' | 'devListen' | 'devPracticeHistory' | 'devScore' | 'devHands'
+  | 'keyLights' | 'devKeyboard' | 'devKeyRange' | 'devKeyLights' | 'devExplorers' | 'devClosingWarning' | 'devQueue' | 'devLyrics' | 'devOpenWith' | 'devTranslations' | 'devPracticeKeys' | 'devPianist' | 'devListen' | 'devPracticeHistory' | 'devScore' | 'devHands'
 
 export interface SettingInfo {
   id: SettingId
@@ -84,7 +84,7 @@ export const GROUPS: GroupInfo[] = [
       { key: 'dev-keyboards', name: 'MIDI keyboards', ids: ['devKeyboard', 'devKeyRange', 'devKeyLights', 'devExplorers'] },
       { key: 'dev-practice', name: 'Practice mode', ids: ['devPracticeKeys', 'devPianist', 'devListen', 'devPracticeHistory', 'devScore', 'devHands', 'devQueue'] },
       { key: 'dev-language', name: 'Language', ids: ['devTranslations'] },
-      { key: 'dev-other', name: 'Other', ids: ['devClosingWarning', 'devLyrics', 'devOpenWith', 'devSupportNote'] },
+      { key: 'dev-other', name: 'Other', ids: ['devClosingWarning', 'devLyrics', 'devOpenWith'] },
     ] },
 ]
 
@@ -292,9 +292,6 @@ with octave buttons to move them. Notes beyond their edges show fainter on the k
   { id: 'tours', group: 'appearance', name: t`Onboarding tours`, summary: t`Short tours of Orfeo and of practice mode, to show again any time.`,
     description: t`Short tours point out where things are. First launch: your songs, opening a song, the right-click menu, the sound and your keyboard.\nFirst song: the tracks, tempo and metronome, looping, chords, the Explorers and Orfeo's tools. Each shows once on a new install.\nPractice mode: its screen, stop by stop, the first time you open it. Show any of them again here.`,
     keywords: 'tour tours walkthrough onboarding guide introduction help first start getting started tips' },
-  { id: 'supportNote', group: 'appearance', name: t`Enjoying Orfeo?`, summary: t`A small note now and then with ways to support Orfeo.`,
-    description: t`Every fifth time you open Orfeo, a small note in the corner offers ways to help it grow, such as a review. Turn it off and it never appears.`,
-    keywords: 'support review rate rating reddit community sponsor ko-fi donate note reminder enjoying' },
   { id: 'starmap', group: 'practice', name: t`Starmap`, summary: t`Adds the Starmap view to the Scales Explorer.`,
     description: t`Makes the Starmap available in the Scales Explorer: switch it on in the explorer's Starmap row to swap the Circle of Fifths\nfor a constellation of the 12 notes.`,
     keywords: 'starmap star shape circle scales explorer chord geometry' },
@@ -396,9 +393,6 @@ with octave buttons to move them. Notes beyond their edges show fainter on the k
   { id: 'devOpenWith', group: 'devtools', name: 'Double click', summary: 'Open a song as the system would.',
     description: 'Opens a song exactly as a double click on a MIDI file in the system would, through the same path.',
     keywords: 'dev test open with double click file association' },
-  { id: 'devSupportNote', group: 'devtools', name: 'Support note', summary: 'Show the note and the new-version dot.',
-    description: 'Shows the small note that offers ways to support Orfeo, in its usual and Microsoft Store forms, and the dot on the update button.',
-    keywords: 'dev test support note store update dot' },
 ]
 
 export const SETTING_BY_ID = Object.fromEntries(SETTINGS.map(s => [s.id, s])) as Record<SettingId, SettingInfo>

@@ -22,7 +22,6 @@ import KeyboardControls from './components/Keyboard/KeyboardControls'
 import TrackPanel from './components/TrackPanel/TrackPanel'
 import SettingsPanel from './components/SettingsPanel/SettingsPanel'
 import SettingsWindow from './components/Settings/SettingsWindow'
-import { useUpdateService } from './hooks/useUpdateCheck'
 import { useSoundfontService } from './hooks/useSoundfonts'
 import EmptyState from './components/EmptyState'
 import { useStore, libraryRestored } from './store'
@@ -73,9 +72,7 @@ import { isCountingIn, cancelCountIn } from './utils/countInRunner'
 import { stepEvents } from './utils/stepThrough'
 import { useCountIn } from './hooks/useCountIn'
 import { CountInOverlay } from './components/CountInOverlay'
-import { useSupportNoteService } from './hooks/useSupportNote'
 import { isExporting } from './audio/exportAudio'
-import { SupportNote } from './components/SupportNote'
 import { KeyboardRangePrompt } from './components/KeyboardRangePrompt'
 import './hooks/keyLightsOutput'  // the song's notes on lighted keyboards
 import { isTextEntry } from './utils/keyTarget'
@@ -83,12 +80,7 @@ import { t } from './utils/i18n'
 import { confirmSongAway, willWarnAboutChanges } from './utils/unsavedPrompt'
 
 export default function App() {
-  // ── Update status + sound-set progress: one listener each for the app's
-  // whole life (their off* calls remove every listener on the channel), so
-  // they live here, not in the drawer — it unmounts in presentation mode. ──
-  useUpdateService()
   useSoundfontService()
-  useSupportNoteService()
   const midi = useStore((s) => s.midi)
   // 25 / 37 / 49 keys always float; 61 / 73 / 88 keep the docked or floating choice
   const floatKeyboard = useStore(keyboardFloats)
@@ -747,7 +739,6 @@ export default function App() {
         </div>
       )}
 
-      <SupportNote />
       <KeyboardRangePrompt />
 
       {/* ── Mixer Console — floating modal, toggled via Ctrl+Shift+M or Console drawer icon ── */}
