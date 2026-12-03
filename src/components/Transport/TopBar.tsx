@@ -685,7 +685,7 @@ and which note value counts as one beat.`}
               s.setScaleExplorerOpen(!s.scaleExplorerOpen)
             }}
             style={{
-              display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '0 14px',
+              display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '0 5px',
               background: 'none', border: 'none', cursor: 'pointer',
               color: cofInline ? 'var(--text-amber)' : 'var(--text-muted)', transition: 'color 0.15s',
             }}
@@ -724,7 +724,7 @@ and which note value counts as one beat.`}
               else { s.setDocumentsInline(false); s.setVideoInline(false); s.setScaleExplorerOpen(false); s.setSolfegeInline(true) }
             }}
             style={{
-              display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '0 14px',
+              display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '0 5px',
               background: 'none', border: 'none', cursor: 'pointer',
               color: solfegeInline ? 'var(--text-amber)' : 'var(--text-muted)', transition: 'color 0.15s',
             }}
@@ -761,7 +761,7 @@ and which note value counts as one beat.`}
               else { s.setDocumentsInline(false); s.setScaleExplorerOpen(false); s.setSolfegeInline(false); s.setVideoInline(true) }
             }}
             style={{
-              display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '0 14px',
+              display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '0 5px',
               background: 'none', border: 'none', cursor: 'pointer',
               color: videoInline ? 'var(--text-amber)' : 'var(--text-muted)', transition: 'color 0.15s',
             }}
@@ -794,7 +794,7 @@ and which note value counts as one beat.`}
               }
             }}
             style={{
-              display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '0 10px',
+              display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '0 5px',
               background: 'none', border: 'none', cursor: 'pointer',
               color: documentsInline ? 'var(--text-amber)' : 'var(--text-muted)',
             }}

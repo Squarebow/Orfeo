@@ -26,7 +26,7 @@ import { useUpdateService } from './hooks/useUpdateCheck'
 import { useSoundfontService } from './hooks/useSoundfonts'
 import EmptyState from './components/EmptyState'
 import { useStore, libraryRestored } from './store'
-import { keyboardFloats } from './utils/keyLayout'
+import { isPortableSize, keyboardFloats } from './utils/keyLayout'
 import SmallKeyboardSpace from './components/Keyboard/SmallKeyboardSpace'
 import FloatingKeyboard from './components/Keyboard/FloatingKeyboard'
 import ChordExplorer from './components/ChordExplorer'
@@ -91,7 +91,8 @@ export default function App() {
   useSupportNoteService()
   const midi = useStore((s) => s.midi)
   // 25 / 37 / 49 keys always float; 61 / 73 / 88 keep the docked or floating choice
-  const keyboardMode = useStore((s) => keyboardFloats(s) ? 'floating' : 'docked')
+  const floatKeyboard = useStore(keyboardFloats)
+  const portableKeyboard = useStore(s => isPortableSize(s.keyboardSize))
   const appTheme = useStore((s) => s.appTheme)
   const presentationMode = useStore((s) => s.presentationMode)
   const practicing = usePractice((s) => s.active)
@@ -123,6 +124,7 @@ export default function App() {
   useEffect(() => { if (videoInline) setEverVideo(true) }, [videoInline])
   useEffect(() => { if (documentsInline) setEverDocuments(true) }, [documentsInline])
   const anyInline = cofInline || solfegeInline || videoInline || documentsInline
+  const dockKeyboard = anyInline || !floatKeyboard || (!midi && portableKeyboard)
   const { openFile } = useMidiFile()
   const { play, pause, stop } = usePlayback()
   useAudioEngine()
@@ -670,14 +672,14 @@ export default function App() {
                 <Solfege compact={mini === 'solfege'} />
               </DockedView>
             )}
-            {!anyInline && (midi ? <PianoRoll /> : <EmptyState />)}
+            {!anyInline && (midi ? <PianoRoll /> : <EmptyState compact={portableKeyboard} />)}
             {midi && scoreView && <ScoreView />}
             <CountInOverlay />
           </div>
-          <SmallKeyboardSpace />
+          {!dockKeyboard && <SmallKeyboardSpace />}
           {practicing && <PracticeStrip />}
-          {keyboardMode === 'docked' && <Keyboard />}
-          {keyboardMode === 'docked' && !practicing && <KeyboardControls />}
+          {dockKeyboard && <Keyboard />}
+          {dockKeyboard && !practicing && <KeyboardControls />}
         </div>
         {!presentationMode && !practicing && <TrackPanel />}
 
@@ -695,7 +697,7 @@ export default function App() {
         )}
       </div>
 
-      {keyboardMode === 'floating' && <FloatingKeyboard />}
+      {!dockKeyboard && <FloatingKeyboard />}
       <SettingsWindow />
       <ChordExplorer />
       <LockedChordModal />
