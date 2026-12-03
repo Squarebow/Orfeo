@@ -21,7 +21,7 @@ import { t } from '../utils/i18n'
 // visual size, not the fixed 50%/50% viewport centering point above, so
 // this keeps rendering at exactly its 100%-zoom size and position no
 // matter what the current app zoom is. ──────────────────────────────────
-export default function EmptyState() {
+export default function EmptyState({ compact = false }: { compact?: boolean } = {}) {
   const { openFile } = useMidiFile()
   const zoomPercent = useAppZoomPercent()
   const counterScale = 100 / zoomPercent
@@ -32,13 +32,14 @@ export default function EmptyState() {
       overflow: 'hidden',
       pointerEvents: 'none',
       userSelect: 'none',
+      containerType: compact ? 'size' : undefined,
     }}>
       {/* ── Single centred column: watermark → gap → text + button ────────── */}
       <div style={{
-        position: 'fixed',
+        position: compact ? 'absolute' : 'fixed',
         left: '50%',
         top: '50%',
-        transform: `translate(-50%, -50%) scale(${counterScale})`,
+        transform: compact ? 'translate(-50%, -50%)' : `translate(-50%, -50%) scale(${counterScale})`,
         display: 'flex',
         flexDirection: 'column',
         alignItems: 'center',
@@ -46,10 +47,12 @@ export default function EmptyState() {
       }}>
 
         {/* ── Large watermark mark at ~9% opacity ─────────────────────────── */}
-        <OrfeoMark height={320} style={{ opacity: 0.09, flexShrink: 0 }} />
+        <OrfeoMark height={320} style={{ opacity: 0.09, flexShrink: 0,
+          height: compact ? 'clamp(60px, calc(100cqh - 220px), 280px)' : undefined,
+          width: compact ? 'auto' : undefined }} />
 
         {/* ── Gap separating watermark from text block ─────────────────────── */}
-        <div style={{ height: 64 }} />
+        <div style={{ height: compact ? 'clamp(12px, 5cqh, 42px)' : 64 }} />
 
         {/* ── Text, button, hint ──────────────────────────────────────────── */}
         <div style={{

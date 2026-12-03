@@ -1,11 +1,10 @@
-import { Hand, KeyboardMusic, Music2, TriangleAlert, ListOrdered, MicVocal, MousePointerClick, Heart, Ruler, Lightbulb, Languages, Keyboard, UserRound, Ear, History, Music } from 'lucide-react'
+import { Hand, KeyboardMusic, Music2, TriangleAlert, ListOrdered, MicVocal, MousePointerClick, Ruler, Lightbulb, Languages, Keyboard, UserRound, Ear, History, Music } from 'lucide-react'
 import { PracticeKeysPanel, PianistPanel, ListenTestPanel, PracticeHistoryPanel, ScoreTestPanel, HandReadingPanel } from './practice'
 import type { SettingDef } from '../types'
 import { SimulatorPanel, KeyRangeTestPanel, KeyLightsTestPanel } from './midi'
 import { ExplorersHearPreview, UnsavedWarningPreview } from './playback'
 import { QueueTestPanel, LyricsTestPanel, OpenWithTestPanel } from './library'
 import { TranslationsTestPanel } from './language'
-import { SupportNotePreview } from './appearance'
 
 // ── Dev Tools — every "test builds only" tool in one group, shown only in dev
 // mode (simAvailable: npm run dev, test builds, Ctrl+Alt+Shift+D). Each tool is
@@ -26,5 +25,4 @@ export const DEVTOOLS_DEFS: SettingDef[] = [
   { id: 'devLyrics', icon: MicVocal, kind: 'choice', Control: LyricsTestPanel },
   { id: 'devOpenWith', icon: MousePointerClick, kind: 'choice', Control: OpenWithTestPanel },
   { id: 'devTranslations', icon: Languages, kind: 'choice', Control: TranslationsTestPanel },
-  { id: 'devSupportNote', icon: Heart, kind: 'choice', Control: SupportNotePreview },
 ]

@@ -140,6 +140,7 @@ let _synthReady = false
 // ── Extra downloadable soundfont currently layered over GeneralUser-GS ──────
 // null = only the bundled default is loaded. See loadSelectedSoundfont().
 let _activeExtraBankId: string | null = null
+let _soundfontLoad: Promise<void> = Promise.resolve()
 // ── Tracks which channels have had programChange sent since last buildSamplesPlayer ──
 // SpessaSynth defaults every channel to program 0 (piano). Before first playback,
 // edit-mode clicks must send programChange themselves — this set prevents redundant calls.
@@ -591,22 +592,34 @@ export async function initSamplesEngine(onProgress: (p: number) => void): Promis
 // always stays loaded; the other IDs are downloaded extras read from userData
 // via IPC and layered on top with higher priority. GeneralUser-GS remains as
 // fallback for any preset the extra bank doesn't cover.
-export async function loadSelectedSoundfont(id: string): Promise<void> {
+function loadSelectedSoundfont(id: string): Promise<void> {
+  const load = _soundfontLoad.then(() => {
+    if (useStore.getState().selectedSoundfont === id) return swapSoundfont(id)
+  })
+  _soundfontLoad = load.catch(() => {})
+  return load
+}
+
+async function swapSoundfont(id: string): Promise<void> {
   if (!_synth || !_synthReady) return
-  if (id === _activeExtraBankId || (id === 'generaluser-gs' && !_activeExtraBankId)) return
+  const next = id === 'generaluser-gs' ? null : id
+  const previous = _activeExtraBankId
+  if (next === previous) return
 
-  if (_activeExtraBankId) {
-    try { await _synth.soundBankManager.deleteSoundBank(_activeExtraBankId) } catch {}
-    _activeExtraBankId = null
+  if (next) {
+    const raw = await window.electronAPI.readSoundfont(id)
+    if (!raw) { console.warn('[Orfeo Samples] soundfont not downloaded:', id); return }
+    const bytes = new Uint8Array(raw)
+    await _synth.soundBankManager.addSoundBank(bytes.buffer, next)
+    _synth.soundBankManager.priorityOrder = previous ? [next, 'GeneralUser-GS', previous] : [next, 'GeneralUser-GS']
+    // Wait for the reorder acknowledgement before another sound-bank command.
+    // SpessaSynth uses the same response slot for add, reorder and delete.
+    await _synth.getSnapshot()
   }
-  if (id === 'generaluser-gs') return
-
-  const raw = await window.electronAPI.readSoundfont(id as any)
-  if (!raw) { console.warn('[Orfeo Samples] soundfont not downloaded:', id); return }
-  const bytes = new Uint8Array(raw)
-  await _synth.soundBankManager.addSoundBank(bytes.buffer, id)
-  _synth.soundBankManager.priorityOrder = [id, 'GeneralUser-GS']
-  _activeExtraBankId = id
+  _activeExtraBankId = next
+  if (previous) {
+    try { await _synth.soundBankManager.deleteSoundBank(previous) } catch {}
+  }
 }
 
 // ── Start a rolling scheduling run for playback beginning at startSec ────────

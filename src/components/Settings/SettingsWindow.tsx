@@ -9,7 +9,7 @@ import LicensesLink from '../LicensesLink'
 import { GROUPS, SETTINGS, type SettingId } from './catalog'
 import { searchSettings, CARD_GAP } from './search'
 import { SettingCard } from './SettingCard'
-import { UpdateButton, RateButton, DevModeBadge } from './controls'
+import { DevModeBadge } from './controls'
 import { GROUP_ICONS } from './groupIcons'
 import { TAB_ASIDES } from './defs/midi'
 import { simAvailable } from '../../utils/midiSimulator'
@@ -165,7 +165,7 @@ export default function SettingsWindow() {
               )
             })}
             </div>
-            {/* ── ORFEO + version (opens GitHub) | update check ── */}
+            {/* ── Orfeo version and developer mode ── */}
             <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto', alignItems: 'center', padding: '8px 10px 8px 14px', borderTop: '1px solid var(--border-row)' }}>
               <Tooltip title={t`Open Orfeo on GitHub`} oneLine placement="top">
                 <button onClick={() => window.electronAPI.openExternal('https://github.com/Squarebow/Orfeo')}
@@ -174,7 +174,7 @@ export default function SettingsWindow() {
                   <span style={{ color: 'var(--text-inactive)', fontSize: 10, fontFamily: 'var(--font-mono)', whiteSpace: 'nowrap' }}>v{displayVersion(__APP_VERSION__)}</span>
                 </button>
               </Tooltip>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}><DevModeBadge /><RateButton placement="top" /><UpdateButton placement="top" showStatus={false} /></div>
+              <DevModeBadge />
             </div>
           </nav>
           <div style={{ display: 'grid', gridTemplateRows: 'minmax(0, 1fr) auto', minHeight: 0 }}>

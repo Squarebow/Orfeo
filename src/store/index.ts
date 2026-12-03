@@ -186,6 +186,14 @@ interface OrfeoStore {
   scaleExplorerMinimized: boolean
   setScaleExplorerOpen: (open: boolean) => void
   setScaleExplorerMinimized: (v: boolean) => void
+  // ── Solfège (Do Re Mi) shown inline in the main content area. ──
+  solfegeInline: boolean
+  setSolfegeInline: (v: boolean) => void
+  // ── Video viewer shown inline in the main content area. ──
+  videoInline: boolean
+  setVideoInline: (v: boolean) => void
+  documentsInline: boolean
+  setDocumentsInline: (v: boolean) => void
   // ── Mirrors LockedChordModal's own local `modalOpen` state — exists only
   // so App.tsx's global Escape handler can exclude it the same way it
   // already excludes chordExplorerOpen/scaleExplorerOpen (both listeners
@@ -615,9 +623,6 @@ interface OrfeoStore {
   // Orfeo's own tooltips (hints on hover); live value readouts while dragging stay
   tooltipsEnabled: boolean
   setTooltipsEnabled: (v: boolean) => void
-  // The "Enjoying Orfeo?" note every 5th launch (components/SupportNote.tsx)
-  supportNoteEnabled: boolean
-  setSupportNoteEnabled: (v: boolean) => void
   // Opening the Chords or Scales Explorer pauses the song (Settings › Playback)
   explorerPausesPlayback: boolean
   setExplorerPausesPlayback: (v: boolean) => void
@@ -722,7 +727,7 @@ export const useStore = create<OrfeoStore>((set, get) => ({
     // metronome a preview may have forced on ─────────────────────────────
     const prevSession = get().tapSession
     const sessionReset = prevSession ? { tapSession: null, metronomeEnabled: prevSession.prevMetronome } : {}
-    if (!midi) { set({ midi: null, tracks: [], mixerBaseline: {}, currentTime: 0, playbackState: 'stopped', trackPanelOpen: false, barStarts: [], chordSequence: [], chordPrompterOpen: false, loopStart: null, loopEnd: null, loopRegionActive: false, songKey: null, currentTrust: null, countIn: null, ...sessionReset }); return }
+    if (!midi) { set({ midi: null, tracks: [], mixerBaseline: {}, currentTime: 0, playbackState: 'stopped', trackPanelOpen: false, barStarts: [], chordSequence: [], chordPrompterOpen: false, loopStart: null, loopEnd: null, loopRegionActive: false, songKey: null, currentTrust: null, countIn: null, scaleExplorerOpen: false, scaleExplorerMinimized: false, solfegeInline: false, videoInline: false, documentsInline: false, ...sessionReset }); return }
     // ── …and applies this song's stored beat-grid correction, if any. The
     // song is known by the file's own bytes, whether or not its empty bars
     // are skipped (prepareSong.ts); corrections are kept in the file's own
@@ -774,6 +779,14 @@ export const useStore = create<OrfeoStore>((set, get) => ({
       bpm: midi.bpm,
       originalBpm: midi.bpm,
       trackPanelOpen: true,   // auto-open drawer when file loads
+      // ── Loading a file returns to the piano roll: any section view (Circle,
+      // Solfège, Video, Documents) that was open is switched off, so the song
+      // you just opened is what you see. ─────────────────────────────────────
+      scaleExplorerOpen: false,
+      scaleExplorerMinimized: false,
+      solfegeInline: false,
+      videoInline: false,
+      documentsInline: false,
       barStarts: (midi as any)._barStarts ?? [],
       loopStart: null,
       loopEnd: null,
@@ -826,13 +839,13 @@ export const useStore = create<OrfeoStore>((set, get) => ({
   muteGroup: (group, muted) =>
     set((s) => ({ tracks: s.tracks.map((t) => t.group === group ? { ...t, muted } : t) })),
 
-  keyboardSize: 73,
-  portableKeyboards: false,
+  keyboardSize: 49,
+  portableKeyboards: true,
   keyboardOctave: 0,
   lastStandardSize: 73,
-  keyView: viewOfRange(PIANO_RANGES[73].min, PIANO_RANGES[73].max),
-  keyViewLo: PIANO_RANGES[73].min,
-  keyViewHi: PIANO_RANGES[73].max,
+  keyView: viewOfRange(PIANO_RANGES[49].min, PIANO_RANGES[49].max),
+  keyViewLo: PIANO_RANGES[49].min,
+  keyViewHi: PIANO_RANGES[49].max,
   keyboardMode: 'docked',
   activeKeys: new Set(),
   midiHeldKeys: new Set(),
@@ -922,6 +935,9 @@ export const useStore = create<OrfeoStore>((set, get) => ({
   setPendingChordExplorerSeed: (pendingChordExplorerSeed) => set({ pendingChordExplorerSeed }),
   scaleExplorerOpen: false,
   scaleExplorerMinimized: false,
+  solfegeInline: false,
+  videoInline: false,
+  documentsInline: false,
   lockedChordModalOpen: false,
   setLockedChordModalOpen: (lockedChordModalOpen) => set({ lockedChordModalOpen }),
   mixerOpen: false,
@@ -939,9 +955,16 @@ export const useStore = create<OrfeoStore>((set, get) => ({
   setChordExplorerOpen: (chordExplorerOpen) =>
     chordExplorerOpen ? (get().clearLockedKeys(), set({ chordExplorerOpen, chordExplorerMinimized: false })) : set({ chordExplorerOpen }),
   setChordExplorerMinimized: (chordExplorerMinimized) => set({ chordExplorerMinimized }),
-  setScaleExplorerOpen: (scaleExplorerOpen) =>
-    scaleExplorerOpen ? (get().clearLockedKeys(), set({ scaleExplorerOpen, scaleExplorerMinimized: false })) : set({ scaleExplorerOpen }),
+  setScaleExplorerOpen: (scaleExplorerOpen) => {
+    if (scaleExplorerOpen) {
+      get().clearLockedKeys()
+      set({ scaleExplorerOpen, scaleExplorerMinimized: false, solfegeInline: false, videoInline: false, documentsInline: false })
+    } else set({ scaleExplorerOpen })
+  },
   setScaleExplorerMinimized: (scaleExplorerMinimized) => set({ scaleExplorerMinimized }),
+  setSolfegeInline: (solfegeInline) => set({ solfegeInline }),
+  setVideoInline: (videoInline) => set({ videoInline }),
+  setDocumentsInline: (documentsInline) => set({ documentsInline }),
   setMixerOpen: (mixerOpen) => set({ mixerOpen }),
   midiEditorOpen: false,
   setMidiEditorOpen: (midiEditorOpen) => set({ midiEditorOpen }),
@@ -1392,8 +1415,6 @@ export const useStore = create<OrfeoStore>((set, get) => ({
   },
   tooltipsEnabled: true,
   setTooltipsEnabled: (tooltipsEnabled) => set({ tooltipsEnabled }),
-  supportNoteEnabled: true,
-  setSupportNoteEnabled: (supportNoteEnabled) => set({ supportNoteEnabled }),
   explorerPausesPlayback: true,
   setExplorerPausesPlayback: (explorerPausesPlayback) => set({ explorerPausesPlayback }),
   mutedOnRoll: false,
@@ -1624,7 +1645,6 @@ async function restoreLibraryPrefs() {
     if (typeof prefs.exportAudioEnabled === 'boolean') store.setExportAudioEnabled(prefs.exportAudioEnabled)
     if (isHex(prefs.handColorLH) && isHex(prefs.handColorRH)) store.setHandColors(prefs.handColorLH, prefs.handColorRH)
     if (typeof prefs.tooltipsEnabled === 'boolean') store.setTooltipsEnabled(prefs.tooltipsEnabled)
-    if (typeof prefs.supportNoteEnabled === 'boolean') store.setSupportNoteEnabled(prefs.supportNoteEnabled)
     if (typeof prefs.explorerPausesPlayback === 'boolean') store.setExplorerPausesPlayback(prefs.explorerPausesPlayback)
     if (typeof prefs.mutedOnRoll === 'boolean') store.setMutedOnRoll(prefs.mutedOnRoll)
     if (typeof prefs.fitToWindow === 'boolean') useStore.setState({ fitToWindow: prefs.fitToWindow })   // main read it at start
@@ -1649,7 +1669,7 @@ async function restoreLibraryPrefs() {
     if (typeof prefs.hitEffectBloomSpread === 'number') store.setHitEffectBloomSpread(prefs.hitEffectBloomSpread)
     if (prefs.hitEffectScope === 'keyboard' || prefs.hitEffectScope === 'all') store.setHitEffectScope(prefs.hitEffectScope)
     if (typeof prefs.hitEffectColor === 'string' || prefs.hitEffectColor === null) store.setHitEffectColor(prefs.hitEffectColor)
-    if (prefs.selectedSoundfont === 'fluidr3-gm' || prefs.selectedSoundfont === 'musescore-general') store.setSelectedSoundfont(prefs.selectedSoundfont)
+    if (typeof prefs.selectedSoundfont === 'string' && prefs.selectedSoundfont) store.setSelectedSoundfont(prefs.selectedSoundfont)
     // The language in use (Follow system, or chosen before the tick list existed) is ticked, as the menu lists it
     const menuNow = useStore.getState().menuLanguages
     const menuWithInUse = withLanguageInUse(menuNow, currentLanguage, c => hasWords(c))
@@ -1838,7 +1858,6 @@ let _prevStepThroughEnabled: boolean | null = null
 let _prevExportAudioEnabled: boolean | null = null
 let _prevHandColors: string | null = null
 let _prevTooltipsEnabled: boolean | null = null
-let _prevSupportNoteEnabled: boolean | null = null
 let _prevExplorerPausesPlayback: boolean | null = null
 let _prevMutedOnRoll: boolean | null = null
 let _prevFitToWindow: boolean | null = null
@@ -1927,7 +1946,6 @@ const _unsubPrefs = useStore.subscribe((state) => {
     _prevExportAudioEnabled = state.exportAudioEnabled
     _prevHandColors = state.handColorLH + state.handColorRH
     _prevTooltipsEnabled = state.tooltipsEnabled
-    _prevSupportNoteEnabled = state.supportNoteEnabled
     _prevExplorerPausesPlayback = state.explorerPausesPlayback
     _prevMutedOnRoll = state.mutedOnRoll
     _prevFitToWindow = state.fitToWindow
@@ -2019,7 +2037,6 @@ const _unsubPrefs = useStore.subscribe((state) => {
     state.exportAudioEnabled !== _prevExportAudioEnabled ||
     state.handColorLH + state.handColorRH !== _prevHandColors ||
     state.tooltipsEnabled !== _prevTooltipsEnabled ||
-    state.supportNoteEnabled !== _prevSupportNoteEnabled ||
     state.explorerPausesPlayback !== _prevExplorerPausesPlayback ||
     state.mutedOnRoll !== _prevMutedOnRoll ||
     state.fitToWindow !== _prevFitToWindow ||
@@ -2103,7 +2120,6 @@ const _unsubPrefs = useStore.subscribe((state) => {
     _prevExportAudioEnabled = state.exportAudioEnabled
     _prevHandColors = state.handColorLH + state.handColorRH
     _prevTooltipsEnabled = state.tooltipsEnabled
-    _prevSupportNoteEnabled = state.supportNoteEnabled
     _prevExplorerPausesPlayback = state.explorerPausesPlayback
     _prevMutedOnRoll = state.mutedOnRoll
     _prevFitToWindow = state.fitToWindow
@@ -2194,7 +2210,6 @@ const _unsubPrefs = useStore.subscribe((state) => {
       handColorLH: state.handColorLH,
       handColorRH: state.handColorRH,
       tooltipsEnabled: state.tooltipsEnabled,
-      supportNoteEnabled: state.supportNoteEnabled,
       explorerPausesPlayback: state.explorerPausesPlayback,
       mutedOnRoll: state.mutedOnRoll,
       fitToWindow: state.fitToWindow,

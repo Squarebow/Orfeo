@@ -238,6 +238,19 @@ declare global {
       showItemInFolder:    (filePath: string) => Promise<void>
       // Library folder management — create/rename/delete/move, scoped to libraryFolder
       listLibraryFolders:  (libraryFolder: string) => Promise<string[]>
+      listDir:  (dirPath: string) => Promise<{ ok: boolean; dir: string; entries: { name: string; path: string; isDir: boolean }[]; error?: string }>
+      videoRoot: () => Promise<string>
+      documentsRoot: () => Promise<string>
+      chooseDocumentFolder: (currentFolder: string) => Promise<string | null>
+      readDocument: (filePath: string) => Promise<{ bytes: Uint8Array<ArrayBuffer>; revision: string }>
+      saveWordDocument: (filePath: string, revision: string, bytes: Uint8Array) => Promise<{ ok: true; revision: string } | { ok: false; reason: 'changed' | 'busy' }>
+      renamePath: (targetPath: string, newName: string) => Promise<{ ok: boolean; path?: string; error?: string }>
+      deletePath: (targetPath: string) => Promise<{ ok: boolean; error?: string }>
+      videoEmbedPlay: (payload: { filePath: string; bounds: { left: number; top: number; width: number; height: number } }) => Promise<{ ok: boolean; error?: string }>
+      videoEmbedLayout: (bounds: { left: number; top: number; width: number; height: number }) => Promise<boolean>
+      videoEmbedStop: () => Promise<boolean>
+      videoEmbedVisible: (on: boolean) => Promise<boolean>
+      videoVlc: (action: string, value?: number) => Promise<any>
       createLibraryFolder: (libraryFolder: string, name: string) => Promise<string>
       renameLibraryFolder: (libraryFolder: string, oldName: string, newName: string) => Promise<{ ok: boolean; reason?: string; name?: string; pairs?: { oldPath: string; newPath: string }[] }>
       deleteLibraryFolder: (libraryFolder: string, name: string) => Promise<{ ok: boolean; reason?: string }>
@@ -293,11 +306,6 @@ declare global {
       installUpdate:       () => Promise<void>
       onUpdateStatus:      (fn: (data: UpdateStatus) => void) => void
       offUpdateStatus:     () => void
-      // "Enjoying Orfeo?" note + Rate Orfeo (Store build)
-      getSupportNoteInfo:  () => Promise<SupportNoteInfo>
-      requestReview:       () => Promise<'succeeded' | 'canceled' | 'network-error' | 'error'>
-      neverShowSupportNote: () => Promise<void>
-      snoozeSupportNote:   () => Promise<void>
       // App zoom (Ctrl +/−/0)
       getZoom:             () => Promise<{ percent: number; steps: number[]; max: number }>
       setZoom:             (percent: number) => Promise<{ percent: number; capped: boolean } | null>
@@ -317,11 +325,6 @@ export type UpdateInfo = {
   mode: 'auto' | 'store' | 'manual'
   downloadUrl: string
 }
-
-// ── "Enjoying Orfeo?" note — decided in electron/main.ts: `store` = the
-// Microsoft Store build (its note and star offer the Store's review window);
-// `prompt` = show the note this launch (every 5th, unless paused or done)
-export type SupportNoteInfo = { store: boolean; prompt: boolean }
 
 export type UpdateStatus = {
   state: 'idle' | 'checking' | 'up-to-date' | 'downloading' | 'ready' | 'error' | 'unavailable' | 'available'

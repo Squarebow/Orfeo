@@ -1,12 +1,10 @@
 import { useState, useRef, useEffect, createContext, useContext, type ReactNode } from 'react'
 import {
-  ChevronDown, ChevronLeft, ChevronRight, Palette, ToggleLeft, ToggleRight, ZoomIn, ZoomOut, RotateCcw, CloudDownload, Star,
+  ChevronDown, ChevronLeft, ChevronRight, Palette, ToggleLeft, ToggleRight, ZoomIn, ZoomOut, RotateCcw,
 } from 'lucide-react'
 import { useStore } from '../../store'
 import { TRACK_COLOR_PALETTE } from '../../utils/colors'
 import Tooltip, { useTooltip } from '../Tooltip'
-import { useUpdateState, pressUpdateButton } from '../../hooks/useUpdateCheck'
-import { useSupportNote, requestStoreReview } from '../../hooks/useSupportNote'
 import { t } from '../../utils/i18n'
 import { simAvailable } from '../../utils/midiSimulator'
 
@@ -583,91 +581,5 @@ export function DevModeBadge({ placement = 'top' }: { placement?: 'left' | 'righ
     <Tooltip title="Dev mode" description={"Test tools are on: Settings › Dev Tools.\nCtrl+Alt+Shift+D switches them\non and off."} placement={placement}>
       <span style={{ color: 'var(--text-amber)', fontSize: 9, fontFamily: 'var(--font-mono)', letterSpacing: '0.05em', whiteSpace: 'nowrap', cursor: 'default' }}>DEV MODE</span>
     </Tooltip>
-  )
-}
-
-// ── Rate Orfeo — Microsoft Store build only; opens the Store's review window
-// over Orfeo (hooks/useSupportNote.ts). Sits beside the update check. ─────
-export function RateButton({ placement = 'left' }: { placement?: 'left' | 'right' | 'top' | 'bottom' }) {
-  const store = useSupportNote((s) => s.store)
-  if (!store) return null
-  return (
-    <Tooltip title={t`Rate Orfeo in the Microsoft Store`} oneLine wrapperStyle={{ flexShrink: 0 }} placement={placement}>
-      <button
-        onClick={() => void requestStoreReview()}
-        style={{
-          flexShrink: 0, display: 'flex', alignItems: 'center',
-          background: 'transparent', border: 'none', cursor: 'pointer',
-          color: 'var(--text-muted)', padding: '4px 2px', marginRight: 6,
-          transition: 'color 0.15s',
-        }}
-        onMouseEnter={e => e.currentTarget.style.color = 'var(--text-amber)'}
-        onMouseLeave={e => e.currentTarget.style.color = 'var(--text-muted)'}
-      >
-        <Star size={13} strokeWidth={1.5} />
-      </button>
-    </Tooltip>
-  )
-}
-
-// ── Update check button (+ its short status text) — drawer footer and the
-// Settings window header share one status (hooks/useUpdateCheck.ts). ─────
-export function UpdateButton({ placement = 'left', showStatus = true }: { placement?: 'left' | 'right' | 'top' | 'bottom'; showStatus?: boolean }) {
-  const updateStatus = useUpdateState((s) => s.status)
-  const updateInfo = useUpdateState((s) => s.info)
-  return (
-    <>
-      {showStatus && updateInfo.mode === 'auto' && updateStatus.state === 'up-to-date' && (
-        <span style={{ fontSize: 9, color: 'var(--text-faint)', fontFamily: 'var(--font-ui)', whiteSpace: 'nowrap' }}>
-          {t`Orfeo is up to date`}
-        </span>
-      )}
-      {showStatus && updateInfo.mode === 'auto' && updateStatus.state === 'ready' && (
-        <span style={{ fontSize: 9, color: 'var(--text-amber)', fontFamily: 'var(--font-ui)', whiteSpace: 'nowrap' }}>
-          {t`Update ready`}
-        </span>
-      )}
-      <Tooltip
-        title={
-          updateStatus.state === 'available'   ? t`Orfeo ${updateStatus.version ?? ''} is out. Click to download` :
-          updateInfo.mode === 'manual'         ? t`Check for updates on orfeo.cc` :
-          updateInfo.mode === 'store'          ? t`Updates come from the Microsoft Store — click to open Orfeo there` :
-          updateStatus.state === 'checking'    ? t`Checking for updates…` :
-          updateStatus.state === 'downloading' ? t`Downloading update${updateStatus.percent ? ` — ${Math.round(updateStatus.percent)}%` : '…'}` :
-          updateStatus.state === 'ready'       ? t`Update ${updateStatus.version ?? ''} ready — click to restart and install` :
-          updateStatus.state === 'error'       ? t`${(updateStatus.message ?? 'Update check failed').slice(0, 160)} — click to open the download page` :
-          t`Check for updates`
-        }
-        oneLine
-        wrapperStyle={{ flexShrink: 0 }}
-        placement={placement}
-      >
-      <button
-        onClick={pressUpdateButton}
-        style={{
-          position: 'relative',
-          flexShrink: 0, display: 'flex', alignItems: 'center',
-          background: 'transparent', border: 'none', cursor: 'pointer',
-          color: updateStatus.state === 'ready' ? 'var(--text-amber)' : 'var(--text-muted)',
-          padding: '4px 2px',
-          transition: 'color 0.15s',
-        }}
-        onMouseEnter={e => e.currentTarget.style.color = 'var(--text-amber)'}
-        onMouseLeave={e => { if (updateStatus.state !== 'ready') e.currentTarget.style.color = 'var(--text-muted)' }}
-      >
-        <CloudDownload size={13} strokeWidth={1.5} />
-        {(updateStatus.state === 'downloading' || updateStatus.state === 'ready' || updateStatus.state === 'available') && (
-          <span
-            className={updateStatus.state === 'ready' ? undefined : 'loop-nudge-blink'}
-            style={{
-              position: 'absolute', top: 1, right: 0,
-              width: 6, height: 6, borderRadius: '50%',
-              background: 'var(--text-amber)',
-            }}
-          />
-        )}
-      </button>
-      </Tooltip>
-    </>
   )
 }

@@ -22,15 +22,18 @@ import KeyboardControls from './components/Keyboard/KeyboardControls'
 import TrackPanel from './components/TrackPanel/TrackPanel'
 import SettingsPanel from './components/SettingsPanel/SettingsPanel'
 import SettingsWindow from './components/Settings/SettingsWindow'
-import { useUpdateService } from './hooks/useUpdateCheck'
 import { useSoundfontService } from './hooks/useSoundfonts'
 import EmptyState from './components/EmptyState'
 import { useStore, libraryRestored } from './store'
-import { keyboardFloats } from './utils/keyLayout'
+import { isPortableSize, keyboardFloats } from './utils/keyLayout'
 import SmallKeyboardSpace from './components/Keyboard/SmallKeyboardSpace'
 import FloatingKeyboard from './components/Keyboard/FloatingKeyboard'
 import ChordExplorer from './components/ChordExplorer'
 import ScaleExplorer from './components/ScaleExplorer'
+import Solfege from './components/Solfege'
+import VideoView from './components/VideoView'
+import DocumentsView from './components/DocumentsView'
+import DockedView, { type DocumentMiniViewer } from './components/DockedView'
 import LockedChordModal from './components/LockedChordModal'
 import QueueEndCard from './components/QueueEndCard'
 import Tour from './components/Onboarding/Tour'
@@ -69,9 +72,7 @@ import { isCountingIn, cancelCountIn } from './utils/countInRunner'
 import { stepEvents } from './utils/stepThrough'
 import { useCountIn } from './hooks/useCountIn'
 import { CountInOverlay } from './components/CountInOverlay'
-import { useSupportNoteService } from './hooks/useSupportNote'
 import { isExporting } from './audio/exportAudio'
-import { SupportNote } from './components/SupportNote'
 import { KeyboardRangePrompt } from './components/KeyboardRangePrompt'
 import './hooks/keyLightsOutput'  // the song's notes on lighted keyboards
 import { isTextEntry } from './utils/keyTarget'
@@ -79,15 +80,11 @@ import { t } from './utils/i18n'
 import { confirmSongAway, willWarnAboutChanges } from './utils/unsavedPrompt'
 
 export default function App() {
-  // ── Update status + sound-set progress: one listener each for the app's
-  // whole life (their off* calls remove every listener on the channel), so
-  // they live here, not in the drawer — it unmounts in presentation mode. ──
-  useUpdateService()
   useSoundfontService()
-  useSupportNoteService()
   const midi = useStore((s) => s.midi)
   // 25 / 37 / 49 keys always float; 61 / 73 / 88 keep the docked or floating choice
-  const keyboardMode = useStore((s) => keyboardFloats(s) ? 'floating' : 'docked')
+  const floatKeyboard = useStore(keyboardFloats)
+  const portableKeyboard = useStore(s => isPortableSize(s.keyboardSize))
   const appTheme = useStore((s) => s.appTheme)
   const presentationMode = useStore((s) => s.presentationMode)
   const practicing = usePractice((s) => s.active)
@@ -95,6 +92,31 @@ export default function App() {
   // Split: the score above, the piano roll below it (by the keyboard), half and half
   const splitView = usePractice((s) => s.active && s.view === 'split')
   const noteEditorActive = useStore((s) => s.noteEditorActive)
+  const cofInline = useStore((s) => s.scaleExplorerOpen) && !practicing
+  const solfegeInline = useStore((s) => s.solfegeInline) && !practicing
+  const videoInline = useStore((s) => s.videoInline) && !practicing
+  const documentsInline = useStore((s) => s.documentsInline) && !practicing
+  const [miniViewer, setMiniViewer] = useState<DocumentMiniViewer | null>(null)
+  const [miniSlot, setMiniSlot] = useState<HTMLDivElement | null>(null)
+  const [mainViewerSlot, setMainViewerSlot] = useState<HTMLDivElement | null>(null)
+  const [hasOpenedVideo, setHasOpenedVideo] = useState(false)
+  const onVideoOpened = useCallback(() => setHasOpenedVideo(true), [])
+  const mini = documentsInline ? miniViewer : null
+  const targetFor = (viewer: DocumentMiniViewer, full: boolean) =>
+    full ? mainViewerSlot : mini === viewer ? miniSlot : null
+  const videoTarget = targetFor('video', videoInline)
+  // Keep each section mounted once first opened, so switching between them
+  // never resets its state (CoF selection, Solfège key, video playback).
+  const [everCof, setEverCof] = useState(false)
+  const [everSolfege, setEverSolfege] = useState(false)
+  const [everVideo, setEverVideo] = useState(false)
+  const [everDocuments, setEverDocuments] = useState(false)
+  useEffect(() => { if (cofInline || mini === 'circle') setEverCof(true) }, [cofInline, mini])
+  useEffect(() => { if (solfegeInline || mini === 'solfege') setEverSolfege(true) }, [solfegeInline, mini])
+  useEffect(() => { if (videoInline) setEverVideo(true) }, [videoInline])
+  useEffect(() => { if (documentsInline) setEverDocuments(true) }, [documentsInline])
+  const anyInline = cofInline || solfegeInline || videoInline || documentsInline
+  const dockKeyboard = anyInline || !floatKeyboard || (!midi && portableKeyboard)
   const { openFile } = useMidiFile()
   const { play, pause, stop } = usePlayback()
   useAudioEngine()
@@ -617,14 +639,39 @@ export default function App() {
           {/* (always in this place, so the piano roll below never starts again when the view changes) */}
           {midi && splitView ? <div data-score-area style={{ flex: 1, minHeight: 0, position: 'relative' }}><ScoreView /></div> : null}
           <div data-piano-roll-area style={{ flex: 1, minHeight: 0, position: 'relative', paddingTop: 6 }}>
-            {midi ? <PianoRoll /> : <EmptyState />}
+            {everDocuments && (
+              <div inert={!documentsInline} style={{ position: 'absolute', inset: 0, zIndex: 3, opacity: documentsInline ? 1 : 0 }}>
+                <DocumentsView miniViewer={miniViewer} onMiniViewerChange={setMiniViewer} miniSlotRef={setMiniSlot}
+                  hasOpenedVideo={hasOpenedVideo} />
+              </div>
+            )}
+            <div ref={setMainViewerSlot} style={{
+              position: 'absolute', inset: 0, zIndex: 3,
+              pointerEvents: cofInline || solfegeInline || videoInline ? 'auto' : 'none',
+            }} />
+            {everVideo && (
+              <DockedView target={videoTarget}>
+                <VideoView active={Boolean(videoTarget)} compact={mini === 'video'} onVideoOpened={onVideoOpened} />
+              </DockedView>
+            )}
+            {everCof && (
+              <DockedView target={targetFor('circle', cofInline)}>
+                <ScaleExplorer inline compact={mini === 'circle'} />
+              </DockedView>
+            )}
+            {everSolfege && (
+              <DockedView target={targetFor('solfege', solfegeInline)}>
+                <Solfege compact={mini === 'solfege'} />
+              </DockedView>
+            )}
+            {!anyInline && (midi ? <PianoRoll /> : <EmptyState compact={portableKeyboard} />)}
             {midi && scoreView && <ScoreView />}
             <CountInOverlay />
           </div>
-          <SmallKeyboardSpace />
+          {!dockKeyboard && <SmallKeyboardSpace />}
           {practicing && <PracticeStrip />}
-          {keyboardMode === 'docked' && <Keyboard />}
-          {keyboardMode === 'docked' && !practicing && <KeyboardControls />}
+          {dockKeyboard && <Keyboard />}
+          {dockKeyboard && !practicing && <KeyboardControls />}
         </div>
         {!presentationMode && !practicing && <TrackPanel />}
 
@@ -642,10 +689,9 @@ export default function App() {
         )}
       </div>
 
-      {keyboardMode === 'floating' && <FloatingKeyboard />}
+      {!dockKeyboard && <FloatingKeyboard />}
       <SettingsWindow />
       <ChordExplorer />
-      <ScaleExplorer />
       <LockedChordModal />
       <QueueEndCard replay={replaySong} />
       <Tour />
@@ -693,7 +739,6 @@ export default function App() {
         </div>
       )}
 
-      <SupportNote />
       <KeyboardRangePrompt />
 
       {/* ── Mixer Console — floating modal, toggled via Ctrl+Shift+M or Console drawer icon ── */}
