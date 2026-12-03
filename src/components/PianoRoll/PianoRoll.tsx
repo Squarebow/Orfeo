@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { handColouredTracks } from '../../utils/handColouredTracks'
+import { practicePartHand } from '../../utils/handColors'
 import { Application, Graphics } from 'pixi.js'
 import type { Track } from '@tonejs/midi'
 import { useStore, playbarOn } from '../../store'
@@ -1091,7 +1092,7 @@ export default function PianoRoll() {
           const handColoringOn = handTracks.has(note.trackIndex) || (noteEditorActive && NES.reassignHandsMode)
           // practice mode: your part in the colour of the hand it asks you to play,
           // always (25. 11., the user)
-          const partHand = practiceOn && ts?.practicePart ? ts.practiceHand : undefined
+          const partHand = practicePartHand(practiceOn && ts?.practicePart ? ts.practiceHand : undefined, note, isSplitTrack)
           const color = partHand && !bandKeys
             ? (partHand === 'L' ? HAND_LH_COLOR : HAND_RH_COLOR)
             : !note.hand || bandKeys

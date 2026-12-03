@@ -33,3 +33,12 @@ export function resolveHandAwareColor(
   }
   return defaultColor
 }
+
+// Practice mode: your part shows the hand it asks you to play (25. 11.). A
+// part that holds both hands (a one-track piano tried as it is) shows each
+// note's own hand, as the keys light it: the roll and the keyboard never
+// disagree (3. 12., the user saw all blue falling notes over pink and blue keys).
+export function practicePartHand(partHand: Hand | undefined, note: { hand?: Hand }, oneHandTrack: boolean): Hand | undefined {
+  if (!partHand) return undefined
+  return oneHandTrack || !note.hand ? partHand : note.hand
+}

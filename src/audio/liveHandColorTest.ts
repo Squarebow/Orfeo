@@ -1,6 +1,6 @@
 import { useStore } from '../store'
 import { liveHandColor } from './liveHandColor'
-import { HAND_LH_CSS, HAND_RH_CSS } from '../utils/handColors'
+import { HAND_LH_CSS, HAND_RH_CSS, practicePartHand } from '../utils/handColors'
 
 // The piano you'd play shows its hands by itself (handColouredTracks.ts); every
 // other keyboard keeps its own colour. No switch since 25. 11.
@@ -27,6 +27,11 @@ export function runLiveHandColorTest(): number {
   // no piano: the keyboard part shows its hands
   useStore.setState({ midi: { ...(before.midi ?? {}), tracks: [organ] } as any })
   check(liveHandColor({ hand: 'R', trackIndex: 1 }, base, false) === HAND_RH_CSS, 'no piano: the organ shows its hands')
+  // practice mode: the part's hand on a one-hand track; each note's own hand on a part holding both
+  check(practicePartHand('R', { hand: 'L' }, true) === 'R', 'practice, one-hand track: the hand of the part')
+  check(practicePartHand('R', { hand: 'L' }, false) === 'L', 'practice, both hands in one track: each note shows its own hand, like the keys')
+  check(practicePartHand('L', {}, false) === 'L', 'practice, a note with no hand: the hand of the part')
+  check(practicePartHand(undefined, { hand: 'L' }, false) === undefined, 'not your part: no override')
   useStore.setState({ midi: before.midi, tracks: before.tracks, noteEditorActive: before.noteEditorActive })
 
   console.log(`liveHandColor: ${pass} passed, ${fail} failed`)
