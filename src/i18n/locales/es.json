@@ -1411,5 +1411,11 @@
   "Zoom {{v0}}%": "Ampliar {{v0}} %",
   "Zoom {{v0}}% (max)": "Ampliar {{v0}} % (máx.)",
   "Zoom in": "Acercar la imagen",
-  "Zoom out": "Alejar la imagen"
+  "Zoom out": "Alejar la imagen",
+  "{{v0}} % of the tempo": "{{v0}} % del tempo",
+  "{{v0}} % right": "{{v0}} % correcto",
+  "{{v0}} added": "{{v0}} añadido",
+  "{{v0}} lit or unlit": "{{v0}} iluminar o apagar",
+  "{{v0}} muted or unmuted": "{{v0}} silenciar o",
+  "{{v0}} new words": "{{v0}} nuevas palabras"
 }
