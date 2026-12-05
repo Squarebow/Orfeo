@@ -112,6 +112,27 @@ export function runSongCheckTest(): number {
     check(st.state === 'cant' && st.reason === 'messy', 'every note doubled: no lesson')
   }
 
+  // ── The hands carried on later on other tracks (Jingle Bells, 5. 12.) ──
+  {
+    const later = (ns: CheckNote[]) => ns.map(n => ({ ...n, time: n.time + 20 }))
+    const own = { left: 0, right: 1 }
+    const c = checkSong([tr(0, lh()), tr(1, rh()), tr(2, later(rh())), tr(3, later(lh()))], { read, hands: new Map([[0, 'L'], [1, 'R']]), own })
+    const j = c.suggestions.find(s => s.kind === 'join')
+    check(!!j && j.kind === 'join' && j.toRight.join() === '2' && j.toLeft.join() === '3', 'later sections on other tracks: joined to their hands, right to right, left to left')
+    check(!c.suggestions.some(s => s.kind === 'leave-out') && c.pianos.length === 4, 'later sections: nothing left out, the lesson is the whole piano')
+    check(!!j && j.kind === 'join' && !j.before && Math.abs(j.at - 20) < 0.01, 'later sections: they go on from where the hands stop')
+    // a piano intro on its own tracks, before the hands come in
+    const intro = checkSong([tr(0, later(lh())), tr(1, later(rh())), tr(2, rh()), tr(3, lh())], { read, hands: new Map([[0, 'L'], [1, 'R']]), own })
+    const ji = intro.suggestions.find(s => s.kind === 'join')
+    check(!!ji && ji.kind === 'join' && ji.before === true && Math.abs(ji.at - 20) < 0.01, 'an intro before the hands: joined, said as until the hands come in')
+    // a part playing at the same time as the hands is another part: still left out
+    const c2 = checkSong([tr(0, lh()), tr(1, rh()), tr(2, rh().map(n => ({ ...n, midi: n.midi + 7 })))], { read, hands: new Map([[0, 'L'], [1, 'R']]), own })
+    check(!c2.suggestions.some(s => s.kind === 'join') && c2.suggestions.some(s => s.kind === 'leave-out'), 'a part beside the hands, at the same time: left out, not joined')
+    // far above the hands' reach (a bell, a glockenspiel on a piano sound): not joined
+    const c3 = checkSong([tr(0, lh()), tr(1, rh()), tr(2, later(rh()).map(n => ({ ...n, midi: n.midi + 24 })))], { read, hands: new Map([[0, 'L'], [1, 'R']]), own })
+    check(!c3.suggestions.some(s => s.kind === 'join'), 'later, but two octaves over the right hand: not joined')
+  }
+
   console.log(`  songCheck: ${pass} passed, ${fail} failed`)
   console.groupEnd()
   return fail

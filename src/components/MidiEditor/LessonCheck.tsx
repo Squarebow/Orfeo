@@ -21,6 +21,14 @@ const SOUND: Record<string, () => string> = {
 
 export function suggestionText(s: Suggestion, name: (i: number) => string): string {
   if (s.kind === 'merge') return t`Merge ${s.tracks.map(name).join(', ')} into one piano part, then prepare it for practice.`
+  if (s.kind === 'join') {
+    const at = `${Math.floor(s.at / 60)}:${String(Math.floor(s.at % 60)).padStart(2, '0')}`
+    const count = (n: number) => (n === 1 ? t`1 track` : t`${n} tracks`)
+    const parts = [s.toRight.length ? t`${count(s.toRight.length)} to the right hand` : '', s.toLeft.length ? t`${count(s.toLeft.length)} to the left hand` : ''].filter(Boolean).join(t` and `)
+    return s.before
+      ? t`Until ${at} the piano plays in other tracks, before the two hands come in. Join them to the two hands (${parts}), or the lesson leaves that part out. Each hand becomes one track.`
+      : t`From ${at} the piano goes on in other tracks. Join them to the two hands (${parts}), or the lesson leaves that part out. Each hand becomes one track.`
+  }
   if (s.kind === 'instrument' && s.keys) return s.keys === 'harpsichord'
     ? t`Give ${name(s.track)} a piano sound: it's a harpsichord part of its own, not a copy of the piano. As a piano it can become the lesson (merged with the piano part, if there is one).`
     : t`Give ${name(s.track)} a piano sound: it's a clavinet part of its own, not a copy of the piano. As a piano it can become the lesson (merged with the piano part, if there is one).`

@@ -15,6 +15,8 @@ import { buildHandExportHint, withHandSuffix, nameHandFromSuffix, parseHandMapMe
 import { getGMGroup } from '../src/utils/gmInstruments'
 import { exportsDir, nextFreeName, safeExportBaseName } from './exportName'
 import { scanMidiFolder, listFolderNames } from './libraryScan'
+import { arrangedIn, originalCandidates } from '../src/practice/arrangedMark'
+import { midiBytes, readMidi } from '../src/utils/midiBytes'
 import { fileFromArgs } from './openWith'
 import { practiceStore } from './practiceHistory'
 import { fileHasLyrics } from '../src/utils/lyricsCheck'
@@ -795,6 +797,24 @@ ipcMain.handle('dialog:openFolder', async () => {
   return folderPath
 })
 ipcMain.handle('fs:scanMidiFolder', (_e, folderPath: string) => scanMidiFolder(folderPath))
+
+// ── Lesson versions: the original a version came from, and removing a version.
+// The original: the path a rebuilt version keeps inside (practice/arrangedMark.ts),
+// else the same name without _ORFEO_vN beside the Orfeo folder. Only an
+// _ORFEO_vN file can be removed, and it goes to the bin, never deleted outright.
+ipcMain.handle('library:originalOf', (_e, versionPath: string) => {
+  if (!isOrfeoVersionBase(basename(versionPath).replace(/\.midi?$/i, ''))) return null
+  try {
+    const kept = arrangedIn((new Midi(readFileSync(versionPath)).header as any).meta)
+    if (kept?.original && existsSync(kept.original) && resolve(kept.original) !== resolve(versionPath)) return kept.original
+  } catch { /* unreadable: try the name */ }
+  for (const p of originalCandidates(versionPath)) if (existsSync(p)) return p
+  return null
+})
+ipcMain.handle('library:removeVersion', async (_e, versionPath: string) => {
+  if (!isOrfeoVersionBase(basename(versionPath).replace(/\.midi?$/i, ''))) return { ok: false }
+  try { await shell.trashItem(versionPath); return { ok: true } } catch (e: any) { return { ok: false, message: e?.message } }
+})
 // ── Size + modified time for many files at once (no reads) — lets the
 // tempo-warning Library scan skip files it has already checked. ─────────
 ipcMain.handle('fs:statFiles', async (_e, paths: string[]) => {
@@ -1051,7 +1071,7 @@ ipcMain.handle('editor:save', async (_e, payload: {
 }) => {
   try {
     if (!payload.filePath) return { ok: false, message: t`No source file loaded` }
-    const midi = new Midi(readFileSync(payload.filePath))
+    const midi = readMidi(readFileSync(payload.filePath))
 
     // ── Restore any hand tags the file already carries — name-suffix (whole-
     // track) or ORFEO_HAND_MAP (mixed-track, now possibly with a parallel
@@ -1385,7 +1405,7 @@ ipcMain.handle('editor:save', async (_e, payload: {
       text: historyMetaText({ type: 'editor', timestamp: Date.now(), summary: editSummary }),
     })
 
-    const outBuf = Buffer.from(midi.toArray())
+    const outBuf = Buffer.from(midiBytes(midi))
     writeFileSync(outputPath, outBuf)
     carryPracticeHistory(payload.filePath, outputPath)
 
@@ -1407,7 +1427,7 @@ ipcMain.handle('mixer:save', async (_e, payload: {
 }) => {
   try {
     if (!payload.filePath) return { ok: false, message: t`No source file loaded` }
-    const midi = new Midi(readFileSync(payload.filePath))
+    const midi = readMidi(readFileSync(payload.filePath))
 
     const noteTrackIndices: number[] = []
     midi.tracks.forEach((t, i) => { if (t.notes.length > 0) noteTrackIndices.push(i) })
@@ -1438,7 +1458,7 @@ ipcMain.handle('mixer:save', async (_e, payload: {
     // the Mixer never changes the music: the same edit file (saveOutputPath)
     const outputPath = await saveOutputPath(payload.filePath, false)
 
-    const outBuf = Buffer.from(midi.toArray())
+    const outBuf = Buffer.from(midiBytes(midi))
     writeFileSync(outputPath, outBuf)
     carryPracticeHistory(payload.filePath, outputPath)
 
@@ -1463,7 +1483,7 @@ ipcMain.handle('tempoKey:save', async (_e, payload: {
 }) => {
   try {
     if (!payload.filePath) return { ok: false, message: t`No source file loaded` }
-    const midi = new Midi(readFileSync(payload.filePath))
+    const midi = readMidi(readFileSync(payload.filePath))
 
     if (payload.bpmRatio !== 1) {
       if (midi.header.tempos.length === 0) {
@@ -1509,7 +1529,7 @@ ipcMain.handle('tempoKey:save', async (_e, payload: {
     // tempo or key saved into the song: a new version (saveOutputPath)
     const outputPath = await saveOutputPath(payload.filePath, true)
 
-    const outBuf = Buffer.from(midi.toArray())
+    const outBuf = Buffer.from(midiBytes(midi))
     writeFileSync(outputPath, outBuf)
     carryPracticeHistory(payload.filePath, outputPath)
 
@@ -2027,12 +2047,12 @@ ipcMain.handle('noteEditor:save', async (_e, payload: { filePath: string; base64
     // Renderer already serialized the edit buffer to bytes — parse it back
     // just to append the ORFEO_HISTORY meta-event, same convention as every
     // other save handler here.
-    const midi = new Midi(Buffer.from(payload.base64, 'base64'))
+    const midi = readMidi(Buffer.from(payload.base64, 'base64'))
     ;((midi.header as any).meta ??= []).push({
       type: 'text', ticks: 0,
       text: historyMetaText({ type: 'save', timestamp: Date.now(), summary: payload.summary ?? 'Saved' }),
     })
-    const buf = Buffer.from(midi.toArray())
+    const buf = Buffer.from(midiBytes(midi))
     writeFileSync(outputPath, buf)
     carryPracticeHistory(payload.filePath, outputPath)
     const fileName = outputPath.split(/[\\/]/).pop() ?? ''

@@ -1,4 +1,6 @@
 import { buildFileGrid } from './beatGridBuild'
+import { arrangedIn } from '../practice/arrangedMark'
+import { keyFromBroken } from './midiBytes'
 import { Midi } from '@tonejs/midi'
 import type { ParsedMidi, ParsedTrack, ParsedNote } from '../types'
 import { getGMName, getGMGroup } from './gmInstruments'
@@ -58,7 +60,8 @@ export function parseMidiBuffer(buffer: ArrayBuffer, fileName: string, filePath 
     if (!keySignature) {
       const ks = (midi.header as any).keySignatures
       if (ks && ks.length > 0) {
-        keySignature = { key: ks[0].key ?? 0, scale: ks[0].scale ?? 'major' }
+        // a version saved before 5. 12. 2026 carries its key written wrong (utils/midiBytes.ts)
+        keySignature = ks[0].key != null ? { key: ks[0].key, scale: ks[0].scale ?? 'major' } : keyFromBroken(new Uint8Array(buffer)) ?? { key: 0, scale: ks[0].scale ?? 'major' }
       }
     }
   } catch {}
@@ -144,7 +147,8 @@ export function parseMidiBuffer(buffer: ArrayBuffer, fileName: string, filePath 
 
     const parsedTrack: any = {
       index: tracks.length,
-      name: track.name || gmName,
+      // score exports often end a name with an invisible character ("Piano\0"): never shown
+      name: cleanName(track.name) || gmName,
       gmName,
       program,
       group,
@@ -162,7 +166,7 @@ export function parseMidiBuffer(buffer: ArrayBuffer, fileName: string, filePath 
       expressionEvents: channelEvents(11),
     }
 
-    fileTrackNames.set(parsedTrack.index, track.name ?? '')
+    fileTrackNames.set(parsedTrack.index, cleanName(track.name))
     tracks.push(parsedTrack)
   })
 
@@ -297,6 +301,7 @@ export function parseMidiBuffer(buffer: ArrayBuffer, fileName: string, filePath 
     _filePath: filePath,
     _stavePairs: stavePairs,
     _handsUnchecked: handsUncheckedIn((midi.header as any).meta ?? []),
+    _arranged: arrangedIn((midi.header as any).meta) ?? undefined,
     _handsApproved: handsApprovedIn((midi.header as any).meta ?? [], filePath || fileName, tracks.filter(t => t.notes.length).map(t => t.name ?? '')),
     _rawMidiTracks: midi.tracks,
     _tempoMap: tempoMap,
@@ -316,6 +321,11 @@ export function parseMidiBuffer(buffer: ArrayBuffer, fileName: string, filePath 
   }
 
   return result
+}
+
+/** A track name without control characters (score exports pad names with NUL), trimmed */
+export function cleanName(name: string | undefined): string {
+  return (name ?? '').replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim()
 }
 
 export function formatTime(seconds: number): string {

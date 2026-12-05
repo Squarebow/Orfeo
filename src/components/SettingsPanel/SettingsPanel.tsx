@@ -44,6 +44,9 @@ if (typeof document !== 'undefined' && !document.getElementById('orfeo-transcrip
 // ─── Shared sub-components ──────────────────────────────────────────────────
 
 
+// a lesson version Orfeo saved (Prepare, Approve, a rebuild): Song_ORFEO_v3.mid
+const isLessonVersion = (path: string) => /_ORFEO_v\d+\.midi?$/i.test(path)
+
 // ── Section header — icon + uppercase group label row ──────────────────────
 function SectionHeader({ icon, label }: { icon: React.ReactNode; label: string }) {
   return (
@@ -1148,6 +1151,39 @@ function LibraryPanel({ hidden = false }: { hidden?: boolean }) {
             >
               {t`Show in folder`}
             </ContextMenuItem>
+            {/* ── A lesson version (prepared or rebuilt): its original, or away to the bin ── */}
+            {isLessonVersion(contextMenu.path) && (
+              <>
+                <ContextMenuItem
+                  onClick={async () => {
+                    const path = contextMenu.path
+                    setContextMenu(null)
+                    const original = await window.electronAPI.originalOf(path)
+                    if (original) { void handleLoadFile(original); return }
+                    await confirmDialog({ title: t`Original not found`, message: t`The song this version was made from isn't where it was. It may have been moved, renamed or removed.`, buttons: [t`OK`] })
+                  }}
+                >
+                  {t`Open the original`}
+                </ContextMenuItem>
+                <ContextMenuItem
+                  onClick={async () => {
+                    const path = contextMenu.path
+                    const name = path.split(/[\\/]/).pop() ?? path
+                    setContextMenu(null)
+                    const choice = await confirmDialog({
+                      title: t`Remove this version?`,
+                      message: t`“${name}” goes to the bin. The song as written and its other versions stay as they are.`,
+                      buttons: [t`Remove`, t`Cancel`], destructiveIndex: 0, startOnSafe: true,
+                    })
+                    if (choice !== 0) return
+                    const r = await window.electronAPI.removeVersion(path)
+                    if (r.ok) await refreshAfterFolderOp()
+                  }}
+                >
+                  {t`Remove this version`}
+                </ContextMenuItem>
+              </>
+            )}
             {hiddenLibraryFiles.includes(contextMenu.path) ? (
               <ContextMenuItem
                 onClick={() => { unhideLibraryFile(contextMenu.path); setContextMenu(null) }}

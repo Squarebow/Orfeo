@@ -328,6 +328,11 @@ export const PRACTICE_DEFS: SettingDef[] = [
     Control: () => { const v = useStore(s => s.practicePlaybar); return <Switch value={v} onChange={useStore.getState().setPracticePlaybar} label={t`Playbar in practice mode`} /> },
   },
   {
+    // the same switch as practice mode › Hands (practice/handsApart.ts)
+    id: 'handsApart', icon: HandMetal, kind: 'switch', useVisible: () => PRACTICE_VISIBLE,
+    Control: () => { const v = useStore(s => s.handsApart); return <Switch value={v} onChange={useStore.getState().setHandsApart} label={t`Hands apart`} /> },
+  },
+  {
     id: 'fingerHints', icon: HandMetal, kind: 'switch', useVisible: () => PRACTICE_VISIBLE,
     Control: () => { const v = useStore(s => s.fingerHints); return <Switch value={v} onChange={useStore.getState().setFingerHints} label={t`Suggested fingering`} /> },
   },
@@ -414,7 +419,7 @@ export function ArrangerPanel() {
   const [error, setError] = useState<string | null>(null)
   const run = (mode: ArrangeMode) => {
     setError(null)
-    const raw = (midi as any)?._raw as ArrayBuffer | undefined
+    const raw = ((midi as any)?._unmovedRaw ?? (midi as any)?._raw) as ArrayBuffer | undefined
     if (!midi || !raw) { setError('Open a song first.'); return }
     if (/arranged, not saved\)/.test(midi.fileName)) { setError('This is already a rebuild: Back to the original first.'); return }
     try {

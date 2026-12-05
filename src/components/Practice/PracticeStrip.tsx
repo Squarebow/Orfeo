@@ -98,6 +98,11 @@ export default function PracticeStrip() {
   const shownHand: PracticeHand = onlyHand ?? (way === 'practise' ? hand : 'B')
   // trying a song as it is: both hands only (the hands are Orfeo's guess)
   const handsChoice = way === 'practise' && !onlyHand && !trial
+  // a song Orfeo rebuilt: the hands can be moved apart where they meet (practice/handsApart.ts)
+  const rebuilt = useStore(s => !!s.midi?._arranged)
+  const apart = useStore(s => s.handsApart)
+  const moved = useStore(s => s.midi?._handsApart ?? 0)
+  const handsOpens = handsChoice || !!onlyHand || rebuilt
   // ── Views ──
   const views: Record<PracticeView, { name: string; tip: string }> = {
     roll: { name: t`Piano roll`, tip: t`The notes fall onto the keyboard.` },
@@ -173,7 +178,7 @@ export default function PracticeStrip() {
             : onlyHand ? t`The song's piano is for one hand only.`
             : handsChoice ? t`Which hand you play; Orfeo plays the other. Click to choose.`
             : t`${ways[way].name} is always both hands.`}>
-          <button ref={refs.hands} data-tour="practice-hands" onClick={() => (handsChoice || onlyHand) && toggle('hands')} style={toolBtn(!handsChoice && !onlyHand)} aria-label={t`Hands`} aria-expanded={open === 'hands'}>
+          <button ref={refs.hands} data-tour="practice-hands" onClick={() => handsOpens && toggle('hands')} style={toolBtn(!handsOpens)} aria-label={t`Hands`} aria-expanded={open === 'hands'}>
             <Hand {...barIcon} />
             <span style={featLabel}>{t`Hands:`}</span>
             <Reserve options={[handName.L, handName.R, handName.B].map((x, i) => <span key={i} style={featValue}>{x}</span>)}>
@@ -194,11 +199,29 @@ export default function PracticeStrip() {
                   {t`Two hands? Edit`}
                 </PopItem>
               </>
-            ) : (['L', 'R', 'B'] as PracticeHand[]).map(h => (
+            ) : handsChoice ? (['L', 'R', 'B'] as PracticeHand[]).map(h => (
               <PopItem key={h} on={hand === h} onClick={() => { set({ hand: h }); close() }}>
                 <HandMarks hand={h} />{h === 'L' ? t`Left hand` : h === 'R' ? t`Right hand` : t`Both hands`}
               </PopItem>
-            ))}
+            )) : (
+              <div style={{ padding: '4px 14px 8px', fontSize: 12, lineHeight: 1.4, color: 'var(--text-muted)' }}>{t`${ways[way].name} is always both hands.`}</div>
+            )}
+            {rebuilt && (
+              <>
+                <PopDivider />
+                <PopItem on={apart} onClick={() => useStore.getState().setHandsApart(!apart)}
+                  hint={t`Where both hands play the same key, or the left hand reaches over the right, those notes move an octave apart: the right hand's up, the left hand's down. Only while you practise this rebuilt version; the song itself never changes.`}>
+                  <Hand size={14} color={AMBER} />
+                  <span style={{ flex: 1 }}>{t`Hands apart`}</span>
+                  <MiniSwitch on={apart} />
+                </PopItem>
+                {apart && (
+                  <div style={{ padding: '0 14px 8px', fontSize: 11, lineHeight: 1.4, color: 'var(--text-dim)' }}>
+                    {moved === 0 ? t`The hands never meet in this song: nothing to move.` : moved === 1 ? t`1 note moved.` : t`${moved} notes moved.`}
+                  </div>
+                )}
+              </>
+            )}
           </BarPop>
         )}
 

@@ -31,6 +31,9 @@ import { PRACTICE_PREP_VISIBLE, handsFromOwnTracks } from '../../utils/practiceR
 import { currentSongPractice, currentSongCheck, applyMeterFix } from '../../practice/practiceMode'
 import type { Suggestion } from '../../practice/songCheck'
 import LessonCheck from './LessonCheck'
+import RebuildOffer from './RebuildOffer'
+import { rebuildAndSave } from '../../practice/rebuildSave'
+import type { ArrangeMode } from '../../practice/arranger'
 import { pianoSet, guessAcrossPiano, rescorePiano } from '../../practice/pianoSet'
 import { splitPianoNow } from '../../practice/handsSave'
 import { withHandSuffix } from '../../utils/handMetadata'
@@ -1161,6 +1164,16 @@ export default function MidiEditor() {
           newProgram: sug.program, group: getGMGroup(sug.program, false),
           ...(row && row.trackName === row.gmName ? { trackName: getGMName(sug.program), gmName: getGMName(sug.program) } : {}),
         })
+      } else if (sug.kind === 'join') {
+        // each hand with the tracks that carry it on: one track, named for the hand
+        for (const [hand, into, more] of [['R', sug.right, sug.toRight], ['L', sug.left, sug.toLeft]] as const) {
+          const name = hand === 'R' ? 'Piano Right Hand' : 'Piano Left Hand'
+          if (!more.length) { update(into, { trackName: name }); continue }
+          const group = [into, ...more]
+          setState(st => st && ({ ...st, rows: st.rows.map(r => ({ ...r, mergeSelected: group.includes(r.index) && r.included && !r.isMerged && !r.splitHand })) }))
+          handleMerge()
+          setState(st => st && ({ ...st, rows: st.rows.map(r => r.isMerged && r.mergedFromIndices?.includes(into) ? { ...r, trackName: name } : r) }))
+        }
       } else {
         setState(st => st && ({ ...st, rows: st.rows.map(r => ({ ...r, mergeSelected: sug.tracks.includes(r.index) && r.included && !r.isMerged && !r.splitHand })) }))
         handleMerge()
@@ -1451,6 +1464,15 @@ export default function MidiEditor() {
     setSplitResult(ok ? { ok: true, msg: t`Split into Left Hand and Right Hand. Now check the hands and approve them.` } : { ok: false, msg: t`Could not find two hands in the piano` })
   }
 
+  // ── Make it easier: the piano part rebuilt, saved as a new version (practice/rebuildSave.ts)
+  const handleRebuild = async (mode: ArrangeMode): Promise<string | null> => {
+    if (!(await settleStaged(false))) return null
+    const r = await rebuildAndSave(mode)
+    if (r.ok) return null
+    return r.why === 'no-notes' ? t`Nothing to build from: Orfeo found no tune, chords or bass in this song that it can turn into a piano part.`
+      : r.why === 'no-song' ? t`Save the song first, then rebuild it.` : t`Could not save the rebuilt version.`
+  }
+
   const handleOpenInNoteEditor = async (trackIndex: number, check = false, prepare = false) => {
     if (!(await settleStaged(true))) return
     if (check || prepare) ensureNoteEditor()
@@ -1711,6 +1733,11 @@ export default function MidiEditor() {
         <LessonCheck check={lessonCheck} name={rowName}
           applied={checkApplied?.done ?? lessonCheck.suggestions.map(() => false)}
           onApply={applyCheck} onUndo={undoCheck} onFixMeter={p => applyMeterFix(p.fix)} />
+      )}
+      {PRACTICE_PREP_VISIBLE && (midi as any)?._filePath && (
+        <RebuildOffer hasPiano={!!lessonCheck?.pianos.length} arranged={(midi as any)?._arranged?.mode}
+          originalName={(midi as any)?._arranged?.original ? baseName((midi as any)._arranged.original) : undefined}
+          onRebuild={handleRebuild} />
       )}
 
       {/* ── Column headers ───────────────────────────────────────────────────── */}

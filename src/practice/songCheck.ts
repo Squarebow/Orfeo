@@ -118,6 +118,12 @@ export type Suggestion =
   | { kind: 'leave-out'; track: number; why: 'too-much' }
   | { kind: 'leave-out'; track: number; why: 'extra'; of: [number, number] }
   | { kind: 'merge'; tracks: number[] }
+  /** the piano's own two hands carried on in later sections on other tracks (the
+   *  same staves on a new channel, 5. 12.: Jingle Bells from 2:22): each joins
+   *  its hand, and the hands are named for the hands so they stay the hands */
+  /** `at`: where the hands stop and the other tracks go on; with `before`, where
+   *  the other tracks stop and the hands come in (a piano intro on its own tracks) */
+  | { kind: 'join'; right: number; left: number; toRight: number[]; toLeft: number[]; at: number; before?: boolean }
   | { kind: 'instrument'; track: number; program: number; word: string; keys?: 'harpsichord' | 'clavinet' }
 
 /** A piano part shorter than this, with other instruments playing, is a touch
@@ -235,6 +241,8 @@ export interface SongCheck {
   problems: Problem[]
   /** the piano tracks that remain for the lesson after the suggestions */
   pianos: number[]
+  /** tracks that join one of the file's own hands (a `join` suggestion), by hand */
+  joins?: { track: number; hand: 'L' | 'R' }[]
 }
 
 export type Reader = (notes: CheckNote[]) => CheckNote[]
@@ -294,8 +302,23 @@ export function checkSong(all: CheckTrack[], o: { hands?: Map<number, 'L' | 'R'>
   // two hands, so every other piano part is suggested to leave out
   const own = o.own
   if (own && pianos.some(t => t.index === own.left) && pianos.some(t => t.index === own.right)) {
-    for (const t of pianos) if (t.index !== own.left && t.index !== own.right) suggestions.push({ kind: 'leave-out', track: t.index, why: 'extra', of: [own.left, own.right] })
-    pianos = pianos.filter(t => t.index === own.left || t.index === own.right)
+    // a piano part that plays only where the two hands are silent, in their
+    // register: the same piano carried on, not another part
+    const R = pianos.find(t => t.index === own.right)!, L = pianos.find(t => t.index === own.left)!
+    const joins = continuations(R, L, pianos.filter(t => t !== R && t !== L))
+    const joinedNotes = pianos.filter(t => joins.some(j => j.track === t.index)).flatMap(t => t.notes)
+    const handsStart = Math.min(...[...R.notes, ...L.notes].map(n => n.time))
+    const before = joinedNotes.filter(n => n.time < handsStart).length > joinedNotes.length / 2
+    const at = before ? handsStart : Math.min(...joinedNotes.map(n => n.time))
+    if (joins.length) suggestions.push({ kind: 'join', right: own.right, left: own.left, toRight: joins.filter(j => j.hand === 'R').map(j => j.track), toLeft: joins.filter(j => j.hand === 'L').map(j => j.track), at, ...(before ? { before } : {}) })
+    const joined = new Set(joins.map(j => j.track))
+    for (const t of pianos) if (t.index !== own.left && t.index !== own.right && !joined.has(t.index)) suggestions.push({ kind: 'leave-out', track: t.index, why: 'extra', of: [own.left, own.right] })
+    pianos = pianos.filter(t => t.index === own.left || t.index === own.right || joined.has(t.index))
+    if (joins.length) {
+      const ff = tracksFaults(pianos)
+      if (ff.outOfRange) problems.push({ kind: 'out-of-range', notes: ff.outOfRange })
+      return { suggestions, problems, pianos: pianos.map(t => t.index), joins }
+    }
   }
 
   // the hands as the file has them, or as Orfeo reads the pianos played as one
@@ -334,6 +357,35 @@ export function checkSong(all: CheckTrack[], o: { hands?: Map<number, 'L' | 'R'>
     if (share > UNPLAYABLE_MAX) problems.push({ kind: 'unplayable', share, tracks: pianos.map(t => t.index) })
   }
   return { suggestions, problems, pianos: pianos.map(t => t.index) }
+}
+
+/** Of `others`, the tracks that carry on the hands `R` and `L` in a later (or
+ *  earlier) section: at least JOIN_IN_SECTION of their notes fall before the
+ *  hands' first note or after their last (a part filling gaps in the middle is
+ *  another instrument: 6 karaoke band keyboards, 5. 12.), at least
+ *  MIN_PRACTICE_NOTES / 2 notes, their middle key within an octave of the
+ *  hands' middles. Two of them playing in the same stretch are
+ *  that section's two hands (the upper the right); one alone joins the hand
+ *  whose middle is nearer. Measured 5. 12. over 337 two-staff songs. */
+export const JOIN_IN_SECTION = 0.9
+export function continuations(R: CheckTrack, L: CheckTrack, others: CheckTrack[]): { track: number; hand: 'L' | 'R' }[] {
+  let start = Infinity, end = 0
+  for (const n of [...R.notes, ...L.notes]) { start = Math.min(start, n.time); end = Math.max(end, n.time + n.duration) }
+  const outside = (n: CheckNote) => n.time >= end - 0.05 || n.time + n.duration <= start + 0.05
+  const mid = (ns: CheckNote[]) => { const k = ns.map(n => n.midi).sort((a, b) => a - b); return k[k.length >> 1] }
+  const rMid = mid(R.notes), lMid = mid(L.notes)
+  const found = others.filter(t => t.notes.length >= MIN_PRACTICE_NOTES / 2
+    && t.notes.filter(outside).length / t.notes.length >= JOIN_IN_SECTION
+    && mid(t.notes) >= lMid - 12 && mid(t.notes) <= rMid + 12)
+  const span = (t: CheckTrack) => [t.notes[0].time, Math.max(...t.notes.map(n => n.time + n.duration))]
+  const together = (a: CheckTrack, b: CheckTrack) => { const [a0, a1] = span(a), [b0, b1] = span(b); return Math.min(a1, b1) - Math.max(a0, b0) > 0.5 * Math.min(a1 - a0, b1 - b0) }
+  const out: { track: number; hand: 'L' | 'R' }[] = []
+  for (const t of found) {
+    const mates = found.filter(o => o !== t && together(t, o))
+    if (mates.length === 1) out.push({ track: t.index, hand: mid(t.notes) >= mid(mates[0].notes) ? 'R' : 'L' })
+    else out.push({ track: t.index, hand: Math.abs(mid(t.notes) - rMid) <= Math.abs(mid(t.notes) - lMid) ? 'R' : 'L' })
+  }
+  return out
 }
 
 /** Share of moments with a single note */

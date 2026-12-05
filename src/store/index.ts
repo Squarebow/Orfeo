@@ -551,6 +551,10 @@ interface OrfeoStore {
   practiceFingering: boolean               // finger numbers on the piano roll in practice mode
   fingerHints: boolean                     // suggested fingering where you haven't set your own (practice/fingerHints.ts)
   setFingerHints: (v: boolean) => void
+  handsApart: boolean                      // practice mode: where the hands meet, notes moved an octave apart while practising (practice/handsApart.ts); the song never changes
+  setHandsApart: (v: boolean) => void
+  /** the same song with other notes (Hands apart): tracks, mix, place, loop and tempo all stay */
+  swapSongNotes: (midi: ParsedMidi) => void
   handSize: 'small' | 'medium' | 'large'   // for suggested fingering: how far the hand reaches
   toPlayShows: 'chords' | 'notes'          // practice mode's TO PLAY: the song's chords, or every note of your part
   setToPlayShows: (v: 'chords' | 'notes') => void
@@ -1336,6 +1340,16 @@ export const useStore = create<OrfeoStore>((set, get) => ({
   setPracticeFingering: (practiceFingering) => set({ practiceFingering }),
   fingerHints: false,
   setFingerHints: (fingerHints) => set({ fingerHints }),
+  handsApart: false,
+  setHandsApart: (handsApart) => set({ handsApart }),
+  swapSongNotes: (next) => {
+    // the song's stored beat correction, as setMidi applies it (the song is already prepared)
+    const raw = next._origRaw ?? next._raw
+    const key = raw ? computeSongKey(raw) : null
+    const corr = key ? get().tempoCorrections[key] : undefined
+    if (corr) next = applyTempoCorrection(next, correctionToSong(corr, next._leadSec ?? 0))
+    set({ midi: next, barStarts: (next as any)._barStarts ?? get().barStarts })
+  },
   handSize: 'medium',
   toPlayShows: 'chords',
   setToPlayShows: (toPlayShows) => set({ toPlayShows }),
@@ -1554,6 +1568,7 @@ async function restoreLibraryPrefs() {
     if (typeof prefs.practicePlaybar === 'boolean') store.setPracticePlaybar(prefs.practicePlaybar)
     if (typeof prefs.practiceFingering === 'boolean') store.setPracticeFingering(prefs.practiceFingering)
     if (typeof prefs.fingerHints === 'boolean') store.setFingerHints(prefs.fingerHints)
+    if (typeof prefs.handsApart === 'boolean') store.setHandsApart(prefs.handsApart)
     if (prefs.handSize === 'small' || prefs.handSize === 'medium' || prefs.handSize === 'large') store.setHandSize(prefs.handSize)
     if (prefs.toPlayShows === 'chords' || prefs.toPlayShows === 'notes') store.setToPlayShows(prefs.toPlayShows)
     if (typeof prefs.saveTempoKeyChangesEnabled === 'boolean') store.setSaveTempoKeyChangesEnabled(prefs.saveTempoKeyChangesEnabled)
@@ -1796,6 +1811,7 @@ let _prevScoreOptions: ScoreOptions | null = null
 let _prevPracticePlaybar: boolean | null = null
 let _prevPracticeFingering: boolean | null = null
 let _prevFingerHints: boolean | null = null
+let _prevHandsApart: boolean | null = null
 let _prevHandSize: string | null = null
 let _prevToPlayShows: string | null = null
 let _prevSaveTempoKeyChangesEnabled: boolean | null = null
@@ -1885,6 +1901,7 @@ const _unsubPrefs = useStore.subscribe((state) => {
     _prevPracticePlaybar = state.practicePlaybar
     _prevPracticeFingering = state.practiceFingering
     _prevFingerHints = state.fingerHints
+    _prevHandsApart = state.handsApart
     _prevHandSize = state.handSize
     _prevToPlayShows = state.toPlayShows
     _prevSaveTempoKeyChangesEnabled = state.saveTempoKeyChangesEnabled
@@ -1977,6 +1994,7 @@ const _unsubPrefs = useStore.subscribe((state) => {
     state.practicePlaybar !== _prevPracticePlaybar ||
     state.practiceFingering !== _prevPracticeFingering ||
     state.fingerHints !== _prevFingerHints ||
+    state.handsApart !== _prevHandsApart ||
     state.handSize !== _prevHandSize ||
     state.toPlayShows !== _prevToPlayShows ||
     state.saveTempoKeyChangesEnabled !== _prevSaveTempoKeyChangesEnabled ||
@@ -2061,6 +2079,7 @@ const _unsubPrefs = useStore.subscribe((state) => {
     _prevPracticePlaybar = state.practicePlaybar
     _prevPracticeFingering = state.practiceFingering
     _prevFingerHints = state.fingerHints
+    _prevHandsApart = state.handsApart
     _prevHandSize = state.handSize
     _prevToPlayShows = state.toPlayShows
     _prevSaveTempoKeyChangesEnabled = state.saveTempoKeyChangesEnabled
@@ -2151,6 +2170,7 @@ const _unsubPrefs = useStore.subscribe((state) => {
       practicePlaybar: state.practicePlaybar,
       practiceFingering: state.practiceFingering,
       fingerHints: state.fingerHints,
+      handsApart: state.handsApart,
       handSize: state.handSize,
       toPlayShows: state.toPlayShows,
       saveTempoKeyChangesEnabled: state.saveTempoKeyChangesEnabled,
@@ -2247,7 +2267,7 @@ const _unsubCollapse = useStore.subscribe((state) => {
 
   // Identity of the loaded FILE, not the midi object — a Tap Tempo grid swap
   // (setBeatGrid) makes a new midi object for the same file mid-playback
-  const fileId = state.midi ? ((state.midi as any)._raw ?? state.midi) : null
+  const fileId = state.midi ? ((state.midi as any)._origRaw ?? (state.midi as any)._raw ?? state.midi) : null
   if (fileId !== _prevMidiForCollapse) {
     _prevMidiForCollapse = fileId
     if (_drawersAutoCollapsed) {

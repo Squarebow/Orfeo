@@ -1,4 +1,5 @@
 import type { ParsedTrack } from '../types'
+import { cleanName } from './midiParser'
 import {
   encodeHandRLE, decodeHandRLE, buildHandExportHint, restoreHandTagsFromHints,
   withHandSuffix, nameHandFromSuffix, HAND_ENGINE_VERSION, RESTORED_CONFIDENCE,
@@ -29,9 +30,17 @@ export function runHandMetadataTest(): number {
   testHandTrackKeepsConfirmations()
   testUncheckedMark()
   testApprovedMarkAndNames()
+  testCleanTrackNames()
 
   console.groupEnd()
   return failures
+}
+
+/** Score exports pad names with an invisible character (5. 12.: 14 of 30 new songs) */
+function testCleanTrackNames(): void {
+  check(cleanName('Piano' + String.fromCharCode(0)) === 'Piano', 'a name padded with an invisible character: shown without it')
+  check(cleanName(' Left' + String.fromCharCode(9) + 'Hand ') === 'Left Hand', 'control characters inside a name: one space')
+  check(cleanName(undefined) === '', 'no name: empty')
 }
 
 function testRleRoundTrip(): void {

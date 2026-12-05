@@ -106,7 +106,7 @@ export async function saveEditedCopy({ editMidi, piano, changesMusic, approve = 
  *  then check, never a lesson before you approve). */
 export async function splitPianoNow(track: number): Promise<boolean> {
   const s = useStore.getState()
-  const raw = (s.midi as any)?._raw as ArrayBuffer | undefined
+  const raw = ((s.midi as any)?._unmovedRaw ?? (s.midi as any)?._raw) as ArrayBuffer | undefined   // as written, never the practice-only moved notes
   const piano = pianoIndexes(track)
   if (!raw || piano.length === 0) return false
   const notes = piano.flatMap(i => s.midi?.tracks.find(t => t.index === i)?.notes ?? [])

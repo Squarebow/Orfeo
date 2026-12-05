@@ -10,6 +10,7 @@ import { buildTake, worthKeeping, cleanTake, rampAfterRound, RAMP_START, type Ta
 import { howItWent, type HowItWent } from './words'
 import { t, currentLanguage } from '../utils/i18n'
 import { loadHistory, saveSession, cachedHistory, allTakes, type SessionRecord } from './history'
+import { sameSongSwap } from './handsApart'
 
 // ── A practice session (practice stage 4) ────────────────────────────────────
 // From going into practice mode on a song until leaving it or opening another:
@@ -196,7 +197,8 @@ function activity() {
 }
 
 useStore.subscribe((s, prev) => {
-  if (s.midi !== prev.midi && usePractice.getState().active && s.midi) startSession()
+  // Hands apart moving the notes is the same song: the session goes on
+  if (s.midi !== prev.midi && usePractice.getState().active && s.midi && !sameSongSwap(s.midi, prev.midi)) startSession()
   if (open && s.currentTime !== prev.currentTime && s.playbackState === 'playing') open.maxTo = Math.max(open.maxTo, s.currentTime)
   if (s.playbackState !== prev.playbackState) activity()
 })

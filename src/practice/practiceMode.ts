@@ -12,6 +12,7 @@ import { openSongByPath } from '../utils/queueControl'
 import { HAND_ASSIGN_GROUPS } from '../utils/keyboardGroups'
 import { meterFromDrums, type MeterFix } from '../utils/meterCheck'
 import { rememberPracticePlace, openPrepare } from './editRoundTrip'
+import { syncHandsApart, handsNeverMeet, sameSongSwap } from './handsApart'
 
 // ── Practice mode (Orfeo 2.0) ────────────────────────────────────────────────
 // A stripped-down screen for practising the piano part of a song with a USB
@@ -374,6 +375,12 @@ useStore.subscribe((s, prev) => {
   if (wanted) trialPath = null
   if (!usePractice.getState().active) { if (wanted) tryInPractice(); return }
   const gate = practiceGate()
+  // Hands apart moved or put back the notes (handsApart.ts): the same song,
+  // its tracks untouched, so the session goes on as it was
+  if (gate.ok && sameSongSwap(s.midi, prev.midi)) {
+    if (songAtStart === prev.midi) songAtStart = s.midi
+    return
+  }
   if (gate.ok) {
     useStore.getState().setPracticeTracks(true, gate.hands)
     usePractice.setState({ onlyHand: gate.onlyHand, songReady: true, notReady: null, trial: false, trialCard: false })
@@ -386,6 +393,26 @@ useStore.subscribe((s, prev) => {
     if (wanted) startTrial()
   }
 })
+// ── Hands apart (practice/handsApart.ts): the notes moved only while
+// practising a ready song, outside the Note Editor and the Playback Editor; put back otherwise ────────
+let apartBusy = false
+function syncApart() {
+  if (apartBusy) return
+  const p = usePractice.getState()
+  const gate = p.active && p.songReady ? practiceGate() : null
+  apartBusy = true
+  void syncHandsApart(!!gate?.ok, gate?.ok ? gate.hands : null).finally(() => { apartBusy = false; if (needsApartSync()) syncApart() })
+}
+function needsApartSync(): boolean {
+  const s = useStore.getState(), p = usePractice.getState()
+  const want = s.handsApart && p.active && p.songReady && !s.noteEditorActive && !s.midiEditorOpen && !!s.midi?._arranged
+  return want ? !!s.midi && !s.midi._handsApart && !handsNeverMeet(s.midi) : !!s.midi?._handsApart
+}
+useStore.subscribe((s, prev) => {
+  if (s.handsApart !== prev.handsApart || s.noteEditorActive !== prev.noteEditorActive || s.midiEditorOpen !== prev.midiEditorOpen || s.midi !== prev.midi) syncApart()
+})
+usePractice.subscribe((p, prev) => { if (p.active !== prev.active || p.songReady !== prev.songReady) syncApart() })
+
 // always 88 keys in practice mode, whatever plugs in (Orfeo sizes the on-screen
 // keyboard to a new USB keyboard outside practice mode)
 useStore.subscribe((s, prev) => {

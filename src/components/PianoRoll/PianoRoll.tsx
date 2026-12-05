@@ -934,7 +934,7 @@ export default function PianoRoll() {
 
         // ── Edit mode enter/exit — create or destroy NES.editMidi ────────────
         if (noteEditorActive && !prevNoteEditorActive) {
-          const rawBuffer = (midi as any)?._raw
+          const rawBuffer = (midi as any)?._unmovedRaw ?? (midi as any)?._raw   // never the practice-only moved notes (practice/handsApart.ts)
           if (rawBuffer && !NES.editMidi) {
             NES.editMidi = midiToEditableCopy(rawBuffer)
             copyHandTagsOntoEditBuffer(midi, NES.editMidi)
@@ -2252,7 +2252,7 @@ export default function PianoRoll() {
 
       // ── Register reset handler — toolbar Reset button rebuilds editMidi from _raw ──
       NES.onResetRequest = () => {
-        const raw = (storeRef.current.midi as any)?._raw as ArrayBuffer | undefined
+        const raw = ((storeRef.current.midi as any)?._unmovedRaw ?? (storeRef.current.midi as any)?._raw) as ArrayBuffer | undefined
         if (!raw) return
         NES.editMidi         = midiToEditableCopy(raw)
         copyHandTagsOntoEditBuffer(storeRef.current.midi, NES.editMidi)

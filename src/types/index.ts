@@ -105,6 +105,12 @@ export interface ParsedMidi {
   // bytes (song identity, reloading, saving with the lead-in kept) and where
   // the song was cut — 0 when it wasn't. Set once a song has been prepared.
   _origRaw?: ArrayBuffer
+  /** practice mode's Hands apart (practice/handsApart.ts): the bytes before the
+   *  practice-only octave moves (edits and saves start from these), and how many notes moved */
+  _unmovedRaw?: ArrayBuffer
+  _handsApart?: number
+  /** the song before the moves, to put back */
+  _unmoved?: ParsedMidi
   _leadTick?: number
   _leadSec?: number
   // ── The two staves of each keyboard instrument written as two tracks (track
@@ -114,6 +120,8 @@ export interface ParsedMidi {
   _handsUnchecked?: boolean
   /** someone approved the hands (utils/handMetadata.ts › handsApprovedIn) */
   _handsApproved?: boolean
+  /** rebuilt by the arranger: how, and from which file (practice/arrangedMark.ts) */
+  _arranged?: { mode: 'easier' | 'tune'; original: string }
 }
 
 export type PlaybackState = 'stopped' | 'playing' | 'paused'
@@ -216,6 +224,10 @@ declare global {
       setPrefs:            (data: Record<string, any>) => Promise<void>
       openFolder:          () => Promise<string | null>
       scanMidiFolder:      (path: string) => Promise<LibraryFile[]>
+      /** a lesson version's original (its kept path, or the same name), null if gone */
+      originalOf:          (path: string) => Promise<string | null>
+      /** a lesson version (_ORFEO_vN only) to the bin */
+      removeVersion:       (path: string) => Promise<{ ok: boolean; message?: string }>
       getDemoFolder:       () => Promise<string | null>
       readLicenses:        () => Promise<{ orfeo: string; thirdParty: string } | null>
       loadMidiFromPath:    (path: string) => Promise<MidiFileResult | null>

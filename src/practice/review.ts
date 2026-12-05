@@ -7,6 +7,7 @@ import { currentSession, leaveLogFor, backToLog } from './session'
 import { cachedHistory, allTakes } from './history'
 import { useReview, type ReviewUnit, type ReviewHear } from './reviewState'
 import type { TakeRecord } from './take'
+import { sameSongSwap } from './handsApart'
 
 // ── The practice review (practice stage 5) ───────────────────────────────────
 // After playing, the song stays stopped and the piano roll shows how it went,
@@ -214,4 +215,4 @@ useStore.subscribe((s, prev) => {
 
 // leaving practice mode or opening another song closes the review
 usePractice.subscribe((p, prev) => { if (!p.active && prev.active) closeReview() })
-useStore.subscribe((s, prev) => { if (s.midi !== prev.midi && useReview.getState().open) { saved = null; closeReview() } })
+useStore.subscribe((s, prev) => { if (s.midi !== prev.midi && useReview.getState().open && !sameSongSwap(s.midi, prev.midi)) { saved = null; closeReview() } })
