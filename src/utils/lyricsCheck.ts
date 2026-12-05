@@ -28,7 +28,9 @@ function smfStart(b: Uint8Array): number {
   return -1
 }
 
-export function lyricsStats(raw: ArrayBuffer | Uint8Array): LyricsStats {
+type Syllables = { lyric: number[]; text: number[] }
+
+export function lyricsStats(raw: ArrayBuffer | Uint8Array, at?: Syllables): LyricsStats {
   const b = raw instanceof Uint8Array ? raw : new Uint8Array(raw)
   const start = smfStart(b)
   if (start < 0) return { ...EMPTY }
@@ -39,14 +41,14 @@ export function lyricsStats(raw: ArrayBuffer | Uint8Array): LyricsStats {
     const isTrack = b[pos] === 0x4d && b[pos + 1] === 0x54 && b[pos + 2] === 0x72 && b[pos + 3] === 0x6b
     const len = u32(pos + 4)
     const end = Math.min(b.length, pos + 8 + len)
-    if (isTrack) readTrack(b, pos + 8, end, stats)
+    if (isTrack) readTrack(b, pos + 8, end, stats, at)
     pos = pos + 8 + len
   }
   return stats
 }
 
-function readTrack(b: Uint8Array, from: number, end: number, s: LyricsStats) {
-  let i = from
+function readTrack(b: Uint8Array, from: number, end: number, s: LyricsStats, at?: Syllables) {
+  let i = from, tick = 0
   let running = 0
   const vlq = (): number => {
     let v = 0
@@ -54,7 +56,7 @@ function readTrack(b: Uint8Array, from: number, end: number, s: LyricsStats) {
     return v
   }
   while (i < end) {
-    vlq() // delta time
+    tick += vlq() // delta time
     if (i >= end) return
     let status = b[i]
     if (status < 0x80) { if (!running) return; status = running } else i++
@@ -62,7 +64,7 @@ function readTrack(b: Uint8Array, from: number, end: number, s: LyricsStats) {
       const type = b[i++]
       const len = vlq()
       if (i + len > end) return
-      if (type === 0x01 || type === 0x05) count(b, i, len, type, s)
+      if ((type === 0x01 || type === 0x05) && count(b, i, len, type, s) && at) (type === 0x05 ? at.lyric : at.text).push(tick)
       i += len
     } else if (status === 0xf0 || status === 0xf7) {
       const len = vlq(); i += len
@@ -75,20 +77,22 @@ function readTrack(b: Uint8Array, from: number, end: number, s: LyricsStats) {
   }
 }
 
-function count(b: Uint8Array, at: number, len: number, type: number, s: LyricsStats) {
-  if (len === 0) return
+/** Counts a word; true when it is a sung syllable (not a header line or Orfeo's own note) */
+function count(b: Uint8Array, at: number, len: number, type: number, s: LyricsStats): boolean {
+  if (len === 0) return false
   let text = ''
   for (let k = 0; k < len && k < 64; k++) text += String.fromCharCode(b[at + k])
-  if (!text.trim()) return
+  if (!text.trim()) return false
   // Orfeo's own notes in saved versions (track names, colours, history) are not words
-  if (text.startsWith('ORFEO_')) return
+  if (text.startsWith('ORFEO_')) return false
   const first = text.charCodeAt(0)
-  if (type === 0x01 && first === 0x40 /* @ */) { if (text[1] === 'K' || text[1] === 'k') s.karaokeHeader = true; return }
+  if (type === 0x01 && first === 0x40 /* @ */) { if (text[1] === 'K' || text[1] === 'k') s.karaokeHeader = true; return false }
   // A line mark starts a short sung syllable ("/Hel"). Player-piano roll files use the
   // same "/" for labels like "/title: The Entertainer", which have a colon and run longer.
   if ((first === 0x2f /* / */ || first === 0x5c /* \ */) && !text.includes(':') && len <= 32) s.lineMarks++
   if (type === 0x05) s.lyricEvents++
   else s.textEvents++
+  return true
 }
 
 // Bump when the rule below changes: remembered results from an older rule get checked again
@@ -109,4 +113,14 @@ export function hasLyrics(s: LyricsStats): boolean {
 
 export function fileHasLyrics(raw: ArrayBuffer | Uint8Array): boolean {
   return hasLyrics(lyricsStats(raw))
+}
+
+/** When each sung syllable starts, in ticks (sorted): the lyric events, or the
+ *  .kar text events when the file keeps its words there. Empty without lyrics.
+ *  For the arranger (practice/partRoles.ts: the part that sings the words). */
+export function lyricTicks(raw: ArrayBuffer | Uint8Array): number[] {
+  const at: Syllables = { lyric: [], text: [] }
+  const s = lyricsStats(raw, at)
+  if (!hasLyrics(s)) return []
+  return (s.lyricEvents >= MIN_LYRIC_EVENTS ? at.lyric : at.text).sort((a, b) => a - b)
 }
