@@ -22,6 +22,10 @@ import { fileHasLyrics } from '../utils/lyricsCheck'
 import { TagPill } from './SettingsPanel/LibraryTags'
 import { PracticeProgressSummary } from './Practice/PracticeProgress'
 import { PRACTICE_VISIBLE, trySongInPractice, keyboardConnected } from '../practice/practiceMode'
+import { Midi } from '@tonejs/midi'
+import { arrangedIn } from '../practice/arrangedMark'
+import { isOrfeoVersionBase } from '../utils/orfeoVersioning'
+import { openSongByPath } from '../utils/queueControl'
 
 interface FileLogEvent { type: string; timestamp: number; summary: string }
 interface FileVersion { name: string; path: string; version: number; mtime: number }
@@ -80,6 +84,8 @@ export default function FileInfoModal({ filePath, fileName, onClose, onRenamed, 
   const [currentName, setCurrentName] = useState(fileName)
   const [meta, setMeta] = useState<MidiFileMetadata | null>(null)
   const [hasLyrics, setHasLyrics] = useState<boolean | null>(null)  // null: not a MIDI file
+  // an Orfeo version (_ORFEO_vN): rebuilt easier / with the tune, or your own; and its original
+  const [version, setVersion] = useState<{ kind: 'easier' | 'tune' | 'yours'; from: string; original: string | null } | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
 
@@ -189,7 +195,7 @@ export default function FileInfoModal({ filePath, fileName, onClose, onRenamed, 
 
   useEffect(() => {
     let cancelled = false
-    setMeta(null); setError(null)
+    setMeta(null); setError(null); setVersion(null)
     ;(async () => {
       try {
         const result = await window.electronAPI.loadMidiFromPath(currentPath)
@@ -200,6 +206,13 @@ export default function FileInfoModal({ filePath, fileName, onClose, onRenamed, 
           setMeta(parsed)
           // read from the file itself, whatever Settings › Show files with lyrics says
           setHasLyrics(/\.(mid|midi|kar)$/i.test(currentPath) ? fileHasLyrics(buffer) : null)
+          if (isOrfeoVersionBase(currentName.replace(/\.midi?$/i, ''))) void (async () => {
+            let mark: ReturnType<typeof arrangedIn> = null
+            try { mark = arrangedIn((new Midi(new Uint8Array(buffer)).header as any).meta) } catch {}
+            const original = await window.electronAPI.originalOf(currentPath).catch(() => null)
+            const from = (original ?? mark?.original ?? '').split(/[\\/]/).pop() ?? ''
+            if (!cancelled) setVersion({ kind: mark?.mode ?? 'yours', from, original })
+          })()
           setArtistDraft(parsed.artist ?? '')
           setSongDraft(parsed.song ?? '')
         }
@@ -282,6 +295,26 @@ export default function FileInfoModal({ filePath, fileName, onClose, onRenamed, 
     { label: t`Tracks`, value: String(meta.trackCount) },
     { label: t`Copyright`, value: meta.copyright ?? '—' },
     { label: t`Lyrics`, value: hasLyrics === null ? '—' : hasLyrics ? t`Yes` : t`No` },
+    ...(version ? [{
+      label: t`Version`,
+      value: version.kind === 'easier' ? t`Easier to play` : version.kind === 'tune' ? t`With the tune on top` : t`Your version`,
+      node: (
+        <span style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
+          <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
+            title={version.original ?? undefined}>
+            {version.kind === 'easier' ? t`Easier to play` : version.kind === 'tune' ? t`With the tune on top` : t`Your version`}
+            {version.from ? (version.kind === 'yours' ? t`, of ${version.from}` : t`, rebuilt from ${version.from}`) : ''}
+            {!version.original ? t` (the original isn't where it was)` : ''}
+          </span>
+          {version.original && (
+            <button onClick={() => { const o = version.original!; onClose(); void openSongByPath(o) }}
+              style={{ flexShrink: 0, background: 'none', border: 'none', padding: 0, cursor: 'pointer', fontSize: 10, fontFamily: 'var(--font-ui)', color: 'var(--text-amber)' }}>
+              {t`Open the original`}
+            </button>
+          )}
+        </span>
+      ),
+    }] : []),
     { label: t`Tags`, value: songTags?.length ? songTags.join(', ') : '—',
       node: songTags?.length ? <span style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>{songTags.map(tag => <TagPill key={tag} label={tag} />)}</span> : undefined },
   ] : []

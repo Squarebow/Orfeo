@@ -2,7 +2,7 @@ import { useMemo, useState, useRef, useEffect } from 'react'
 import { ChevronRight, Eye, Volume2, VolumeX, ChevronDown, AudioLines, ListTree, SlidersVertical, GripVertical, Piano } from 'lucide-react'
 import { useStore } from '../../store'
 import { t, tName } from '../../utils/i18n'
-import { trackLabel } from '../../utils/trackLabel'
+import { trackLabel, trackHandWords } from '../../utils/trackLabel'
 import { GM_GROUPS } from '../../utils/gmInstruments'
 import type { TrackState } from '../../types'
 import { MarqueeText } from '../MarqueeText'
@@ -60,7 +60,7 @@ export default function TrackPanel() {
   // joined string is value-equal across renders whenever none of these
   // display-relevant fields changed. ──────────────────────────────────────
   const trackSignature = useStore((s) => s.tracks.map((t) =>
-    `${t.index}:${t.group ?? ''}:${t.trackName ?? ''}:${t.gmName}:${t.color}:${t.muted}:${t.solo}:${t.visible}:${t.showOnKeyboard}:${(t as any).channel}:${t.program}:${t.isDrum}`
+    `${t.index}:${t.group ?? ''}:${t.trackName ?? ''}:${t.name}:${t.practiceHand ?? ''}:${t.gmName}:${t.color}:${t.muted}:${t.solo}:${t.visible}:${t.showOnKeyboard}:${(t as any).channel}:${t.program}:${t.isDrum}`
   ).join('|'))
   const tracks = useMemo(() => useStore.getState().tracks, [trackSignature])
   const midi = useStore((s) => s.midi)
@@ -510,6 +510,7 @@ on the Piano Roll again`}
                   }}>
                     <button
                       onClick={() => toggleGroupCollapse(key)}
+                      aria-label={collapsed ? t`Show ${label}` : t`Hide ${label}`} aria-expanded={!collapsed}
                       draggable={!isPiano}
                       onDragStart={!isPiano ? (e) => { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', ''); setDraggedGroup(key) } : undefined}
                       onDragEnd={() => setDraggedGroup(null)}
@@ -745,7 +746,7 @@ function TrackRow({
           <GripVertical size={11} />
         </div>
         {pill(track.color, vuFillRef)}
-        <MarqueeText name={trackLabel(track) ?? ''} spanStyle={{ fontSize: 'var(--text-sm)', fontWeight: 500, color: 'var(--text-muted)' }} />
+        <MarqueeText name={[trackHandWords(track), trackLabel(track)].filter(Boolean).join(' · ')} spanStyle={{ fontSize: 'var(--text-sm)', fontWeight: 500, color: 'var(--text-muted)' }} />
       </div>
 
       {/* ── Row 2: track number (left) + M/S/V/K controls (right) ─────────── */}

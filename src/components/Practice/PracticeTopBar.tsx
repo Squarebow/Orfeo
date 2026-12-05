@@ -1,5 +1,5 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
-import { Play, Pause, SkipBack, SlidersVertical, Volume2, VolumeX, ChevronUp, ChevronDown, WandSparkles, SquareArrowRightExit, Piano, Eye, EyeOff, Drum, UserRoundStar } from 'lucide-react'
+import { Play, Pause, Square, SkipBack, SlidersVertical, Volume2, VolumeX, ChevronUp, ChevronDown, WandSparkles, SquareArrowRightExit, Piano, Eye, EyeOff, Drum, UserRoundStar } from 'lucide-react'
 import { useStore } from '../../store'
 import { usePlayback } from '../../hooks/usePlayback'
 import { formatTime } from '../../utils/midiParser'
@@ -16,10 +16,12 @@ import { HAND_ASSIGN_GROUPS } from '../../utils/keyboardGroups'
 import OrfeoLogo from '../OrfeoLogo'
 import VolumeKnob from '../VolumeKnob'
 import { QueueButton } from '../Transport/QueueButton'
-import { TBtn, LoopButton, BpmValue, TempoDisplayMenu, MetronomeMenu, METRO_MENU_WIDTH } from '../Transport/TopBar'
+import { TBtn, BpmValue, TempoDisplayMenu, MetronomeMenu, METRO_MENU_WIDTH } from '../Transport/TopBar'
 import { AMBER, barIcon, featLabel, featValue, toolBtn, BarPop, popHeading, PopDivider, HandMarks, Reserve, ResetMark } from './practiceBar'
 import { useSession, toggleCard } from '../../practice/session'
 import { tickPath } from '../../practice/songTicks'
+import { songTitle, versionWords } from '../../utils/songTitle'
+import LoopBars from './LoopBars'
 import {
   usePractice, leavePractice, tempoLimits, metronomeAllowed, speedPercent, setSpeedPercent, practisedHand,
   fixHandsFromPractice, setBandPreset, bandPreset, type BandPreset, setTrialCard } from '../../practice/practiceMode'
@@ -148,6 +150,18 @@ export default function PracticeTopBar() {
     const to = hasLoop && loopActive ? loopStart! : 0
     if (playing) seekAndPlay(to); else seek(to)
   }
+  // Stop, the way a pianist means it (5. 12. review): the run ends, back to the
+  // start (of the loop), and how it went opens. Pause stays "I'll be right back".
+  const stop = () => {
+    if (isCountingIn()) cancelCountIn()
+    if (holding) endHold(false)
+    if (playing) pause()
+    const to = hasLoop && loopActive ? loopStart! : 0
+    // the run's words are written a moment after it stops (practice/session.ts);
+    // opened only when this stop wrote some (never an old card instead)
+    const before = useSession.getState().card
+    setTimeout(() => { seek(to); if (useSession.getState().card !== before) toggleCard(true) }, 260)
+  }
 
   return (
     <div className="app-drag-region" style={{ flexShrink: 0, position: 'relative', zIndex: 20, background: 'var(--bg-deep)', borderBottom: '1px solid var(--state-hover-bg)' }}>
@@ -265,6 +279,12 @@ export default function PracticeTopBar() {
                   <Reserve options={['%', t`BPM`].map((x, i) => <span key={i} style={{ ...featValue, fontSize: 11 }}>{x}</span>)}>
                     <span style={{ ...featValue, fontSize: 11, display: 'inline-block', marginBottom: 2 }}>{asPercent ? '%' : t`BPM`}</span>
                   </Reserve>
+                  {/* the other way of saying it, once you've changed it: "70 % of the song" (5. 12. review) */}
+                  {pct !== 100 && (
+                    <span style={{ fontFamily: 'var(--font-ui)', fontSize: 11, color: 'var(--text-muted)', whiteSpace: 'nowrap', marginBottom: 2 }}>
+                      {asPercent ? t`${liveBpm} BPM` : t`${pct} % of the song`}
+                    </span>
+                  )}
                 </span>
               </span>
             </Tooltip>
@@ -284,7 +304,8 @@ export default function PracticeTopBar() {
           justifyContent: 'center', alignItems: 'center', gap: 5, pointerEvents: 'none',
         }}>
           <span style={{ color: 'var(--text-default)', fontSize: 'var(--text-sm)', fontFamily: 'var(--font-ui)', lineHeight: '13px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: 560, pointerEvents: 'auto' }}>
-            {midi?.fileName.replace(/\.(mid|midi)$/i, '') ?? ''}
+            {midi ? songTitle(midi.fileName) : ''}
+            {midi && versionWords(midi.fileName, midi._arranged) && <span style={{ color: 'var(--text-dim)' }}> · {versionWords(midi.fileName, midi._arranged)}</span>}
             {trial && (
               <Tooltip title={t`Trying it as it is`} description={t`This song isn't a lesson yet: the hands are Orfeo's guess. Click to see why, and what makes it one.`} placement="bottom">
                 <button data-tour="practice-trial" className="app-no-drag" onClick={() => setTrialCard(true)} style={{
@@ -297,6 +318,7 @@ export default function PracticeTopBar() {
           <div data-tour="practice-transport" style={{ display: 'grid', gridTemplateColumns: `${CENTRE_SIDE}px auto ${CENTRE_SIDE}px`, alignItems: 'center' }}>
             <div style={{ justifySelf: 'end', display: 'flex', pointerEvents: 'auto' }}>
               <TBtn onClick={back} disabled={!songReady} title={hasLoop && loopActive ? t`Back to the loop's start` : t`Go to start`} oneLine><SkipBack size={16} strokeWidth={1.5} /></TBtn>
+              <TBtn onClick={stop} disabled={!songReady} title={t`Stop`} description={t`Ends the run, goes back to the start and shows how it went.`}><Square size={14} fill="currentColor" strokeWidth={0} /></TBtn>
             </div>
             <div style={{ pointerEvents: 'auto' }}>
               <TBtn onClick={playPause} disabled={!songReady} accent title={t`Play / Pause (Space)`} large oneLine>
@@ -304,7 +326,7 @@ export default function PracticeTopBar() {
               </TBtn>
             </div>
             <div style={{ justifySelf: 'start', display: 'flex', alignItems: 'center', gap: 2, pointerEvents: 'auto' }}>
-              <LoopButton hintBelow />
+              <LoopBars disabled={!songReady} />
               <span style={{ marginLeft: 10, color: 'var(--text-muted)', fontFamily: 'var(--font-mono)', fontSize: 11, whiteSpace: 'nowrap' }}>
                 <span style={{ color: 'var(--text-active)' }}>{formatTime(currentTime)}</span> / {formatTime(midi?.duration ?? 0)}
               </span>

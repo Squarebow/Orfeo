@@ -70,7 +70,12 @@ export function followOpenSong(q: QueueState, openPath: string | null | undefine
 export function remapQueue(q: QueueState, pairs: { oldPath: string; newPath: string }[]): QueueState {
   if (!pairs.length) return q
   const map = new Map(pairs.map(p => [norm(p.oldPath), p.newPath]))
-  return { paths: q.paths.map(p => map.get(norm(p)) ?? p), index: q.index }
+  const moved = q.paths.map(p => map.get(norm(p)) ?? p)
+  // a song moved onto one already queued: it stays once, at its first place
+  const paths: string[] = []
+  for (const p of moved) if (find(paths, p) === -1) paths.push(p)
+  const current = q.index >= 0 ? moved[q.index] : null
+  return { paths, index: current === null || current === undefined ? -1 : find(paths, current) }
 }
 
 /** Songs no longer in the Library leave the queue. */

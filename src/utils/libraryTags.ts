@@ -84,7 +84,11 @@ export function remapSongTags(songTags: Record<string, string[]>, pairs: { oldPa
   if (!pairs.length) return songTags
   const map = new Map(pairs.map(p => [p.oldPath, p.newPath]))
   const next: Record<string, string[]> = {}
-  for (const [path, list] of Object.entries(songTags)) next[map.get(path) ?? path] = list
+  // a song moved onto one already tagged: both sets of tags, each once
+  for (const [path, list] of Object.entries(songTags)) {
+    const to = map.get(path) ?? path
+    next[to] = next[to] ? [...next[to], ...list.filter(t => !next[to].some(u => sameTag(u, t)))] : list
+  }
   return next
 }
 

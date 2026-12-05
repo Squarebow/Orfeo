@@ -274,6 +274,9 @@ export function runTapTempoSessionTest(): number {
   S().setMidi(fakeMidi())
   resetSongTempo()
   useStore.setState({ currentTime: 0, playbackState: 'stopped' } as any)
+  // no clock tick left over from above: a tap would be moved on by the real time
+  // since it (up to 50 ms), and on a busy machine the taps then land late
+  noteClockTick(0)
   armTapSession()
   for (let i = 0; i < 8; i++) tapAt(1 + i * 0.5)
   finishTapping()

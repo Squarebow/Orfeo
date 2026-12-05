@@ -449,7 +449,7 @@ button, input, select, textarea {
 --text-chord-placeholder: #222235;  /* Keyboard.tsx — empty chord-bar "— — —" placeholder text */
 --key-white-bg: #e8e8e8;            /* Keyboard.tsx — white key default (unlit) fill */
 --key-white-border: #b0b0b0;        /* Keyboard.tsx — white key default (unlit) right border */
---key-label-dim: #888888;           /* Keyboard.tsx — note-name label on an unlit key */
+--key-label-dim: #5f5f5f;           /* Keyboard.tsx — note-name label on an unlit key (was #888: too faint on the white key, 5. 12. review) */
 --key-active-border: rgba(0,0,0,0.12); /* Keyboard.tsx — white key divider border between two lit neighbors */
 --key-black-active-border: rgba(0,0,0,0.18); /* Keyboard.tsx — black key border when lit */
 --key-note-name-color: rgba(255,255,255,0.88); /* Keyboard.tsx — black key note-name label text */

@@ -37,6 +37,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
   openFolder:         () => ipcRenderer.invoke('dialog:openFolder'),
   scanMidiFolder:     (path: string) => ipcRenderer.invoke('fs:scanMidiFolder', path),
   originalOf:         (path: string) => ipcRenderer.invoke('library:originalOf', path),
+  findMovedSongs:     (wanted: string[], library: string[], dryRun?: boolean) => ipcRenderer.invoke('library:findMoved', wanted, library, dryRun),
   versionsOf:         (path: string) => ipcRenderer.invoke('library:versionsOf', path),
   removeVersion:      (path: string) => ipcRenderer.invoke('library:removeVersion', path),
   getDemoFolder:      () => ipcRenderer.invoke('app:getDemoFolder'),

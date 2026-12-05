@@ -55,6 +55,7 @@ export default function PracticeButton({ size, strokeWidth, wrapperStyle }: { si
         onClick={() => { if (gate.ok || (can.ok && !tryable)) enterPractice(); else if (tryable) tryInPractice() }}
         aria-disabled={!ready}
         aria-label={t`Practice mode`}
+        data-tour="practice-button"
         style={{
           background: 'none', cursor: ready ? 'pointer' : 'default', padding: 3,
           display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: 4,

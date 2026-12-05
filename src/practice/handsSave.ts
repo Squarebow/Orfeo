@@ -1,4 +1,5 @@
 import type { Midi } from '@tonejs/midi'
+import { announceLessonReady } from './lessonReady'
 import { useStore } from '../store'
 import { editableCopyToBuffer, midiToEditableCopy, copyHandTagsOntoEditBuffer } from '../utils/noteEditorCommands'
 import { restoreLeadForSave } from '../utils/smfLead'
@@ -96,6 +97,7 @@ export async function saveEditedCopy({ editMidi, piano, changesMusic, approve = 
     if (raw._keySignature != null) useStore.getState().setDetectedKey(parseKeySignature(raw._keySignature.key, raw._keySignature.scale))
     else useStore.getState().setDetectedKey(detectKeyFromTracks(parsed.tracks))
   }
+  if (approve) announceLessonReady(result.filePath ?? sourcePath)
   return true
 }
 

@@ -19,6 +19,7 @@ import { arrangedIn, originalCandidates } from '../src/practice/arrangedMark'
 import { midiBytes, readMidi } from '../src/utils/midiBytes'
 import { fileFromArgs } from './openWith'
 import { practiceStore } from './practiceHistory'
+import { findMovedSongs, pruneRecords, type KeyRecords } from './movedSongs'
 import { fileHasLyrics } from '../src/utils/lyricsCheck'
 import { KEYBOARD_GROUPS } from '../src/utils/keyboardGroups'
 import { nextOrfeoVersion, stripOrfeoSuffix, isOrfeoVersionBase } from '../src/utils/orfeoVersioning'
@@ -474,7 +475,19 @@ function parseHistoryFromMidi(midi: Midi): FileLogEvent[] {
 }
 
 // ── Practice numbers per song (practice mode): their own files, see practiceHistory.ts ──
-const practice = () => practiceStore(join(app.getPath('userData'), 'practice'))
+// histories from before keys.json find a moved song by the key the Library scan
+// remembered for its old place (Settings › Tempo warnings' scan, libraryTrustIndex)
+function scanKeys(): Map<string, string> {
+  const ix = loadPrefs().libraryTrustIndex
+  const out = new Map<string, string>()
+  if (ix && typeof ix === 'object') for (const [k, v] of Object.entries(ix as Record<string, { songKey?: unknown }>)) {
+    if (typeof v?.songKey === 'string') out.set(k.replace(/\\/g, '/').toLowerCase(), v.songKey)
+  }
+  return out
+}
+const practice = () => practiceStore(join(app.getPath('userData'), 'practice'), {
+  legacyKey: (p) => scanKeys().get(p.replace(/\\/g, '/').toLowerCase()),
+})
 // a new version of a song carries on its practice history (practiceHistory.ts carry)
 function carryPracticeHistory(from: string | undefined, to: string): void {
   if (from) try { practice().carry(from, to) } catch {}
@@ -850,6 +863,28 @@ ipcMain.handle('fs:statFiles', async (_e, paths: string[]) => {
     try { const st = statSync(p); out.push({ path: p, size: st.size, mtime: Math.round(st.mtimeMs) }) } catch {}
   }
   return out
+})
+
+// ── Songs moved or renamed outside Orfeo (electron/movedSongs.ts): the marked
+// songs (tags, queue, stars, hidden) gone from their place, and where in the
+// Library each went. The file log and practice history follow here; the
+// renderer moves the rest. dryRun (Dev Tools): only finds, changes nothing.
+const keyRecordsPath = () => join(app.getPath('userData'), 'library-keys.json')
+ipcMain.handle('library:findMoved', async (_e, wanted: string[], library: string[], dryRun?: boolean) => {
+  if (!Array.isArray(wanted) || !Array.isArray(library)) return []
+  let records: KeyRecords = {}
+  try { if (existsSync(keyRecordsPath())) records = JSON.parse(readFileSync(keyRecordsPath(), 'utf-8')) } catch {}
+  const legacy = scanKeys()
+  const pairs = await findMovedSongs(wanted, library, records, {
+    stat: async (p) => { try { const st = await stat(p); return st.isFile() ? { size: st.size, mtime: Math.round(st.mtimeMs) } : null } catch { return null } },
+    read: async (p) => new Uint8Array(await readFile(p)),
+    legacyKey: (p) => legacy.get(p.replace(/\\/g, '/').toLowerCase()),
+  })
+  if (dryRun) return pairs
+  pruneRecords(records, [...wanted, ...library])
+  try { writeFileSync(keyRecordsPath(), JSON.stringify(records)) } catch {}
+  if (pairs.length) remapFileLog(pairs)
+  return pairs
 })
 
 // ── Lyrics check for the Library's lyrics mark: a handful of songs per call, read

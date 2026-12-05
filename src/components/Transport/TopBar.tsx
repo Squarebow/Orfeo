@@ -23,6 +23,7 @@ import { stepDisplayedBpm, typedBpm, speedPercent, stepSpeed, typedSpeed } from 
 import { isCountingIn, cancelCountIn } from '../../utils/countInRunner'
 import { ContextMenu, ContextMenuItem, ContextMenuDivider, useMenuDismiss } from '../ContextMenu'
 import { t } from '../../utils/i18n'
+import { songTitle, versionWords } from '../../utils/songTitle'
 import { useMidiSettings } from '../../store/midiSettings'
 import { shortName } from '../../utils/midiDeviceNames'
 import { confirmSongAway } from '../../utils/unsavedPrompt'
@@ -440,8 +441,11 @@ by a semitone (max −12).`}><ChevronDown size={10} /></ArrowBtn>
             groups' top lines, now that all three groups share the same
             top-aligned start (see the grid's alignItems comment above). */}
         {midi?.fileName ? (
-          <span style={{ color: 'var(--text-default)', fontSize: 'var(--text-sm)', fontFamily: 'var(--font-ui)', lineHeight: '13px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: 340 }}>
-            {midi.fileName.replace(/\.(mid|midi)$/i, '')}
+          // the song's name without Orfeo's "_ORFEO_v3" ending (5. 12. review): which
+          // version it is, in words, dimmed after it; the file's own name on hover
+          <span title={midi.fileName} style={{ color: 'var(--text-default)', fontSize: 'var(--text-sm)', fontFamily: 'var(--font-ui)', lineHeight: '13px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: 340 }}>
+            {songTitle(midi.fileName)}
+            {versionWords(midi.fileName, midi._arranged) && <span style={{ color: 'var(--text-dim)' }}> · {versionWords(midi.fileName, midi._arranged)}</span>}
           </span>
         ) : (
           <span style={{ color: 'var(--text-default)', fontSize: 'var(--text-sm)', fontFamily: 'var(--font-ui)', lineHeight: '13px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: 340 }}>
@@ -1075,7 +1079,7 @@ export function TBtn({ children, onClick, disabled, accent, active, blink, title
   const sz = large ? 46 : 32
   const isAmber = active || accent || blink
   const button = (
-    <button onClick={onClick} disabled={disabled}
+    <button onClick={onClick} disabled={disabled} aria-label={title}
       className={blink ? 'loop-nudge-blink' : undefined}
       style={{
         width: sz, height: sz,

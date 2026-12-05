@@ -1,9 +1,9 @@
-import { Hand, Combine, KeyboardMusic, Music2, TriangleAlert, ListOrdered, MicVocal, MousePointerClick, Heart, Ruler, Lightbulb, Languages, Keyboard, UserRound, Ear, History, Music } from 'lucide-react'
+import { Hand, Combine, KeyboardMusic, Music2, TriangleAlert, ListOrdered, MicVocal, MousePointerClick, Heart, Ruler, Lightbulb, Languages, Keyboard, UserRound, Ear, History, Music, FolderSync } from 'lucide-react'
 import { PracticeKeysPanel, PianistPanel, ListenTestPanel, PracticeHistoryPanel, ScoreTestPanel, HandReadingPanel, ArrangerPanel } from './practice'
 import type { SettingDef } from '../types'
 import { SimulatorPanel, KeyRangeTestPanel, KeyLightsTestPanel } from './midi'
 import { ExplorersHearPreview, UnsavedWarningPreview } from './playback'
-import { QueueTestPanel, LyricsTestPanel, OpenWithTestPanel } from './library'
+import { QueueTestPanel, LyricsTestPanel, OpenWithTestPanel, MovedSongsTestPanel } from './library'
 import { TranslationsTestPanel } from './language'
 import { SupportNotePreview } from './appearance'
 
@@ -25,6 +25,7 @@ export const DEVTOOLS_DEFS: SettingDef[] = [
   { id: 'devClosingWarning', icon: TriangleAlert, kind: 'choice', Control: UnsavedWarningPreview },
   { id: 'devQueue', icon: ListOrdered, kind: 'choice', Control: QueueTestPanel },
   { id: 'devLyrics', icon: MicVocal, kind: 'choice', Control: LyricsTestPanel },
+  { id: 'devMovedSongs', icon: FolderSync, kind: 'choice', Control: MovedSongsTestPanel },
   { id: 'devOpenWith', icon: MousePointerClick, kind: 'choice', Control: OpenWithTestPanel },
   { id: 'devTranslations', icon: Languages, kind: 'choice', Control: TranslationsTestPanel },
   { id: 'devSupportNote', icon: Heart, kind: 'choice', Control: SupportNotePreview },

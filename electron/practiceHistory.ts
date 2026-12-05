@@ -4,12 +4,34 @@
 // and the settings file is read on every start). index.json maps a song's
 // place in the Library to its file, so a rename or a move in Orfeo only
 // rewrites the index, like tags and the file log follow a song.
-import { readFileSync, writeFileSync, existsSync, mkdirSync, renameSync, unlinkSync } from 'fs'
+//
+// A song moved or renamed outside Orfeo (Windows Explorer, Finder) is found
+// again by its content: keys.json keeps each history's song key (the file's
+// bytes, utils/songIdentity.ts), and when a song with no history opens, a
+// history whose song is gone from its old place and has the same key moves
+// over to the new place. Histories kept before keys.json fall back to the key
+// the Library scan remembered for the old place (legacyKey).
+import { readFileSync, writeFileSync, existsSync, mkdirSync, renameSync, unlinkSync, statSync } from 'fs'
 import { join } from 'path'
+import { songKey } from '../src/utils/songIdentity'
 
 const norm = (p: string) => p.replace(/\\/g, '/').toLowerCase()
 
 type Index = Record<string, string>   // song path (normalised) → file name
+type Keys = Record<string, string>    // history file name → its song's key
+
+export interface PracticeStoreOptions {
+  /** the song's key, from its bytes (null: unreadable) */
+  keyOf?: (song: string) => string | null
+  /** is the song still at this place? */
+  exists?: (song: string) => boolean
+  /** key remembered elsewhere for a place (the Library scan), for older histories */
+  legacyKey?: (song: string) => string | undefined
+}
+
+const fileKey = (song: string): string | null => {
+  try { const b = readFileSync(song); return songKey(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer) } catch { return null }
+}
 
 function readJson<T>(path: string): T | null {
   try { return existsSync(path) ? JSON.parse(readFileSync(path, 'utf-8')) as T : null } catch { return null }
@@ -21,25 +43,57 @@ function writeJson(path: string, data: unknown) {
   renameSync(spare, path)
 }
 
-export function practiceStore(dir: string) {
+export function practiceStore(dir: string, opts: PracticeStoreOptions = {}) {
+  const keyOf = opts.keyOf ?? fileKey
+  const exists = opts.exists ?? existsSync
   const indexPath = join(dir, 'index.json')
+  const keysPath = join(dir, 'keys.json')
   const index = (): Index => readJson<Index>(indexPath) ?? {}
+  const keys = (): Keys => readJson<Keys>(keysPath) ?? {}
   const ensure = () => { if (!existsSync(dir)) mkdirSync(dir, { recursive: true }) }
+  const age = (f: string) => { try { return statSync(join(dir, f)).mtimeMs } catch { return 0 } }
+
+  /** A song with no history of its own: is its history waiting at a place
+   *  the song has left (moved or renamed outside Orfeo)? Then it moves here.
+   *  Two old places with the same song: the one practised last wins. */
+  function findMoved(song: string, ix: Index): string | null {
+    const gone = Object.entries(ix).filter(([p]) => !exists(p))
+    if (!gone.length) return null
+    const key = keyOf(song)
+    if (!key) return null
+    const ks = keys()
+    const same = gone.filter(([p, f]) => (ks[f] ?? opts.legacyKey?.(p)) === key)
+    if (!same.length) return null
+    same.sort((a, b) => age(b[1]) - age(a[1]))
+    const [old, f] = same[0]
+    delete ix[old]
+    ix[norm(song)] = f
+    writeJson(indexPath, ix)
+    return f
+  }
+
   return {
     load(song: string): unknown | null {
-      const f = index()[norm(song)]
+      const ix = index()
+      const f = ix[norm(song)] ?? findMoved(song, ix)
       return f ? readJson(join(dir, f)) : null
     },
     save(song: string, data: unknown): void {
       ensure()
       const ix = index()
-      let f = ix[norm(song)]
+      let f = ix[norm(song)] ?? findMoved(song, ix)
       if (!f) {
         f = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}.json`
         ix[norm(song)] = f
         writeJson(indexPath, ix)
       }
       writeJson(join(dir, f), data)
+      // the song's key, so the history finds it again after a move outside Orfeo
+      const key = keyOf(song)
+      if (key) {
+        const ks = keys()
+        if (ks[f] !== key) { ks[f] = key; writeJson(keysPath, ks) }
+      }
     },
     forget(song: string): void {
       const ix = index()
@@ -48,6 +102,8 @@ export function practiceStore(dir: string) {
       delete ix[norm(song)]
       writeJson(indexPath, ix)
       try { unlinkSync(join(dir, f)) } catch {}
+      const ks = keys()
+      if (f in ks) { delete ks[f]; writeJson(keysPath, ks) }
     },
     /** A song saved as a new version (_ORFEO_vN): the new one starts with a
      *  copy of the history so far, so weeks of progress carry on; the earlier
@@ -63,6 +119,8 @@ export function practiceStore(dir: string) {
       writeJson(join(dir, g), data)
       ix[norm(to)] = g
       writeJson(indexPath, ix)
+      const key = keyOf(to)
+      if (key) { const ks = keys(); ks[g] = key; writeJson(keysPath, ks) }
     },
     /** Songs renamed or moved in Orfeo: their history goes with them */
     remap(pairs: { oldPath: string; newPath: string }[]): void {

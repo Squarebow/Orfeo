@@ -8,6 +8,7 @@ import { TagPill } from '../../SettingsPanel/LibraryTags'
 import Tooltip from '../../Tooltip'
 import { applySkipEmptyBarsChange } from '../../../utils/reloadOpenSong'
 import { t } from '../../../utils/i18n'
+import { followMovedSongs } from '../../../hooks/useMovedSongs'
 import { simAvailable } from '../../../utils/midiSimulator'
 import { Switch, OptionBtn, SubLabel, HelpText, ButtonRow } from '../controls'
 import type { SettingDef } from '../types'
@@ -150,6 +151,30 @@ export function QueueTestPanel() {
         style={{ padding: '3px 6px', borderRadius: 4, border: '1px dashed var(--border2)', background: 'transparent', color: 'var(--text-inactive)',
           fontSize: 10, fontFamily: 'var(--font-ui)', cursor: 'pointer' }}>{t`The open song just ended`}</button>
       <div style={{ marginTop: 4, fontSize: 9, color: 'var(--text-muted)', fontFamily: 'var(--font-ui)' }}>{t`Works when the open song is the queue's current one.`}</div>
+    </div>
+  )
+}
+
+// Dev mode: which marked songs Orfeo finds moved, and where (changes nothing)
+export function MovedSongsTestPanel() {
+  const [found, setFound] = useState<{ oldPath: string; newPath: string }[] | null>(null)
+  const [busy, setBusy] = useState(false)
+  if (!simAvailable) return null
+  const name = (p: string) => p.split(/[\\/]/).slice(-2).join('/')
+  return (
+    <div style={{ marginTop: 12, padding: 8, border: '1px dashed var(--border2)', borderRadius: 4 }}>
+      <div style={{ fontSize: 9, fontWeight: 600, letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--text-muted)', marginBottom: 6 }}>{'Moved songs · test builds only'}</div>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+        <button disabled={busy} onClick={async () => { setBusy(true); try { setFound(await followMovedSongs(true)) } finally { setBusy(false) } }}
+          style={{ padding: '3px 6px', borderRadius: 4, border: '1px dashed var(--border2)', background: 'transparent', color: 'var(--text-inactive)',
+            fontSize: 10, fontFamily: 'var(--font-ui)', cursor: busy ? 'wait' : 'pointer' }}>{busy ? 'Looking…' : 'Look for moved songs'}</button>
+        {found && <span style={{ fontSize: 10, fontFamily: 'var(--font-mono)', color: 'var(--text-muted)' }}>{found.length === 0 ? 'none waiting' : `${found.length} found`}</span>}
+      </div>
+      {found && found.length > 0 && (
+        <div style={{ marginTop: 6, maxHeight: 140, overflowY: 'auto', fontSize: 10, fontFamily: 'var(--font-mono)', color: 'var(--text-muted)', lineHeight: 1.5 }}>
+          {found.map(f => <div key={f.oldPath} title={`${f.oldPath} → ${f.newPath}`}>{name(f.oldPath)} → {name(f.newPath)}</div>)}
+        </div>
+      )}
     </div>
   )
 }

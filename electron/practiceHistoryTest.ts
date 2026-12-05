@@ -1,7 +1,8 @@
-import { mkdtempSync, rmSync, readdirSync } from 'fs'
+import { mkdtempSync, rmSync, readdirSync, mkdirSync, writeFileSync, renameSync, unlinkSync } from 'fs'
 import { join } from 'path'
 import { tmpdir } from 'os'
 import { practiceStore } from './practiceHistory'
+import { songKey } from '../src/utils/songIdentity'
 
 export function runPracticeHistoryTest(): number {
   console.group('[practiceHistory] self-check')
@@ -35,6 +36,37 @@ export function runPracticeHistoryTest(): number {
 
     st.forget('C:\\Lib\\b.mid')
     check(st.load('C:\\Lib\\b.mid') === null, 'forgotten')
+
+    // ── moved or renamed outside Orfeo: found again by the song's content ──
+    const lib = join(dir, '..', 'lib')
+    mkdirSync(join(lib, 'Jazz'), { recursive: true })
+    const song = (name: string, body: string) => { const p = join(lib, name); writeFileSync(p, body); return p }
+    const m = practiceStore(join(dir, '..', 'practice2'))
+    const a = song('blue.mid', 'MThd blue')
+    m.save(a, { v: 1, sessions: [1, 2] })
+    const a2 = join(lib, 'Jazz', 'Blue in Green.mid')
+    renameSync(a, a2)                                   // moved and renamed in Explorer
+    check((m.load(a2) as any)?.sessions?.length === 2, 'moved and renamed outside Orfeo: the history finds the song')
+    check(m.load(a) === null, 'the old place no longer has it')
+    m.save(a2, { v: 1, sessions: [1, 2, 3] })
+    check((m.load(a2) as any)?.sessions?.length === 3, 'and goes on at the new place')
+
+    const other = song('other.mid', 'MThd other')
+    check(m.load(other) === null, 'a different song never takes it')
+    const c = song('waltz.mid', 'MThd waltz')
+    m.save(c, { v: 1, sessions: [7] })
+    const twin = song('waltz copy.mid', 'MThd waltz')
+    check(m.load(twin) === null, 'a copy beside a song still in place starts its own')
+
+    // older histories: the key the Library scan remembered for the old place
+    const legacyDir = join(dir, '..', 'practice3')
+    const old = join(lib, 'old place.mid')
+    const L = practiceStore(legacyDir, { keyOf: () => null })
+    writeFileSync(old, 'MThd legacy'); L.save(old, { v: 1, sessions: [4] }); unlinkSync(old)
+    const moved = song('new place.mid', 'MThd legacy')
+    const keyOfMoved = songKey(new TextEncoder().encode('MThd legacy').buffer as ArrayBuffer)
+    const L2 = practiceStore(legacyDir, { legacyKey: (p) => (p.toLowerCase().endsWith('old place.mid') ? keyOfMoved : undefined) })
+    check((L2.load(moved) as any)?.sessions?.[0] === 4, 'an older history follows by the key the Library scan kept')
   } finally {
     rmSync(join(dir, '..'), { recursive: true, force: true })
   }

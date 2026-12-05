@@ -333,6 +333,11 @@ export const PRACTICE_DEFS: SettingDef[] = [
     Control: () => { const v = useStore(s => s.handsApart); return <Switch value={v} onChange={useStore.getState().setHandsApart} label={t`Hands apart`} /> },
   },
   {
+    // the same switch as practice mode › Hands (practice/listen.ts)
+    id: 'octaveIn', icon: HandMetal, kind: 'switch', useVisible: () => PRACTICE_VISIBLE,
+    Control: () => { const v = useStore(s => s.octaveIn); return <Switch value={v} onChange={useStore.getState().setOctaveIn} label={t`Notes beyond your keyboard`} /> },
+  },
+  {
     id: 'fingerHints', icon: HandMetal, kind: 'switch', useVisible: () => PRACTICE_VISIBLE,
     Control: () => { const v = useStore(s => s.fingerHints); return <Switch value={v} onChange={useStore.getState().setFingerHints} label={t`Suggested fingering`} /> },
   },

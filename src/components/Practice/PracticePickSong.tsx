@@ -6,6 +6,7 @@ import { libraryDisplayName } from '../../utils/libraryNames'
 import { openQueueAt } from '../../utils/queueControl'
 import { usePractice, prepareFromPractice, startTrial, trialHands, leavePractice } from '../../practice/practiceMode'
 import { reasonText } from './PracticeButton'
+import { songTitle } from '../../utils/songTitle'
 import { useSongVersions, hasVersionSwitch, switchVersion, VERSION_KINDS, type VersionKind } from '../../practice/songVersions'
 import { AMBER, featLabel, UNDER_HEADER, useDragAnywhere } from './practiceBar'
 
@@ -54,7 +55,7 @@ export default function PracticePickSong() {
       </div>
       {open && notReady && (
         <div style={{ padding: '0 16px 10px', fontSize: 12, lineHeight: 1.45, color: 'var(--text-muted)' }}>
-          {t`${open.replace(/\.(mid|midi)$/i, '')} can't be practised yet.`} {notReady === 'prepare'
+          {t`${songTitle(open)} can't be practised yet.`} {notReady === 'prepare'
             ? t`The piano needs a track for each hand first: Orfeo splits it, you check the hands, then Approve, and you're back here.`
             : notReady === 'check'
             ? t`Orfeo worked out the piano's two hands, but nobody has checked them yet: check the hands, then Approve, and you're back here.`

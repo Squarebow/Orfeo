@@ -9,6 +9,7 @@ import { Matcher, type Expected, type Outcome, type Summary } from './matcher'
 import type { TakeEnd } from './take'
 import { reviewing } from './reviewState'
 import { shownFinger, useFingerHints } from './fingerHints'
+import { beyondReach, foldToKeyboard, type Reach } from './keyboardReach'
 
 // ── Orfeo listens (practice stage 2) ─────────────────────────────────────────
 // While practice mode plays, every key you press is placed in the song (where
@@ -35,16 +36,16 @@ export function heardSongTime(perf: number = performance.now()): number {
 }
 
 // ── What you're meant to play right now: your hand(s) of the piano ───────────
-export function expectedNotes(): Expected[] {
+export function expectedNotes(song = useStore.getState().midi): Expected[] {
   const s = useStore.getState()
-  if (!s.midi) return []
+  if (!song) return []
   const hand = practisedHand()
   const shift = s.detectedKey?.transpose ?? 0
   const out: Expected[] = []
   for (const ts of s.tracks) {
     if (!ts.practicePart || !ts.practiceHand) continue
     if (hand !== 'B' && ts.practiceHand !== hand) continue
-    const tr = s.midi.tracks.find(t => t.index === ts.index)
+    const tr = song.tracks.find(t => t.index === ts.index)
     for (const n of tr?.notes ?? []) {
       const f = shownFinger(n as { finger?: number; fingerHint?: number })   // your fingering, or a suggestion when they're on (the key lights)
       out.push({ midi: n.midi + shift, time: n.time, hand: ts.practiceHand, bar: barOf(n.time, s.barStarts) ?? 1, dur: n.duration, track: ts.index, noteHand: n.hand, ...(f ? { finger: f.finger } : {}) })
@@ -58,8 +59,9 @@ interface ListenState {
   listening: boolean
   summary: Summary | null
   recent: Outcome[]          // newest first
+  reach: Reach | null        // your part against your keyboard's keys (null: its keys aren't known)
 }
-export const useListen = create<ListenState>(() => ({ listening: false, summary: null, recent: [] }))
+export const useListen = create<ListenState>(() => ({ listening: false, summary: null, recent: [], reach: null }))
 
 // The song waiting for your notes (practice/waiting.ts): stopped, but still
 // "playing" as far as you're concerned, so keys still count
@@ -67,6 +69,7 @@ export const useWaiting = create<{ holding: boolean; at: number | null }>(() => 
 const takingKeys = () => !reviewing() && (useStore.getState().playbackState === 'playing' || useWaiting.getState().holding)
 
 let matcher: Matcher | null = null
+let lastRange = ''   // the keyboard's reach the listening was built for (see below)
 
 // Someone else following the song (the virtual pianist) hears of every jump
 // and fresh start here
@@ -94,14 +97,19 @@ function publish(outs: Outcome[]) {
 export function rebuildListening(): void {
   const s = useStore.getState()
   if (matcher) emit({ type: 'end', why: usePractice.getState().active ? 'change' : 'leave' })
-  if (!usePractice.getState().active || !s.midi) { matcher = null; useListen.setState({ listening: false, summary: null, recent: [] }); return }
+  lastRange = rangeKey()
+  if (!usePractice.getState().active || !s.midi) { matcher = null; useListen.setState({ listening: false, summary: null, recent: [], reach: null }); return }
   win = MATCH_WINDOW_SEC * ratio()
-  const exp = expectedNotes()
+  const range = rangeOf(useMidiSettings.getState().activeDevice)
+  let exp = expectedNotes()
+  // what lies beyond your keys is counted on the notes as written, before Octave in moved them
+  const reach = range ? beyondReach(s.midi._unmoved ? expectedNotes(s.midi._unmoved) : exp, range) : null
+  if (range && s.octaveIn) exp = foldToKeyboard(exp, range)
   matcher = new Matcher(exp, win, t => barOf(t, useStore.getState().barStarts) ?? 1)
   const now = s.currentTime
   matcher.skip(e => e.time < now - 1e-6)
-  const range = rangeOf(useMidiSettings.getState().activeDevice)
   if (range) matcher.skip(e => e.midi < range.low || e.midi > range.high, true)
+  useListen.setState({ reach })
   anchorTime = lastTime = now; anchorPerf = performance.now()
   useListen.setState({ listening: true, recent: [], summary: matcher.summary() })
   jumpTo(now)
@@ -172,6 +180,30 @@ useFingerHints.subscribe(() => {
 usePractice.subscribe((p, prev) => {
   if (p.active !== prev.active || p.way !== prev.way || p.hand !== prev.hand || p.onlyHand !== prev.onlyHand) rebuildListening()
 })
+
+// The keyboard you play on: plugged in, another one chosen, or its keys measured
+// while practising. Its reach is looked at again at once, so the song never
+// waits for a key it doesn't have. Octave in switched: the same.
+function rangeKey(): string {
+  const r = rangeOf(useMidiSettings.getState().activeDevice)
+  return r ? `${r.low}-${r.high}` : ''
+}
+// While the song plays (two keyboards, the other one played) it waits for the
+// next stop, so a run isn't cut short; the song waiting on you counts as stopped.
+let rangeChanged = false
+useMidiSettings.subscribe(() => {
+  if (rangeKey() === lastRange) return
+  if (!usePractice.getState().active) { lastRange = rangeKey(); return }
+  if (useStore.getState().playbackState === 'playing') { rangeChanged = true; return }
+  rebuildListening()
+})
+useStore.subscribe((s, prev) => {
+  if (rangeChanged && prev.playbackState === 'playing' && s.playbackState !== 'playing') {
+    rangeChanged = false
+    if (usePractice.getState().active && rangeKey() !== lastRange) rebuildListening()
+  }
+})
+useStore.subscribe((s, prev) => { if (s.octaveIn !== prev.octaveIn && usePractice.getState().active) rebuildListening() })
 
 
 /** For tests and the Dev Tools: the matcher in use */

@@ -27,7 +27,7 @@ export type SettingId =
   | 'showDemo' | 'chordTranscription' | 'openWith' | 'showLyrics' | 'tags' | 'practiceQueue'
   | 'noteEditor' | 'unsavedWarning' | 'saveTrackChanges' | 'tapTempo' | 'tempoWarnings' | 'countIn' | 'skipEmptyBars' | 'maxFingers' | 'loopRegion' | 'focusMode'
   | 'scoreWriting' | 'scoreChords' | 'scoreTriplets' | 'scoreSwing' | 'scoreVoices' | 'scorePedal'
-  | 'practiceMode' | 'practiceSummary' | 'shareHands' | 'practicePlaybar' | 'practiceFingering' | 'scoreFingering' | 'fingerHints' | 'handsApart' | 'handSize' | 'toPlayShows' | 'stepThrough' | 'chordPrompter' | 'closePanels' | 'handTags' | 'trackVu'
+  | 'practiceMode' | 'practiceSummary' | 'shareHands' | 'practicePlaybar' | 'practiceFingering' | 'scoreFingering' | 'fingerHints' | 'handsApart' | 'octaveIn' | 'handSize' | 'toPlayShows' | 'stepThrough' | 'chordPrompter' | 'closePanels' | 'handTags' | 'trackVu'
   | 'displaySystem' | 'accidentals' | 'chordTracking' | 'chordReading' | 'chordNaming'
   | 'keyRange' | 'portableKeyboards' | 'showOctaves' | 'showNoteNames' | 'reflectPianoRoll' | 'preciseScrubTime' | 'explorerPause' | 'mutedOnRoll' | 'tempoDisplay'
   | 'rollZoom' | 'barNumbers' | 'playbar' | 'visualEffects'
@@ -35,7 +35,7 @@ export type SettingId =
   | 'showLanguageSwitcher' | 'followSystemLanguage' | 'menuLanguages' | 'translations' | 'translationUpdates'
   | 'midiKeyboards' | 'midiReconnect' | 'liveResponse' | 'latencyOffset' | 'gmOutput' | 'touchResponse' | 'duplicateFilter'
   | 'pedalsControls' | 'delayCheck' | 'midiTools'
-  | 'keyLights' | 'devKeyboard' | 'devKeyRange' | 'devKeyLights' | 'devExplorers' | 'devClosingWarning' | 'devQueue' | 'devLyrics' | 'devOpenWith' | 'devSupportNote' | 'devTranslations' | 'devPracticeKeys' | 'devPianist' | 'devListen' | 'devPracticeHistory' | 'devScore' | 'devHands' | 'devArranger'
+  | 'keyLights' | 'devKeyboard' | 'devKeyRange' | 'devKeyLights' | 'devExplorers' | 'devClosingWarning' | 'devQueue' | 'devLyrics' | 'devOpenWith' | 'devSupportNote' | 'devTranslations' | 'devPracticeKeys' | 'devPianist' | 'devListen' | 'devPracticeHistory' | 'devScore' | 'devHands' | 'devArranger' | 'devMovedSongs'
 
 export interface SettingInfo {
   id: SettingId
@@ -62,7 +62,7 @@ export const GROUPS: GroupInfo[] = [
   { id: 'practice', name: t`Practice`, intro: t`Tools for practising`, manualUrl: 'https://orfeo.cc/docs/practicing-with-midi-files',
     // practice mode and its score: dev mode and test builds until 2.0
     tabs: [
-      { key: 'practice-mode', name: t`Practice mode`, ids: ['practiceMode', 'practiceSummary', 'practicePlaybar', 'toPlayShows', 'handsApart', 'shareHands'], devOnly: true },
+      { key: 'practice-mode', name: t`Practice mode`, ids: ['practiceMode', 'practiceSummary', 'practicePlaybar', 'toPlayShows', 'handsApart', 'octaveIn', 'shareHands'], devOnly: true },
       { key: 'score', name: t`Score`, ids: ['scoreWriting', 'scoreChords', 'scoreTriplets', 'scoreSwing', 'scoreVoices', 'scorePedal'], devOnly: true },
       { key: 'fingering', name: t`Fingering`, ids: ['fingerHints', 'handSize', 'practiceFingering', 'scoreFingering'], devOnly: true },
       { key: 'tools', name: t`Practice tools`, ids: ['stepThrough', 'chordPrompter', 'closePanels', 'handTags', 'maxFingers', 'reflectPianoRoll', 'starmap'] },
@@ -84,7 +84,7 @@ export const GROUPS: GroupInfo[] = [
       { key: 'dev-keyboards', name: 'MIDI keyboards', ids: ['devKeyboard', 'devKeyRange', 'devKeyLights', 'devExplorers'] },
       { key: 'dev-practice', name: 'Practice mode', ids: ['devPracticeKeys', 'devPianist', 'devListen', 'devPracticeHistory', 'devScore', 'devHands', 'devArranger', 'devQueue'] },
       { key: 'dev-language', name: 'Language', ids: ['devTranslations'] },
-      { key: 'dev-other', name: 'Other', ids: ['devClosingWarning', 'devLyrics', 'devOpenWith', 'devSupportNote'] },
+      { key: 'dev-other', name: 'Other', ids: ['devClosingWarning', 'devLyrics', 'devMovedSongs', 'devOpenWith', 'devSupportNote'] },
     ] },
 ]
 
@@ -188,6 +188,10 @@ export const SETTINGS: SettingInfo[] = [
     description: t`Turn on to move the hands apart where they meet in a version Orfeo rebuilt (Make it easier).
 Where both hands play the same key at once, the right hand plays it an octave higher; where the left hand reaches over the right, the left hand plays it an octave lower. Only while you practise: the song itself, its other versions and anything you save keep the notes as written. Songs as they came are always played as they came. Also in practice mode, under Hands.`,
     keywords: 'practice hands apart meet same key octave overlap collide easier rebuilt' },
+  { id: 'octaveIn', group: 'practice', name: t`Notes beyond your keyboard`, summary: t`Play them an octave in, where your keys reach.`,
+    description: t`Turn on to play the notes your keyboard doesn't have an octave higher or lower, where your keys reach.
+The falling notes, the sound and the lit keys move with them, and the waiting waits for them there; only while you practise, the song itself never changes. Off: Orfeo doesn't wait for notes beyond your keyboard. Practice mode says how many there are, under Hands, with the same switch.`,
+    keywords: 'practice keyboard short range keys octave beyond reach low high 61 49 37 25' },
   { id: 'fingerHints', group: 'practice', name: t`Suggested fingering`, summary: t`Finger numbers worked out by Orfeo where you haven't set your own.`,
     description: t`Turn on to have Orfeo suggest a finger for every note you haven't fingered yourself, from the rules piano teachers use (stay in position, the thumb under in scales, the usual chord shapes, the thumb off black keys). 1 is the thumb and 5 the little finger, in both hands.
 It's only a suggestion: it can't know your hand or how the music is phrased, and it may not be the best technique for every passage. A teacher's fingering is better; your own numbers always win. Suggestions show hollow on the keyboard and grey on the score, and aren't saved with the song.`,
@@ -400,6 +404,9 @@ with octave buttons to move them. Notes beyond their edges show fainter on the k
   { id: 'devLyrics', group: 'devtools', name: 'Lyrics marks', summary: 'Check the Library for lyrics again.',
     description: 'Forgets which songs carry lyrics and checks the whole Library again from scratch, with a count of what was found.',
     keywords: 'dev test lyrics karaoke check library' },
+  { id: 'devMovedSongs', group: 'devtools', name: 'Moved songs', summary: 'Find songs moved outside Orfeo, without changing anything.',
+    description: 'Lists the songs with tags, a queue place, a star or the hidden mark that are gone from their place, and where in the Library each one went. Changes nothing: Orfeo moves the marks by itself a few seconds after the Library loads.',
+    keywords: 'dev test moved renamed explorer tags queue follow relink' },
   { id: 'devOpenWith', group: 'devtools', name: 'Double click', summary: 'Open a song as the system would.',
     description: 'Opens a song exactly as a double click on a MIDI file in the system would, through the same path.',
     keywords: 'dev test open with double click file association' },

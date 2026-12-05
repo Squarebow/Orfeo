@@ -239,9 +239,11 @@ export default function Tooltip({ title, titleValue, description, body, placemen
   const ref = useRef<HTMLDivElement>(null)
   const [hover, setHover] = useState(false)
   useHoverGuard(ref, hover, setHover)
+  useNameFromTitle(ref, title)
   return (
     <div
       ref={ref}
+      data-tip-root=""
       onMouseEnter={() => setHover(true)}
       onMouseLeave={() => setHover(false)}
       style={{ display: 'inline-flex', ...wrapperStyle }}
@@ -257,6 +259,24 @@ export default function Tooltip({ title, titleValue, description, body, placemen
       />
     </div>
   )
+}
+
+// An icon-only button inside a Tooltip takes the tooltip's title as its name,
+// so a screen reader says "Go to start" instead of "button" (5. 12. review:
+// 24 buttons had no name). Only buttons with no words and no name of their
+// own, and only this tooltip's (not one inside a nested tooltip).
+function useNameFromTitle(ref: RefObject<HTMLElement | null>, title: string) {
+  useEffect(() => {
+    const root = ref.current
+    if (!root || !title) return
+    root.querySelectorAll<HTMLElement>('button, [role=button]').forEach(el => {
+      if (el.parentElement?.closest('[data-tip-root]') !== root) return
+      const ours = el.hasAttribute('data-tip-name')
+      if (!ours && (el.hasAttribute('aria-label') || el.textContent?.trim())) return
+      el.setAttribute('aria-label', title)
+      el.setAttribute('data-tip-name', '')
+    })
+  }, [ref, title])
 }
 
 // ── useTooltip — same behavior as <Tooltip>, but with no wrapper element at

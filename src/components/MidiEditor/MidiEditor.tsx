@@ -8,7 +8,7 @@
 import { useState, useEffect, useRef, useCallback, useMemo, type CSSProperties } from 'react'
 import { t, tName } from '../../utils/i18n'
 import { n } from '../../i18n/mark'
-import { trackLabel } from '../../utils/trackLabel'
+import { trackLabel, trackHandWords } from '../../utils/trackLabel'
 import { createPortal } from 'react-dom'
 import { Check, X, Save, FolderOpen, AlertCircle, ChevronDown, ChevronRight, Search, Merge, Split, Undo2, RotateCcw, Piano, Bell, Church, Guitar, Music2, AudioWaveform, Users, Megaphone, Wind, Feather, Cpu, Globe, Drum, Radio, Waves, Sparkles, SwatchBook, Eye, EyeOff, ThumbsUp, ToggleLeft, ToggleRight, AudioLines } from 'lucide-react'
 import { confirmDialog } from '../../utils/confirmController'
@@ -46,6 +46,9 @@ import { useFocusTrap } from '../../hooks/useFocusTrap'
 import { followTrackFlags, type TrackFlags } from '../../utils/editorRowFollow'
 import { useClampPositionOnZoom } from '../../hooks/useClampPositionOnZoom'
 import Tooltip from '../Tooltip'
+import { timingCheck } from '../../practice/timingCheck'
+import { armTapSession } from '../../utils/tapTempoSession'
+import { applySkipEmptyBarsChange } from '../../utils/reloadOpenSong'
 import PianoKeysIcon from '../PianoKeysIcon'
 
 const MODAL_W = 980
@@ -660,6 +663,7 @@ function TrackRow({ track, onToggleIncluded, onToggleMerge, onChangeProgram, onU
                 style={{ fontSize: 'var(--text-sm)', fontWeight: 500, color: 'var(--text-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', cursor: rowDisabled ? 'default' : PENCIL_CURSOR, transition: 'color 0.12s' }}
               >
                 {trackLabel(track)}
+                {trackHandWords(track) && <span style={{ color: 'var(--text-dim)', fontWeight: 400 }}> · {trackHandWords(track)}</span>}
               </span>
               </Tooltip>
             )}
@@ -1114,6 +1118,24 @@ export default function MidiEditor() {
   const lessonCheck = useMemo(() => (PRACTICE_PREP_VISIBLE && midiEditorOpen ? currentSongCheck() : null),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [(midi as any)?._raw, trackKinds, midiEditorOpen, beatSet])
+  // the song's timing, for the same check (practice/timingCheck.ts)
+  const tempoDismissed = useStore(s => !!(s.songKey && s.tempoWarningDismissed[s.songKey]))
+  const skipping = useStore(s => s.skipEmptyBars)
+  const keepCountIn = useStore(s => s.keepDrumCountIn)
+  const timing = useMemo(() => (lessonCheck && midi
+    ? timingCheck(midi as any, { kept: !!beatSet, dismissed: tempoDismissed, skipping, keepCountIn })
+    : null),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [lessonCheck, (midi as any)?._raw, beatSet, tempoDismissed, skipping, keepCountIn])
+  const tapAlong = async () => {
+    // the editor closes so you can hear and tap (TempoWarning's Fix with Tap
+    // Tempo), the usual way: changes not saved yet are asked about first
+    await handleClose()
+    const s = useStore.getState()
+    if (s.midiEditorOpen) return
+    if (!s.tapTempoPadEnabled) s.setTapTempoPadEnabled(true)
+    armTapSession()
+  }
   // the rows before the check's changes (for Undo), and which suggestions went in
   const [checkApplied, setCheckApplied] = useState<{ rows: EditorTrack[]; done: boolean[] } | null>(null)
   useEffect(() => { setCheckApplied(null) }, [midiEditorOpen, (midi as any)?._raw])
@@ -1732,7 +1754,8 @@ export default function MidiEditor() {
       {lessonCheck && lessonCheck.pianos.length + lessonCheck.suggestions.length > 0 && (
         <LessonCheck check={lessonCheck} name={rowName}
           applied={checkApplied?.done ?? lessonCheck.suggestions.map(() => false)}
-          onApply={applyCheck} onUndo={undoCheck} onFixMeter={p => applyMeterFix(p.fix)} />
+          onApply={applyCheck} onUndo={undoCheck} onFixMeter={p => applyMeterFix(p.fix)}
+          timing={timing} onTapAlong={tapAlong} onSkipSilence={() => { useStore.getState().setSkipEmptyBars(true); void applySkipEmptyBarsChange() }} />
       )}
       {PRACTICE_PREP_VISIBLE && (midi as any)?._filePath && (
         <RebuildOffer hasPiano={!!lessonCheck?.pianos.length} arranged={(midi as any)?._arranged?.mode}
@@ -1895,11 +1918,11 @@ export default function MidiEditor() {
                       {fromScore ? (
                         t`One track for each hand.`
                       ) : infoStats.confidenceUnknown || estimate === null ? (
-                        t`Hands as saved with the song — edit in Note Editor to fine-tune`
+                        t`Every note has a hand — fine-tune them in the Note Editor`
                       ) : passages.length > 0 ? (
-                        <>{t`About ${estimate}% of notes likely in the right hand`} · <button onClick={checkPassages} style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', color: 'var(--text-amber)', fontSize: 10, fontFamily: 'var(--font-ui)', textDecoration: 'underline', textUnderlineOffset: 2 }}>{passagesLabel}</button></>
+                        <>{t`Orfeo is sure of about ${estimate}% of the hands`} · <button onClick={checkPassages} style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', color: 'var(--text-amber)', fontSize: 10, fontFamily: 'var(--font-ui)', textDecoration: 'underline', textUnderlineOffset: 2 }}>{passagesLabel}</button></>
                       ) : (
-                        t`About ${estimate}% of notes likely in the right hand — edit in Note Editor to fine-tune`
+                        t`Orfeo is sure of about ${estimate}% of the hands — fine-tune them in the Note Editor`
                       )}
                     </span>
                     <Tooltip
@@ -1968,10 +1991,10 @@ export default function MidiEditor() {
                       {fromScore
                         ? t`Each hand has its own track.`
                         : infoStats.confidenceUnknown || estimate === null
-                          ? t`Hands as saved with the song.`
+                          ? t`How sure Orfeo is of these hands isn't known.`
                           : passages.length > 0
-                            ? t`About ${estimate}% likely in the right hand. The marked passages are where Orfeo was least sure — check those first.`
-                            : t`About ${estimate}% likely in the right hand, with nothing marked to check.`}
+                            ? t`Orfeo is sure of about ${estimate}% of the hands. The marked passages are where it was least sure — check those first.`
+                            : t`Orfeo is sure of about ${estimate}% of the hands, with nothing marked to check.`}
                     </div>
                     {showCheck && (
                         <button onClick={checkPassages}
@@ -2022,9 +2045,9 @@ export default function MidiEditor() {
                     <div style={{ fontSize: 9, color: 'var(--text-inactive)', fontFamily: 'var(--font-mono)', marginTop: 2 }}>
                       {t`Notes: ${stats.taggedNotes} · left hand: ${stats.leftCount} · right hand: ${stats.rightCount}`}
                       {stats.confidenceUnknown || estimate === null ? (
-                        <span style={{ color: 'var(--text-inactive)' }}> · {t`hands as saved with the song`}</span>
+                        <span style={{ color: 'var(--text-inactive)' }}> · {t`how sure Orfeo is of these hands isn't known`}</span>
                       ) : (
-                        <span style={{ color: 'var(--text-inactive)' }}> · {t`about ${estimate}% likely right`} · {passages.length > 0 ? passagesLabel : t`nothing marked to check`}</span>
+                        <span style={{ color: 'var(--text-inactive)' }}> · {t`Orfeo is sure of about ${estimate}% of the hands`} · {passages.length > 0 ? passagesLabel : t`nothing marked to check`}</span>
                       )}
                     </div>
                   </div>
@@ -2065,10 +2088,10 @@ export default function MidiEditor() {
                   <div style={{ flex: 2, fontSize: 10, lineHeight: '11px', color: 'var(--text-inactive)', fontFamily: 'var(--font-mono)' }}>
                     {t`Notes tagged: ${stats.taggedNotes} (left hand: ${stats.leftCount}, right hand: ${stats.rightCount}).`}{' '}
                     {stats.confidenceUnknown || estimate === null
-                      ? t`Hands as saved with the song.`
+                      ? t`How sure Orfeo is of these hands isn't known.`
                       : passages.length > 0
-                        ? t`About ${estimate}% likely in the right hand. The marked passages are where Orfeo was least sure — check those first.`
-                        : t`About ${estimate}% likely in the right hand, with nothing marked to check.`}
+                        ? t`Orfeo is sure of about ${estimate}% of the hands. The marked passages are where it was least sure — check those first.`
+                        : t`Orfeo is sure of about ${estimate}% of the hands, with nothing marked to check.`}
                   </div>
                   <div style={{ flex: 1, display: 'flex', gap: 6 }}>
                     <button
@@ -2241,7 +2264,7 @@ export default function MidiEditor() {
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           <div style={{ flex: 1, display: 'flex', alignItems: 'flex-start', gap: 5, minWidth: 0 }}>
             <AlertCircle size={10} style={{ color: 'var(--text-inactive)', flexShrink: 0, marginTop: 1 }} />
-            <span style={{ fontSize: 10, color: 'var(--text-inactive)', fontFamily: 'var(--font-mono)', lineHeight: '13.5px' }}>{t`Original file is never modified! Saves into the song's _ORFEO_vX copy in the "Orfeo" folder next to it (a new version when tracks are deleted, split or merged), auto-loads on save. Only shows up in your Library list if that folder is inside your registered Library Folder. Refresh Library to see it immediately.`}</span>
+            <span style={{ fontSize: 10, color: 'var(--text-inactive)', fontFamily: 'var(--font-mono)', lineHeight: '13.5px' }}>{t`Your original file never changes. Saving keeps your changes in a copy of the song, in an “Orfeo” folder beside it (a new version when the music changes), and opens the copy. It shows in your Library when the song's folder is in your Library.`}</span>
           </div>
           {saveResult?.ok ? (
             <button

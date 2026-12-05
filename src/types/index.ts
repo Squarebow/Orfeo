@@ -109,6 +109,10 @@ export interface ParsedMidi {
    *  practice-only octave moves (edits and saves start from these), and how many notes moved */
   _unmovedRaw?: ArrayBuffer
   _handsApart?: number
+  /** practice mode's Octave in: notes beyond your keyboard moved an octave in (same moves as above) */
+  _octaveIn?: number
+  /** what the moves were made for ('' or missing: the song as written) */
+  _movesSig?: string
   /** the song before the moves, to put back */
   _unmoved?: ParsedMidi
   _leadTick?: number
@@ -226,6 +230,8 @@ declare global {
       scanMidiFolder:      (path: string) => Promise<LibraryFile[]>
       /** a lesson version's original (its kept path, or the same name), null if gone */
       originalOf:          (path: string) => Promise<string | null>
+      /** songs with marks (tags, queue, stars, hidden) moved outside Orfeo, and where to (electron/movedSongs.ts) */
+      findMovedSongs:      (wanted: string[], library: string[], dryRun?: boolean) => Promise<{ oldPath: string; newPath: string }[]>
       versionsOf:          (path: string) => Promise<{ original: string | null; versions: { path: string; n: number }[] }>
       /** a lesson version (_ORFEO_vN only) to the bin */
       removeVersion:       (path: string) => Promise<{ ok: boolean; message?: string }>

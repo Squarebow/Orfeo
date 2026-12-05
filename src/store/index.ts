@@ -553,6 +553,8 @@ interface OrfeoStore {
   setFingerHints: (v: boolean) => void
   handsApart: boolean                      // practice mode: where the hands meet, notes moved an octave apart while practising (practice/handsApart.ts); the song never changes
   setHandsApart: (v: boolean) => void
+  octaveIn: boolean                        // practice mode: notes of your part beyond your keyboard's keys are asked for an octave in, where your keys reach (practice/listen.ts); off: not waited for
+  setOctaveIn: (v: boolean) => void
   /** the same song with other notes (Hands apart): tracks, mix, place, loop and tempo all stay */
   swapSongNotes: (midi: ParsedMidi) => void
   handSize: 'small' | 'medium' | 'large'   // for suggested fingering: how far the hand reaches
@@ -1342,6 +1344,8 @@ export const useStore = create<OrfeoStore>((set, get) => ({
   setFingerHints: (fingerHints) => set({ fingerHints }),
   handsApart: false,
   setHandsApart: (handsApart) => set({ handsApart }),
+  octaveIn: false,
+  setOctaveIn: (octaveIn) => set({ octaveIn }),
   swapSongNotes: (next) => {
     // the song's stored beat correction, as setMidi applies it (the song is already prepared)
     const raw = next._origRaw ?? next._raw
@@ -1489,7 +1493,7 @@ export const useStore = create<OrfeoStore>((set, get) => ({
     const nextFavourites = new Set(
       Array.from(s.libraryFavourites, p => map.get(p) ?? p),
     )
-    const nextHidden = s.hiddenLibraryFiles.map(p => map.get(p) ?? p)
+    const nextHidden = [...new Set(s.hiddenLibraryFiles.map(p => map.get(p) ?? p))]
     return { libraryFavourites: nextFavourites, hiddenLibraryFiles: nextHidden, songTags: remapSongTags(s.songTags, pairs), queue: remapQueue(s.queue, pairs) }
   }),
 }))
@@ -1569,6 +1573,7 @@ async function restoreLibraryPrefs() {
     if (typeof prefs.practiceFingering === 'boolean') store.setPracticeFingering(prefs.practiceFingering)
     if (typeof prefs.fingerHints === 'boolean') store.setFingerHints(prefs.fingerHints)
     if (typeof prefs.handsApart === 'boolean') store.setHandsApart(prefs.handsApart)
+    if (typeof prefs.octaveIn === 'boolean') store.setOctaveIn(prefs.octaveIn)
     if (prefs.handSize === 'small' || prefs.handSize === 'medium' || prefs.handSize === 'large') store.setHandSize(prefs.handSize)
     if (prefs.toPlayShows === 'chords' || prefs.toPlayShows === 'notes') store.setToPlayShows(prefs.toPlayShows)
     if (typeof prefs.saveTempoKeyChangesEnabled === 'boolean') store.setSaveTempoKeyChangesEnabled(prefs.saveTempoKeyChangesEnabled)
@@ -1812,6 +1817,7 @@ let _prevPracticePlaybar: boolean | null = null
 let _prevPracticeFingering: boolean | null = null
 let _prevFingerHints: boolean | null = null
 let _prevHandsApart: boolean | null = null
+let _prevOctaveIn: boolean | null = null
 let _prevHandSize: string | null = null
 let _prevToPlayShows: string | null = null
 let _prevSaveTempoKeyChangesEnabled: boolean | null = null
@@ -1902,6 +1908,7 @@ const _unsubPrefs = useStore.subscribe((state) => {
     _prevPracticeFingering = state.practiceFingering
     _prevFingerHints = state.fingerHints
     _prevHandsApart = state.handsApart
+    _prevOctaveIn = state.octaveIn
     _prevHandSize = state.handSize
     _prevToPlayShows = state.toPlayShows
     _prevSaveTempoKeyChangesEnabled = state.saveTempoKeyChangesEnabled
@@ -1995,6 +2002,7 @@ const _unsubPrefs = useStore.subscribe((state) => {
     state.practiceFingering !== _prevPracticeFingering ||
     state.fingerHints !== _prevFingerHints ||
     state.handsApart !== _prevHandsApart ||
+    state.octaveIn !== _prevOctaveIn ||
     state.handSize !== _prevHandSize ||
     state.toPlayShows !== _prevToPlayShows ||
     state.saveTempoKeyChangesEnabled !== _prevSaveTempoKeyChangesEnabled ||
@@ -2080,6 +2088,7 @@ const _unsubPrefs = useStore.subscribe((state) => {
     _prevPracticeFingering = state.practiceFingering
     _prevFingerHints = state.fingerHints
     _prevHandsApart = state.handsApart
+    _prevOctaveIn = state.octaveIn
     _prevHandSize = state.handSize
     _prevToPlayShows = state.toPlayShows
     _prevSaveTempoKeyChangesEnabled = state.saveTempoKeyChangesEnabled
@@ -2171,6 +2180,7 @@ const _unsubPrefs = useStore.subscribe((state) => {
       practiceFingering: state.practiceFingering,
       fingerHints: state.fingerHints,
       handsApart: state.handsApart,
+      octaveIn: state.octaveIn,
       handSize: state.handSize,
       toPlayShows: state.toPlayShows,
       saveTempoKeyChangesEnabled: state.saveTempoKeyChangesEnabled,

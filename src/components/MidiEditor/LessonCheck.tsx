@@ -5,10 +5,12 @@
 // columns make by hand, so the rows show them and Save keeps them; Undo puts
 // the rows back as they were.
 import { useState, type CSSProperties } from 'react'
-import { AlertCircle, Check, ChevronDown, ChevronRight, Undo2, Sparkles } from 'lucide-react'
+import { AlertCircle, Check, ChevronDown, ChevronRight, Undo2, Sparkles, Info } from 'lucide-react'
 import { t } from '../../utils/i18n'
 import Tooltip from '../Tooltip'
 import type { SongCheck, Suggestion, Problem } from '../../practice/songCheck'
+import type { TimingCheck } from '../../practice/timingCheck'
+import { warningText } from '../Transport/TempoWarning'
 
 const pct = (x: number) => `${Math.max(1, Math.round(100 * x))} %`
 
@@ -35,7 +37,7 @@ export function suggestionText(s: Suggestion, name: (i: number) => string): stri
   if (s.kind === 'instrument') return t`Give ${name(s.track)} the sound of ${(SOUND[s.word] ?? (() => s.word))()}: it plays with a piano sound, but its name says it isn't the piano part.`
   if (s.why === 'copy') return t`Leave out ${name(s.track)}: it only copies ${name(s.of)}, so the song sounds the same without it.`
   if (s.why === 'tune') return t`Leave out ${name(s.track)}: it only doubles the tune of ${name(s.of)}.`
-  if (s.why === 'extra') return t`Leave out ${name(s.track)}: the lesson is the two hands, ${name(s.of[1])} and ${name(s.of[0])}; this is another piano part beside them. The song loses it.`
+  if (s.why === 'extra') return t`Leave out ${name(s.track)}: the lesson is the two hands, ${name(s.of[1])} and ${name(s.of[0])}; this is another piano part beside them. It's left out of this lesson version only: the song as it came keeps it.`
   return t`Leave out ${name(s.track)}: two hands can't play it together with the other piano parts. The song loses this part.`
 }
 
@@ -50,7 +52,7 @@ export function problemText(p: Problem): string {
   }
 }
 
-export default function LessonCheck({ check, name, applied, onApply, onUndo, onFixMeter }: {
+export default function LessonCheck({ check, name, applied, onApply, onUndo, onFixMeter, timing, onTapAlong, onSkipSilence }: {
   check: SongCheck
   name: (index: number) => string
   /** which suggestions (by place in the list) were applied and wait for Save */
@@ -59,9 +61,15 @@ export default function LessonCheck({ check, name, applied, onApply, onUndo, onF
   onUndo: () => void
   /** set the song's beat to the drums' beat (practiceMode.ts › applyMeterFix) */
   onFixMeter?: (p: Extract<Problem, { kind: 'meter' }>) => void
+  /** the song's timing: bar lines off the music, a silent start (practice/timingCheck.ts) */
+  timing?: TimingCheck | null
+  onTapAlong?: () => void
+  onSkipSilence?: () => void
 }) {
   const [open, setOpen] = useState(true)
-  const n = check.suggestions.length + check.problems.length
+  const timingFaults = (timing?.tempo ? 1 : 0) + (timing?.silentSec ? 1 : 0)
+  const parts = check.suggestions.length + check.problems.length
+  const n = parts + timingFaults
   const any = applied.some(Boolean)
   const left = check.suggestions.filter((_, i) => !applied[i])
   const line: CSSProperties = { display: 'flex', alignItems: 'flex-start', gap: 8, fontFamily: 'var(--font-ui)', fontSize: 12, lineHeight: 1.4, color: 'var(--text-default)' }
@@ -75,14 +83,41 @@ export default function LessonCheck({ check, name, applied, onApply, onUndo, onF
         {open ? <ChevronDown size={12} color="var(--text-muted)" /> : <ChevronRight size={12} color="var(--text-muted)" />}
         <span style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--text-muted)' }}>{t`Lesson check`}</span>
         <span style={{ fontSize: 11, fontFamily: 'var(--font-ui)', color: n ? 'var(--text-amber)' : 'var(--text-dim)' }}>
-          {any ? t`changes applied, Save to keep them` : n === 0 ? t`nothing to fix` : n === 1 ? t`1 thing to look at` : t`${n} things to look at`}
+          {any ? t`changes applied, Save to keep them` : n === 0 ? t`nothing to merge or leave out` : n === 1 ? t`1 thing to look at` : t`${n} things to look at`}
         </span>
       </button>
       {open && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginTop: 8, paddingLeft: 18 }}>
-          {n === 0 && (
+          {parts === 0 && (
             <div style={line}><Check size={13} style={{ color: 'var(--status-success)', flexShrink: 0, marginTop: 2 }} />
               <span style={{ color: 'var(--text-dim)' }}>{t`No copies, no doubled notes, and each hand can play its part.`}</span></div>
+          )}
+          {/* timing: the bar lines and metronome against the music (5. 12. review) */}
+          {timing && timing.tempo && (
+            <div style={{ ...line, alignItems: 'center' }}><AlertCircle size={13} style={{ color: 'var(--text-amber)', flexShrink: 0 }} />
+              <span style={{ flex: 1, minWidth: 0 }}>{warningText(timing.tempo)}</span>
+              {onTapAlong && (
+                <Tooltip title={t`Tap along`} description={t`Tap the beat while the song plays: the bars and the metronome follow your taps. The file isn't changed.`}>
+                  <button data-no-drag="true" style={btn} onClick={onTapAlong}>{t`Tap along`}</button>
+                </Tooltip>
+              )}
+            </div>
+          )}
+          {timing && timing.silentSec && (
+            <div style={{ ...line, alignItems: 'center' }}><AlertCircle size={13} style={{ color: 'var(--text-amber)', flexShrink: 0 }} />
+              <span style={{ flex: 1, minWidth: 0 }}>{t`The song starts with ${timing.silentSec} seconds of silence before the music.`}</span>
+              {onSkipSilence && (
+                <Tooltip title={t`Skip the silence`} description={t`Turns on Skip empty bars at the start (Settings › Playback), for every song: songs open at their first bar of music (chord charts, which number the bars as the file has them, switch off). The file isn't changed.`}>
+                  <button data-no-drag="true" style={btn} onClick={onSkipSilence}>{t`Skip it`}</button>
+                </Tooltip>
+              )}
+            </div>
+          )}
+          {timing && !timing.tempo && !check.problems.some(p => p.kind === 'meter') && (
+            <div style={line}><Info size={13} style={{ color: 'var(--text-muted)', flexShrink: 0, marginTop: 2 }} />
+              <span style={{ color: 'var(--text-dim)' }}>{t`The bar lines follow the music. Play it with the metronome once: if the clicks come at half or twice the beat you feel, tap along to set it.`}</span>
+              {onTapAlong && <button data-no-drag="true" style={{ ...btn, marginLeft: 'auto' }} onClick={onTapAlong}>{t`Tap along`}</button>}
+            </div>
           )}
           {check.problems.map((p, i) => (
             <div key={`p${i}`} style={{ ...line, alignItems: p.kind === 'meter' ? 'center' : line.alignItems }}><AlertCircle size={13} style={{ color: 'var(--text-amber)', flexShrink: 0, marginTop: p.kind === 'meter' ? 0 : 2 }} /><span style={{ flex: 1, minWidth: 0 }}>{problemText(p)}</span>

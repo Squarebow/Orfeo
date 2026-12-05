@@ -6,10 +6,13 @@ import ListenPanel from './components/Practice/ListenPanel'
 import PracticeSummaryCard from './components/Practice/PracticeSummaryCard'
 import PracticePickSong from './components/Practice/PracticePickSong'
 import PracticeTrialCard from './components/Practice/PracticeTrialCard'
+import LessonReadyCard from './components/Practice/LessonReadyCard'
 import PracticeReview from './components/Practice/PracticeReview'
 import PracticeProgress from './components/Practice/PracticeProgress'
 import ScoreView from './components/Practice/ScoreView'
 import './practice/listen'      // Orfeo listens in practice mode
+import { useMovedSongs } from './hooks/useMovedSongs'
+import './practice/practiceMovesSync'   // Hands apart and Octave in move the notes while practising
 import './practice/waiting'     // the song waits for your notes
 import './practice/session'     // every take kept, and how it went in words
 import './practice/keyFingers'  // your fingering on the keyboard
@@ -85,6 +88,7 @@ export default function App() {
   useUpdateService()
   useSoundfontService()
   useSupportNoteService()
+  useMovedSongs()   // tags, queue and stars follow songs moved outside Orfeo
   const midi = useStore((s) => s.midi)
   // 25 / 37 / 49 keys always float; 61 / 73 / 88 keep the docked or floating choice
   const keyboardMode = useStore((s) => keyboardFloats(s) ? 'floating' : 'docked')
@@ -559,6 +563,7 @@ export default function App() {
 
       {/* ── Presentation Mode: TopBar slides in from top on hover ─────────────
           In normal mode TopBar is in-flow; in PM it becomes a fixed overlay. ── */}
+      <LessonReadyCard />
       {practicing ? (
         // ── Practice mode: its own narrow top bar, nothing else around the roll ──
         <><PracticeTopBar /><PracticePickSong /><ListenPanel /><PracticeSummaryCard /><PracticeTrialCard /><PracticeReview /><PracticeProgress /></>
