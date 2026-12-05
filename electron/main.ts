@@ -802,7 +802,7 @@ ipcMain.handle('fs:scanMidiFolder', (_e, folderPath: string) => scanMidiFolder(f
 // The original: the path a rebuilt version keeps inside (practice/arrangedMark.ts),
 // else the same name without _ORFEO_vN beside the Orfeo folder. Only an
 // _ORFEO_vN file can be removed, and it goes to the bin, never deleted outright.
-ipcMain.handle('library:originalOf', (_e, versionPath: string) => {
+function originalOfVersion(versionPath: string): string | null {
   if (!isOrfeoVersionBase(basename(versionPath).replace(/\.midi?$/i, ''))) return null
   try {
     const kept = arrangedIn((new Midi(readFileSync(versionPath)).header as any).meta)
@@ -810,6 +810,33 @@ ipcMain.handle('library:originalOf', (_e, versionPath: string) => {
   } catch { /* unreadable: try the name */ }
   for (const p of originalCandidates(versionPath)) if (existsSync(p)) return p
   return null
+}
+ipcMain.handle('library:originalOf', (_e, versionPath: string) => originalOfVersion(versionPath))
+// Every version of a song (practice mode's Version switch, practice/songVersions.ts):
+// the original, and each _ORFEO_vN of it in its Orfeo folder (where saveOutputPath
+// puts them), from any one of them. Only lists: nothing is created or read here
+// but a version's own mark, to find its original.
+ipcMain.handle('library:versionsOf', (_e, songPath: string) => {
+  if (typeof songPath !== 'string' || !songPath) return { original: null, versions: [] }
+  const rawBase = basename(songPath).replace(/\.midi?$/i, '')
+  const isVersion = isOrfeoVersionBase(rawBase)
+  const original = isVersion ? originalOfVersion(songPath) : (existsSync(songPath) ? songPath : null)
+  const fromDir = dirname(isVersion && original ? original : songPath)
+  const orfeoDir = basename(fromDir).toLowerCase() === 'orfeo' ? fromDir : join(fromDir, 'Orfeo')
+  const base = stripOrfeoSuffix(isVersion && original ? basename(original).replace(/\.midi?$/i, '') : rawBase)
+  const re = new RegExp(`^${base.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}_ORFEO_v(\\d+)\\.mid$`, 'i')
+  const versions: { path: string; n: number }[] = []
+  try {
+    for (const name of readdirSync(orfeoDir)) {
+      const m = name.match(re)
+      if (m) versions.push({ path: join(orfeoDir, name), n: parseInt(m[1], 10) })
+    }
+  } catch { /* no Orfeo folder yet: no versions */ }
+  // the open version itself, should it sit elsewhere
+  if (isVersion && !versions.some(v => resolve(v.path).toLowerCase() === resolve(songPath).toLowerCase())) {
+    versions.push({ path: songPath, n: parseInt(rawBase.match(/_ORFEO_v(\d+)$/i)![1], 10) })
+  }
+  return { original, versions }
 })
 ipcMain.handle('library:removeVersion', async (_e, versionPath: string) => {
   if (!isOrfeoVersionBase(basename(versionPath).replace(/\.midi?$/i, ''))) return { ok: false }

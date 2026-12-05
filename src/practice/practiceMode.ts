@@ -207,13 +207,16 @@ export function leavePractice(): void {
   if (s.practiceActive) s.setPracticeTracks(false)
   usePractice.setState({ active: false, onlyHand: null, songReady: false, notReady: null, trial: false, trialCard: false })
   trialPath = null
+  versionSwitch = null; carriedSpeed = null
   const b = before
   before = null
   if (!b) return
   // straight into the store: a portable size comes back even if portable keyboards are off now
   useStore.setState({ keyboardSize: b.keyboardSize, keyboardOctave: b.keyboardOctave, metronomeEnabled: b.metronome })
   // the same song: its tempo and key as they were (another song brought its own)
-  if (useStore.getState().midi === songAtStart) useStore.setState({ bpm: b.bpm, detectedKey: b.key })
+  // (Hands apart has just put the notes back: the same song, another copy of it)
+  const now = useStore.getState().midi
+  if (now === songAtStart || sameSongSwap(now, songAtStart as typeof now)) useStore.setState({ bpm: b.bpm, detectedKey: b.key })
   if (b.keyboardMode !== useStore.getState().keyboardMode) useStore.getState().setKeyboardMode(b.keyboardMode)
   if (b.presentation) useStore.getState().setPresentationMode(true)
   if (b.focus && useStore.getState().midi) useStore.getState().setTrackMuteFilter(true)
@@ -364,6 +367,16 @@ export function bandPreset(tracks: { practicePart?: boolean; muted: boolean; isD
   return null
 }
 
+// ── The Version switch (songVersions.ts) says which file comes next, so the
+// song change below keeps how you practise; and the speed you were at, across a
+// version that isn't ready yet. ──────────────────────────────────────────────
+const norm = (p: string | null | undefined) => (p ?? '').replace(/\\/g, '/').toLowerCase()
+let versionSwitch: { to: string; speed: number } | null = null
+let carriedSpeed: number | null = null
+export function expectVersionSwitch(toPath: string | null): void {
+  versionSwitch = toPath ? { to: norm(toPath), speed: carriedSpeed ?? speedPercent() } : null
+}
+
 // ── Keeping the session sound ────────────────────────────────────────────────
 // Another song while practising: a fresh session if it's ready (with the
 // defaults); if it isn't, practice mode stays open, saying why, so you can pick
@@ -381,6 +394,29 @@ useStore.subscribe((s, prev) => {
     if (songAtStart === prev.midi) songAtStart = s.midi
     return
   }
+  // The song's other version (Version switch, songVersions.ts): the same piece,
+  // so how you practise it stays: hand, Wait, the way, the view, Speed up and
+  // the speed you were at. Only the tracks are the new file's.
+  const v = versionSwitch && norm(songPath()) === versionSwitch.to ? versionSwitch : null
+  versionSwitch = null
+  if (v) {
+    if (songAtStart === prev.midi) songAtStart = s.midi
+    if (gate.ok) {
+      carriedSpeed = null
+      useStore.getState().setPracticeTracks(true, gate.hands)
+      usePractice.setState({ onlyHand: gate.onlyHand, songReady: true, notReady: null, trial: false, trialCard: false })
+      useStore.setState({ keyboardSize: 88, keyboardOctave: 0 })
+      setSpeedPercent(v.speed)
+      applySound()
+    } else {
+      // not ready to practise: says why; the speed waits for the way back
+      carriedSpeed = v.speed
+      if (useStore.getState().practiceActive) useStore.getState().setPracticeTracks(false)
+      usePractice.setState({ songReady: false, onlyHand: null, notReady: gate.reason === 'no-song' ? null : gate.reason, trial: false, trialCard: false })
+    }
+    return
+  }
+  carriedSpeed = null
   if (gate.ok) {
     useStore.getState().setPracticeTracks(true, gate.hands)
     usePractice.setState({ onlyHand: gate.onlyHand, songReady: true, notReady: null, trial: false, trialCard: false })

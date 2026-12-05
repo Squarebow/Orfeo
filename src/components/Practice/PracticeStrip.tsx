@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Piano, Hand, History, MonitorUp, FoldVertical, Hourglass, Volume2, VolumeX, Check } from 'lucide-react'
+import { Piano, Hand, History, MonitorUp, FoldVertical, Hourglass, Volume2, VolumeX, Check, Layers } from 'lucide-react'
 import { useStore } from '../../store'
 import { useMidiSettings } from '../../store/midiSettings'
 import { detectChord, localizeChord } from '../../utils/chordDetection'
@@ -12,6 +12,7 @@ import MidiIcon from '../MidiIcon'
 import { usePractice, setHearMine, fixHandsFromPractice, type PracticeWay, type PracticeHand, type PracticeView } from '../../practice/practiceMode'
 import { useSession } from '../../practice/session'
 import { RAMP_ROUNDS, RAMP_START, RAMP_STEP } from '../../practice/take'
+import { useSongVersions, hasVersionSwitch, switchVersion, VERSION_KINDS, type VersionKind } from '../../practice/songVersions'
 import { AMBER, barIcon, featLabel, featValue, toolBtn, BarPop, PopItem, popHeading, PopDivider, HandMarks, Reserve } from './practiceBar'
 
 // ── Practice mode's footer, between the piano roll and the keyboard ──────────
@@ -77,8 +78,8 @@ export default function PracticeStrip() {
   const { way, hand, waitOn, level, view, onlyHand, ramp, hearMine, trial } = usePractice()
   const streak = useSession(s => s.ramp.streak)
   const set = usePractice.setState
-  const [open, setOpen] = useState<'' | 'mode' | 'hands' | 'view' | 'midi'>('')
-  const refs = { mode: useRef<HTMLButtonElement>(null), hands: useRef<HTMLButtonElement>(null), view: useRef<HTMLButtonElement>(null), midi: useRef<HTMLButtonElement>(null) }
+  const [open, setOpen] = useState<'' | 'mode' | 'hands' | 'version' | 'view' | 'midi'>('')
+  const refs = { mode: useRef<HTMLButtonElement>(null), hands: useRef<HTMLButtonElement>(null), version: useRef<HTMLButtonElement>(null), view: useRef<HTMLButtonElement>(null), midi: useRef<HTMLButtonElement>(null) }
   const toggle = (n: typeof open) => setOpen(o => (o === n ? '' : n))
   const close = () => setOpen('')
 
@@ -103,6 +104,20 @@ export default function PracticeStrip() {
   const apart = useStore(s => s.handsApart)
   const moved = useStore(s => s.midi?._handsApart ?? 0)
   const handsOpens = handsChoice || !!onlyHand || rebuilt
+  // ── Version: the song as written, or rebuilt by Orfeo (practice/songVersions.ts) ──
+  const versions = useSongVersions()
+  const showVersions = hasVersionSwitch(versions)
+  const versionName: Record<VersionKind, string> = { written: t`As written`, easier: t`Easier`, tune: t`With the tune` }
+  const versionTip: Record<VersionKind, string> = {
+    written: t`The song's piano part as it came.`,
+    easier: t`The piano part rebuilt easier to play: fewer keys at once, no big stretches.`,
+    tune: t`The piano part rebuilt with the song's tune on top of the right hand.`,
+  }
+  const notMade: Record<VersionKind, string> = {
+    written: t`The song as written isn't in its folder any more.`,
+    easier: t`Not made yet. Leave practice mode, open the Playback Editor and choose Make it easier › Easier to play.`,
+    tune: t`Not made yet. Leave practice mode, open the Playback Editor and choose Make it easier › With the tune on top.`,
+  }
   // ── Views ──
   const views: Record<PracticeView, { name: string; tip: string }> = {
     roll: { name: t`Piano roll`, tip: t`The notes fall onto the keyboard.` },
@@ -263,6 +278,36 @@ export default function PracticeStrip() {
 
       {/* ── Right: view, playbar, keyboard ── */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 14, minWidth: 0 }}>
+        {showVersions && versions.current && (
+          <Tooltip title={t`Version`} placement="top" disabled={open === 'version'}
+            description={t`Which version of the song you practise: as written, or rebuilt by Orfeo. Click to choose.`}>
+            <button ref={refs.version} data-tour="practice-version" onClick={() => toggle('version')} style={toolBtn()} aria-label={t`Version`} aria-expanded={open === 'version'}>
+              <Layers {...barIcon} />
+              <Reserve options={VERSION_KINDS.map(k => <span key={k} style={featValue}>{versionName[k]}</span>)}>
+                <span style={featValue}>{versionName[versions.switching ?? versions.current]}</span>
+              </Reserve>
+            </button>
+          </Tooltip>
+        )}
+        {open === 'version' && showVersions && (
+          <BarPop anchor={refs.version.current} up align="right" width={280} onClose={close} label={t`Version`}>
+            <div style={popHeading}>{t`Version`}</div>
+            {VERSION_KINDS.map(k => {
+              const f = versions.kinds[k]
+              return (
+                <PopItem key={k} on={versions.current === k} disabled={!f}
+                  onClick={() => { close(); void switchVersion(k) }}
+                  hint={!f ? notMade[k] : f.ready || versions.current === k ? versionTip[k] : versionTip[k] + ' ' + t`Its hands aren't approved yet: practice mode says what to do once it's open.`}>
+                  {versionName[k]}
+                </PopItem>
+              )
+            })}
+            <div style={{ padding: '4px 14px 8px', fontSize: 11, lineHeight: 1.4, color: 'var(--text-dim)' }}>
+              {t`Each is its own file. Switching keeps your place and your loop.`}
+            </div>
+          </BarPop>
+        )}
+
         <Tooltip title={views[view].name} description={views[view].tip + '\n' + t`Click to change the view.`} placement="top" disabled={open === 'view'}>
           <button ref={refs.view} data-tour="practice-view" onClick={() => toggle('view')} style={toolBtn()} aria-label={t`View`} aria-expanded={open === 'view'}>
             <MonitorUp {...barIcon} />

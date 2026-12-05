@@ -6,6 +6,7 @@ import { libraryDisplayName } from '../../utils/libraryNames'
 import { openQueueAt } from '../../utils/queueControl'
 import { usePractice, prepareFromPractice, startTrial, trialHands, leavePractice } from '../../practice/practiceMode'
 import { reasonText } from './PracticeButton'
+import { useSongVersions, hasVersionSwitch, switchVersion, VERSION_KINDS, type VersionKind } from '../../practice/songVersions'
 import { AMBER, featLabel, UNDER_HEADER, useDragAnywhere } from './practiceBar'
 
 // ── Practice mode with no song ready to practise open: pick one from the
@@ -21,6 +22,10 @@ export default function PracticePickSong() {
   // a song that isn't a lesson can still be tried as it is (its piano or keyboard part)
   const canTry = !!open && notReady !== null && notReady !== 'no-keyboard' && notReady !== 'off' && notReady !== 'editing' && !!trialHands()
   const { off, dragProps } = useDragAnywhere('pick-a-song')
+  // another version of this song that is ready (practice/songVersions.ts): one click back to it
+  const versions = useSongVersions()
+  const readyOthers = hasVersionSwitch(versions) ? VERSION_KINDS.filter(k => k !== versions.current && versions.kinds[k]?.ready) : []
+  const practiseOther: Record<VersionKind, string> = { written: t`Practise it as written`, easier: t`Practise the easier version`, tune: t`Practise the version with the tune` }
   // × or Esc: out of practice mode, back to the song in plain playback. The card
   // shows only when nothing here can be played, so staying would leave an empty
   // practice screen (25. 11., the user: a dropped song with no piano, no way out)
@@ -79,6 +84,17 @@ export default function PracticePickSong() {
                   cursor: 'pointer', border: 'none',
                   background: AMBER, color: 'var(--text-near-black)',
                 }}>{notReady === 'check' ? t`Check the hands now` : t`Prepare it now`}</button>}
+            </div>
+          )}
+          {readyOthers.length > 0 && (
+            <div style={{ marginTop: 8, display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+              {readyOthers.map(k => (
+                <button key={k} onClick={() => { void switchVersion(k) }}
+                  style={{
+                    padding: '4px 12px', borderRadius: 'var(--radius-sm)', fontFamily: 'var(--font-ui)', fontSize: 12, fontWeight: 600, cursor: 'pointer',
+                    border: '1px solid var(--accent-amber-strong)', background: 'var(--accent-amber-subtle)', color: AMBER,
+                  }}>{practiseOther[k]}</button>
+              ))}
             </div>
           )}
         </div>

@@ -226,6 +226,7 @@ declare global {
       scanMidiFolder:      (path: string) => Promise<LibraryFile[]>
       /** a lesson version's original (its kept path, or the same name), null if gone */
       originalOf:          (path: string) => Promise<string | null>
+      versionsOf:          (path: string) => Promise<{ original: string | null; versions: { path: string; n: number }[] }>
       /** a lesson version (_ORFEO_vN only) to the bin */
       removeVersion:       (path: string) => Promise<{ ok: boolean; message?: string }>
       getDemoFolder:       () => Promise<string | null>
