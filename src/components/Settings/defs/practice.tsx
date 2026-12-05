@@ -22,6 +22,10 @@ import { setHandModelOn, handModelOn, shippedHandModel, HAND_MODEL_NAME } from '
 import { readingStats } from '../../../utils/handReadCache'
 import { useHandPrescan, prescanLibrary, forgetAndRescan } from '../../../practice/handPrescan'
 import { useShareHands, shareMyHands, stopSharing } from '../../../practice/shareHands'
+import { arrangeBytes } from '../../../practice/arrangeSong'
+import type { Arrangement, ArrangeMode } from '../../../practice/arranger'
+import { handsPlayable } from '../../../practice/songCheck'
+import { parseMidiBuffer } from '../../../utils/midiParser'
 
 const PrompterIcon = () => (
   <svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><rect width="10" height="8" x="7" y="8" rx="1"/></svg>
@@ -398,3 +402,56 @@ export const PRACTICE_DEFS: SettingDef[] = [
     Control: () => { const v = useStore(s => s.trackVuColorEnabled); return <Switch value={v} onChange={useStore.getState().setTrackVuColorEnabled} label={t`Track color VU meters`} /> },
   },
 ]
+
+// Dev mode: the arranger (build plan, update 5. 12.) on the open song. Reads
+// what each part does, makes the two-hand version and opens it in place of the
+// song, not saved anywhere (marked "not checked yet"); Back reopens the file.
+let arrangedFrom: { path: string; name: string } | null = null
+const AS: Record<string, string> = { piano: 'the piano part, thinned', 'tune-in-piano': 'already in the piano part, nothing added', tune: 'the tune (right hand, on top)', 'tune-in-rests': 'the tune where the melody rests', bass: 'the bass (left hand)', chords: 'chords under the tune', 'chord-changes': 'only its chord changes', 'left-out': 'left out' }
+export function ArrangerPanel() {
+  const midi = useStore(s => s.midi)
+  const [result, setResult] = useState<{ a: Arrangement; mode: ArrangeMode; names: Record<number, string>; notesL: number; notesR: number; awkward: number; busiest: number } | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const run = (mode: ArrangeMode) => {
+    setError(null)
+    const raw = (midi as any)?._raw as ArrayBuffer | undefined
+    if (!midi || !raw) { setError('Open a song first.'); return }
+    if (/arranged, not saved\)/.test(midi.fileName)) { setError('This is already a rebuild: Back to the original first.'); return }
+    try {
+      const s = useStore.getState()
+      const { bytes, arrangement: a, names } = arrangeBytes(raw, { mode, options: { rhMaxFingers: s.rhMaxFingers, lhMaxFingers: s.lhMaxFingers } })
+      const L = a.notes.filter(n => n.hand === 'L'), R = a.notes.filter(n => n.hand === 'R')
+      const p = handsPlayable(a.notes)
+      const perSec = new Map<number, number>(); for (const n of R) perSec.set(Math.floor(n.time), (perSec.get(Math.floor(n.time)) ?? 0) + 1)
+      const busy = [...perSec.values()].sort((x, y) => x - y)
+      arrangedFrom = { path: (midi as any)._filePath ?? '', name: midi.fileName }
+      const name = midi.fileName.replace(/\.(midi?|kar)$/i, '') + (mode === 'easier' ? ' (easier' : ' (with the tune') + ', arranged, not saved).mid'
+      const parsed = parseMidiBuffer(bytes.slice().buffer as ArrayBuffer, name, '')
+      useStore.getState().setMidi(parsed)
+      setResult({ a, mode, names, notesL: L.length, notesR: R.length, awkward: p.moments ? p.bad / p.moments : 0, busiest: busy[Math.floor(0.95 * (busy.length - 1))] ?? 0 })
+    } catch (e) { setError(String(e)) }
+  }
+  const back = async () => { if (arrangedFrom?.path) await window.electronAPI.simulateOpenWith(arrangedFrom.path) }
+  return (
+    <div style={devBox}>
+      <div style={devHead}>The arranger · rebuild · nothing saved</div>
+      <div>Rebuilds the open song's piano part (the tracks the Lesson check keeps, with their hands) to be easy to play: no doubled notes, no stretch past an octave, at most three keys at once per hand. With the tune: the song's tune (a voice, a lead instrument) goes on top of the right hand, the right hand's notes that collide with it give way. A song with no piano is built from the band. Opens the result in place of the song, not saved, marked to be checked. Back reopens the file.</div>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
+        <OptionBtn active={false} onClick={() => run('easier')}>Rebuild: easier to play</OptionBtn>
+        <OptionBtn active={false} onClick={() => run('tune')}>Rebuild: with the tune on top</OptionBtn>
+        <OptionBtn active={false} onClick={() => void back()}>Back to {arrangedFrom?.name ?? 'the original'}</OptionBtn>
+      </div>
+      {error && <div style={{ color: 'var(--text-amber)' }}>{error}</div>}
+      {result && (
+        <div style={{ fontFamily: 'var(--font-mono)', display: 'grid', rowGap: 2 }}>
+          <div>{result.a.base === 'piano' ? 'from the piano part' : 'no piano part: from the band'} · {result.mode === 'easier' ? 'easier to play' : 'with the tune on top'}</div>
+          <div>right hand {result.notesR} notes · left hand {result.notesL} · right hand's busiest seconds {result.busiest} notes · awkward moments {(result.awkward * 100).toFixed(1)} %</div>
+          {result.a.used.map(u => {
+            const r = result.a.parts.find(p => p.track === u.track)
+            return <div key={u.track}>track {u.track + 1} {result.names[u.track] ? `"${result.names[u.track]}"` : ''}: {r?.role} ({r?.why}) → {AS[u.as]}{u.kept !== undefined ? ` (${u.kept} of ${u.notes} notes kept)` : ''}{u.shift ? `, moved ${u.shift > 0 ? 'up' : 'down'} ${Math.abs(u.shift / 12)} octave` : ''}</div>
+          })}
+        </div>
+      )}
+    </div>
+  )
+}

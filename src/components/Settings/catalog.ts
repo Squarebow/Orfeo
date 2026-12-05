@@ -35,7 +35,7 @@ export type SettingId =
   | 'showLanguageSwitcher' | 'followSystemLanguage' | 'menuLanguages' | 'translations' | 'translationUpdates'
   | 'midiKeyboards' | 'midiReconnect' | 'liveResponse' | 'latencyOffset' | 'gmOutput' | 'touchResponse' | 'duplicateFilter'
   | 'pedalsControls' | 'delayCheck' | 'midiTools'
-  | 'keyLights' | 'devKeyboard' | 'devKeyRange' | 'devKeyLights' | 'devExplorers' | 'devClosingWarning' | 'devQueue' | 'devLyrics' | 'devOpenWith' | 'devSupportNote' | 'devTranslations' | 'devPracticeKeys' | 'devPianist' | 'devListen' | 'devPracticeHistory' | 'devScore' | 'devHands'
+  | 'keyLights' | 'devKeyboard' | 'devKeyRange' | 'devKeyLights' | 'devExplorers' | 'devClosingWarning' | 'devQueue' | 'devLyrics' | 'devOpenWith' | 'devSupportNote' | 'devTranslations' | 'devPracticeKeys' | 'devPianist' | 'devListen' | 'devPracticeHistory' | 'devScore' | 'devHands' | 'devArranger'
 
 export interface SettingInfo {
   id: SettingId
@@ -82,7 +82,7 @@ export const GROUPS: GroupInfo[] = [
     // dev mode only: grouped so a test tool is found by what it tests
     tabs: [
       { key: 'dev-keyboards', name: 'MIDI keyboards', ids: ['devKeyboard', 'devKeyRange', 'devKeyLights', 'devExplorers'] },
-      { key: 'dev-practice', name: 'Practice mode', ids: ['devPracticeKeys', 'devPianist', 'devListen', 'devPracticeHistory', 'devScore', 'devHands', 'devQueue'] },
+      { key: 'dev-practice', name: 'Practice mode', ids: ['devPracticeKeys', 'devPianist', 'devListen', 'devPracticeHistory', 'devScore', 'devHands', 'devArranger', 'devQueue'] },
       { key: 'dev-language', name: 'Language', ids: ['devTranslations'] },
       { key: 'dev-other', name: 'Other', ids: ['devClosingWarning', 'devLyrics', 'devOpenWith', 'devSupportNote'] },
     ] },
@@ -375,6 +375,9 @@ with octave buttons to move them. Notes beyond their edges show fainter on the k
   { id: 'devHands', group: 'devtools', name: 'Hand reading', summary: "The trained hand model or today's engine, compared on the open song.",
     description: "Switch which reads the hands of a piano part Orfeo has to guess: the trained hand model (on by default in test builds) or today's engine, and compare the two on the open song: notes moved to the other hand, notes each is sure of, time taken. Session only, nothing saved.",
     keywords: 'dev test hands hand model neural network engine left right split confidence sure' },
+  { id: 'devArranger', group: 'devtools', name: 'The arranger', summary: "Rebuild the open song's piano part, easier to play or with the tune on top.",
+    description: "Rebuilds the open song's piano part, easier to play (no doubled notes, no stretch past an octave, three keys at once per hand at most) or with the song's tune on top of the right hand. A song with no piano is built from the band. Opens the result in place of the song, not saved. Back reopens the file.",
+    keywords: 'dev test arranger arrange rebuild easier simplify merge band tracks two hands melody tune vocal bass chords strum lesson' },
   { id: 'devTranslations', group: 'devtools', name: 'Translations', summary: 'Fake Weblate numbers, offline and new words.',
     description: 'Pretend a language is at any percentage, that Weblate cannot be reached, or that it has newer words, then check again to see Settings > Language and the menu react. While any are on, downloads go to a temporary folder. Session only, nothing saved.',
     keywords: 'dev test translations language weblate percent offline download pseudo' },

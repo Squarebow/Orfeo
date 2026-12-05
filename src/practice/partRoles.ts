@@ -160,8 +160,10 @@ export function readParts(tracks: RoleTrack[], o: { duration: number; lyricTimes
   const out: PartReading[] = []
   const lines: PartReading[] = []
   for (const t of tracks) {
-    if (!t.notes.length) continue
-    const stats = partStats(t.notes, o.duration, o.lyricTimes)
+    // only the piano's 88 keys count: karaoke files mark cue points with notes on key 0
+    const notes = t.isDrum ? t.notes : t.notes.filter(n => n.midi >= 21 && n.midi <= 108)
+    if (!notes.length) continue
+    const stats = partStats(notes, o.duration, o.lyricTimes)
     const r = (role: PartRole, why: string): PartReading => ({ track: t.index, role, why, stats })
     if (t.isDrum) { out.push(r('drums', 'the drum channel')); continue }
     if (stats.notes < COLOUR_NOTES || stats.active < COLOUR_ACTIVE) { out.push(r('colour', `${stats.notes} notes, playing in ${Math.round(stats.active * 100)} % of the song`)); continue }

@@ -1,5 +1,5 @@
-import { Hand, KeyboardMusic, Music2, TriangleAlert, ListOrdered, MicVocal, MousePointerClick, Heart, Ruler, Lightbulb, Languages, Keyboard, UserRound, Ear, History, Music } from 'lucide-react'
-import { PracticeKeysPanel, PianistPanel, ListenTestPanel, PracticeHistoryPanel, ScoreTestPanel, HandReadingPanel } from './practice'
+import { Hand, Combine, KeyboardMusic, Music2, TriangleAlert, ListOrdered, MicVocal, MousePointerClick, Heart, Ruler, Lightbulb, Languages, Keyboard, UserRound, Ear, History, Music } from 'lucide-react'
+import { PracticeKeysPanel, PianistPanel, ListenTestPanel, PracticeHistoryPanel, ScoreTestPanel, HandReadingPanel, ArrangerPanel } from './practice'
 import type { SettingDef } from '../types'
 import { SimulatorPanel, KeyRangeTestPanel, KeyLightsTestPanel } from './midi'
 import { ExplorersHearPreview, UnsavedWarningPreview } from './playback'
@@ -20,6 +20,7 @@ export const DEVTOOLS_DEFS: SettingDef[] = [
   { id: 'devPracticeHistory', icon: History, kind: 'choice', Control: PracticeHistoryPanel },
   { id: 'devScore', icon: Music, kind: 'choice', Control: ScoreTestPanel },
   { id: 'devHands', icon: Hand, kind: 'choice', Control: HandReadingPanel },
+  { id: 'devArranger', icon: Combine, kind: 'choice', Control: ArrangerPanel },
   { id: 'devExplorers', icon: Music2, kind: 'choice', Control: ExplorersHearPreview },
   { id: 'devClosingWarning', icon: TriangleAlert, kind: 'choice', Control: UnsavedWarningPreview },
   { id: 'devQueue', icon: ListOrdered, kind: 'choice', Control: QueueTestPanel },
