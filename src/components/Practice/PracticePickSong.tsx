@@ -18,7 +18,6 @@ export default function PracticePickSong() {
   const index = useStore(s => s.queue.index)
   const songFirst = useStore(s => s.librarySongFirst)
   const open = useStore(s => s.midi?.fileName ?? null)
-  const editorOn = useStore(s => s.noteEditorEnabled)
   // a song that isn't a lesson can still be tried as it is (its piano or keyboard part)
   const canTry = !!open && notReady !== null && notReady !== 'no-keyboard' && notReady !== 'off' && notReady !== 'editing' && !!trialHands()
   const { off, dragProps } = useDragAnywhere('pick-a-song')
@@ -53,7 +52,7 @@ export default function PracticePickSong() {
           {t`${open.replace(/\.(mid|midi)$/i, '')} can't be practised yet.`} {notReady === 'prepare'
             ? t`The piano needs a track for each hand first: Orfeo splits it, you check the hands, then Approve, and you're back here.`
             : notReady === 'check'
-            ? t`Orfeo split the piano into its two hands, but nobody has checked them yet: check the hands, then Approve, and you're back here.`
+            ? t`Orfeo worked out the piano's two hands, but nobody has checked them yet: check the hands, then Approve, and you're back here.`
             : reasonText(notReady)}
           {notReady !== 'prepare' && notReady !== 'check' && !canTry && (
             <div style={{ marginTop: 8 }}>
@@ -74,12 +73,11 @@ export default function PracticePickSong() {
                     border: '1px solid var(--accent-amber-strong)', background: 'var(--accent-amber-subtle)', color: AMBER,
                   }}>{t`Try it as it is`}</button>
               )}
-              {(notReady === 'prepare' || notReady === 'check') && <button disabled={!editorOn} onClick={() => { prepareFromPractice() }}
-                title={editorOn ? undefined : t`Turn on MIDI Note Editor in Settings › Editing`}
+              {(notReady === 'prepare' || notReady === 'check') && <button onClick={() => { prepareFromPractice() }}
                 style={{
                   padding: '4px 12px', borderRadius: 'var(--radius-sm)', fontFamily: 'var(--font-ui)', fontSize: 12, fontWeight: 600,
-                  cursor: editorOn ? 'pointer' : 'default', border: 'none',
-                  background: editorOn ? AMBER : 'var(--bg-tile)', color: editorOn ? 'var(--text-near-black)' : 'var(--text-dim)',
+                  cursor: 'pointer', border: 'none',
+                  background: AMBER, color: 'var(--text-near-black)',
                 }}>{notReady === 'check' ? t`Check the hands now` : t`Prepare it now`}</button>}
             </div>
           )}

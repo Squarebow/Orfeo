@@ -11,6 +11,11 @@ release/
 Thumbs.db
 .claude/
 .agents/
+.codex/
+# Impeccable plugin files (installed by its updater; local tooling)
+.github/agents/
+.github/hooks/
+.github/skills/
 .continue/
 .vscode/
 .superpowers/
@@ -69,6 +74,7 @@ scripts/lit-keys-capture/
 # ── Chord-detection library audit — dev tooling + generated reports ─────────
 scripts/chord-audit/
 scripts/hand-audit/
+scripts/arranger-audit/
 
 # ── Playwright MCP — local browser-testing artifacts, not shipped app code ──
 .playwright-mcp/

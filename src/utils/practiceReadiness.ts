@@ -60,7 +60,7 @@ export function countPracticePianos(rows: { group: string; isDrum?: boolean; inc
 export const NOT_A_PIANO_LESSON = new Set([6, 7])
 /** Raised with every change to what counts as ready: the background reading's
  *  kept answers (practice/handPrescan.ts) are then worked out again */
-export const READY_RULES = 5
+export const READY_RULES = 6
 export const isPracticePiano = (t: { group?: string; isDrum?: boolean; program?: number }): boolean =>
   t.group === 'piano' && !t.isDrum && !NOT_A_PIANO_LESSON.has(t.program ?? 0)
 
@@ -92,12 +92,15 @@ export const isPracticePiano = (t: { group?: string; isDrum?: boolean; program?:
 //                            Orfeo isn't sure of, then you approve (3. 12.)
 export type SongPractice =
   | { state: 'ready'; left: number; right: number }
-  | { state: 'check'; left: number; right: number; passages: number }
+  /** split: Orfeo split the piano itself; otherwise it read the hands from
+   *  the file's own two parts, not named for the hands */
+  | { state: 'check'; left: number; right: number; passages: number; split: boolean }
   | { state: 'one-hand'; track: number; hand: 'L' | 'R' }
   | { state: 'prepare'; tracks: number[]; passages: number }
   | { state: 'cant'; reason: 'no-piano' | 'too-many' | 'messy'; pianos: number }
 
-const HAND_NAME: Record<'L' | 'R', RegExp> = { L: /(^Left Hand$|\sLH\s*$)/i, R: /(^Right Hand$|\sRH\s*$)/i }
+// "Left Hand", "Piano Left Hand" (Orfeo's save since 5. 12.), "Piano LH" (before)
+const HAND_NAME: Record<'L' | 'R', RegExp> = { L: /(^|\s)(Left Hand|LH)\s*$/i, R: /(^|\s)(Right Hand|RH)\s*$/i }
 
 /** The hand a track is named for ("Left Hand", "Piano LH"), or null */
 export function nameHand(t: { name?: string; trackName?: string }): 'L' | 'R' | null {
@@ -123,6 +126,22 @@ export function playLikeHands(left: { midi: number; time: number; duration: numb
   return !p.moments || p.bad / p.moments <= UNPLAYABLE_MAX
 }
 
+/** Are this track's hands simply its own track, approved, nothing for Orfeo
+ *  to be unsure of? Only once someone approved the hands (the mark Approve
+ *  writes, utils/handMetadata.ts) and they aren't Orfeo's fresh split still to
+ *  be checked: until then they're Orfeo's reading, and the check walks the
+ *  places it isn't sure of (5. 12.: a fresh split counted as a score, so the
+ *  check showed no places and no Approve). Not the track names (5. 12., the user). */
+export function handsFromOwnTracks(
+  midi: { _stavePairs?: [number, number][]; _handsUnchecked?: boolean; _handsApproved?: boolean; tracks?: { index: number; name?: string; trackName?: string }[] } | null | undefined,
+  track: number | null,
+): boolean {
+  if (!midi || track === null || midi._handsUnchecked || !midi._handsApproved) return false
+  if (midi._stavePairs?.some(p => p.includes(track))) return true
+  const t = midi.tracks?.find(x => x.index === track)
+  return !!t && nameHand(t) !== null
+}
+
 /** The file's own hands among the piano tracks: a piano's two staves (upper =
  *  right) or a Left and a Right track, playing like hands, notes not doubled */
 export function ownHandPair<T extends { index: number; name?: string; trackName?: string; notes: ParsedNote[] }>(pianos: T[], stavePairs: [number, number][]): { left: number; right: number } | null {
@@ -145,7 +164,7 @@ export function ownHandPair<T extends { index: number; name?: string; trackName?
 
 export function songPracticeState(
   tracks: { index: number; group?: string; isDrum?: boolean; name?: string; trackName?: string; notes: ParsedNote[]; program?: number }[],
-  { stavePairs = [], options = {}, unchecked = false }: { stavePairs?: [number, number][]; options?: HandAssignOptions; unchecked?: boolean } = {},
+  { stavePairs = [], options = {}, unchecked = false, approved = false }: { stavePairs?: [number, number][]; options?: HandAssignOptions; unchecked?: boolean; approved?: boolean } = {},
 ): SongPractice {
   const others = tracks.some(t => !isPracticePiano(t) && t.notes.length > 0)
   const pianos = tracks.filter(t => isPracticePiano(t) && t.notes.length > 0 && (!others || t.notes.length >= MIN_PRACTICE_NOTES))
@@ -159,13 +178,19 @@ export function songPracticeState(
   // "always exactly two piano tracks, never more")
   if (pianos.length > MAX_PRACTICE_PIANOS) return { state: 'cant', reason: 'too-many', pianos: pianos.length }
   const own = ownHandPair(pianos, stavePairs)
-  // Orfeo's own split, not approved yet: how many places to check, read
-  // across both hands together (one hand alone says nothing about the other)
-  if (own && unchecked) {
-    const both = [...(pianos.find(t => t.index === own.left)?.notes ?? []), ...(pianos.find(t => t.index === own.right)?.notes ?? [])]
-    return { state: 'check', left: own.left, right: own.right, passages: trackPracticeState(pianoNotes(both), { options }).passages }
+  // Ready once someone approved the hands: the mark Approve writes into the
+  // file, and the notes still on their hands' tracks, playing like hands
+  // (ownHandPair). Never the track names: a file named Left / Right Hand by
+  // whoever made it gets one listen and Approve too, and two staves both
+  // called "Piano" are just as good once approved (5. 12., the user: "the
+  // notes inside the file are the key"). The places to check are read across
+  // both hands together (one hand alone says nothing about the other).
+  if (own) {
+    const l = pianos.find(t => t.index === own.left), r = pianos.find(t => t.index === own.right)
+    if (!unchecked && approved && l && r) return { state: 'ready', left: own.left, right: own.right }
+    const both = [...(l?.notes ?? []), ...(r?.notes ?? [])]
+    return { state: 'check', left: own.left, right: own.right, passages: trackPracticeState(pianoNotes(both), { options }).passages, split: unchecked }
   }
-  if (own) return { state: 'ready', left: own.left, right: own.right }
   // notes no lesson can be made of: the same key struck twice at once, or
   // re-struck faster than a hand can, all through (practice/songCheck.ts)
   const ff = tracksFaults(pianos)

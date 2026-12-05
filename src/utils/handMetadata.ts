@@ -44,21 +44,24 @@ import { handReaderTag } from './handAssignment'
 // — not flaky, just two different (and differently labeled) code paths.
 
 // ── Track-name hint (whole-track hand) ────────────────────────────────────────
-const HAND_SUFFIX: Record<Hand, string> = { L: ' LH', R: ' RH' }
-const HAND_SUFFIX_RE = /\s+(LH|RH)\s*$/i
+// Written in full since 5. 12. ("Piano Left Hand"); files saved before then
+// say "Piano LH" / "Piano RH" and are still read
+const HAND_SUFFIX: Record<Hand, string> = { L: ' Left Hand', R: ' Right Hand' }
+const HAND_SUFFIX_RE = /(^|\s+)(LH|RH|Left Hand|Right Hand)\s*$/i
 
 export function stripHandSuffix(name: string): string {
-  return name.replace(HAND_SUFFIX_RE, '')
+  return name.replace(HAND_SUFFIX_RE, '').trim()
 }
 
 export function nameHandFromSuffix(name: string): Hand | null {
   const m = name.match(HAND_SUFFIX_RE)
   if (!m) return null
-  return m[1].toUpperCase() === 'LH' ? 'L' : 'R'
+  return m[2].toUpperCase().startsWith('L') ? 'L' : 'R'
 }
 
+/** "Piano" + L → "Piano Left Hand"; a name that was only a hand ("Left Hand", "") becomes "Piano Left Hand" */
 export function withHandSuffix(baseName: string, hand: Hand): string {
-  return `${stripHandSuffix(baseName)}${HAND_SUFFIX[hand]}`
+  return `${stripHandSuffix(baseName) || 'Piano'}${HAND_SUFFIX[hand]}`
 }
 
 // ── Run-length encoding for a mixed-hand track's per-note hand sequence ──────
@@ -272,6 +275,31 @@ export function handsUncheckedIn(meta: { text?: string }[]): boolean {
 
 /** Put the mark in (true) or take it out (false), on a header meta list */
 export function setHandsUnchecked<T extends { text?: string }>(meta: T[], on: boolean): (T | TextMeta)[] {
-  const rest = meta.filter(m => !(typeof m.text === 'string' && m.text.startsWith(HANDS_UNCHECKED)))
-  return on ? [...rest, { type: 'text', text: HANDS_UNCHECKED, ticks: 0 }] : rest
+  return setMark(meta, HANDS_UNCHECKED, on)
+}
+
+// ── Hands someone listened to and approved ─────────────────────────────────
+// What makes a song ready to practise is inside the file, not its track names
+// (5. 12., the user): every note on its hand's track, the two playing like
+// hands, and this mark, written by Approve. A file whose hands were mixed up
+// elsewhere afterwards stops playing like hands and asks again by itself.
+export const HANDS_APPROVED = 'ORFEO_HANDS_APPROVED'
+
+export function setHandsApproved<T extends { text?: string }>(meta: T[], on: boolean): (T | TextMeta)[] {
+  return setMark(meta, HANDS_APPROVED, on)
+}
+
+/** Approved: the mark, or a lesson copy Orfeo saved before the mark existed
+ *  (an _ORFEO_vN file with a Left and a Right track named by its save, and no
+ *  "not checked yet" mark): those were approved the old way, nothing to redo */
+export function handsApprovedIn(meta: { text?: string }[], path: string, trackNames: string[]): boolean {
+  if (meta.some(m => typeof m.text === 'string' && m.text.startsWith(HANDS_APPROVED))) return true
+  if (handsUncheckedIn(meta) || !/_ORFEO_v\d+/i.test(path)) return false
+  const hands = trackNames.map(nameHandFromSuffix)
+  return hands.includes('L') && hands.includes('R')
+}
+
+function setMark<T extends { text?: string }>(meta: T[], mark: string, on: boolean): (T | TextMeta)[] {
+  const rest = meta.filter(m => !(typeof m.text === 'string' && m.text.startsWith(mark)))
+  return on ? [...rest, { type: 'text', text: mark, ticks: 0 }] : rest
 }

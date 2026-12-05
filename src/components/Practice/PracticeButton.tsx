@@ -20,7 +20,7 @@ export function reasonText(reason: GateReason | 'no-queue', n?: number): string 
     case 'too-many': return t`This song has ${n ?? 3} piano tracks. Practice mode needs one piano, as a left-hand and a right-hand track: the Playback Editor's lesson check suggests which to merge or leave out.`
     case 'messy': return t`This file's piano notes are doubled, or repeat faster than a hand can play, all through. The Playback Editor's lesson check shows whether a track can be left out; otherwise try another version of the song.`
     case 'prepare': return t`The piano needs a track for each hand first. In the Playback Editor, press Prepare for practice on the piano: Orfeo splits it, you check the hands, then Approve.`
-    case 'check': return t`Orfeo split the piano into its two hands, but nobody has checked them yet. In the Playback Editor, press Needs checking on the piano: check the hands, then Approve.`
+    case 'check': return t`Orfeo worked out the piano's two hands, but nobody has checked them yet. In the Playback Editor, press Needs checking on the piano: check the hands, then Approve.`
   }
 }
 

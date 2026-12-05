@@ -97,7 +97,7 @@ export function currentSongPractice(): SongPractice | null {
     const ts = s.tracks.find(x => x.index === t.index)
     return { ...t, group: ts?.group ?? t.group, isDrum: ts?.isDrum ?? t.isDrum, trackName: ts?.trackName }
   })
-  return songPracticeState(tracks, { stavePairs: (s.midi as any)._stavePairs ?? [], options: { rhMaxFingers: s.rhMaxFingers, lhMaxFingers: s.lhMaxFingers }, unchecked: !!s.midi._handsUnchecked })
+  return songPracticeState(tracks, { stavePairs: (s.midi as any)._stavePairs ?? [], options: { rhMaxFingers: s.rhMaxFingers, lhMaxFingers: s.lhMaxFingers }, unchecked: !!s.midi._handsUnchecked, approved: !!s.midi._handsApproved })
 }
 
 /** The lesson check of the open song (practice/songCheck.ts): what to leave
@@ -255,7 +255,10 @@ export function fixHandsFromPractice(): void {
  *  brings you back (3. 12.) */
 export function prepareFromPractice(): boolean {
   const st = currentSongPractice()
-  if (!st || (st.state !== 'prepare' && st.state !== 'check') || !useStore.getState().noteEditorEnabled) return false
+  if (!st || (st.state !== 'prepare' && st.state !== 'check')) return false
+  // the check happens in the Note Editor: preparing turns it on, no trip to
+  // Settings first (5. 12.: off by default, "Prepare it" silently did nothing)
+  if (!useStore.getState().noteEditorEnabled) useStore.getState().setNoteEditorEnabled(true)
   rememberPracticePlace('prepare')
   leavePractice()
   if (st.state === 'check') { openPrepare(st.left); return true }

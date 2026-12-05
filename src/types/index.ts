@@ -112,6 +112,8 @@ export interface ParsedMidi {
   _stavePairs?: [number, number][]
   /** Orfeo split the piano into its hands and nobody has approved them yet (handMetadata.ts) */
   _handsUnchecked?: boolean
+  /** someone approved the hands (utils/handMetadata.ts › handsApprovedIn) */
+  _handsApproved?: boolean
 }
 
 export type PlaybackState = 'stopped' | 'playing' | 'paused'

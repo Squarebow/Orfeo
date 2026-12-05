@@ -2,7 +2,7 @@ import type { ParsedTrack } from '../types'
 import {
   encodeHandRLE, decodeHandRLE, buildHandExportHint, restoreHandTagsFromHints,
   withHandSuffix, nameHandFromSuffix, HAND_ENGINE_VERSION, RESTORED_CONFIDENCE,
-  handsUncheckedIn, setHandsUnchecked,
+  handsUncheckedIn, setHandsUnchecked, setHandsApproved, handsApprovedIn, stripHandSuffix,
 } from './handMetadata'
 
 // ── runHandMetadataTest ────────────────────────────────────────────────────
@@ -28,6 +28,7 @@ export function runHandMetadataTest(): number {
   testOlderVersionKeepsManualCorrections()
   testHandTrackKeepsConfirmations()
   testUncheckedMark()
+  testApprovedMarkAndNames()
 
   console.groupEnd()
   return failures
@@ -47,7 +48,7 @@ function testRleRoundTrip(): void {
 function testHomogeneousTrackUsesNameSuffix(): void {
   const notes = [{ hand: 'R' as const }, { hand: 'R' as const }, { hand: 'R' as const }]
   const hint = buildHandExportHint(0, 'Piano', notes)
-  check(hint.name === 'Piano RH', `expected name suffix, got ${hint.name}`)
+  check(hint.name === 'Piano Right Hand', `expected name suffix, got ${hint.name}`)
   check(hint.meta === null, 'homogeneous track should not need a text meta event')
 }
 
@@ -180,7 +181,7 @@ function testHandTrackKeepsConfirmations(): void {
     { midi: 64, time: 0.5, duration: 0.5, velocity: 0.8, trackIndex: 3, hand: 'R' as const, handSource: 'computed' as const },
   ]
   const hint = buildHandExportHint(3, 'Piano', notes)
-  check(hint.name === 'Piano RH', 'a one-hand track still gets its hand in the name')
+  check(hint.name === 'Piano Right Hand', 'a one-hand track still gets its hand in the name')
   check(hint.meta !== null, 'a one-hand track with a confirmed note also carries the map')
   const track = makeTrack({ index: 3, name: hint.name, notes: notes.map(({ hand: _h, handSource: _s, ...n }) => n) })
   restoreHandTagsFromHints([track], hint.meta ? [hint.meta] : [])
@@ -196,4 +197,20 @@ function testUncheckedMark(): void {
   check(setHandsUnchecked(on, true).filter(m => handsUncheckedIn([m])).length === 1, 'putting it in twice leaves one')
   const off = setHandsUnchecked(on, false)
   check(!handsUncheckedIn(off) && off.length === 1, 'approving takes only the mark out')
+}
+
+// ── The approval mark and the hand names (5. 12.) ──
+function testApprovedMarkAndNames(): void {
+  const meta: { type?: string; text?: string; ticks?: number }[] = [{ type: 'text', text: 'something', ticks: 0 }]
+  const on = setHandsApproved(meta, true)
+  check(handsApprovedIn(on, 'D:/x/song.mid', ['Piano', 'Piano']), 'the mark: approved, whatever the names or the file')
+  check(!handsApprovedIn(setHandsApproved(on, false), 'D:/x/song.mid', ['Piano', 'Piano']), 'mark taken out: not approved')
+  check(!handsApprovedIn(meta, 'D:/x/song.mid', ['Left Hand', 'Right Hand']), 'a downloaded file named for the hands: not approved')
+  check(handsApprovedIn(meta, 'D:/x/Orfeo/song_ORFEO_v2.mid', ['Piano LH', 'Piano RH']), "Orfeo's lesson copy from before the mark: approved")
+  check(!handsApprovedIn(setHandsUnchecked(meta, true), 'D:/x/Orfeo/song_ORFEO_v2.mid', ['Piano LH', 'Piano RH']), "Orfeo's copy still marked not checked: not approved")
+  check(!handsApprovedIn(meta, 'D:/x/Orfeo/song_ORFEO_v2.mid', ['Piano', 'Piano']), "Orfeo's copy without hand tracks: not approved")
+  check(withHandSuffix('Piano', 'L') === 'Piano Left Hand' && withHandSuffix('Electric Piano RH', 'R') === 'Electric Piano Right Hand', 'names written in full, old suffix replaced')
+  check(withHandSuffix('Left Hand', 'L') === 'Piano Left Hand' && withHandSuffix('', 'R') === 'Piano Right Hand', 'a name that was only a hand becomes Piano …')
+  check(stripHandSuffix('Piano Left Hand') === 'Piano' && stripHandSuffix('Piano LH') === 'Piano', 'both forms stripped')
+  check(nameHandFromSuffix('Piano LH') === 'L' && nameHandFromSuffix('Piano Right Hand') === 'R' && nameHandFromSuffix('Piano') === null, 'both forms read')
 }

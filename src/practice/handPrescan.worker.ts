@@ -29,7 +29,7 @@ self.onmessage = (e: MessageEvent<PrescanJob>) => {
     const pairs: [number, number][] = m._stavePairs ?? []
     if (share) shared = sharedSong(m, options)
     else {
-      const st = songPracticeState(m.tracks, { stavePairs: pairs, options, unchecked: !!m._handsUnchecked })
+      const st = songPracticeState(m.tracks, { stavePairs: pairs, options, unchecked: !!m._handsUnchecked, approved: !!m._handsApproved })
       // ready to practise, as the queue's scan counts it (scanReady.ts)
       ready = st.state === 'ready' || st.state === 'one-hand'
       fp = pianoFingerprint(m.tracks)

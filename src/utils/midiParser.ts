@@ -3,7 +3,7 @@ import { Midi } from '@tonejs/midi'
 import type { ParsedMidi, ParsedTrack, ParsedNote } from '../types'
 import { getGMName, getGMGroup } from './gmInstruments'
 import { n } from '../i18n/mark'
-import { restoreHandTagsFromHints, handsUncheckedIn } from './handMetadata'
+import { restoreHandTagsFromHints, handsUncheckedIn, handsApprovedIn } from './handMetadata'
 import { restoreFingers } from './fingering'
 import { assignHandsByTrack } from './handAssignment'
 import { stavePairsOf } from './trackChordRole'
@@ -297,6 +297,7 @@ export function parseMidiBuffer(buffer: ArrayBuffer, fileName: string, filePath 
     _filePath: filePath,
     _stavePairs: stavePairs,
     _handsUnchecked: handsUncheckedIn((midi.header as any).meta ?? []),
+    _handsApproved: handsApprovedIn((midi.header as any).meta ?? [], filePath || fileName, tracks.filter(t => t.notes.length).map(t => t.name ?? '')),
     _rawMidiTracks: midi.tracks,
     _tempoMap: tempoMap,
     _timeSigMap: timeSigMap,

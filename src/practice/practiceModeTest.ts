@@ -17,7 +17,7 @@ export function runPracticeModeTest(): number {
   const check = (c: boolean, m: string) => { c ? pass++ : (fail++, console.error('FAIL:', m)) }
 
   // a song: the piano split into its two hands, a bass the player had muted, strings hidden
-  const midi = { fileName: 'Song.mid', duration: 10, tracks: [
+  const midi = { fileName: 'Song.mid', _handsApproved: true, duration: 10, tracks: [
     { index: 0, name: 'Piano LH', notes: notes('L', 40) },
     { index: 1, notes: notes('L', 30) },
     { index: 2, notes: notes('R', 60) },

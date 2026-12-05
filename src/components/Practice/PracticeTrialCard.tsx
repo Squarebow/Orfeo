@@ -16,7 +16,6 @@ export default function PracticeTrialCard() {
   const open = usePractice(s => s.trialCard && s.trial && s.active)
   const playing = useStore(s => s.playbackState === 'playing')
   const midi = useStore(s => s.midi)
-  const editorOn = useStore(s => s.noteEditorEnabled)
   const { off, dragProps } = useDragAnywhere('trial-card')
   const report = useMemo(() => (open ? trialReport() : null), [open, midi])   // eslint-disable-line react-hooks/exhaustive-deps
   if (!open || playing || !report) return null
@@ -25,11 +24,10 @@ export default function PracticeTrialCard() {
     if (report.action === 'prepare') { if (!prepareFromPractice()) return }
     else { leavePractice(); useStore.getState().setMidiEditorOpen(true) }
   }
-  const disabled = report.action === 'prepare' && !editorOn
   const btn: React.CSSProperties = {
-    height: 26, padding: '0 12px', borderRadius: 4, cursor: disabled ? 'default' : 'pointer', fontFamily: 'var(--font-ui)', fontSize: 11, fontWeight: 600,
-    letterSpacing: '0.06em', textTransform: 'uppercase', background: disabled ? 'var(--bg-tile)' : 'var(--accent-amber-subtle)',
-    border: `1px solid ${disabled ? 'var(--border2)' : 'var(--accent-amber-strong)'}`, color: disabled ? 'var(--text-dim)' : 'var(--text-amber)',
+    height: 26, padding: '0 12px', borderRadius: 4, cursor: 'pointer', fontFamily: 'var(--font-ui)', fontSize: 11, fontWeight: 600,
+    letterSpacing: '0.06em', textTransform: 'uppercase', background: 'var(--accent-amber-subtle)',
+    border: '1px solid var(--accent-amber-strong)', color: 'var(--text-amber)',
   }
   return (
     <div {...dragProps} className="app-no-drag orfeo-modal-glow" role="dialog" aria-label={t`Not a lesson yet`} style={{
@@ -59,8 +57,7 @@ export default function PracticeTrialCard() {
       </div>
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 12 }}>
         {report.action && (
-          <button onClick={disabled ? undefined : doIt} disabled={disabled} style={btn}
-            title={disabled ? t`Turn on MIDI Note Editor in Settings › Editing` : undefined}>
+          <button onClick={doIt} style={btn}>
             {report.action === 'prepare' ? (report.checking ? t`Check the hands` : t`Prepare it`) : t`Open the Lesson check`}
           </button>
         )}

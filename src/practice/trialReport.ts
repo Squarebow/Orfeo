@@ -45,9 +45,13 @@ export function trialReport(): TrialReport | null {
     todo = t`Prepare it: Orfeo splits the piano into a Left Hand and a Right Hand track, takes you through the places it isn't sure of, you fix any note in the wrong hand, then Approve. You come back here, at this bar.`
     action = 'prepare'
   } else if (st.state === 'check') {
-    why = st.passages > 0
-      ? t`Orfeo split the piano into its two hands, but nobody has checked them yet, and it isn't sure in ${st.passages} places.`
-      : t`Orfeo split the piano into its two hands and is sure of its guess, but nobody has checked it yet.`
+    why = !st.split
+      ? (st.passages > 0
+        ? t`The piano comes as two tracks, one for each hand, but nobody has listened to them here yet, and Orfeo isn't sure in ${st.passages} places.`
+        : t`The piano comes as two tracks, one for each hand, but nobody has listened to them here yet.`)
+      : st.passages > 0
+        ? t`Orfeo split the piano into its two hands, but nobody has checked them yet, and it isn't sure in ${st.passages} places.`
+        : t`Orfeo split the piano into its two hands and is sure of its guess, but nobody has checked it yet.`
     todo = t`Check the hands: Orfeo takes you through the places it isn't sure of, you fix any note in the wrong hand, listen through, then Approve. You come back here, at this bar.`
     action = 'prepare'
   } else if (st.reason === 'too-many') {

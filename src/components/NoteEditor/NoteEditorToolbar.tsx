@@ -14,6 +14,7 @@ import { getLowConfidencePassages, estimateHandAccuracy } from '../../utils/hand
 import { goToPassage, togglePassagePlay, markPassageCorrect, fixPassageByHand } from '../../utils/handCheck'
 import { pianoSet, guessAcrossPiano } from '../../practice/pianoSet'
 import { currentSongPractice } from '../../practice/practiceMode'
+import { handsFromOwnTracks } from '../../utils/practiceReadiness'
 import { saveEditedCopy, pianoIndexes, takeApproval, approveOnNextSave, continueToCheck } from '../../practice/handsSave'
 
 // ── Toolbar SVG icons ─────────────────────────────────────────────────────────
@@ -128,8 +129,12 @@ export default function NoteEditorToolbar() {
     // The piano saved as two tracks, Left Hand and Right Hand (practice/
     // handsSave.ts), the hands and fingering kept in the file
     const storeNow = useStore.getState()
+    // Approve always saves the piano as its two hand tracks, named for the
+    // hands, so the approval lasts (a two-staff file has no other mark of it)
+    const checking = approve ? currentSongPractice() : null
     const piano = NES.reassignHandsMode && storeNow.noteEditorSoloTracks && storeNow.noteEditorSoloTracks.length > 0
-      ? pianoIndexes(storeNow.noteEditorSoloTracks[0]) : []
+      ? pianoIndexes(storeNow.noteEditorSoloTracks[0])
+      : checking?.state === 'check' ? [checking.left, checking.right] : []
     const ok = await saveEditedCopy({
       editMidi: NES.editMidi, piano, approve,
       changesMusic: noteEditsChangeMusic(NES.history.appliedDescriptions()),
@@ -770,8 +775,8 @@ function ToolBtn({ active, onClick, hint, onHint, children, wide }: {
 // same ones the Playback Editor marks). ‹ › loop the previous / next one; while
 // one is looped, a line under the row says what to do and three buttons sit at
 // the right below it (Play, The hands are right, Fix by hand: utils/handCheck.ts).
-// Hidden when nothing is marked or the
-// hands come from a score's two staves.
+// Hidden when nothing is marked or the hands are simply the song's own two
+// hand tracks (not Orfeo's split still to be checked: handsFromOwnTracks).
 function HandPassagesRow({ onHint }: { onHint: (h: string | null, amber?: boolean) => void }) {
   const midi = useStore(s => s.midi)
   const solo = useStore(s => s.noteEditorSoloTrackIndex)
@@ -787,12 +792,13 @@ function HandPassagesRow({ onHint }: { onHint: (h: string | null, amber?: boolea
   }, [midi, solo, soloSet, rev])
   const passages = useMemo(() => getLowConfidencePassages(notes), [notes, rev])
   const estimate = useMemo(() => estimateHandAccuracy(notes), [notes, rev])
-  const fromScore = !!(midi as any)?._stavePairs?.some((pr: [number, number]) => solo !== null && pr.includes(solo))
+  const fromScore = handsFromOwnTracks(midi as any, solo)
   // Prepare for practice walked every passage: one step left, saving
   const prepared = useStore(s => s.handCheckDone)
-  // the piano is Orfeo's two hand tracks already: the last step is Approve
+  // the piano is two hand tracks already, Orfeo's split or the file's own two
+  // parts whose hands Orfeo worked out: the last step is Approve
   const toApprove = useMemo(() => {
-    const st = midi && (midi as any)._handsUnchecked ? currentSongPractice() : null
+    const st = midi ? currentSongPractice() : null
     return st?.state === 'check' && !!soloSet?.includes(st.left) && soloSet.includes(st.right)
   }, [midi, soloSet])
   if (solo !== null && prepared && passages.length === 0 && toApprove) {

@@ -27,7 +27,7 @@ import { NES } from '../../utils/noteEditorState'
 import { nextOrfeoBaseName, isOrfeoVersionBase } from '../../utils/orfeoVersioning'
 import { getHandPreviewStats, getLowConfidencePassages, estimateHandAccuracy, passageKey, isPassageSeen } from '../../utils/handPreview'
 import { goToPassage, startPracticePrep, passagesOf } from '../../utils/handCheck'
-import { PRACTICE_PREP_VISIBLE } from '../../utils/practiceReadiness'
+import { PRACTICE_PREP_VISIBLE, handsFromOwnTracks } from '../../utils/practiceReadiness'
 import { currentSongPractice, currentSongCheck, applyMeterFix } from '../../practice/practiceMode'
 import type { Suggestion } from '../../practice/songCheck'
 import LessonCheck from './LessonCheck'
@@ -1437,8 +1437,14 @@ export default function MidiEditor() {
   // Prepare for practice, step one (3. 12.): the piano split into a Left
   // Hand and a Right Hand track at once, Orfeo's guess, saved as a new
   // version. The row then says how many places need checking.
+  // Preparing a song and checking its hands happen in the Note Editor: these
+  // turn it on themselves rather than wait behind its Settings switch
+  // (5. 12.: off by default, Prepare looked dead to a newcomer)
+  const ensureNoteEditor = () => { if (!useStore.getState().noteEditorEnabled) useStore.getState().setNoteEditorEnabled(true) }
+
   const handlePrepareSplit = async (trackIndex: number) => {
     if (preparingSplit || !(await settleStaged(false))) return
+    ensureNoteEditor()
     setPreparingSplit(true)
     const ok = await splitPianoNow(trackIndex).catch(() => false)
     setPreparingSplit(false)
@@ -1447,6 +1453,7 @@ export default function MidiEditor() {
 
   const handleOpenInNoteEditor = async (trackIndex: number, check = false, prepare = false) => {
     if (!(await settleStaged(true))) return
+    if (check || prepare) ensureNoteEditor()
     // the piano as one instrument: its one or two tracks together (practice/pianoSet.ts)
     const set = pianoSet(useStore.getState().tracks, trackIndex)
     useStore.getState().soloTrackForEdit(trackIndex, { also: set })
@@ -1518,7 +1525,7 @@ export default function MidiEditor() {
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><Check size={11} style={{ color: 'var(--status-success)' }} /> {st.hand === 'L' ? t`Ready · left hand only` : t`Ready · right hand only`}</span>
           </Tooltip>
           <Tooltip title={t`Two hands?`} description={t`If some notes are clearly for the other hand, check the hands in the Note Editor; saving then gives each hand its own track.`}>
-            <button onClick={() => { if (noteEditorEnabled) handleOpenInNoteEditor(st.track, false, true) }} disabled={!noteEditorEnabled} style={link}>{t`Two hands? Edit`}</button>
+            <button onClick={() => { handleOpenInNoteEditor(st.track, false, true) }} style={link}>{t`Two hands? Edit`}</button>
           </Tooltip>
         </span>
       )
@@ -1530,12 +1537,12 @@ export default function MidiEditor() {
         : st.passages === 1 ? t`Needs checking · 1 place` : t`Needs checking · ${st.passages} places`
       return (
         <Tooltip title={t`Check the hands`}
-          description={noteEditorEnabled
-            ? (st.passages === 0
+          description={!st.split
+            ? t`The piano comes as two tracks, one for each hand, but nobody has listened to them here yet. Opens both hands in the Note Editor: listen through, fix any note in the wrong hand, then Approve. The song is saved as its lesson version, with the tracks named Left Hand and Right Hand, and is ready to practise.`
+            : st.passages === 0
               ? t`Orfeo split the piano into its two hands and is sure of every note, but nobody has listened yet. Opens both hands in the Note Editor: listen through, then Approve, and the song is ready to practise.`
-              : t`Orfeo split the piano into its two hands. Opens both hands in the Note Editor, at the places Orfeo isn't sure of: keep or fix each one, listen through, then Approve, and the song is ready to practise.`)
-            : t`Turn on MIDI Note Editor in Settings`}>
-          <button onClick={() => { if (noteEditorEnabled) handleOpenInNoteEditor(st.left, st.passages > 0, true) }} disabled={!noteEditorEnabled} style={btn(noteEditorEnabled)}>
+              : t`Orfeo split the piano into its two hands. Opens both hands in the Note Editor, at the places Orfeo isn't sure of: keep or fix each one, listen through, then Approve, and the song is ready to practise.`}>
+          <button onClick={() => { handleOpenInNoteEditor(st.left, st.passages > 0, true) }} style={btn(true)}>
             <PianoKeysIcon width={11} height={11} /> {label}
           </button>
         </Tooltip>
@@ -1544,10 +1551,8 @@ export default function MidiEditor() {
     // prepare: one track with both hands, or two parts that aren't the hands
     return (
       <Tooltip title={t`Prepare for practice`}
-        description={noteEditorEnabled
-          ? t`Splits the piano into a Left Hand and a Right Hand track, Orfeo's guess at each note's hand, saved as a new version. Then you check the places Orfeo isn't sure of and approve the hands.`
-          : t`Turn on MIDI Note Editor in Settings`}>
-        <button onClick={() => { if (noteEditorEnabled) void handlePrepareSplit(st.tracks[0]) }} disabled={preparingSplit || !noteEditorEnabled} style={btn(!preparingSplit && noteEditorEnabled)}>
+        description={t`Splits the piano into a Left Hand and a Right Hand track, Orfeo's guess at each note's hand, saved as a new version. Then you check the places Orfeo isn't sure of and approve the hands.`}>
+        <button onClick={() => { void handlePrepareSplit(st.tracks[0]) }} disabled={preparingSplit} style={btn(!preparingSplit)}>
           <PianoKeysIcon width={11} height={11} /> {preparingSplit ? t`Splitting…` : t`Prepare for practice`}
         </button>
       </Tooltip>
@@ -1814,11 +1819,13 @@ export default function MidiEditor() {
             const expanded = expandedInfoRows.has(track.index)
             const passages = getLowConfidencePassages(infoNotes)
             const duration = midi?.duration ?? 0
-            // one staff of a two-staff score: its hand is written, not guessed
-            const fromScore = !!(midi as any)?._stavePairs?.some((p: [number, number]) => p.includes(track.index))
+            // one of the song's own two hand tracks (or a score's two staves):
+            // its hand is written, not guessed. Not Orfeo's own split while
+            // it's still to be checked (handsFromOwnTracks)
+            const fromScore = handsFromOwnTracks(midi as any, track.index)
             const estimate = fromScore ? null : estimateHandAccuracy(infoNotes)
             const pKey = passageKey((midi as any)?._filePath, track.index)
-            const checkPassages = () => { if (noteEditorEnabled && passages.length) handleOpenInNoteEditor(track.index, true) }
+            const checkPassages = () => { if (passages.length) handleOpenInNoteEditor(track.index, true) }
             const passagesLabel = passages.length === 1 ? t`1 passage worth a look` : t`${passages.length} passages worth a look`
             const SLATE = 'var(--hand-lh)'
             const AMBER = 'var(--hand-rh)'
@@ -1859,11 +1866,11 @@ export default function MidiEditor() {
                           see estimateHandAccuracy), then the passages worth a
                           look — encouraging, never an alarm. */}
                       {fromScore ? (
-                        t`Hands from the score's two staves.`
+                        t`One track for each hand.`
                       ) : infoStats.confidenceUnknown || estimate === null ? (
                         t`Hands as saved with the song — edit in Note Editor to fine-tune`
                       ) : passages.length > 0 ? (
-                        <>{t`About ${estimate}% of notes likely in the right hand`} · <button onClick={checkPassages} disabled={!noteEditorEnabled} style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', color: 'var(--text-amber)', fontSize: 10, fontFamily: 'var(--font-ui)', textDecoration: 'underline', textUnderlineOffset: 2 }}>{passagesLabel}</button></>
+                        <>{t`About ${estimate}% of notes likely in the right hand`} · <button onClick={checkPassages} style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', color: 'var(--text-amber)', fontSize: 10, fontFamily: 'var(--font-ui)', textDecoration: 'underline', textUnderlineOffset: 2 }}>{passagesLabel}</button></>
                       ) : (
                         t`About ${estimate}% of notes likely in the right hand — edit in Note Editor to fine-tune`
                       )}
@@ -1927,12 +1934,12 @@ export default function MidiEditor() {
                         below. With passages to check, the button sits at the
                         right of the text, which wraps before it (a grid: the
                         text column takes what's left, so nothing shifts). ── */}
-                    {(() => { const showCheck = !fromScore && passages.length > 0 && noteEditorEnabled; return (
+                    {(() => { const showCheck = !fromScore && passages.length > 0; return (
                     <div style={{ display: 'grid', gridTemplateColumns: showCheck ? 'minmax(0, 1fr) auto' : 'minmax(0, 1fr)', columnGap: 16, alignItems: 'center' }}>
                     <div style={{ fontSize: 10, lineHeight: '11px', color: 'var(--text-inactive)', fontFamily: 'var(--font-mono)' }}>
                       {t`Notes tagged: ${infoStats.taggedNotes} (left hand: ${infoStats.leftCount}, right hand: ${infoStats.rightCount}).`}{' '}
                       {fromScore
-                        ? t`Taken from the score's two staves.`
+                        ? t`Each hand has its own track.`
                         : infoStats.confidenceUnknown || estimate === null
                           ? t`Hands as saved with the song.`
                           : passages.length > 0
@@ -1949,7 +1956,7 @@ export default function MidiEditor() {
                     ) })()}
                     <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 10, color: 'var(--text-inactive)', fontFamily: 'var(--font-ui)', lineHeight: '12.6px' }}>
                       <AlertCircle size={11} style={{ flexShrink: 0, color: 'var(--text-inactive)' }} />
-                      <span>{fromScore ? t`Each staff is played by the hand it's written for.` : t`Hands are Orfeo's assessment — a guide, not a transcription. Your ear decides, especially in the marked passages.`}</span>
+                      <span>{fromScore ? t`Each track is played by its own hand.` : t`Hands are Orfeo's assessment — a guide, not a transcription. Your ear decides, especially in the marked passages.`}</span>
                     </div>
                   </div>
                 )}

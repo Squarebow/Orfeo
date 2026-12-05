@@ -1014,9 +1014,9 @@ export const useStore = create<OrfeoStore>((set, get) => ({
   audioEngine: 'gm',
   setAudioEngine: (audioEngine) => set({ audioEngine }),
 
-  noteEditorEnabled: false,
+  noteEditorEnabled: true,
   setNoteEditorEnabled: (noteEditorEnabled) => set({ noteEditorEnabled }),
-  practiceModeEnabled: false,
+  practiceModeEnabled: true,
   setPracticeModeEnabled: (practiceModeEnabled) => set({ practiceModeEnabled }),
   practiceSummaryEnabled: true,
   scoreOptions: DEFAULT_SCORE_OPTIONS,

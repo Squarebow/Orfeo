@@ -100,7 +100,7 @@ export function runSongCheckTest(): number {
       { index: 0, group: 'piano', isDrum: false, name: 'Piano LH', notes: pn(lh(), 'L') },
       { index: 1, group: 'piano', isDrum: false, name: 'Piano RH', notes: pn(r, 'R') },
     ]
-    check(songPracticeState(two(rh())).state === 'ready', 'two hand tracks that play like hands: ready')
+    check(songPracticeState(two(rh()), { approved: true }).state === 'ready', 'two approved hand tracks that play like hands: ready')
     check(songPracticeState(two(badR)).state === 'prepare', 'two hand tracks no hand could play: prepare, not ready')
     // Orfeo's own split, not approved yet (3. 12.): to check, never ready
     const unchecked = songPracticeState(two(rh()), { unchecked: true })

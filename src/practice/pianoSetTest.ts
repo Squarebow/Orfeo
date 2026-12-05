@@ -32,7 +32,7 @@ export function runPianoSetTest(): number {
   const m = song()
   check(reshapePianoToHands(m, [0]) === true, 'one track split into two: a new version')
   const [lh, , rh] = m.tracks
-  check(m.tracks.length === 3 && lh.name === 'Grand LH' && rh.name === 'Grand RH', 'named "… LH" and "… RH"')
+  check(m.tracks.length === 3 && lh.name === 'Grand Left Hand' && rh.name === 'Grand Right Hand', 'named "… Left Hand" and "… Right Hand"')
   check(lh.notes.length === 4 && lh.notes.every(n => n.midi < 60) && rh.notes.length === 4 && rh.notes.every(n => n.midi >= 72), 'every note on its hand\'s track')
   check(rh.channel === 0 && rh.instrument.number === 0 && (rh.controlChanges[64]?.length ?? 0) === 1, 'the right hand plays like before: channel, sound, pedal')
   check(m.tracks[1].notes.length === 1, 'the bass untouched')
@@ -53,7 +53,7 @@ export function runPianoSetTest(): number {
   }
   check(reshapePianoToHands(p, [0, 1]) === true, 'two parts made into the hands: a new version')
   check(a.instrument.number === 0 && b.instrument.number === 0, 'two different piano sounds: both the grand piano')
-  check(a.name === 'Piano 1 LH' && b.name === 'Piano 1 RH', 'the hands take the first part\'s name')
+  check(a.name === 'Piano 1 Left Hand' && b.name === 'Piano 1 Right Hand', 'the hands take the first part\'s name')
 
   // ── the guess across two parts ──
   const n = (midi: number, time: number, hand: 'L' | 'R'): ParsedNote => ({ midi, time, duration: 0.4, velocity: 0.7, trackIndex: 0, hand, handConfidence: 1 } as ParsedNote)
