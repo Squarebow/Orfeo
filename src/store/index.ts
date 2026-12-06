@@ -25,6 +25,7 @@ import type { TrackBaseline } from '../utils/unsavedChanges'
 import type { LyricsEntry } from '../utils/lyricsScan'
 import { addTag, renameTag, deleteTag, setSongsTag, remapSongTags, restoreTagState, type TagState } from '../utils/libraryTags'
 import { restoreFrame, type Frame } from '../utils/settingsFrame'
+import { explorerScaleInRange } from '../utils/explorerScale'
 import { addToQueue, removeFromQueue, moveInQueue, followOpenSong, remapQueue, restoreQueue, EMPTY_QUEUE, QUEUE_END_ACTIONS, type QueueState, type QueueEndAction } from '../utils/practiceQueue'
 import { clampLibraryWidth, LIBRARY_MIN_WIDTH } from '../utils/libraryWidth'
 import { PIANO_RANGES, viewOfRange, isPortableSize, clampOctave, type KeyView } from '../utils/keyLayout'
@@ -296,6 +297,9 @@ interface OrfeoStore {
   // Where the Explorers were last dragged to; null until they are
   explorerPositions: { chord: { x: number; y: number } | null; scale: { x: number; y: number } | null }
   setExplorerPosition: (which: 'chord' | 'scale', pos: { x: number; y: number }) => void
+  // How big the Explorers are drawn when set by their corner (85–100 %)
+  explorerScales: { chord: number; scale: number }
+  setExplorerScale: (which: 'chord' | 'scale', scale: number) => void
   // Where the Settings window was last placed and how big (screen px); null until it's moved or resized
   settingsWindowFrame: Frame | null
   setSettingsWindowFrame: (f: Frame | null) => void
@@ -1095,6 +1099,8 @@ export const useStore = create<OrfeoStore>((set, get) => ({
   setNoteEditorToolbarPos: (noteEditorToolbarX, noteEditorToolbarY) => set({ noteEditorToolbarX, noteEditorToolbarY }),
   explorerPositions: { chord: null, scale: null },
   setExplorerPosition: (which, pos) => set(s => ({ explorerPositions: { ...s.explorerPositions, [which]: pos } })),
+  explorerScales: { chord: 1, scale: 1 },
+  setExplorerScale: (which, scale) => set(s => ({ explorerScales: { ...s.explorerScales, [which]: explorerScaleInRange(scale) } })),
   settingsWindowFrame: null,
   tempoDisplay: 'bpm',
   // saved as it's set
@@ -1597,6 +1603,7 @@ async function restoreLibraryPrefs() {
     for (const which of ['chord', 'scale'] as const) {
       const p = prefs.explorerPositions?.[which]
       if (typeof p?.x === 'number' && typeof p?.y === 'number') store.setExplorerPosition(which, { x: p.x, y: p.y })
+      if (prefs.explorerScales?.[which] !== undefined) store.setExplorerScale(which, prefs.explorerScales[which])
     }
     store.setSettingsWindowFrame(restoreFrame(prefs.settingsWindowFrame))
     if (prefs.tempoDisplay === 'bpm' || prefs.tempoDisplay === 'percent') useStore.setState({ tempoDisplay: prefs.tempoDisplay })
@@ -1834,6 +1841,7 @@ let _prevCountInBars: number | null = null
 let _prevTempoCorrections: object | null = null
 let _prevNoteEditorToolbarX:   number  | null = null
 let _prevExplorerPositions: unknown = null
+let _prevExplorerScales: unknown = null
 let _prevNoteEditorToolbarY:   number  | null = null
 let _prevChordPrompterEnabled: boolean | null = null
 let _prevChordTranscriptionEnabled: boolean | null = null
@@ -1925,6 +1933,7 @@ const _unsubPrefs = useStore.subscribe((state) => {
     _prevTempoCorrections = state.tempoCorrections
     _prevNoteEditorToolbarX = state.noteEditorToolbarX
     _prevExplorerPositions = state.explorerPositions
+    _prevExplorerScales = state.explorerScales
     _prevNoteEditorToolbarY = state.noteEditorToolbarY
     _prevChordPrompterEnabled = state.chordPrompterEnabled
     _prevChordTranscriptionEnabled = state.chordTranscriptionEnabled
@@ -2019,6 +2028,7 @@ const _unsubPrefs = useStore.subscribe((state) => {
     state.tempoCorrections !== _prevTempoCorrections ||
     state.noteEditorToolbarX !== _prevNoteEditorToolbarX ||
     state.explorerPositions !== _prevExplorerPositions ||
+    state.explorerScales !== _prevExplorerScales ||
     state.noteEditorToolbarY !== _prevNoteEditorToolbarY ||
     state.chordPrompterEnabled !== _prevChordPrompterEnabled ||
     state.chordTranscriptionEnabled !== _prevChordTranscriptionEnabled ||
@@ -2105,6 +2115,7 @@ const _unsubPrefs = useStore.subscribe((state) => {
     _prevTempoCorrections = state.tempoCorrections
     _prevNoteEditorToolbarX = state.noteEditorToolbarX
     _prevExplorerPositions = state.explorerPositions
+    _prevExplorerScales = state.explorerScales
     _prevNoteEditorToolbarY = state.noteEditorToolbarY
     _prevChordPrompterEnabled = state.chordPrompterEnabled
     _prevChordTranscriptionEnabled = state.chordTranscriptionEnabled
@@ -2198,6 +2209,7 @@ const _unsubPrefs = useStore.subscribe((state) => {
       noteEditorToolbarX: state.noteEditorToolbarX,
       noteEditorToolbarY: state.noteEditorToolbarY,
       explorerPositions: state.explorerPositions,
+      explorerScales: state.explorerScales,
       chordPrompterEnabled: state.chordPrompterEnabled,
       chordTranscriptionEnabled: state.chordTranscriptionEnabled,
       hideDemoFolder: state.hideDemoFolder,
