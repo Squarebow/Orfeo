@@ -6,6 +6,8 @@ import { songTitle } from '../../utils/songTitle'
 import { useLessonReady, closeLessonReady } from '../../practice/lessonReady'
 import { usePractice, enterPractice, keyboardConnected, PRACTICE_VISIBLE } from '../../practice/practiceMode'
 import { useMidiSettings } from '../../store/midiSettings'
+// the same file, whatever its slashes and capitals
+const sameFile = (a: string, b: string) => a.replace(/\\/g, '/').toLowerCase() === b.replace(/\\/g, '/').toLowerCase()
 
 // ── "A lesson now": shown once, right after Approve (5. 12. review: the
 // finish line landed in silence). Names what the song now has that trying it
@@ -17,6 +19,8 @@ export default function LessonReadyCard() {
   const midi = useStore(s => s.midi)
   const playing = useStore(s => s.playbackState === 'playing')
   const practicing = usePractice(s => s.active)
+  // in the playlist: it now shows under Lessons (it took the original's place)
+  const queued = useStore(s => !!path && s.queue.paths.some(q => sameFile(q, path)))
   useMidiSettings(s => s.devices)   // a keyboard plugged in: the card looks again
   const practiceOn = useStore(s => s.practiceModeEnabled)
   const { off, dragProps } = useDragAnywhere('lesson-ready')
@@ -62,6 +66,7 @@ export default function LessonReadyCard() {
           {items.map((x, i) => <li key={i}>{x}</li>)}
         </ul>
         <p style={{ margin: 0, color: 'var(--text-muted)', fontSize: 12 }}>{t`A good order for a new song: the right hand alone, then the left, then both together, slowly at first.`}</p>
+        {queued && <p style={{ margin: 0, color: 'var(--text-muted)', fontSize: 12 }}>{t`In your playlist it now shows under Lessons.`}</p>}
         {!practicing && practiceOff && <p style={{ margin: 0, color: 'var(--text-muted)', fontSize: 12 }}>{t`Practice mode is off: turn it on in Settings › Practice.`}</p>}
         {!practicing && noKeyboard && <p style={{ margin: 0, color: 'var(--text-muted)', fontSize: 12 }}>{t`Plug in your keyboard to practise it.`}</p>}
       </div>

@@ -4,6 +4,7 @@ import { useStore } from '../../store'
 import { t } from '../../utils/i18n'
 import { libraryDisplayName } from '../../utils/libraryNames'
 import { openQueueAt } from '../../utils/queueControl'
+import { useQueueView, useShownQueue } from '../../practice/queueViewState'
 import { usePractice, prepareFromPractice, startTrial, trialHands, leavePractice } from '../../practice/practiceMode'
 import { reasonText } from './PracticeButton'
 import { songTitle } from '../../utils/songTitle'
@@ -18,6 +19,9 @@ export default function PracticePickSong() {
   const notReady = usePractice(s => s.notReady)
   const paths = useStore(s => s.queue.paths)
   const index = useStore(s => s.queue.index)
+  // the songs of the playlist's view (Lessons, or To prepare): the same ones the Playlist shows
+  const view = useQueueView()
+  const shown = useShownQueue(view)
   const songFirst = useStore(s => s.librarySongFirst)
   const open = useStore(s => s.midi?.fileName ?? null)
   // a song that isn't a lesson can still be tried as it is (its piano or keyboard part)
@@ -103,7 +107,14 @@ export default function PracticePickSong() {
       {paths.length === 0 && (
         <div style={{ padding: '0 16px 10px', fontSize: 13, color: 'var(--text-default)' }}>{reasonText('no-queue')}</div>
       )}
-      {paths.map((path, i) => (
+      {paths.length > 0 && shown.length === 0 && (
+        <div style={{ padding: '0 16px 10px', fontSize: 13, lineHeight: 1.45, color: 'var(--text-default)' }}>
+          {view === 'lessons'
+            ? t`No lessons in your playlist yet. Open the Playlist: add the songs ready to practise, or pick one under To prepare and approve its hands.`
+            : t`Nothing to prepare: every song in your playlist is a lesson.`}
+        </div>
+      )}
+      {shown.map((i, at) => { const path = paths[i]; return (
         <button key={path} onClick={() => void openQueueAt(i, false)}
           style={{
             display: 'flex', alignItems: 'center', gap: 10, width: '100%', padding: '7px 16px', border: 'none', textAlign: 'left',
@@ -112,12 +123,12 @@ export default function PracticePickSong() {
           }}
           onMouseEnter={e => { e.currentTarget.style.background = 'var(--bg-tile)' }}
           onMouseLeave={e => { e.currentTarget.style.background = 'none' }}>
-          <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--text-muted)', minWidth: 18, textAlign: 'right' }}>{i + 1}</span>
+          <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--text-muted)', minWidth: 18, textAlign: 'right' }}>{at + 1}</span>
           <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
             {libraryDisplayName(path.split(/[\\/]/).pop() ?? path, songFirst)}
           </span>
         </button>
-      ))}
+      ) })}
     </div>
   )
 }

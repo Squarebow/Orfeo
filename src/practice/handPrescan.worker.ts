@@ -8,7 +8,7 @@
 import { installHandModel } from '../utils/handModelReader'
 import { takeFreshReadings } from '../utils/handReadCache'
 import { parseMidiBuffer } from '../utils/midiParser'
-import { songPracticeState } from '../utils/practiceReadiness'
+import { songPracticeState, lessonKind } from '../utils/practiceReadiness'
 import { songCheckOf } from './songCheckOf'
 import { sharedSong, type SharedSong } from './handShareRecord'
 import { pianoFingerprint } from './sameSong'
@@ -16,13 +16,14 @@ import { pianoFingerprint } from './sameSong'
 installHandModel(true)
 
 export interface PrescanJob { id: number; bytes: ArrayBuffer; name: string; path: string; options: { rhMaxFingers: number; lhMaxFingers: number }; share?: boolean }
-export interface PrescanReply { id: number; ok: boolean; readings: [string, string][]; shared?: SharedSong | null; ready?: boolean; fp?: string }
+export interface PrescanReply { id: number; ok: boolean; readings: [string, string][]; shared?: SharedSong | null; ready?: boolean; kind?: 'lesson' | 'prepare' | 'cant'; fp?: string }
 
 self.onmessage = (e: MessageEvent<PrescanJob>) => {
   const { id, bytes, name, path, options, share } = e.data
   let ok = true
   let shared: SharedSong | null = null
   let ready = false
+  let kind: 'lesson' | 'prepare' | 'cant' = 'cant'
   let fp = ''
   try {
     const m: any = parseMidiBuffer(bytes, name, path, options)
@@ -32,10 +33,11 @@ self.onmessage = (e: MessageEvent<PrescanJob>) => {
       const st = songPracticeState(m.tracks, { stavePairs: pairs, options, unchecked: !!m._handsUnchecked, approved: !!m._handsApproved })
       // ready to practise, as the queue's scan counts it (scanReady.ts)
       ready = st.state === 'ready' || st.state === 'one-hand'
+      kind = lessonKind(st)
       fp = pianoFingerprint(m.tracks)
       songCheckOf(m.tracks.map((t: any) => ({ index: t.index, name: t.name ?? '', group: t.group ?? '', isDrum: !!t.isDrum, notes: t.notes, program: t.program })), pairs, options, m._source)
     }
   } catch { ok = false }
-  const reply: PrescanReply = { id, ok, readings: takeFreshReadings(), ...(share ? { shared } : { ready, fp }) }
+  const reply: PrescanReply = { id, ok, readings: takeFreshReadings(), ...(share ? { shared } : { ready, kind, fp }) }
   self.postMessage(reply)
 }

@@ -1,5 +1,6 @@
 import { useStore } from '../store'
-import { neighbour, stepAround } from './practiceQueue'
+import { stepInView, nextInView } from './queueView'
+import { shownQueueIndexes } from '../practice/queueViewState'
 
 // ── Moving through the practice queue — one way in for the ↓ / ↑ keys, the
 // queue's header buttons and the end-of-song card. App registers how a song is
@@ -19,20 +20,21 @@ export async function openQueueAt(index: number, autoplay: boolean): Promise<voi
   await opener(path, autoplay)
 }
 
-/** Next (+1) or previous (-1) song in the queue, going round at either end; false when there's nowhere to go. */
+/** Next (+1) or previous (-1) song in the queue, going round at either end; false when there's nowhere to go.
+ *  Only the songs the playlist's view shows (utils/queueView.ts): in Lessons, the next lesson. */
 export function queueStep(dir: 1 | -1, autoplay = useStore.getState().playbackState === 'playing'): boolean {
   const s = useStore.getState()
   if (!s.queueEnabled) return false
-  const i = stepAround(s.queue, dir)
+  const i = stepInView(s.queue, shownQueueIndexes(), dir)
   if (i === null) return false
   void openQueueAt(i, autoplay)
   return true
 }
 
-/** The song after the current one, for the end-of-song card. */
+/** The song after the current one that the playlist's view shows, for the end-of-song card. */
 export function nextQueueSong(): { index: number; path: string } | null {
   const q = useStore.getState().queue
-  const i = neighbour(q, 1)
+  const i = nextInView(q, shownQueueIndexes(), 1)
   return i === null ? null : { index: i, path: q.paths[i] }
 }
 
@@ -44,3 +46,6 @@ export function openSongIsQueued(): boolean {
   const norm = (p: string) => p.replace(/\\/g, '/').toLowerCase()
   return !!open && !!current && norm(open) === norm(current)
 }
+
+/** The first song the playlist's view shows (Start again), or null */
+export function firstShownQueueSong(): number | null { return shownQueueIndexes()[0] ?? null }

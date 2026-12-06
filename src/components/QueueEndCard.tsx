@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useStore } from '../store'
 import { t } from '../utils/i18n'
 import { libraryDisplayName } from '../utils/libraryNames'
-import { nextQueueSong, openQueueAt, openSongIsQueued } from '../utils/queueControl'
+import { nextQueueSong, openQueueAt, openSongIsQueued, firstShownQueueSong } from '../utils/queueControl'
 
 // ── When a queued song plays to its end (Settings › Practice queue › When a song
 // ends). Repeat and Stop need no card. Ask shows Again · Next · Stop queue; Play
@@ -115,7 +115,7 @@ export default function QueueEndCard({ replay }: { replay: () => void }) {
       ) : (
         <>
           <span style={{ fontSize: 'var(--text-xs)', color: 'var(--text-default)', fontFamily: 'var(--font-ui)' }}>{t`Queue finished`}</span>
-          {btn(t`Start again`, () => { setCard(null); void openQueueAt(0, true) }, true)}
+          {btn(t`Start again`, () => { setCard(null); void openQueueAt(firstShownQueueSong() ?? 0, true) }, true)}
           {btn(t`Close`, () => setCard(null))}
         </>
       )}

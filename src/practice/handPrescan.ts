@@ -13,6 +13,7 @@ import { useStore } from '../store'
 import { addReadings, takeFreshReadings, forgetReadings, readingStats, type StoredReadings } from '../utils/handReadCache'
 import { HAND_MODEL_NAME, handModelOn } from '../utils/handModelReader'
 import { READY_RULES } from '../utils/practiceReadiness'
+import type { SongKind } from '../utils/queueView'
 import type { PrescanJob, PrescanReply } from './handPrescan.worker'
 
 interface PrescanState {
@@ -29,8 +30,10 @@ interface PrescanState {
   seconds: number
   /** songs found ready to practise so far (the queue's Scan adds them at once) */
   readyCount: number
+  /** goes up whenever a song's kind changes (the playlist's views follow it) */
+  kinds: number
 }
-export const useHandPrescan = create<PrescanState>(() => ({ running: false, done: 0, total: 0, read: 0, current: '', finished: null, seconds: 0, readyCount: 0 }))
+export const useHandPrescan = create<PrescanState>(() => ({ running: false, done: 0, total: 0, read: 0, current: '', finished: null, seconds: 0, readyCount: 0, kinds: 0 }))
 // dev mode: live tests read the state the app itself uses (an import from
 // outside gets its own copy of this module after a hot update)
 if (import.meta.env?.DEV && typeof window !== 'undefined') (window as any).__handPrescan = { state: () => useHandPrescan.getState(), stats: () => readingStats() }
@@ -41,7 +44,10 @@ const SAVE_EVERY = 10         // songs between saves to disk
 let worker: Worker | null = null
 // every song read: its key → ready to practise or not (kept on disk as "key|1" /
 // "key|0"; a key from before readiness was kept has no answer and is read again)
-type Answer = { ready: boolean; fp: string }   // fp: the piano part's fingerprint (sameSong.ts)
+// kind: lesson / can become one / can't (the playlist's views, utils/queueView.ts)
+const KIND_OF: Record<string, SongKind> = { '1': 'lesson', '2': 'prepare', '0': 'cant' }
+const CODE_OF: Record<SongKind, string> = { lesson: '1', prepare: '2', cant: '0' }
+type Answer = { ready: boolean; kind: SongKind; fp: string }   // fp: the piano part's fingerprint (sameSong.ts)
 let readDone = new Map<string, Answer>()
 // this session: a Library song → ready or not, once its turn has come
 const readyByPath = new Map<string, Answer>()
@@ -49,6 +55,8 @@ const norm = (p: string) => p.replace(/\\/g, '/').toLowerCase()
 /** Is the song at `path` ready to practise, as the background reading found? (undefined: not reached yet) */
 export const prescanReady = (path: string): boolean | undefined => readyByPath.get(norm(path))?.ready
 /** The song's piano fingerprint, when the background reading has read it ('' = none) */
+/** What the song at `path` is for the playlist's views (undefined: not reached yet) */
+export const prescanKind = (path: string): SongKind | undefined => readyByPath.get(norm(path))?.kind
 export const prescanFingerprint = (path: string): string | undefined => readyByPath.get(norm(path))?.fp
 /** Every Library song found ready so far (lower case, forward slashes) */
 export const prescanReadyPaths = (): string[] => [...readyByPath].filter(([, r]) => r.ready).map(([p]) => p)
@@ -80,7 +88,8 @@ async function load(): Promise<void> {
   if (r) {
     addReadings(r.readings ?? [])
     readDone = new Map()
-    for (const d of (r.done ?? []) as string[]) { const m = /^(.*?)\|([01])\|(.*)$/.exec(d); if (m) readDone.set(m[1], { ready: m[2] === '1', fp: m[3] }) }
+    // "key|1|fp" a lesson, "key|2|fp" can become one, "key|0|fp" can't
+    for (const d of (r.done ?? []) as string[]) { const m = /^(.*?)\|([012])\|(.*)$/.exec(d); if (m) readDone.set(m[1], { ready: m[2] === '1', kind: KIND_OF[m[2]], fp: m[3] }) }
   }
 }
 
@@ -144,13 +153,16 @@ export async function prescanLibrary(): Promise<void> {
           useHandPrescan.setState({ current: f.name })
           const out = await workerJob({ bytes: bytes.buffer as ArrayBuffer, name: r.fileName, path: f.path, options })
           const ready = !!out.ready
+          const kind: SongKind = out.kind ?? (ready ? 'lesson' : 'cant')
           const fp = out.fp ?? ''
-          pending.done.push(`${key}|${ready ? 1 : 0}|${fp}`); readDone.set(key, { ready, fp })
+          pending.done.push(`${key}|${CODE_OF[kind]}|${fp}`); readDone.set(key, { ready, kind, fp })
           read++
           if (++sinceSave >= SAVE_EVERY) { sinceSave = 0; await save() }
         }
-        readyByPath.set(norm(f.path), readDone.get(key) ?? { ready: false, fp: '' })
-        useHandPrescan.setState({ readyCount: [...readyByPath.values()].filter(a => a.ready).length })
+        const before = readyByPath.get(norm(f.path))?.kind
+        const answer = readDone.get(key) ?? { ready: false, kind: 'cant' as const, fp: '' }
+        readyByPath.set(norm(f.path), answer)
+        useHandPrescan.setState(s => ({ readyCount: [...readyByPath.values()].filter(a => a.ready).length, kinds: s.kinds + (before === answer.kind ? 0 : 1) }))
       }
     } catch { /* a song Orfeo can't read: skipped, as when opening it */ }
     // no pause between songs: waiting for the file and for the reader already
@@ -168,6 +180,7 @@ export async function forgetAndRescan(): Promise<void> {
   forgetReadings()
   readDone = new Map()
   readyByPath.clear()
+  useHandPrescan.setState(s => ({ kinds: s.kinds + 1 }))
   pending = { readings: [], done: [] }
   await api()?.handReadsForget?.()
   void prescanLibrary()

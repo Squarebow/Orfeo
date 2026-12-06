@@ -60,7 +60,7 @@ export function countPracticePianos(rows: { group: string; isDrum?: boolean; inc
 export const NOT_A_PIANO_LESSON = new Set([6, 7])
 /** Raised with every change to what counts as ready: the background reading's
  *  kept answers (practice/handPrescan.ts) are then worked out again */
-export const READY_RULES = 6
+export const READY_RULES = 7   // 7: the answer also says whether a song can become a lesson (the playlist's views)
 export const isPracticePiano = (t: { group?: string; isDrum?: boolean; program?: number }): boolean =>
   t.group === 'piano' && !t.isDrum && !NOT_A_PIANO_LESSON.has(t.program ?? 0)
 
@@ -160,6 +160,16 @@ export function ownHandPair<T extends { index: number; name?: string; trackName?
   const lefts = pianos.filter(t => handOf(t) === 'L'), rights = pianos.filter(t => handOf(t) === 'R')
   for (const l of lefts) for (const r of rights) if (ok(l, r)) return { left: l.index, right: r.index }
   return null
+}
+
+/** What a song is for the playlist's views (utils/queueView.ts): a lesson;
+ *  a song that can become one (hands to split, check or approve, or piano
+ *  parts to merge or leave out in the Lesson check); or one that can't (no
+ *  piano part, or notes no lesson can be made of) */
+export function lessonKind(st: SongPractice): 'lesson' | 'prepare' | 'cant' {
+  if (st.state === 'ready' || st.state === 'one-hand') return 'lesson'
+  if (st.state === 'cant' && st.reason !== 'too-many') return 'cant'
+  return 'prepare'
 }
 
 export function songPracticeState(

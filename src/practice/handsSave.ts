@@ -83,6 +83,9 @@ export async function saveEditedCopy({ editMidi, piano, changesMusic, approve = 
   const result = await window.electronAPI.saveNoteEditor({ filePath: sourcePath, base64: btoa(binary), summary, newVersion })
   if (!result.ok) return false
   if (result.filePath) useStore.getState().notifyLibrarySaved(result.filePath)
+  // a new version takes the song's place in the playlist (6. 12., the user: one
+  // playlist; a song you prepare moves from To prepare to Lessons, no duplicate)
+  if (result.filePath) useStore.getState().queueReplace(sourcePath, result.filePath)
 
   if (result.base64 && result.fileName && result.filePath) {
     const b = atob(result.base64)

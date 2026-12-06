@@ -26,6 +26,7 @@ import type { LyricsEntry } from '../utils/lyricsScan'
 import { addTag, renameTag, deleteTag, setSongsTag, remapSongTags, restoreTagState, type TagState } from '../utils/libraryTags'
 import { restoreFrame, type Frame } from '../utils/settingsFrame'
 import { explorerScaleInRange } from '../utils/explorerScale'
+import { DEFAULT_QUEUE_VIEWS, restoreQueueViews, type QueueViews } from '../utils/queueView'
 import { addToQueue, removeFromQueue, moveInQueue, followOpenSong, remapQueue, restoreQueue, EMPTY_QUEUE, QUEUE_END_ACTIONS, type QueueState, type QueueEndAction } from '../utils/practiceQueue'
 import { clampLibraryWidth, LIBRARY_MIN_WIDTH } from '../utils/libraryWidth'
 import { PIANO_RANGES, viewOfRange, isPortableSize, clampOctave, type KeyView } from '../utils/keyLayout'
@@ -433,7 +434,14 @@ interface OrfeoStore {
   queueRemove: (path: string) => void
   queueMove: (from: number, to: number) => void
   queueClear: () => void
+  /** takes out these songs only (Clear in a view clears what it shows) */
+  queueRemoveMany: (paths: string[]) => void
+  /** a song's new version takes its place (and its position) in the playlist */
+  queueReplace: (oldPath: string, newPath: string) => void
   queueEndAction: QueueEndAction
+  // which songs of the one playlist each mode shows (utils/queueView.ts)
+  queueViews: QueueViews
+  setQueueView: <M extends keyof QueueViews>(mode: M, view: QueueViews[M]) => void
   setQueueEndAction: (a: QueueEndAction) => void
   songEndedAt: number         // set when a song plays to its end (not on Stop), for the queue
   libraryWidth: number        // the Library tab's chosen width (dragging the panel's edge; utils/libraryWidth.ts)
@@ -1224,7 +1232,11 @@ export const useStore = create<OrfeoStore>((set, get) => ({
   queueRemove: (path) => set((s) => ({ queue: removeFromQueue(s.queue, path) })),
   queueMove: (from, to) => set((s) => ({ queue: moveInQueue(s.queue, from, to) })),
   queueClear: () => set({ queue: EMPTY_QUEUE }),
+  queueRemoveMany: (paths) => set((s) => ({ queue: paths.reduce(removeFromQueue, s.queue) })),
+  queueReplace: (oldPath, newPath) => set((s) => ({ queue: remapQueue(s.queue, [{ oldPath, newPath }]) })),
   queueEndAction: 'ask',
+  queueViews: DEFAULT_QUEUE_VIEWS,
+  setQueueView: (mode, view) => set(s => ({ queueViews: { ...s.queueViews, [mode]: view } })),
   setQueueEndAction: (queueEndAction) => set({ queueEndAction }),
   songEndedAt: 0,
   libraryWidth: LIBRARY_MIN_WIDTH,
@@ -1627,7 +1639,7 @@ async function restoreLibraryPrefs() {
     }
     if (typeof prefs.queueEnabled === 'boolean') useStore.setState({ queueEnabled: prefs.queueEnabled })
     if (QUEUE_END_ACTIONS.includes(prefs.queueEndAction)) useStore.setState({ queueEndAction: prefs.queueEndAction })
-    useStore.setState({ queue: restoreQueue({ queuePaths: prefs.queuePaths, queueIndex: prefs.queueIndex }) })
+    useStore.setState({ queue: restoreQueue({ queuePaths: prefs.queuePaths, queueIndex: prefs.queueIndex }), queueViews: restoreQueueViews(prefs.queueViews) })
     if (typeof prefs.libraryWidth === 'number') useStore.setState({ libraryWidth: clampLibraryWidth(prefs.libraryWidth) })
     if (prefs.lyricsIndex && typeof prefs.lyricsIndex === 'object') {
       const index = Object.fromEntries(Object.entries(prefs.lyricsIndex as Record<string, any>).filter(([, v]) =>
@@ -1718,13 +1730,13 @@ void libraryRestored.then(() => {
       const followed = followOpenSong(state.queue, (state.midi as any)?._filePath)
       if (followed !== state.queue) { seen = state; useStore.setState({ queue: followed }); return }
     }
-    const changed = state.queue !== seen.queue || state.queueEnabled !== seen.queueEnabled || state.queueEndAction !== seen.queueEndAction
+    const changed = state.queue !== seen.queue || state.queueEnabled !== seen.queueEnabled || state.queueEndAction !== seen.queueEndAction || state.queueViews !== seen.queueViews
     seen = state
     if (!changed) return
     if (_queueTimer) clearTimeout(_queueTimer)
     _queueTimer = setTimeout(() => {
       const s = useStore.getState()
-      window.electronAPI?.setPrefs?.({ queueEnabled: s.queueEnabled, queueEndAction: s.queueEndAction, queuePaths: s.queue.paths, queueIndex: s.queue.index })?.catch?.(() => {})
+      window.electronAPI?.setPrefs?.({ queueEnabled: s.queueEnabled, queueEndAction: s.queueEndAction, queuePaths: s.queue.paths, queueIndex: s.queue.index, queueViews: s.queueViews })?.catch?.(() => {})
     }, 1000)
   })
 })
