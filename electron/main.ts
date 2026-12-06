@@ -1,10 +1,12 @@
 import { app, BrowserWindow, ipcMain, dialog, shell, Menu, utilityProcess, MessageChannelMain, type UtilityProcess } from 'electron'
 import { autoUpdater } from 'electron-updater'
 import { join, basename, dirname, extname, resolve } from 'path'
-import { execFile } from 'child_process'
+import { execFile, spawn } from 'child_process'
+import { tmpdir } from 'os'
 import { readFileSync, writeFileSync, existsSync, readdirSync, createWriteStream, statSync } from 'fs'
 import { readPrefsFile, writePrefsFile } from './prefsFile'
-import { mkdir, access, copyFile, readdir, rename, rmdir, writeFile, readFile, stat } from 'fs/promises'
+import { mkdir, access, copyFile, readdir, rename, rmdir, writeFile, readFile, stat, rm, cp } from 'fs/promises'
+import { resetSettings, resetLibrary, libraryParts, PART_FILES } from '../src/utils/resetPrefs'
 import { Midi } from '@tonejs/midi'
 import { Chord, Note } from 'tonal'
 import PDFDocument from 'pdfkit'
@@ -293,7 +295,61 @@ function dialogDir(kind: string): string | undefined {
 function rememberDialogDir(kind: string, dir: string) {
   savePrefs({ dialogDirs: { ...loadPrefs().dialogDirs, [kind]: dir } })
 }
-ipcMain.handle('prefs:set', async (_e, data) => savePrefs(data))
+ipcMain.handle('prefs:set', async (_e, data) => { if (!resetting) savePrefs(data) })
+
+// ── Starting over (src/utils/resetPrefs.ts) ─────────────────────────────────
+// The page keeps saving for a moment after a reset (the playlist after a second,
+// the keyboard settings after 300 ms): from the reset until the page has
+// reloaded, those saves are let go, so nothing old is written back.
+let resetting = false
+function reloadAfterReset(win: BrowserWindow | null) {
+  if (!win || win.isDestroyed()) { resetting = false; return }
+  win.webContents.once('did-navigate', () => { resetting = false })
+  win.webContents.reloadIgnoringCache()
+}
+/** Reset settings: every option as a new install has it; your work with the songs stays */
+ipcMain.handle('reset:settings', async (e, opts: { keyboards?: boolean }) => {
+  resetting = true
+  try { writePrefsFile(getPrefsPath(), resetSettings(loadPrefs(), { keyboards: !!opts?.keyboards })) }
+  catch { resetting = false; return false }
+  const win = BrowserWindow.fromWebContents(e.sender)
+  if (win) applyZoom(win, 100, false)
+  reloadAfterReset(win)
+  return true
+})
+/** Reset Library (Dev Tools): forgets the parts chosen. A copy of everything it
+ *  takes goes to "Reset backups" beside the settings first. Song files are never touched. */
+ipcMain.handle('reset:library', async (e, asked: unknown) => {
+  const parts = libraryParts(asked)
+  if (!parts.length) return false
+  resetting = true
+  const dir = app.getPath('userData')
+  const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')
+  const backup = join(dir, 'Reset backups', stamp)
+  try {
+    await mkdir(backup, { recursive: true })
+    const files = ['orfeo-prefs.json', ...parts.flatMap(p => PART_FILES[p])]
+    for (const f of files) if (existsSync(join(dir, f))) await cp(join(dir, f), join(backup, f), { recursive: true })
+    writePrefsFile(getPrefsPath(), resetLibrary(loadPrefs(), parts))
+    if (parts.includes('folder')) { forgetReadings(); handReadsDone = []; if (handReadsTimer) { clearTimeout(handReadsTimer); handReadsTimer = null } }
+    for (const f of parts.flatMap(p => PART_FILES[p])) await rm(join(dir, f), { recursive: true, force: true })
+  } catch (err) { console.error('[Orfeo] reset:library failed:', err); resetting = false; return false }
+  reloadAfterReset(BrowserWindow.fromWebContents(e.sender))
+  return true
+})
+/** Dev Tools: a second Orfeo window that starts like a new install — its own
+ *  empty settings folder each time (the old ones are cleared). Songs it saves
+ *  still go into the real Library on disk. */
+ipcMain.handle('dev:freshWindow', async () => {
+  const root = join(tmpdir(), 'orfeo-fresh-install')
+  try { await rm(root, { recursive: true, force: true }) } catch { /* one still open holds it: a new name */ }
+  const home = existsSync(root) ? `${root}-${Date.now()}` : root
+  await mkdir(home, { recursive: true })
+  const args = app.isPackaged ? [] : [app.getAppPath()]
+  const child = spawn(process.execPath, args, { env: { ...process.env, PORTABLE_EXECUTABLE_DIR: home }, detached: true, stdio: 'ignore' })
+  child.unref()
+  return home
+})
 
 // ── App zoom (Ctrl +/−/0) ────────────────────────────────────────────────
 // Behaves like browser zoom — separate from both Windows display scaling
@@ -493,7 +549,7 @@ function carryPracticeHistory(from: string | undefined, to: string): void {
   if (from) try { practice().carry(from, to) } catch {}
 }
 ipcMain.handle('practice:load', async (_e, song: string) => { try { return practice().load(song) } catch { return null } })
-ipcMain.handle('practice:save', async (_e, song: string, data: unknown) => { try { practice().save(song, data); return true } catch { return false } })
+ipcMain.handle('practice:save', async (_e, song: string, data: unknown) => { if (resetting) return false; try { practice().save(song, data); return true } catch { return false } })
 ipcMain.handle('practice:forget', async (_e, song: string) => { try { practice().forget(song) } catch {} })
 ipcMain.handle('practice:saveCsv', async (_e, name: string, text: string) => {
   const result = await saveDialog({ defaultPath: join(app.getPath('documents'), name), filters: [{ name: 'CSV', extensions: ['csv'] }] })
@@ -2377,8 +2433,9 @@ ipcMain.handle('openWith:take', () => {
   return song
 })
 // Dev mode: open a file exactly as if the system had sent it
-// The trained hand model (dev and test builds): the renderer switches it, and
-// the hands a save works out here follow (handModelReader.ts)
+// The trained hand model, always on (6. 12.): the hands a save works out here
+// come from it too (handModelReader.ts). The renderer still says so at start.
+setHandModelOn(true)
 ipcMain.handle('hands:model', (_e, on: boolean) => { setHandModelOn(!!on); if (on) loadHandReads() })
 
 // The model's readings, kept between sessions (practice/handPrescan.ts reads
@@ -2406,6 +2463,7 @@ function saveHandReadsSoon(): void {
 }
 ipcMain.handle('handReads:load', () => { loadHandReads(); return { readings: allReadings(), done: handReadsDone } })
 ipcMain.handle('handReads:add', (_e, readings: StoredReadings, done: string[]) => {
+  if (resetting) return
   loadHandReads()
   addReadings(readings)
   handReadsDone.push(...done)

@@ -210,9 +210,8 @@ export function ScoreTestPanel() {
 interface HandRow { name: string; notes: number; changed: number; engineSure: number; modelSure: number; ms: number }
 export function HandReadingPanel() {
   const midi = useStore(s => s.midi)
-  const [on, setOn] = useState(handModelOn())
+  const on = handModelOn()
   const [rows, setRows] = useState<HandRow[] | null>(null)
-  const pick = (v: boolean) => { setHandModelOn(v); setOn(v); if (v) void prescanLibrary() }
   const scan = useHandPrescan()
   const stats = readingStats()
   const reopen = async () => {
@@ -244,10 +243,8 @@ export function HandReadingPanel() {
   return (
     <div style={devBox}>
       <div style={devHead}>Hand reading · test builds only</div>
-      <div>Which reads the hands of a piano part Orfeo has to guess (one track, two pianos played as one, Prepare for practice). The file's own staves or hand tracks are never re-read. After switching, open the song again: a song already split and saved keeps its hands.</div>
+      <div>The trained model ({HAND_MODEL_NAME}) reads the hands of every piano part Orfeo has to guess (one track, two pianos played as one, Prepare for practice), always, in every build: no switch. The file's own staves or hand tracks are never re-read. Compare shows what the old engine alone would have made of the open song.</div>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
-        <OptionBtn active={on} onClick={() => pick(true)}>Trained model ({HAND_MODEL_NAME})</OptionBtn>
-        <OptionBtn active={!on} onClick={() => pick(false)}>Today's engine</OptionBtn>
         <OptionBtn active={false} onClick={() => { void reopen() }}>Open the song again</OptionBtn>
         <OptionBtn active={false} onClick={compare}>Compare on the open song</OptionBtn>
       </div>

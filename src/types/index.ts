@@ -297,6 +297,9 @@ declare global {
       handReadsLoad:       () => Promise<{ readings: [string, string][]; done: string[] }>
       handReadsAdd:        (readings: [string, string][], done: string[]) => Promise<void>
       handReadsForget:     () => Promise<void>
+      resetSettings:       (opts: { keyboards: boolean }) => Promise<boolean>
+      resetLibrary:        (parts: string[]) => Promise<boolean>
+      devFreshWindow:      () => Promise<string>
       saveHandShare:       (name: string, bytes: Uint8Array) => Promise<string | null>
       copyMidiToLibrary:   (sourcePath: string, libraryFolder: string) => Promise<string>
       // Foreign format import cache
@@ -379,6 +382,6 @@ export interface TapSession {
 export type SettingsGroupId =
   // 'playback-editing' is the Playback group (its id kept so saved choices still apply)
   | 'audio' | 'midi-files-library' | 'playback-editing' | 'practice' | 'editing'
-  | 'notation' | 'keyboard' | 'piano-roll' | 'appearance' | 'midi' | 'language'
+  | 'notation' | 'keyboard' | 'piano-roll' | 'appearance' | 'midi' | 'language' | 'reset'
   // dev mode only (simAvailable): every test tool
   | 'devtools'

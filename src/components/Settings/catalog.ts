@@ -35,6 +35,7 @@ export type SettingId =
   | 'showLanguageSwitcher' | 'followSystemLanguage' | 'menuLanguages' | 'translations' | 'translationUpdates'
   | 'midiKeyboards' | 'midiReconnect' | 'liveResponse' | 'latencyOffset' | 'gmOutput' | 'touchResponse' | 'duplicateFilter'
   | 'pedalsControls' | 'delayCheck' | 'midiTools'
+  | 'resetSettings' | 'devReset' | 'devFreshWindow'
   | 'keyLights' | 'devKeyboard' | 'devKeyRange' | 'devKeyLights' | 'devExplorers' | 'devClosingWarning' | 'devQueue' | 'devLyrics' | 'devOpenWith' | 'devSupportNote' | 'devTranslations' | 'devPracticeKeys' | 'devPianist' | 'devListen' | 'devPracticeHistory' | 'devScore' | 'devHands' | 'devArranger' | 'devMovedSongs'
 
 export interface SettingInfo {
@@ -77,6 +78,7 @@ export const GROUPS: GroupInfo[] = [
     stack: [['handColors', 'tooltips', 'tours', 'appZoom', 'fitToWindow', 'theme']] },
   { id: 'language', name: t`Language`, intro: t`Choose your language`, manualUrl: 'https://orfeo.cc/docs/settings/language',
     stack: [['showLanguageSwitcher', 'followSystemLanguage', 'menuLanguages', 'translations', 'translationUpdates']] },
+  { id: 'reset', name: t`Reset`, intro: t`Start over`, manualUrl: 'https://orfeo.cc/docs' },
   // Dev mode only (simAvailable) — its words are plain strings, kept out of the translations
   { id: 'devtools', name: 'Dev Tools', intro: 'Test tools, dev mode only', manualUrl: 'https://orfeo.cc/docs',
     // dev mode only: grouped so a test tool is found by what it tests
@@ -84,6 +86,7 @@ export const GROUPS: GroupInfo[] = [
       { key: 'dev-keyboards', name: 'MIDI keyboards', ids: ['devKeyboard', 'devKeyRange', 'devKeyLights', 'devExplorers'] },
       { key: 'dev-practice', name: 'Practice mode', ids: ['devPracticeKeys', 'devPianist', 'devListen', 'devPracticeHistory', 'devScore', 'devHands', 'devArranger', 'devQueue'] },
       { key: 'dev-language', name: 'Language', ids: ['devTranslations'] },
+      { key: 'dev-start', name: 'Starting over', ids: ['devFreshWindow', 'devReset'] },
       { key: 'dev-other', name: 'Other', ids: ['devClosingWarning', 'devLyrics', 'devMovedSongs', 'devOpenWith', 'devSupportNote'] },
     ] },
 ]
@@ -380,7 +383,7 @@ with octave buttons to move them. Notes beyond their edges show fainter on the k
   { id: 'devScore', group: 'devtools', name: 'The score', summary: 'How the practice score reads the song.',
     description: 'Shows how the score in practice mode was written from the song (grid, key, simplified or not) and switches between score and piano roll and the ways of writing it. Saves nothing.',
     keywords: 'dev test practice score notation staff sheet music vexflow' },
-  { id: 'devHands', group: 'devtools', name: 'Hand reading', summary: "The trained hand model or today's engine, compared on the open song.",
+  { id: 'devHands', group: 'devtools', name: 'Hand reading', summary: 'The trained hand model, always on; compared with the old engine on the open song.',
     description: "Switch which reads the hands of a piano part Orfeo has to guess: the trained hand model (on by default in test builds) or today's engine, and compare the two on the open song: notes moved to the other hand, notes each is sure of, time taken. Session only, nothing saved.",
     keywords: 'dev test hands hand model neural network engine left right split confidence sure' },
   { id: 'devArranger', group: 'devtools', name: 'The arranger', summary: "Rebuild the open song's piano part, easier to play or with the tune on top.",
@@ -413,6 +416,17 @@ with octave buttons to move them. Notes beyond their edges show fainter on the k
   { id: 'devSupportNote', group: 'devtools', name: 'Support note', summary: 'Show the note and the new-version dot.',
     description: 'Shows the small note that offers ways to support Orfeo, in its usual and Microsoft Store forms, and the dot on the update button.',
     keywords: 'dev test support note store update dot' },
+  { id: 'devFreshWindow', group: 'devtools', name: 'Fresh-install window', summary: 'A second Orfeo that starts like a new install.',
+    description: 'Opens a second Orfeo with its own empty memory, made new each time: pick a Library, the first read, the first-start tours. Your everyday window is never touched.',
+    keywords: 'dev test fresh install new install first start onboarding clean profile window' },
+  { id: 'devReset', group: 'devtools', name: 'Reset Library', summary: 'Forget the Library and what is tied to it, part by part.',
+    description: 'Forgets the Library folder and its readings, tags and favourites, the playlist, tapped tempos and practice history, the parts you tick. Song files are never touched; a copy goes to Reset backups first.',
+    keywords: 'dev test reset library forget tags favourites playlist tempos practice history wipe clear' },
+  // ── Reset
+  { id: 'resetSettings', group: 'reset', name: t`Reset settings`, summary: t`Every option back to how Orfeo starts.`,
+    description: t`Puts every option back to how Orfeo starts, and the first-start tours show again.
+Your Library, tags, favourites, tapped tempos, playlist and practice history stay. Turn on Forget my keyboards too to have Orfeo meet your keyboards anew.`,
+    keywords: 'reset restore defaults default factory settings start over clear preferences options' },
 ]
 
 export const SETTING_BY_ID = Object.fromEntries(SETTINGS.map(s => [s.id, s])) as Record<SettingId, SettingInfo>
@@ -431,6 +445,7 @@ export const QUICK_LAYOUT: Record<SettingsGroupId, QuickItem[]> = {
   'piano-roll': ['rollZoom', 'barNumbers', 'playbar'],
   'appearance': ['appZoom', 'tooltips'],
   'language': [],
+  'reset': [],
   // Settings window only for now
   'midi': [],
   'devtools': [],

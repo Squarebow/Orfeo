@@ -6,6 +6,7 @@ import { ExplorersHearPreview, UnsavedWarningPreview } from './playback'
 import { QueueTestPanel, LyricsTestPanel, OpenWithTestPanel, MovedSongsTestPanel } from './library'
 import { TranslationsTestPanel } from './language'
 import { SupportNotePreview } from './appearance'
+import { ResetLibraryPanel, FreshWindowPanel, RESET_DEV_ICONS } from './reset'
 
 // ── Dev Tools — every "test builds only" tool in one group, shown only in dev
 // mode (simAvailable: npm run dev, test builds, Ctrl+Alt+Shift+D). Each tool is
@@ -29,4 +30,6 @@ export const DEVTOOLS_DEFS: SettingDef[] = [
   { id: 'devOpenWith', icon: MousePointerClick, kind: 'choice', Control: OpenWithTestPanel },
   { id: 'devTranslations', icon: Languages, kind: 'choice', Control: TranslationsTestPanel },
   { id: 'devSupportNote', icon: Heart, kind: 'choice', Control: SupportNotePreview },
+  { id: 'devFreshWindow', icon: RESET_DEV_ICONS.fresh, kind: 'choice', Control: FreshWindowPanel },
+  { id: 'devReset', icon: RESET_DEV_ICONS.library, kind: 'choice', Control: ResetLibraryPanel },
 ]

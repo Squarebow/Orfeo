@@ -6,11 +6,12 @@ import './index.css'
 // Dev builds only: simulated USB keyboards (Settings -> MIDI Keyboard), installed
 // before the app first asks for MIDI access
 import './utils/midiSimulator'
-// Dev and test builds: the trained hand model reads the hands (Settings ›
-// Dev Tools › Hand reading switches back to today's engine)
+// The trained hand model reads the hands, in every build, always (6. 12., the
+// user: no switch; the Lessons view and every test depend on it), and the
+// Library is read ahead in the background
 import { setHandModelOn } from './utils/handModelReader'
 import { startHandPrescan } from './practice/handPrescan'
-if (import.meta.env.DEV || import.meta.env.MODE === 'test-build') { setHandModelOn(true); startHandPrescan() }
+setHandModelOn(true); startHandPrescan()
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
