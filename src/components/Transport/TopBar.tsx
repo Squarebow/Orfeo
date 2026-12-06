@@ -1,8 +1,8 @@
-import { useCallback, useRef, useEffect, useState } from 'react'
+import { useCallback, useRef, useEffect, useLayoutEffect, useState } from 'react'
 import {
   Play, Pause, SkipBack, SkipForward, Repeat,
   FolderOpen, RotateCcw, ChevronUp, ChevronDown, Check,
-  Rewind, FastForward,
+  Rewind, FastForward, Settings,
 } from 'lucide-react'
 import { useStore } from '../../store'
 import { usePlayback } from '../../hooks/usePlayback'
@@ -66,6 +66,60 @@ export function useTitlebarOverlayInset(): number {
   }, [])
 
   return inset
+}
+
+// ── Under the logo: Settings, always, then Language when it's switched on.
+// Settings is first so it never moves when Language comes or goes. The row
+// takes no room of its own (no height, no width), so the logo, the open-file
+// button and everything after them stay put whether Language shows or not;
+// the labels run on under the open-file button. ─────────────────────────────
+// Kept at the foot of the top bar however tall the bar is (the loop row makes it
+// taller and moves the logo down): measured, and moved whenever the bar changes.
+const LOGO_TOOLS_FOOT = 9   // px between the labels and the bar's bottom edge
+function LogoTools() {
+  const rowRef = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const row = rowRef.current
+    const bar = row?.closest('.topbar-scroll')?.parentElement
+    if (!row || !bar) return
+    const scroll = row.closest('.topbar-scroll') as HTMLElement
+    let top = 28
+    const place = () => {
+      const btn = row.querySelector('button')
+      if (!btn) return
+      // the scrolling row keeps room below itself for the labels (and the
+      // tempo-warning dot): down to the bar's bottom edge, however tall the bar
+      const pad = parseFloat(scroll.style.paddingBottom) || 0
+      const room = Math.max(38, Math.floor(bar.getBoundingClientRect().bottom - (scroll.getBoundingClientRect().bottom - pad)))
+      if (room !== pad) { scroll.style.paddingBottom = `${room}px`; scroll.style.marginBottom = `${-room}px` }
+      const delta = bar.getBoundingClientRect().bottom - LOGO_TOOLS_FOOT - btn.getBoundingClientRect().bottom
+      if (Math.abs(delta) < 0.5) return
+      top += delta
+      // the row still takes no height: what goes on top comes off below
+      row.style.marginTop = `${top}px`
+      row.style.marginBottom = `${-top - 1}px`
+    }
+    place()
+    const ro = new ResizeObserver(place)
+    ro.observe(bar)
+    if (row.parentElement) ro.observe(row.parentElement)
+    return () => ro.disconnect()
+  }, [])
+  return (
+    // at the foot of the top bar, a clear gap under the version (6. 12., the user)
+    <div ref={rowRef} style={{ height: 0, width: 0, marginTop: 28, marginBottom: -29, display: 'flex', alignItems: 'center', gap: 14, whiteSpace: 'nowrap', overflow: 'visible' }}>
+      <Tooltip title={t`Settings (Ctrl+,)`} description={t`Every option in Orfeo, in one window.`} placement="bottom">
+        <button className="app-no-drag" aria-label={t`Settings`} onClick={() => useStore.getState().openSettingsWindow()}
+          style={{ display: 'flex', alignItems: 'center', gap: 5, background: 'none', border: 'none', padding: 0, cursor: 'pointer', color: 'var(--text-inactive)', transition: 'color 0.15s' }}
+          onMouseEnter={e => e.currentTarget.style.color = 'var(--text-amber)'}
+          onMouseLeave={e => e.currentTarget.style.color = 'var(--text-inactive)'}>
+          <Settings size={15} strokeWidth={1.5} style={{ color: 'var(--text-amber)', flexShrink: 0 }} />
+          <span style={{ fontSize: 9, textTransform: 'uppercase', letterSpacing: '0.1em', fontFamily: 'var(--font-mono)', lineHeight: 1 }}>{t`Settings`}</span>
+        </button>
+      </Tooltip>
+      <LanguageSwitcher />
+    </div>
+  )
 }
 
 export default function TopBar() {
@@ -278,7 +332,7 @@ transpose, and playback to defaults.`} placement="bottom">
               </span>
             </span>
           </Tooltip>
-          <LanguageSwitcher />
+          <LogoTools />
         </div>
         <Tooltip title={t`Open a file (Ctrl+O)`} description={t`Loads a supported file from
 disk to start a new session.`} placement="bottom">
@@ -316,8 +370,13 @@ Right-click to show it as a speed in percent.`}
           <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}
             onContextMenu={(e) => { e.preventDefault(); const r = e.currentTarget.getBoundingClientRect(); setTempoMenu({ x: r.left, y: r.bottom + 6 }) }}>
             <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 1 }}>
-              {/* the unit sits in the label, so the number keeps one width in both modes */}
-              <span style={{ color: 'var(--text-muted)', fontSize: 9, textTransform: 'uppercase', letterSpacing: '0.1em', fontFamily: 'var(--font-mono)', lineHeight: 1 }}>{asPercent ? t`SPEED %` : t`BPM`}</span>
+              {/* the unit sits in the label, so the number keeps one width in both modes;
+                  both words are stacked in one cell (only the current one seen), so the
+                  label keeps the wider one's room and BPM ↔ % never moves what's beside it */}
+              <span style={{ display: 'inline-grid', color: 'var(--text-muted)', fontSize: 9, textTransform: 'uppercase', letterSpacing: '0.1em', fontFamily: 'var(--font-mono)', lineHeight: 1 }}>
+                <span aria-hidden={asPercent} style={{ gridArea: '1 / 1', whiteSpace: 'nowrap', visibility: asPercent ? 'hidden' : 'visible' }}>{t`BPM`}</span>
+                <span aria-hidden={!asPercent} style={{ gridArea: '1 / 1', whiteSpace: 'nowrap', visibility: asPercent ? 'visible' : 'hidden' }}>{t`SPEED %`}</span>
+              </span>
               <span style={{ color: 'var(--text-muted)', fontSize: 9, textTransform: 'uppercase', letterSpacing: '0.1em', fontFamily: 'var(--font-mono)', lineHeight: 1 }}>{t`TEMPO`}</span>
             </div>
             <BpmValue

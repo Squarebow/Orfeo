@@ -11,8 +11,9 @@ import { useStore } from '../../store'
 const MENU_WIDTH = 150
 const WEBLATE_PROJECT = 'https://hosted.weblate.org/projects/orfeo/app/'
 
-// ── Language icon under the logo. Translations are still growing, so it's marked
-// beta; a text with no translation yet simply stays in English. ───────────────
+// ── Language, under the logo after Settings (TopBar's LogoTools row), when
+// switched on. Translations are still growing, so it's marked beta; a text with
+// no translation yet simply stays in English. ─────────────────────────────────
 export function LanguageSwitcher() {
   const [menu, setMenu] = useState<{ x: number; y: number } | null>(null)
   const menuRef = useRef<HTMLDivElement>(null)
@@ -34,11 +35,10 @@ export function LanguageSwitcher() {
     if (choice === 0) void changeLanguage(code)
   }
 
-  if (!show) return <div style={{ height: 0, marginTop: 12, marginBottom: -13 }} />
+  if (!show) return null
   return (
-    // Takes no height of its own, so the logo stays where it was. No transform
-    // here: it would trap the menu inside the top bar, where it can't be seen.
-    <div style={{ height: 0, marginTop: 12, marginBottom: -13 }}>
+    // No transform here: it would trap the menu inside the top bar, where it can't be seen.
+    <div style={{ display: 'flex', alignItems: 'center' }}>
       <Tooltip disabled={!!menu} title={t`Language (beta)`} description={t`Translations are a work in progress, so some texts stay in English.`} placement="bottom">
         <button
           className="app-no-drag"
@@ -51,7 +51,7 @@ export function LanguageSwitcher() {
           onMouseEnter={e => e.currentTarget.style.color = 'var(--text-amber)'}
           onMouseLeave={e => { if (!menu) e.currentTarget.style.color = 'var(--text-inactive)' }}
         >
-          <Languages size={15} strokeWidth={1.5} />
+          <Languages size={15} strokeWidth={1.5} style={{ color: 'var(--text-amber)', flexShrink: 0 }} />
           <span style={{ fontSize: 9, textTransform: 'uppercase', letterSpacing: '0.1em', fontFamily: 'var(--font-mono)', lineHeight: 1 }}>{t`Language`}</span>
         </button>
       </Tooltip>

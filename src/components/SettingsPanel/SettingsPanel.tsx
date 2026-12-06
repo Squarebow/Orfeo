@@ -1910,17 +1910,7 @@ export default function SettingsPanel() {
             ))}
           </div>
 
-          {/* ── Open settings — pinned at the top of Setup, never scrolls away ── */}
-          {activeTab === 'settings' && (
-            <div style={{ flexShrink: 0, padding: '8px 14px', borderBottom: '1px solid var(--bg-tile)' }}>
-              <button onClick={() => useStore.getState().openSettingsWindow()}
-                style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7, padding: '7px 10px', borderRadius: 4, cursor: 'pointer',
-                  border: '1px solid var(--accent-amber-strong)', background: 'var(--accent-amber-medium)', color: 'var(--text-amber)',
-                  fontSize: 'var(--text-xs)', fontWeight: 600, letterSpacing: '0.06em', textTransform: 'uppercase', fontFamily: 'var(--font-ui)' }}>
-                <Settings size={13} strokeWidth={1.5} /> {t`Open settings`}
-              </button>
-            </div>
-          )}
+          {/* Settings opens from the top bar, under the logo (6. 12., the user) */}
 
           {/* Panel content */}
           <div style={{ flex: 1, overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>

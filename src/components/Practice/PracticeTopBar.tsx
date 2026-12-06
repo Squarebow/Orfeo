@@ -39,6 +39,8 @@ const ROW_H = 74
 const CENTRE_SIDE = 300, CENTRE_LEFT = 64
 
 const bigValue: CSSProperties = { color: 'var(--text-active)', fontFamily: 'var(--font-mono)', fontSize: 20, fontWeight: 700, lineHeight: 1, whiteSpace: 'nowrap' }
+/** The small "70 % of the song" / "92 BPM" note beside the tempo */
+const songShare: CSSProperties = { fontFamily: 'var(--font-ui)', fontSize: 11, color: 'var(--text-muted)', whiteSpace: 'nowrap', marginBottom: 2 }
 
 function Chevrons({ up, down, upOff, downOff, upLabel, downLabel }: {
   up: () => void; down: () => void; upOff?: boolean; downOff?: boolean; upLabel: string; downLabel: string
@@ -280,10 +282,11 @@ export default function PracticeTopBar() {
                     <span style={{ ...featValue, fontSize: 11, display: 'inline-block', marginBottom: 2 }}>{asPercent ? '%' : t`BPM`}</span>
                   </Reserve>
                   {/* the other way of saying it, once you've changed it: "70 % of the song" (5. 12. review) */}
+                  {/* room for both ways of saying it, so BPM ↔ % never moves what's beside it */}
                   {pct !== 100 && (
-                    <span style={{ fontFamily: 'var(--font-ui)', fontSize: 11, color: 'var(--text-muted)', whiteSpace: 'nowrap', marginBottom: 2 }}>
-                      {asPercent ? t`${liveBpm} BPM` : t`${pct} % of the song`}
-                    </span>
+                    <Reserve options={[t`${liveBpm} BPM`, t`${pct} % of the song`].map((x, i) => <span key={i} style={songShare}>{x}</span>)}>
+                      <span style={songShare}>{asPercent ? t`${liveBpm} BPM` : t`${pct} % of the song`}</span>
+                    </Reserve>
                   )}
                 </span>
               </span>
