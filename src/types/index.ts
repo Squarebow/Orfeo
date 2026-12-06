@@ -300,6 +300,7 @@ declare global {
       resetSettings:       (opts: { keyboards: boolean }) => Promise<boolean>
       resetLibrary:        (parts: string[]) => Promise<boolean>
       devFreshWindow:      () => Promise<string>
+      devIsFreshWindow:    () => Promise<boolean>
       saveHandShare:       (name: string, bytes: Uint8Array) => Promise<string | null>
       copyMidiToLibrary:   (sourcePath: string, libraryFolder: string) => Promise<string>
       // Foreign format import cache

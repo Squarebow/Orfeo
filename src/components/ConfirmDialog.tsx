@@ -123,6 +123,7 @@ export function ConfirmDialogHost() {
             const isPrimary    = i === 0
             const isDestructive = i === state.destructiveIndex
             const isSecondary  = i === state.secondaryIndex
+            const isDanger     = isPrimary && !!state.dangerPrimary
             return (
               <button
                 key={i}
@@ -132,9 +133,9 @@ export function ConfirmDialogHost() {
                   borderRadius: 'var(--radius-sm)',
                   fontSize: 'var(--text-sm)',
                   cursor: 'pointer',
-                  border:      isPrimary ? 'none' : isSecondary ? '1px solid var(--text-amber)' : '1px solid var(--text-inactive)',
-                  background:  isPrimary ? 'var(--text-amber)' : isSecondary ? 'var(--bg-modal-header)' : 'transparent',
-                  color:       isPrimary ? 'var(--bg-modal-header)' : isSecondary ? 'var(--text-amber)' : isDestructive ? 'var(--color-input-error)' : 'var(--text-default)',
+                  border:      isDanger ? '1px solid var(--status-error-hover)' : isPrimary ? 'none' : isSecondary ? '1px solid var(--text-amber)' : '1px solid var(--text-inactive)',
+                  background:  isDanger ? 'var(--status-error)' : isPrimary ? 'var(--text-amber)' : isSecondary ? 'var(--bg-modal-header)' : 'transparent',
+                  color:       isDanger ? '#fff' : isPrimary ? 'var(--bg-modal-header)' : isSecondary ? 'var(--text-amber)' : isDestructive ? 'var(--color-input-error)' : 'var(--text-default)',
                   fontWeight:  isPrimary || isSecondary ? 600 : 400,
                   fontFamily:  'var(--font-ui)',
                 }}

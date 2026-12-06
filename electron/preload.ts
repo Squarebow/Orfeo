@@ -90,6 +90,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
   resetSettings:      (opts: { keyboards: boolean }) => ipcRenderer.invoke('reset:settings', opts),
   resetLibrary:       (parts: string[]) => ipcRenderer.invoke('reset:library', parts),
   devFreshWindow:     () => ipcRenderer.invoke('dev:freshWindow'),
+  devIsFreshWindow:   () => ipcRenderer.invoke('dev:isFreshWindow'),
   saveHandShare:      (name: string, bytes: Uint8Array) => ipcRenderer.invoke('hands:saveShare', name, bytes),
   copyMidiToLibrary:  (sourcePath: string, libraryFolder: string) => ipcRenderer.invoke('fs:copyMidiToLibrary', sourcePath, libraryFolder),
   // Foreign format import cache

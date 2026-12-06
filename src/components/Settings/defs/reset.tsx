@@ -1,9 +1,10 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { RotateCcw, Trash2, AppWindow } from 'lucide-react'
 import type { SettingDef } from '../types'
 import { Switch, ButtonRow, OptionBtn } from '../controls'
 import { t } from '../../../utils/i18n'
 import { confirmSongAway } from '../../../utils/unsavedPrompt'
+import { confirmDialog } from '../../../utils/confirmController'
 import { LIBRARY_PARTS, type LibraryPart } from '../../../utils/resetPrefs'
 
 // ── Settings › Reset (utils/resetPrefs.ts): every option back to how a new
@@ -76,52 +77,64 @@ const PART_NAMES: Record<LibraryPart, string> = {
   practice: 'Practice history',
 }
 
-/** Reset Library: forgets the parts ticked, on this setup's own memory. A copy goes to "Reset backups" first. */
+/** Reset Library: forgets the parts ticked. Works only in a fresh-install window
+ *  (6. 12., the user): in your everyday window the button stays greyed. */
 export function ResetLibraryPanel() {
   const [parts, setParts] = useState<LibraryPart[]>([...LIBRARY_PARTS])
-  const [asking, setAsking] = useState(false)
+  const [fresh, setFresh] = useState<boolean | null>(null)
   const [failed, setFailed] = useState(false)
+  useEffect(() => { void window.electronAPI.devIsFreshWindow().then(setFresh).catch(() => setFresh(false)) }, [])
   const toggle = (p: LibraryPart) => setParts(ps => ps.includes(p) ? ps.filter(x => x !== p) : LIBRARY_PARTS.filter(x => x === p || ps.includes(x)))
   const reset = async () => {
+    setFailed(false)
+    const what = parts.map(p => `• ${PART_NAMES[p]}`).join('\n')
+    const choice = await confirmDialog({
+      title: 'Reset Library?',
+      message: 'This window forgets what you ticked:',
+      detail: what + '\n\n' + (parts.includes('folder') ? 'Orfeo reloads at once and asks for your MIDI folder again, then reads every song (about 3 minutes). ' : 'Orfeo reloads at once. ')
+        + "Your song files on disk and your settings are not touched. A copy of what goes is kept in \"Reset backups\" in this window's own memory folder. Your everyday Orfeo is not affected.",
+      buttons: ['Reset Library', 'Cancel'],
+      dangerPrimary: true,
+      startOnSafe: true,
+    })
+    if (choice !== 0) return
     if (!(await confirmSongAway('Save your changes before resetting the Library?', 'Reset Without Saving', 'Save All & Reset'))) return
     if (!(await window.electronAPI.resetLibrary(parts))) setFailed(true)
   }
+  const usable = fresh === true && parts.length > 0
   return (
     <div style={devBox}>
-      <div>Tick what Orfeo forgets. Orfeo reloads at once.</div>
+      <div>{fresh === false
+        ? 'Works only in a fresh Orfeo (Start fresh, above): your everyday memory is never reset from here.'
+        : 'Tick what Orfeo forgets. Orfeo reloads at once.'}</div>
       {LIBRARY_PARTS.map(p => (
-        <label key={p} style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', color: 'var(--text-default)' }}>
+        <label key={p} style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', color: 'var(--text-default)', opacity: fresh === false ? 0.45 : 1 }}>
           <Switch value={parts.includes(p)} onChange={() => toggle(p)} label={PART_NAMES[p]} />{PART_NAMES[p]}
         </label>
       ))}
-      {!asking ? (
-        <ButtonRow gap={6}>
-          <button disabled={!parts.length} onClick={() => { setAsking(true); setFailed(false) }} style={{ ...btn(true), opacity: parts.length ? 1 : 0.45 }}>Reset Library…</button>
-        </ButtonRow>
-      ) : (
-        <>
-          <div style={{ color: 'var(--status-error-hover)' }}>This is your real setup when run in your everyday window. Forget {parts.length === LIBRARY_PARTS.length ? 'all of it' : `${parts.length} of ${LIBRARY_PARTS.length} parts`}?</div>
-          <ButtonRow gap={6}>
-            <button onClick={() => void reset()} style={btn(true)}>Forget now</button>
-            <button onClick={() => setAsking(false)} style={btn()}>Cancel</button>
-          </ButtonRow>
-        </>
-      )}
+      <ButtonRow gap={6}>
+        <button disabled={!usable} onClick={() => void reset()} style={{ ...btn(true), opacity: usable ? 1 : 0.45, cursor: usable ? 'pointer' : 'default' }}>Reset Library…</button>
+      </ButtonRow>
       {failed && <div style={{ color: 'var(--status-error-hover)' }}>The reset failed. Nothing was forgotten.</div>}
     </div>
   )
 }
 
-/** A second Orfeo window that starts like a new install (its own empty memory, every time) */
+/** Orfeo starts again like a new install, in place of this window (its own empty memory, every time) */
 export function FreshWindowPanel() {
-  const [opened, setOpened] = useState(false)
+  const [opening, setOpening] = useState(false)
+  const open = async () => {
+    if (!(await confirmSongAway('Save your changes before Orfeo starts fresh?', 'Start Fresh Without Saving', 'Save All & Start Fresh'))) return
+    setOpening(true)
+    void window.electronAPI.devFreshWindow()
+  }
   return (
     <div style={devBox}>
-      <div>Songs it saves still go into the Library folder on disk.</div>
+      <div>This window closes and a fresh Orfeo opens in its place, on its own (a few seconds). To get back to your everyday Orfeo, close the fresh one and start Orfeo again as usual (npm run dev). Songs it saves still go into the Library folder on disk.</div>
       <ButtonRow gap={6}>
-        <OptionBtn active={false} onClick={() => { void window.electronAPI.devFreshWindow().then(() => setOpened(true)) }}>Open a fresh-install window</OptionBtn>
+        <OptionBtn active={false} onClick={() => { if (!opening) void open() }}>Start fresh</OptionBtn>
       </ButtonRow>
-      {opened && <div>Opening… it takes a few seconds. Close it like any window when you're done.</div>}
+      {opening && <div>Starting a fresh Orfeo… this window closes in a moment.</div>}
     </div>
   )
 }

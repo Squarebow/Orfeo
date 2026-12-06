@@ -317,11 +317,15 @@ ipcMain.handle('reset:settings', async (e, opts: { keyboards?: boolean }) => {
   reloadAfterReset(win)
   return true
 })
+/** This Orfeo is a fresh-install window (opened from Dev Tools, its own empty memory) */
+const isFreshWindow = process.env.ORFEO_FRESH_INSTALL === '1'
+ipcMain.handle('dev:isFreshWindow', () => isFreshWindow)
 /** Reset Library (Dev Tools): forgets the parts chosen. A copy of everything it
- *  takes goes to "Reset backups" beside the settings first. Song files are never touched. */
+ *  takes goes to "Reset backups" beside the settings first. Song files are never
+ *  touched. Only in a fresh-install window (6. 12., the user): never your everyday memory. */
 ipcMain.handle('reset:library', async (e, asked: unknown) => {
   const parts = libraryParts(asked)
-  if (!parts.length) return false
+  if (!parts.length || !isFreshWindow) return false
   resetting = true
   const dir = app.getPath('userData')
   const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')
@@ -337,17 +341,33 @@ ipcMain.handle('reset:library', async (e, asked: unknown) => {
   reloadAfterReset(BrowserWindow.fromWebContents(e.sender))
   return true
 })
-/** Dev Tools: a second Orfeo window that starts like a new install — its own
- *  empty settings folder each time (the old ones are cleared). Songs it saves
- *  still go into the real Library on disk. */
+/** Dev Tools: Orfeo starts again like a new install — its own empty memory
+ *  folder, made new each time — and this window closes (6. 12., the user: the
+ *  fresh one must not depend on this one). In npm run dev the fresh one gets its
+ *  own page server (a second electron-vite), so closing this window, which ends
+ *  this one's server, can't leave it blank. Songs it saves still go into the
+ *  real Library on disk. */
 ipcMain.handle('dev:freshWindow', async () => {
   const root = join(tmpdir(), 'orfeo-fresh-install')
   try { await rm(root, { recursive: true, force: true }) } catch { /* one still open holds it: a new name */ }
   const home = existsSync(root) ? `${root}-${Date.now()}` : root
   await mkdir(home, { recursive: true })
-  const args = app.isPackaged ? [] : [app.getAppPath()]
-  const child = spawn(process.execPath, args, { env: { ...process.env, PORTABLE_EXECUTABLE_DIR: home }, detached: true, stdio: 'ignore' })
+  const env: NodeJS.ProcessEnv = { ...process.env, PORTABLE_EXECUTABLE_DIR: home, ORFEO_FRESH_INSTALL: '1' }
+  // its own page server, never this window's
+  delete env.ELECTRON_RENDERER_URL
+  // for checking the fresh window from outside (test scripts): its own debugging port
+  const debugPort = process.env.ORFEO_FRESH_DEBUG_PORT
+  delete env.ORFEO_FRESH_DEBUG_PORT
+  const child = app.isPackaged
+    ? spawn(process.execPath, debugPort ? [`--remote-debugging-port=${debugPort}`] : [], { env, detached: true, stdio: 'ignore' })
+    // npm run dev: electron-vite straight from node, no shell, so no console
+    // window of its own (closing one ended the app; the user works in VS Code)
+    : spawn(process.env.npm_node_execpath || 'node',
+        [join(app.getAppPath(), 'node_modules', 'electron-vite', 'bin', 'electron-vite.js'), 'dev', ...(debugPort ? [`--remoteDebuggingPort=${debugPort}`] : [])],
+        { cwd: app.getAppPath(), env, detached: true, stdio: 'ignore', windowsHide: true })
   child.unref()
+  // a moment for the new one to get going, then this window closes
+  setTimeout(() => app.quit(), 1500)
   return home
 })
 
