@@ -1,3 +1,4 @@
+import { freshLaunch, dataHome } from './freshLaunch'
 import { app, BrowserWindow, ipcMain, dialog, shell, Menu, utilityProcess, MessageChannelMain, type UtilityProcess } from 'electron'
 import { autoUpdater } from 'electron-updater'
 import { join, basename, dirname, extname, resolve } from 'path'
@@ -343,28 +344,24 @@ ipcMain.handle('reset:library', async (e, asked: unknown) => {
 })
 /** Dev Tools: Orfeo starts again like a new install — its own empty memory
  *  folder, made new each time — and this window closes (6. 12., the user: the
- *  fresh one must not depend on this one). In npm run dev the fresh one gets its
- *  own page server (a second electron-vite), so closing this window, which ends
- *  this one's server, can't leave it blank. Songs it saves still go into the
- *  real Library on disk. */
+ *  fresh one must not depend on this one; how it starts: freshLaunch.ts). Songs
+ *  it saves still go into the real Library on disk. */
 ipcMain.handle('dev:freshWindow', async () => {
   const root = join(tmpdir(), 'orfeo-fresh-install')
   try { await rm(root, { recursive: true, force: true }) } catch { /* one still open holds it: a new name */ }
   const home = existsSync(root) ? `${root}-${Date.now()}` : root
   await mkdir(home, { recursive: true })
-  const env: NodeJS.ProcessEnv = { ...process.env, PORTABLE_EXECUTABLE_DIR: home, ORFEO_FRESH_INSTALL: '1' }
+  const env: NodeJS.ProcessEnv = { ...process.env, ORFEO_FRESH_HOME: home, ORFEO_FRESH_INSTALL: '1' }
   // its own page server, never this window's
   delete env.ELECTRON_RENDERER_URL
   // for checking the fresh window from outside (test scripts): its own debugging port
   const debugPort = process.env.ORFEO_FRESH_DEBUG_PORT
   delete env.ORFEO_FRESH_DEBUG_PORT
-  const child = app.isPackaged
-    ? spawn(process.execPath, debugPort ? [`--remote-debugging-port=${debugPort}`] : [], { env, detached: true, stdio: 'ignore' })
-    // npm run dev: electron-vite straight from node, no shell, so no console
-    // window of its own (closing one ended the app; the user works in VS Code)
-    : spawn(process.env.npm_node_execpath || 'node',
-        [join(app.getAppPath(), 'node_modules', 'electron-vite', 'bin', 'electron-vite.js'), 'dev', ...(debugPort ? [`--remoteDebuggingPort=${debugPort}`] : [])],
-        { cwd: app.getAppPath(), env, detached: true, stdio: 'ignore', windowsHide: true })
+  const how = freshLaunch({
+    isPackaged: app.isPackaged, execPath: process.execPath, appPath: app.getAppPath(),
+    portableFile: process.env.PORTABLE_EXECUTABLE_FILE, nodePath: process.env.npm_node_execpath, debugPort,
+  }, join)
+  const child = spawn(how.command, how.args, { cwd: how.cwd, env, detached: true, stdio: 'ignore', windowsHide: how.hidden })
   child.unref()
   // a moment for the new one to get going, then this window closes
   setTimeout(() => app.quit(), 1500)
@@ -2406,9 +2403,9 @@ ipcMain.handle('note:snooze', () => saveNotePrefs({ snoozeUntil: Date.now() + NO
 // portable exe. Storing prefs and cache there lets the user copy the exe +
 // Orfeo-Data/ folder to any machine and keep their settings intact.
 // Must be called before app.whenReady() so getPrefsPath() sees the correct path.
-if (process.env.PORTABLE_EXECUTABLE_DIR) {
-  app.setPath('userData', join(process.env.PORTABLE_EXECUTABLE_DIR, 'Orfeo-Data'))
-}
+// A fresh Orfeo (Dev Tools › Start fresh) uses its own folder first (freshLaunch.ts)
+const dataDir = dataHome(process.env)
+if (dataDir) app.setPath('userData', join(dataDir, 'Orfeo-Data'))
 
 // ── Open with Orfeo: a song double-clicked in the system ─────────────────────
 // Windows and Linux pass it on the command line; macOS sends open-file, which
