@@ -82,6 +82,11 @@ through winget.
 winget uninstall SquareBow.Orfeo
 ```
 
+This removes Orfeo but keeps your settings, library link and edited files,
+ready for a reinstall. To choose what happens to your data (including *Delete
+everything*, see [Uninstalling](#uninstalling)), add `--interactive`, or
+uninstall from Windows Settings › Apps.
+
 New versions usually reach winget within a day of their release.
 
 ---
