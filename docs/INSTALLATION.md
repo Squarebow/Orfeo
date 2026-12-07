@@ -17,6 +17,7 @@ keep your data.*
 
 - **Windows**
   - [At a glance](#at-a-glance)
+  - [Install with winget](#install-with-winget)
   - [Where your data lives](#where-your-data-lives)
   - [Updating](#updating)
   - [Uninstalling](#uninstalling)
@@ -50,6 +51,38 @@ page also lists `Orfeo-Update-<version>.exe`: the same installer, for copies of 
 themselves. You don't need to download it.
 
 </details>
+
+---
+
+## Install with winget
+
+On Windows 10 and 11 you can install Orfeo from Windows' built-in package
+manager. Open **Terminal** or **PowerShell** (no admin needed) and type:
+
+```
+winget install SquareBow.Orfeo
+```
+
+This installs the Setup build, the same as the download, so it also updates
+itself from inside the app as usual.
+
+**Update:** Orfeo tells you when a new version is out. Or update it from the
+terminal:
+
+```
+winget upgrade SquareBow.Orfeo
+```
+
+`winget upgrade --all` updates Orfeo together with every other app installed
+through winget.
+
+**Uninstall:**
+
+```
+winget uninstall SquareBow.Orfeo
+```
+
+New versions usually reach winget within a day of their release.
 
 ---
 

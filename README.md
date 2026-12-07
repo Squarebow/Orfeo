@@ -196,6 +196,8 @@ page:
 On Windows, Orfeo is also in the
 [Microsoft Store](https://apps.microsoft.com/detail/9NJ9Q01P8JQD), which keeps it
 up to date for you.
+Or install it from Windows' own package manager:
+`winget install SquareBow.Orfeo` ([more](docs/INSTALLATION.md#install-with-winget)).
 
 Not sure which, or want to know how they differ (auto-updates, where settings
 live)? See **[docs/INSTALLATION.md](docs/INSTALLATION.md)**.
