@@ -256,6 +256,7 @@ it.
 | 2. Version and tag | Git | `version` in `package.json` set to `X.Y.Z`, committed, tagged `vX.Y.Z`; the commit, the tag and `main` pushed to GitHub. |
 | 3. Run the workflow | GitHub → Actions → **Release** → **Run workflow** | Branch `main`, version `X.Y.Z`. Optional: *Pre-release* (installed copies don't update to it) and *Test run* (keeps the release as a draft). |
 | 4. Microsoft Store | GitHub → Actions → **Microsoft Store** → **Run workflow** | Once the release is out: version `X.Y.Z`, `submit` (default) or `draft`. Not for pre-releases. See below. |
+| 5. winget | Nothing to do | Every full release (not a draft or pre-release) is sent to winget by itself at the end of the Release run. By hand: GitHub → Actions → **winget** → **Run workflow**, version `X.Y.Z`. See below. |
 
 The workflow checks that the tag, `package.json` and the changelog agree,
 builds the installer (`Orfeo-Setup-X.Y.Z.exe`) and the portable app
@@ -370,6 +371,24 @@ One-time setup (Partner Center + GitHub):
 The key expires (Partner Center shows the date next to it): add a new key and
 update `AZURE_AD_APPLICATION_SECRET` before it does, or the Microsoft Store
 workflow stops with "Signing in to Partner Center failed".
+
+### winget
+
+Orfeo is in winget (Windows Package Manager) as `SquareBow.Orfeo`:
+`winget install SquareBow.Orfeo`. The last job of the Release workflow
+(`.github/workflows/winget.yml`) opens a pull request at
+[microsoft/winget-pkgs](https://github.com/microsoft/winget-pkgs) from the
+`Squarebow/winget-pkgs` fork with Microsoft's WingetCreate, with the new
+`Orfeo-Setup-X.Y.Z.exe` link and its checksum. winget's bots test-install it and merge it, usually within a day or two.
+If it failed, or to send an older release, run **winget** by hand with the version.
+
+One-time setup: a GitHub **classic** personal access token of the account that
+owns the fork (Settings → Developer settings → Personal access tokens → Tokens
+(classic) → Generate new token), scopes `public_repo` and `workflow` (WingetCreate
+first brings the fork up to date with winget's catalogue, which needs `workflow`),
+saved in this repo as the Actions secret `WINGET_TOKEN`. It expires on the date you chose: make a new
+one and update the secret before then, or the winget job stops with a sign-in
+error.
 
 ### macOS builds
 

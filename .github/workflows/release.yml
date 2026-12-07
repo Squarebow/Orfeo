@@ -21,6 +21,9 @@
 #              to 30 minutes to join; after that, or if they fail, the release goes out
 #              without them and their files join it when they finish (Re-run failed jobs).
 #
+# 4. winget  — a full release (not a draft or pre-release) goes to winget by itself
+#              (winget.yml): a pull request at microsoft/winget-pkgs with the new installer.
+#
 # The Microsoft Store is a separate step afterwards: Actions → Microsoft Store
 # (store.yml) with the same version sends this run's .appx to the Store.
 name: Release
@@ -317,7 +320,7 @@ jobs:
             gh release edit "$TAG" "${common[@]}" --draft=false --prerelease=false --latest
             echo "### Published $TAG" >> "$GITHUB_STEP_SUMMARY"
             echo "Installed copies of Orfeo will offer the update the next time they start." >> "$GITHUB_STEP_SUMMARY"
-            echo "Next, the Microsoft Store: Actions → **Microsoft Store** → Run workflow, version **${TAG#v}**." >> "$GITHUB_STEP_SUMMARY"
+            echo "winget gets it by itself (job 4). Next, the Microsoft Store: Actions → **Microsoft Store** → Run workflow, version **${TAG#v}**." >> "$GITHUB_STEP_SUMMARY"
           fi
           echo "https://github.com/$GITHUB_REPOSITORY/releases/tag/$TAG" >> "$GITHUB_STEP_SUMMARY"
           # say plainly what isn't there yet
@@ -328,3 +331,16 @@ jobs:
               echo "**${platform%%:*} files aren't on this release yet.** They join it by themselves if the job is still running; if it failed or was cancelled, use *Re-run failed jobs* on this run." >> "$GITHUB_STEP_SUMMARY"
             fi
           done
+
+  winget:
+    name: 4. winget
+    # the release is already out: a winget problem never holds it back
+    needs: [check, publish]
+    if: ${{ !inputs.draft && !inputs.prerelease }}
+    uses: ./.github/workflows/winget.yml
+    permissions:
+      contents: read
+    with:
+      version: ${{ needs.check.outputs.tag }}
+    secrets:
+      WINGET_TOKEN: ${{ secrets.WINGET_TOKEN }}

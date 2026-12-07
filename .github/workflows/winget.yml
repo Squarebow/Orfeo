@@ -1,0 +1,86 @@
+# Sends a released version to winget (Windows Package Manager), so
+# `winget install SquareBow.Orfeo` and `winget upgrade` get it.
+#
+# Runs by itself at the end of every Release run that publishes a full release
+# (not drafts, not pre-releases). Can also be run by hand: GitHub → Actions →
+# winget → Run workflow, type the version (e.g. 1.8.3) — for a catch-up, or if
+# the automatic one failed.
+#
+# It opens a pull request at microsoft/winget-pkgs from the Squarebow fork with
+# the new installer link and checksum; winget's bots test-install it and merge
+# it, usually within a day or two. One-time setup: docs/CONTRIBUTING.md →
+# "winget".
+name: winget
+run-name: winget ${{ inputs.version }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to send, e.g. 1.8.3 (no v). Its GitHub release must be published."
+        required: true
+  workflow_call:
+    inputs:
+      version:
+        type: string
+        required: true
+    secrets:
+      WINGET_TOKEN:
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  winget:
+    name: Send to winget
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check the version and the token
+        id: check
+        env:
+          VERSION: ${{ inputs.version }}
+          HAS_TOKEN: ${{ secrets.WINGET_TOKEN != '' }}
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION="${VERSION#v}"
+          if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::'$VERSION' is not a version like 1.8.3."
+            exit 1
+          fi
+          if [ "$HAS_TOKEN" != "true" ]; then
+            echo "::error::The WINGET_TOKEN secret is missing: see docs/CONTRIBUTING.md → winget."
+            exit 1
+          fi
+          info=$(gh release view "v$VERSION" --repo "$GITHUB_REPOSITORY" --json isDraft,isPrerelease,assets)
+          if [ "$(jq -r .isDraft <<< "$info")" = "true" ] || [ "$(jq -r .isPrerelease <<< "$info")" = "true" ]; then
+            echo "::error::v$VERSION is a draft or a pre-release: winget gets only published releases."
+            exit 1
+          fi
+          if ! jq -e --arg n "Orfeo-Setup-$VERSION.exe" '.assets[] | select(.name == $n)' <<< "$info" > /dev/null; then
+            echo "::error::v$VERSION has no Orfeo-Setup-$VERSION.exe."
+            exit 1
+          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+      # Microsoft's own WingetCreate, the same tool and command that sent 1.8.3 by
+      # hand (7. 12.). "|x64": the installer's small front part is 32-bit, so
+      # without it WingetCreate can't match it to Orfeo's (64-bit) entry.
+      - name: Open the winget pull request
+        env:
+          VERSION: ${{ steps.check.outputs.version }}
+          WINGET_TOKEN: ${{ secrets.WINGET_TOKEN }}
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Invoke-WebRequest https://aka.ms/wingetcreate/latest -OutFile wingetcreate.exe
+          $url = "https://github.com/$env:GITHUB_REPOSITORY/releases/download/v$env:VERSION/Orfeo-Setup-$env:VERSION.exe"
+          $out = & .\wingetcreate.exe update SquareBow.Orfeo --version $env:VERSION --urls "$url|x64" --submit --token $env:WINGET_TOKEN 2>&1 | Out-String
+          Write-Output $out
+          $pr = [regex]::Match($out, 'https://github\.com/microsoft/winget-pkgs/pull/\d+').Value
+          if (-not $pr) { Write-Output "::error::No pull request was opened (see the lines above)."; exit 1 }
+          "### Sent $env:VERSION to winget" >> $env:GITHUB_STEP_SUMMARY
+          "Pull request: $pr. winget's bots test it and merge it, usually within a day or two." >> $env:GITHUB_STEP_SUMMARY
