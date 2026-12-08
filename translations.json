@@ -23,6 +23,14 @@
     "readySince": null,
     "lastChange": "2026-12-05T12:31:22.212440+01:00"
   },
+  "it": {
+    "percent": 100,
+    "total": 2209,
+    "translated": 2209,
+    "fuzzy": 0,
+    "readySince": "2026-12-08",
+    "lastChange": "2026-12-08T00:45:25.701327+01:00"
+  },
   "pl": {
     "percent": 0,
     "total": 2209,
