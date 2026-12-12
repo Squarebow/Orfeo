@@ -5,6 +5,7 @@
  * from the Zustand store; save/split return file data so the renderer reloads inline.
  */
 
+import { openLessonEdit } from '../../practice/lessonEdit'
 import { useState, useEffect, useRef, useCallback, useMemo, type CSSProperties } from 'react'
 import { t, tName } from '../../utils/i18n'
 import { n } from '../../i18n/mark'
@@ -28,10 +29,14 @@ import { nextOrfeoBaseName, isOrfeoVersionBase } from '../../utils/orfeoVersioni
 import { getHandPreviewStats, getLowConfidencePassages, estimateHandAccuracy, passageKey, isPassageSeen } from '../../utils/handPreview'
 import { goToPassage, startPracticePrep, passagesOf } from '../../utils/handCheck'
 import { PRACTICE_PREP_VISIBLE, handsFromOwnTracks } from '../../utils/practiceReadiness'
-import { currentSongPractice, currentSongCheck, applyMeterFix } from '../../practice/practiceMode'
+import { currentSongPractice, currentSongCheck, applyMeterFix, tryInPractice } from '../../practice/practiceMode'
 import type { Suggestion } from '../../practice/songCheck'
 import LessonCheck from './LessonCheck'
 import RebuildOffer from './RebuildOffer'
+import LessonArranger from '../LessonArranger/LessonArranger'
+import ListenBar from '../LessonArranger/ListenBar'
+import type { Staged } from '../../practice/lessonArranger'
+import { awayFromPractice, backToPractice } from '../../practice/editRoundTrip'
 import { rebuildAndSave } from '../../practice/rebuildSave'
 import type { ArrangeMode } from '../../practice/arranger'
 import { pianoSet, guessAcrossPiano, rescorePiano } from '../../practice/pianoSet'
@@ -565,7 +570,9 @@ function ColorPopover({ trackIndex, trackColor, anchor, onApplyColor, onClose }:
 
 // ── Column grid shared by header row and every TrackRow ──────────────────────
 // Include | Track | Merge | Split | Color | Piano roll | Keyboard | Assign Instrument
-const ROW_COLS = '68px 1fr 44px 44px 44px 92px 92px 190px'
+// 2.0: no Split column: splitting into hands happens in the Lesson arranger,
+// always followed by listening to them (7. 12.)
+const ROW_COLS = PRACTICE_PREP_VISIBLE ? '68px 1fr 44px 44px 92px 92px 190px' : '68px 1fr 44px 44px 44px 92px 92px 190px'
 
 function TrackRow({ track, onToggleIncluded, onToggleMerge, onChangeProgram, onUnmerge, onSplit, onRename, onPickColor, onToggleVisible, onToggleKeyboard, showBottomBorder = true }: {
   track: EditorTrack
@@ -750,8 +757,8 @@ function TrackRow({ track, onToggleIncluded, onToggleMerge, onChangeProgram, onU
         </Tooltip>
       )}
 
-      {/* ── Col 4: Split — only for splittable tracks ─────────────────────────── */}
-      {onSplit && !track.isMerged ? (
+      {/* ── Col 4: Split — only for splittable tracks (none in 2.0) ──────────── */}
+      {PRACTICE_PREP_VISIBLE ? null : onSplit && !track.isMerged ? (
         <Tooltip title={t`Split into Left/Right Hand tracks`} oneLine wrapperStyle={{ justifySelf: 'start' }}>
         <button
           onClick={onSplit}
@@ -874,6 +881,7 @@ export default function MidiEditor() {
   ).join('|'))
   const tracks           = useMemo(() => useStore.getState().tracks, [trackSignature])
   const midiEditorOpen   = useStore((s) => s.midiEditorOpen)
+  const arranger         = useStore((s) => s.lessonArranger)
   const setMidiEditorOpen = useStore((s) => s.setMidiEditorOpen)
   const saveTempoKeyChangesEnabled = useStore((s) => s.saveTempoKeyChangesEnabled)
   const noteEditorEnabled = useStore((s) => s.noteEditorEnabled)
@@ -1142,6 +1150,63 @@ export default function MidiEditor() {
 
   // ── Not open and never initialised → nothing to render ───────────────────────
   if (!midiEditorOpen || !state) return null
+
+  // ── The Lesson arranger (components/LessonArranger) ─────────────────────────
+  // The header's switch: changes staged in Tracks are saved or dropped first
+  const switchArranger = async (on: boolean) => {
+    if (on === arranger.open) return
+    if (on && !(await settleStaged(false))) return
+    useStore.getState().setLessonArranger({ open: on, folded: false, ...(on ? { from: arranger.from } : {}) })
+  }
+  // step 1's save: the sounds fixed and the tracks left out (several piano
+  // parts merged into one piano), one new version, opened in place
+  const saveArrangerPart = async (staged: Staged): Promise<boolean> => {
+    const rows = state.rows.filter(r => !r.isMerged && !r.splitHand && staged.role[r.index] !== 'out')
+    const includedTracks = rows.map(r => {
+      const program = staged.program[r.index] ?? r.newProgram
+      const renamed = program !== r.program && r.trackName === r.gmName
+      return { index: r.index, newProgram: program, name: renamed ? getGMName(program) : r.trackName, color: r.color, visible: r.visible, showOnKeyboard: r.showOnKeyboard, muted: r.muted }
+    })
+    const pianos = currentSongCheck(staged)?.pianos ?? []
+    const mergeGroups: MergeGroup[] = pianos.length > 2 ? [pianos] : []
+    const { rhMaxFingers, lhMaxFingers } = useStore.getState()
+    return keepUnsavedAround(async () => {
+      const result = await window.electronAPI.saveMidiEditor({ filePath: state.filePath, outputPath: orfeoName(state.filePath), includedTracks, mergeGroups, rhMaxFingers, lhMaxFingers })
+      if (!(result.ok && result.base64 && result.fileName && result.filePath)) return false
+      reloadFile(result.base64, result.fileName, result.filePath)
+      useStore.getState().notifyLibrarySaved(result.filePath)
+      window.electronAPI.logFileEvent(result.filePath, 'save', 'Lesson arranger: the piano part')
+      return true
+    }, new Set<UnsavedKind>(['tracks', 'playbackEditor']), false)
+  }
+  // Fix: the Note Editor on the place looped now; closing it comes back here
+  const fixFromArranger = (track: number) => {
+    ensureNoteEditor()
+    const set = pianoSet(useStore.getState().tracks, track)
+    useStore.getState().soloTrackForEdit(track, { keepPlayhead: true, also: set })
+    NES.reassignHandsMode = true
+    NES.onReassignHandsModeChange?.()
+    useStore.getState().setLessonArranger({ back: true, folded: false })
+    useStore.getState().setNoteEditorActive(true)
+    setMidiEditorOpen(false)
+  }
+  // Start practising / Back to practice
+  const startFromArranger = () => {
+    setMidiEditorOpen(false)
+    if (awayFromPractice()) void backToPractice()
+    else tryInPractice()
+  }
+
+  // why the song isn't a lesson yet, in a few words (none: it is one)
+  const notLessonWhy = (() => {
+    const st = midi ? currentSongPractice() : null
+    if (!st || st.state === 'ready' || st.state === 'one-hand') return null
+    if (st.state === 'check') return t`the hands aren't checked yet`
+    if (st.state === 'prepare') return st.tracks.length === 1 ? t`the piano is one track, both hands in it` : t`the piano comes as two parts that aren't the hands`
+    if (st.reason === 'too-many') return t`${st.pianos} tracks play a piano sound`
+    if (st.reason === 'messy') return t`the piano's notes are doubled or too fast to play`
+    return t`there's no piano part`
+  })()
 
   // ── Editor operations ─────────────────────────────────────────────────────────
 
@@ -1672,6 +1737,10 @@ export default function MidiEditor() {
 
   // ── Render ────────────────────────────────────────────────────────────────────
 
+  // folded: the listening bar over the roll instead of the window (after every
+  // function above is declared: the bar's buttons call them later)
+  if (arranger.open && arranger.folded) return <ListenBar onFix={fixFromArranger} />
+
   return (
     <div
       ref={panelRef}
@@ -1714,9 +1783,20 @@ export default function MidiEditor() {
           <div style={{ flexShrink: 0, display: 'flex', alignItems: 'center' }}>
             <OrfeoMark height={22} />
           </div>
-          <span style={{ color: 'var(--text-amber)', fontSize: 14, fontWeight: 700, letterSpacing: '0.14em', textTransform: 'uppercase', whiteSpace: 'nowrap' }}>
-            {t`MIDI PLAYBACK EDITOR`}
-          </span>
+          {PRACTICE_PREP_VISIBLE ? (
+            <span style={{ display: 'flex', gap: 4 }}>
+              {([[false, t`Tracks`], [true, t`Lesson arranger`]] as const).map(([on, label]) => (
+                <button key={label} data-no-drag="true" onClick={() => void switchArranger(on)}
+                  style={{ fontFamily: 'inherit', fontSize: 11, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', padding: '4px 10px', borderRadius: 3, cursor: 'pointer', whiteSpace: 'nowrap',
+                    background: arranger.open === on ? 'var(--accent-amber-subtle)' : 'transparent', color: arranger.open === on ? 'var(--text-amber)' : 'var(--text-muted)',
+                    border: `1px solid ${arranger.open === on ? 'var(--accent-amber-strong)' : 'var(--border2)'}` }}>{label}</button>
+              ))}
+            </span>
+          ) : (
+            <span style={{ color: 'var(--text-amber)', fontSize: 14, fontWeight: 700, letterSpacing: '0.14em', textTransform: 'uppercase', whiteSpace: 'nowrap' }}>
+              {t`MIDI PLAYBACK EDITOR`}
+            </span>
+          )}
         </div>
         <div
           ref={fileNameWrapRef}
@@ -1751,16 +1831,21 @@ export default function MidiEditor() {
         </button>
       </div>
 
-      {lessonCheck && lessonCheck.pianos.length + lessonCheck.suggestions.length > 0 && (
-        <LessonCheck check={lessonCheck} name={rowName}
-          applied={checkApplied?.done ?? lessonCheck.suggestions.map(() => false)}
-          onApply={applyCheck} onUndo={undoCheck} onFixMeter={p => applyMeterFix(p.fix)}
-          timing={timing} onTapAlong={tapAlong} onSkipSilence={() => { useStore.getState().setSkipEmptyBars(true); void applySkipEmptyBarsChange() }} />
-      )}
-      {PRACTICE_PREP_VISIBLE && (midi as any)?._filePath && (
-        <RebuildOffer hasPiano={!!lessonCheck?.pianos.length} arranged={(midi as any)?._arranged?.mode}
-          originalName={(midi as any)?._arranged?.original ? baseName((midi as any)._arranged.original) : undefined}
-          onRebuild={handleRebuild} />
+      {arranger.open ? (
+        <LessonArranger check={lessonCheck} timing={timing} name={rowName} savePart={saveArrangerPart}
+          onTapAlong={tapAlong} onSkipSilence={() => { useStore.getState().setSkipEmptyBars(true); void applySkipEmptyBarsChange() }}
+          onFixMeter={p => applyMeterFix(p.fix)} onFix={fixFromArranger} onStart={startFromArranger} onEditLesson={() => openLessonEdit('arranger')} />
+      ) : (<>
+      {/* not a lesson yet: one quiet line to the Lesson arranger (7. 12.: it took
+          over the Lesson check and Make it easier boxes) */}
+      {PRACTICE_PREP_VISIBLE && notLessonWhy && (
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '7px 14px', borderBottom: '1px solid var(--bg-tile)', background: 'var(--bg-modal-header)', flexShrink: 0, fontSize: 12 }}>
+          <span style={{ flex: 1, minWidth: 0, color: 'var(--text-default)' }}>{t`Not a lesson yet: ${notLessonWhy}.`}</span>
+          <button data-no-drag="true" onClick={() => void switchArranger(true)}
+            style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', fontFamily: 'var(--font-ui)', fontSize: 12, color: 'var(--text-amber)', whiteSpace: 'nowrap' }}>
+            {t`Open the Lesson arranger →`}
+          </button>
+        </div>
       )}
 
       {/* ── Column headers ───────────────────────────────────────────────────── */}
@@ -1769,7 +1854,7 @@ export default function MidiEditor() {
           { label: t`Include`, title: t`Include or exclude track in saved file` },
           { label: t`Track`, title: t`Track name — double-click to rename` },
           { label: t`Merge`, title: t`Select two or more tracks to merge them into one unified track` },
-          { label: t`Split`, title: t`Split a keyboard track into separate Left Hand / Right Hand tracks` },
+          ...(PRACTICE_PREP_VISIBLE ? [] : [{ label: t`Split`, title: t`Split a keyboard track into separate Left Hand / Right Hand tracks` }]),
           { label: t`Color`, title: t`Change the track color in the piano roll and on the keyboard` },
           { label: t`Piano roll`, title: t`Show or hide this track in the piano roll — saves with the file` },
           { label: t`Keyboard`, title: t`Light this track's notes on the keyboard — saves with the file` },
@@ -1814,10 +1899,11 @@ export default function MidiEditor() {
           ? midi?.tracks.find(t => t.index === track.index)?.notes ?? []
           : []
         const infoStats = infoNotes.length > 0 ? getHandPreviewStats(infoNotes) : null
-        const hasInfoStrip = !!(infoStats && infoStats.taggedNotes > 0)
+        // 2.0: the hands are listened to in the Lesson arranger, not from here
+        const hasInfoStrip = !PRACTICE_PREP_VISIBLE && !!(infoStats && infoStats.taggedNotes > 0)
         // Prepare for practice, on every piano track that plays
         const practiceEl = track.group === 'piano' && !track.isDrum && track.included ? practiceFor(track.index) : null
-        const practiceLine = !!practiceEl && !hasInfoStrip && pendingSplitIndex !== track.index
+        const practiceLine = !PRACTICE_PREP_VISIBLE && !!practiceEl && !hasInfoStrip && pendingSplitIndex !== track.index
         return (
         <div key={track.index}>
           <TrackRow track={track}
@@ -1865,7 +1951,7 @@ export default function MidiEditor() {
               <div style={{ gridColumn: '2 / -1', minWidth: 0, display: 'flex', alignItems: 'center' }}>{practiceEl}</div>
             </div>
           )}
-          {infoStats && infoStats.taggedNotes > 0 && (() => {
+          {hasInfoStrip && infoStats && (() => {
             const expanded = expandedInfoRows.has(track.index)
             const passages = getLowConfidencePassages(infoNotes)
             const duration = midi?.duration ?? 0
@@ -2294,6 +2380,7 @@ export default function MidiEditor() {
           )}
         </div>
       </div>
+      </>)}
     </div>
   )
 }

@@ -12,6 +12,7 @@ import { Midi } from '@tonejs/midi'
 import { Chord, Note } from 'tonal'
 import PDFDocument from 'pdfkit'
 import { assignHands, assignHandsByTrack, findStavePairs } from '../src/utils/handAssignment'
+import { dropUnisons } from '../src/utils/mergeNotes'
 import { setHandModelOn } from '../src/utils/handModelReader'
 import { addReadings, allReadings, forgetReadings, type StoredReadings } from '../src/utils/handReadCache'
 import { buildHandExportHint, withHandSuffix, nameHandFromSuffix, parseHandMapMeta, handsToRestore, RESTORED_CONFIDENCE, setHandsUnchecked } from '../src/utils/handMetadata'
@@ -1394,9 +1395,10 @@ ipcMain.handle('editor:save', async (_e, payload: {
       const base = midi.tracks[idxs[0]]
       for (let i = 1; i < idxs.length; i++) {
         base.notes.push(...midi.tracks[idxs[i]].notes)
-        base.notes.sort((a: any, b: any) => a.time - b.time)
         includedSet.delete(idxs[i])
       }
+      // one key struck once: parts doubling each other in unison become one note
+      dropUnisons(base.notes as any[])
 
       if (staffHand.size > 0) {
         handsByRawIdx.set(idxs[0], base.notes.map((n: any) => isManualNote(n) ? n.hand : staffHand.get(n)!))
@@ -2173,16 +2175,37 @@ ipcMain.handle('transcript:generate', async (_e, midiFilePath: string, noteNamin
 // mixer:save (no save-location dialog — a dialog whose defaultPath folder
 // doesn't exist yet can fall back to wherever the OS last had one open,
 // e.g. Downloads, silently writing the file to the wrong place). ────────────
-ipcMain.handle('noteEditor:save', async (_e, payload: { filePath: string; base64: string; summary?: string; newVersion?: boolean }) => {
+ipcMain.handle('noteEditor:save', async (_e, payload: {
+  filePath: string; base64: string; summary?: string; newVersion?: boolean
+  // Edit the lesson: tempo and key saved in the same version as the notes (7. 12.)
+  bpmRatio?: number; transposeSemitones?: number; finalKey?: { semitone: number; isMinor: boolean }
+}) => {
   try {
     if (!payload.filePath) return { ok: false, message: t`No source file loaded` }
-    // notes changed: a new version; only hands assigned or confirmed: the same file
-    const outputPath = await saveOutputPath(payload.filePath, payload.newVersion !== false)
+    const tempoKey = (!!payload.bpmRatio && payload.bpmRatio !== 1) || !!payload.transposeSemitones
+    // notes, tempo or key changed: a new version; only hands assigned or confirmed: the same file
+    const outputPath = await saveOutputPath(payload.filePath, payload.newVersion !== false || tempoKey)
 
     // Renderer already serialized the edit buffer to bytes — parse it back
     // just to append the ORFEO_HISTORY meta-event, same convention as every
     // other save handler here.
     const midi = readMidi(Buffer.from(payload.base64, 'base64'))
+    // tempo and key the same way as tempoKey:save below
+    if (payload.bpmRatio && payload.bpmRatio !== 1) {
+      if (midi.header.tempos.length === 0) midi.header.tempos.push({ bpm: 120 * payload.bpmRatio, ticks: 0 } as any)
+      else for (const tp of midi.header.tempos) tp.bpm = tp.bpm * payload.bpmRatio
+    }
+    if (payload.transposeSemitones) {
+      for (const track of midi.tracks) {
+        if (track.channel === 9) continue
+        for (const note of track.notes) note.midi = Math.max(0, Math.min(127, note.midi + payload.transposeSemitones))
+      }
+    }
+    if (tempoKey && payload.finalKey) {
+      const meta = ((midi.header as any).meta ??= []) as any[]
+      for (let i = meta.length - 1; i >= 0; i--) if (typeof meta[i].text === 'string' && meta[i].text.startsWith('ORFEO_KEY:')) meta.splice(i, 1)
+      meta.push({ type: 'text', ticks: 0, text: `ORFEO_KEY:${payload.finalKey.semitone}:${payload.finalKey.isMinor ? 'minor' : 'major'}` })
+    }
     ;((midi.header as any).meta ??= []).push({
       type: 'text', ticks: 0,
       text: historyMetaText({ type: 'save', timestamp: Date.now(), summary: payload.summary ?? 'Saved' }),

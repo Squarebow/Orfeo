@@ -15,6 +15,7 @@ import { goToPassage, togglePassagePlay, markPassageCorrect, fixPassageByHand } 
 import { pianoSet, guessAcrossPiano } from '../../practice/pianoSet'
 import { currentSongPractice } from '../../practice/practiceMode'
 import { handsFromOwnTracks } from '../../utils/practiceReadiness'
+import { useLessonEdit, lessonTempoKey } from '../../practice/lessonEdit'
 import { saveEditedCopy, pianoIndexes, takeApproval, approveOnNextSave, continueToCheck } from '../../practice/handsSave'
 
 // ── Toolbar SVG icons ─────────────────────────────────────────────────────────
@@ -120,10 +121,14 @@ export default function NoteEditorToolbar() {
   // Returns true on successful save, false if cancelled or failed. The save
   // reloads the song; keepUnsavedAround puts the player's other unsaved
   // changes (Mixer, tempo & key, shown / lights / mute) back on top of it.
-  const handleSave = useCallback((): Promise<boolean> => keepUnsavedAround(saveNoteEdits, new Set(['notes'])), [])
+  // editing a lesson saves its tempo and key too, so those aren't put back on top
+  const handleSave = useCallback((): Promise<boolean> => keepUnsavedAround(saveNoteEdits, new Set(useLessonEdit.getState().on ? ['notes', 'tempoKey'] : ['notes'])), [])
   const saveNoteEdits = async (): Promise<boolean> => {
     // taken first, so an approval never waits for some later save
-    const approve = takeApproval()
+    // Edit the lesson: saved as a lesson, with the song's tempo and key (practice/lessonEdit.ts)
+    const lesson = useLessonEdit.getState().on
+    const tempoKey = lesson ? lessonTempoKey() : null
+    const approve = takeApproval() || lesson
     const sourcePath = (useStore.getState().midi as any)?._filePath as string | undefined
     if (!sourcePath || !NES.editMidi) return false
     // The piano saved as two tracks, Left Hand and Right Hand (practice/
@@ -137,8 +142,13 @@ export default function NoteEditorToolbar() {
       : checking?.state === 'check' ? [checking.left, checking.right] : []
     const ok = await saveEditedCopy({
       editMidi: NES.editMidi, piano, approve,
-      changesMusic: noteEditsChangeMusic(NES.history.appliedDescriptions()),
-      summary: approve && !NES.history.appliedDescriptions().length ? 'Approved the hands' : buildNoteEditSummary(NES.history.appliedDescriptions()),
+      changesMusic: noteEditsChangeMusic(NES.history.appliedDescriptions()) || !!tempoKey,
+      tempoKey,
+      summary: [
+        lesson ? 'Edited the lesson' : approve && !NES.history.appliedDescriptions().length ? 'Approved the hands' : buildNoteEditSummary(NES.history.appliedDescriptions()),
+        lesson && NES.history.appliedDescriptions().length ? buildNoteEditSummary(NES.history.appliedDescriptions()) : '',
+        tempoKey?.summary ?? '',
+      ].filter(Boolean).join(', '),
     })
     if (!ok) return false
 

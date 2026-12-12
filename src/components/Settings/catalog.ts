@@ -36,7 +36,7 @@ export type SettingId =
   | 'midiKeyboards' | 'midiReconnect' | 'liveResponse' | 'latencyOffset' | 'gmOutput' | 'touchResponse' | 'duplicateFilter'
   | 'pedalsControls' | 'delayCheck' | 'midiTools'
   | 'resetSettings' | 'devReset' | 'devFreshWindow'
-  | 'keyLights' | 'devKeyboard' | 'devKeyRange' | 'devKeyLights' | 'devExplorers' | 'devClosingWarning' | 'devQueue' | 'devLyrics' | 'devOpenWith' | 'devSupportNote' | 'devTranslations' | 'devPracticeKeys' | 'devPianist' | 'devListen' | 'devPracticeHistory' | 'devScore' | 'devHands' | 'devArranger' | 'devMovedSongs'
+  | 'keyLights' | 'devKeyboard' | 'devKeyRange' | 'devKeyLights' | 'devExplorers' | 'devClosingWarning' | 'devQueue' | 'devLyrics' | 'devOpenWith' | 'devSupportNote' | 'devTranslations' | 'devPracticeKeys' | 'devPianist' | 'devListen' | 'devPracticeHistory' | 'devScore' | 'devHands' | 'devArranger' | 'devLessonArranger' | 'devMovedSongs'
 
 export interface SettingInfo {
   id: SettingId
@@ -84,7 +84,7 @@ export const GROUPS: GroupInfo[] = [
     // dev mode only: grouped so a test tool is found by what it tests
     tabs: [
       { key: 'dev-keyboards', name: 'MIDI keyboards', ids: ['devKeyboard', 'devKeyRange', 'devKeyLights', 'devExplorers'] },
-      { key: 'dev-practice', name: 'Practice mode', ids: ['devPracticeKeys', 'devPianist', 'devListen', 'devPracticeHistory', 'devScore', 'devHands', 'devArranger', 'devQueue'] },
+      { key: 'dev-practice', name: 'Practice mode', ids: ['devPracticeKeys', 'devPianist', 'devListen', 'devPracticeHistory', 'devScore', 'devHands', 'devArranger', 'devLessonArranger', 'devQueue'] },
       { key: 'dev-language', name: 'Language', ids: ['devTranslations'] },
       { key: 'dev-start', name: 'Starting over', ids: ['devFreshWindow', 'devReset'] },
       { key: 'dev-other', name: 'Other', ids: ['devClosingWarning', 'devLyrics', 'devMovedSongs', 'devOpenWith', 'devSupportNote'] },
@@ -374,6 +374,9 @@ with octave buttons to move them. Notes beyond their edges show fainter on the k
   { id: 'devPianist', group: 'devtools', name: 'Virtual pianist', summary: 'Plays your part in practice mode, well or badly.',
     description: 'Plays your part on the simulated keyboard while practice mode plays: spot on, early, late, wrong or missed notes, hesitating, rolled chords or the right hand only. Session only, nothing saved.',
     keywords: 'dev test practice pianist virtual play part' },
+  { id: 'devLessonArranger', group: 'devtools', name: 'Lesson arranger cases', summary: 'Open the Lesson arranger, with a pretend fault.',
+    description: 'Opens the Lesson arranger on the open song. A pretend fault (doubled notes, hands no one can play, a Guitar Pro file) shows what the arranger says and offers for it. Session only, nothing saved.',
+    keywords: 'dev test lesson arranger prepare hands piano part' },
   { id: 'devListen', group: 'devtools', name: 'Orfeo listens', summary: 'Show what Orfeo heard in practice mode.',
     description: 'A panel in practice mode lists right, missed and extra notes live, per hand, and how early or late, to check what Orfeo heard against what was played. Session only, nothing saved.',
     keywords: 'dev test practice listen match right missed extra' },

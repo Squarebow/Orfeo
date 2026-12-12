@@ -60,7 +60,7 @@ export function countPracticePianos(rows: { group: string; isDrum?: boolean; inc
 export const NOT_A_PIANO_LESSON = new Set([6, 7])
 /** Raised with every change to what counts as ready: the background reading's
  *  kept answers (practice/handPrescan.ts) are then worked out again */
-export const READY_RULES = 7   // 7: the answer also says whether a song can become a lesson (the playlist's views)
+export const READY_RULES = 9   // 9: a quiet hand beside its other hand is a hand (7. 12.); 7: the answer also says whether a song can become a lesson (the playlist's views); 8: a wind instrument's name counts only on one line (7. 12.)
 export const isPracticePiano = (t: { group?: string; isDrum?: boolean; program?: number }): boolean =>
   t.group === 'piano' && !t.isDrum && !NOT_A_PIANO_LESSON.has(t.program ?? 0)
 
@@ -177,7 +177,15 @@ export function songPracticeState(
   { stavePairs = [], options = {}, unchecked = false, approved = false }: { stavePairs?: [number, number][]; options?: HandAssignOptions; unchecked?: boolean; approved?: boolean } = {},
 ): SongPractice {
   const others = tracks.some(t => !isPracticePiano(t) && t.notes.length > 0)
-  const pianos = tracks.filter(t => isPracticePiano(t) && t.notes.length > 0 && (!others || t.notes.length >= MIN_PRACTICE_NOTES))
+  const counted = tracks.filter(t => isPracticePiano(t) && t.notes.length > 0 && (!others || t.notes.length >= MIN_PRACTICE_NOTES))
+  // a hand that plays little is still a hand: a short piano track whose notes
+  // are all one hand, beside one whose notes are all the other (7. 12.: a split
+  // left hand of 17 notes was read as colour in the band, and the song as never
+  // split). Read from the notes, never the track names (5. 12.)
+  const notesHand = (t: { notes: ParsedNote[] }) => { const h = t.notes[0]?.hand; return h && t.notes.every(n => n.hand === h) ? h : null }
+  const hands = tracks.filter(t => !counted.includes(t) && isPracticePiano(t) && t.notes.length > 0 && notesHand(t)
+    && counted.some(c => notesHand(c) && notesHand(c) !== notesHand(t)))
+  const pianos = [...counted, ...hands].sort((a, b) => a.index - b.index)
   if (pianos.length === 0) return { state: 'cant', reason: 'no-piano', pianos: 0 }
   // the file's own two hands (a piano's two staves, or a Left and a Right
   // track) that play like hands: that's the lesson, and any other keyboard

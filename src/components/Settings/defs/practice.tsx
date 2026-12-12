@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { openLessonArranger, useArrangerPretend, type ArrangerPretend } from '../../../practice/arrangerHands'
 import { BookOpen, PanelLeftClose, Hand, Activity, Expand, StepForward, MessageSquareText, Minus, Music, Share2, Piano, HandMetal, Numbers, Tag } from 'lucide-react'
 import { useStore } from '../../../store'
 import { Switch, InlineIcon, OptionBtn, FingerStepper } from '../controls'
@@ -459,6 +460,24 @@ export function ArrangerPanel() {
           })}
         </div>
       )}
+    </div>
+  )
+}
+
+/** Dev Tools › Lesson arranger cases: open the arranger on the open song, with a
+ *  pretend fault if wanted (session only, nothing saved) */
+export function LessonArrangerPanel() {
+  const midi = useStore(s => s.midi)
+  const pretend = useArrangerPretend(s => s.pretend)
+  const cases: [ArrangerPretend, string][] = [[null, 'As it is'], ['messy', 'Doubled notes'], ['unplayable', 'Hands no one can play'], ['guitar-pro', 'From Guitar Pro']]
+  return (
+    <div style={devBox}>
+      <div style={devHead}>Lesson arranger cases · nothing saved</div>
+      <div>Opens the Lesson arranger on the open song. A pretend fault shows what the arranger says and offers for it; the song itself is unchanged. Session only.</div>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
+        {cases.map(([c, name]) => <OptionBtn key={name} active={pretend === c} onClick={() => useArrangerPretend.setState({ pretend: c })}>{name}</OptionBtn>)}
+      </div>
+      <div><OptionBtn active={false} onClick={() => openLessonArranger('editor')}>{midi ? 'Open the Lesson arranger' : 'Open a song first'}</OptionBtn></div>
     </div>
   )
 }

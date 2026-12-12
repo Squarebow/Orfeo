@@ -60,9 +60,9 @@ export default function PracticePickSong() {
       {open && notReady && (
         <div style={{ padding: '0 16px 10px', fontSize: 12, lineHeight: 1.45, color: 'var(--text-muted)' }}>
           {t`${songTitle(open)} can't be practised yet.`} {notReady === 'prepare'
-            ? t`The piano needs a track for each hand first: Orfeo splits it, you check the hands, then Approve, and you're back here.`
+            ? t`The piano needs a track for each hand first. Make it a lesson: the Lesson arranger splits it, you listen to the hands, then Approve, and you're back here.`
             : notReady === 'check'
-            ? t`Orfeo worked out the piano's two hands, but nobody has checked them yet: check the hands, then Approve, and you're back here.`
+            ? t`Orfeo worked out the piano's two hands, but nobody has checked them yet. Make it a lesson: listen to the hands, then Approve, and you're back here.`
             : reasonText(notReady)}
           {notReady !== 'prepare' && notReady !== 'check' && !canTry && (
             <div style={{ marginTop: 8 }}>
@@ -73,7 +73,7 @@ export default function PracticePickSong() {
                 }}>{t`Play it outside practice mode`}</button>
             </div>
           )}
-          {(notReady === 'prepare' || notReady === 'check' || canTry) && (
+          {(notReady === 'prepare' || notReady === 'check' || notReady === 'no-piano' || notReady === 'too-many' || notReady === 'messy' || canTry) && (
             <div style={{ marginTop: 8, display: 'flex', gap: 8, flexWrap: 'wrap' }}>
               {canTry && (
                 <button onClick={() => { startTrial() }}
@@ -83,12 +83,12 @@ export default function PracticePickSong() {
                     border: '1px solid var(--accent-amber-strong)', background: 'var(--accent-amber-subtle)', color: AMBER,
                   }}>{t`Try it as it is`}</button>
               )}
-              {(notReady === 'prepare' || notReady === 'check') && <button onClick={() => { prepareFromPractice() }}
+              {(notReady === 'prepare' || notReady === 'check' || notReady === 'no-piano' || notReady === 'too-many' || notReady === 'messy') && <button onClick={() => { prepareFromPractice() }}
                 style={{
                   padding: '4px 12px', borderRadius: 'var(--radius-sm)', fontFamily: 'var(--font-ui)', fontSize: 12, fontWeight: 600,
                   cursor: 'pointer', border: 'none',
                   background: AMBER, color: 'var(--text-near-black)',
-                }}>{notReady === 'check' ? t`Check the hands now` : t`Prepare it now`}</button>}
+                }}>{t`Make it a lesson`}</button>}
             </div>
           )}
           {readyOthers.length > 0 && (

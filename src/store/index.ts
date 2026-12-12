@@ -43,6 +43,8 @@ let _practiceSnapshot: Map<number, { muted: boolean; visible: boolean; solo: boo
 // Only these groups light up the piano keyboard
 const KEYBOARD_DISPLAY_GROUPS = new Set(['piano', 'chromatic', 'organ'])
 
+export interface LessonArrangerUi { open: boolean; from: 'practice' | 'editor' | 'library'; back: boolean; folded: boolean }
+
 interface OrfeoStore {
   midi: ParsedMidi | null
   setMidi: (midi: ParsedMidi | null) => void
@@ -201,6 +203,16 @@ interface OrfeoStore {
   mixerBaseline: TrackBaseline
   midiEditorOpen: boolean
   setMidiEditorOpen: (open: boolean) => void
+  // The Lesson arranger (components/LessonArranger): the Playback Editor's other
+  // body. Open across the song's reload after every save; closing the window closes it.
+  /** from: where it was opened; back: come back to the arranger when the Note
+   *  Editor closes (Fix); folded: shrunk to the listening bar over the roll */
+  lessonArranger: LessonArrangerUi
+  setLessonArranger: (patch: Partial<LessonArrangerUi>) => void
+  // Places whose hands you've said are right, per song (songKey → each place's
+  // start in ms): kept, so "4 of 15" is still there tomorrow (7. 12.)
+  handsHeard: Record<string, number[]>
+  setHandsHeard: (key: string, starts: number[]) => void
   pendingImportedFile: {
     sourcePath: string;
     format: ForeignFormat;
@@ -962,7 +974,15 @@ export const useStore = create<OrfeoStore>((set, get) => ({
   setScaleExplorerMinimized: (scaleExplorerMinimized) => set({ scaleExplorerMinimized }),
   setMixerOpen: (mixerOpen) => set({ mixerOpen }),
   midiEditorOpen: false,
-  setMidiEditorOpen: (midiEditorOpen) => set({ midiEditorOpen }),
+  setMidiEditorOpen: (midiEditorOpen) => set(s => ({ midiEditorOpen, ...(midiEditorOpen ? {} : { lessonArranger: { ...s.lessonArranger, open: false, folded: false } }) })),
+  lessonArranger: { open: false, from: 'editor', back: false, folded: false },
+  setLessonArranger: (patch) => set(s => ({ lessonArranger: { ...s.lessonArranger, ...patch } })),
+  handsHeard: {},
+  setHandsHeard: (key, starts) => set(s => {
+    const next = { ...s.handsHeard }
+    if (starts.length) next[key] = starts; else delete next[key]
+    return { handsHeard: next }
+  }),
   // ── Pending imported file — session-only, not persisted ──────────────────
   // Set when a foreign format (MusicXML, GP) is converted in-memory but not
   // yet saved to disk as a .mid cache file. Cleared on save or discard.
@@ -1609,7 +1629,8 @@ async function restoreLibraryPrefs() {
       const dismissed = Object.fromEntries(Object.keys(obj(prefs.tempoWarningDismissed)).map(k => [k, true as const]))
       const cache = Object.fromEntries(Object.entries(obj(prefs.tempoTrustCache)).filter(([, v]) => v && typeof v.flagged === 'boolean' && typeof v.v === 'number'))
       const index = Object.fromEntries(Object.entries(obj(prefs.libraryTrustIndex)).filter(([, v]) => v && typeof v.songKey === 'string' && typeof v.size === 'number' && typeof v.mtime === 'number'))
-      useStore.setState({ tempoWarningDismissed: dismissed, tempoTrustCache: cache, libraryTrustIndex: index })
+      const heard = Object.fromEntries(Object.entries(obj(prefs.handsHeard)).filter(([, v]) => Array.isArray(v) && v.every(x => typeof x === 'number')))
+      useStore.setState({ tempoWarningDismissed: dismissed, tempoTrustCache: cache, libraryTrustIndex: index, handsHeard: heard })
     }
     if (typeof prefs.noteEditorToolbarX === 'number' && typeof prefs.noteEditorToolbarY === 'number') store.setNoteEditorToolbarPos(prefs.noteEditorToolbarX, prefs.noteEditorToolbarY)
     for (const which of ['chord', 'scale'] as const) {
@@ -1844,6 +1865,7 @@ let _prevTapTempoPadEnabled: boolean | null = null
 let _prevTapTempoMode: string | null = null
 let _prevTempoWarningsEnabled: boolean | null = null
 let _prevTempoWarningDismissed: object | null = null
+let _prevHandsHeard: object | null = null
 let _prevMetronomeVolume: number | null = null
 let _prevCountInEnabled: boolean | null = null
 let _prevSkipEmptyBars: boolean | null = null
@@ -1936,6 +1958,7 @@ const _unsubPrefs = useStore.subscribe((state) => {
     _prevTapTempoMode = state.tapTempoMode
     _prevTempoWarningsEnabled = state.tempoWarningsEnabled
     _prevTempoWarningDismissed = state.tempoWarningDismissed
+    _prevHandsHeard = state.handsHeard
     _prevMetronomeVolume = state.metronomeVolume
     _prevCountInEnabled = state.countInEnabled
     _prevSkipEmptyBars = state.skipEmptyBars
@@ -2031,6 +2054,7 @@ const _unsubPrefs = useStore.subscribe((state) => {
     state.tapTempoMode !== _prevTapTempoMode ||
     state.tempoWarningsEnabled !== _prevTempoWarningsEnabled ||
     state.tempoWarningDismissed !== _prevTempoWarningDismissed ||
+    state.handsHeard !== _prevHandsHeard ||
     state.metronomeVolume !== _prevMetronomeVolume ||
     state.countInEnabled !== _prevCountInEnabled ||
     state.skipEmptyBars !== _prevSkipEmptyBars ||
@@ -2118,6 +2142,7 @@ const _unsubPrefs = useStore.subscribe((state) => {
     _prevTapTempoMode = state.tapTempoMode
     _prevTempoWarningsEnabled = state.tempoWarningsEnabled
     _prevTempoWarningDismissed = state.tempoWarningDismissed
+    _prevHandsHeard = state.handsHeard
     _prevMetronomeVolume = state.metronomeVolume
     _prevCountInEnabled = state.countInEnabled
     _prevSkipEmptyBars = state.skipEmptyBars
@@ -2211,6 +2236,7 @@ const _unsubPrefs = useStore.subscribe((state) => {
       tapTempoMode: state.tapTempoMode,
       tempoWarningsEnabled: state.tempoWarningsEnabled,
       tempoWarningDismissed: state.tempoWarningDismissed,
+      handsHeard: state.handsHeard,
       metronomeVolume: state.metronomeVolume,
       countInEnabled: state.countInEnabled,
       skipEmptyBars: state.skipEmptyBars,

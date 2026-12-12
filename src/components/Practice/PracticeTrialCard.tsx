@@ -21,8 +21,7 @@ export default function PracticeTrialCard() {
   if (!open || playing || !report) return null
   const close = () => setTrialCard(false)
   const doIt = () => {
-    if (report.action === 'prepare') { if (!prepareFromPractice()) return }
-    else { leavePractice(); useStore.getState().setMidiEditorOpen(true) }
+    prepareFromPractice()
   }
   const btn: React.CSSProperties = {
     height: 26, padding: '0 12px', borderRadius: 4, cursor: 'pointer', fontFamily: 'var(--font-ui)', fontSize: 11, fontWeight: 600,
@@ -58,7 +57,7 @@ export default function PracticeTrialCard() {
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 12 }}>
         {report.action && (
           <button onClick={doIt} style={btn}>
-            {report.action === 'prepare' ? (report.checking ? t`Check the hands` : t`Prepare it`) : t`Open the Lesson check`}
+            {t`Make it a lesson`}
           </button>
         )}
         <button onClick={close} style={{ marginLeft: 'auto', background: 'none', border: 'none', padding: 0, cursor: 'pointer', fontFamily: 'var(--font-ui)', fontSize: 11, color: 'var(--text-muted)', textDecoration: 'underline', textUnderlineOffset: 2 }}>

@@ -36,10 +36,15 @@ export interface CopySave {
   /** the hands are approved: the "not checked yet" mark comes out */
   approve?: boolean
   summary?: string
+  /** save into the open file even when the piano is reshaped: the Lesson
+   *  arranger's step 1 already made this run's new version (one per run) */
+  keepVersion?: boolean
+  /** Edit the lesson: the song's tempo and key saved in the same version (utils/tempoKeySave.ts) */
+  tempoKey?: { bpmRatio: number; transposeSemitones: number; finalKey?: { semitone: number; isMinor: boolean } } | null
 }
 
 /** Saves the copy and opens the saved song. False when it didn't save. */
-export async function saveEditedCopy({ editMidi, piano, changesMusic, approve = false, summary }: CopySave): Promise<boolean> {
+export async function saveEditedCopy({ editMidi, piano, changesMusic, approve = false, summary, keepVersion = false, tempoKey = null }: CopySave): Promise<boolean> {
   const sourcePath = (useStore.getState().midi as any)?._filePath as string | undefined
   if (!sourcePath) return false
 
@@ -79,8 +84,11 @@ export async function saveEditedCopy({ editMidi, piano, changesMusic, approve = 
   for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i])
 
   // only hands assigned or confirmed: saved into the same edit file (orfeoVersioning.ts)
-  const newVersion = reshaped || changesMusic
-  const result = await window.electronAPI.saveNoteEditor({ filePath: sourcePath, base64: btoa(binary), summary, newVersion })
+  const newVersion = !keepVersion && (reshaped || changesMusic || !!tempoKey)
+  const result = await window.electronAPI.saveNoteEditor({
+    filePath: sourcePath, base64: btoa(binary), summary, newVersion,
+    bpmRatio: tempoKey?.bpmRatio, transposeSemitones: tempoKey?.transposeSemitones, finalKey: tempoKey?.finalKey,
+  })
   if (!result.ok) return false
   if (result.filePath) useStore.getState().notifyLibrarySaved(result.filePath)
   // a new version takes the song's place in the playlist (6. 12., the user: one
@@ -93,7 +101,7 @@ export async function saveEditedCopy({ editMidi, piano, changesMusic, approve = 
     for (let i = 0; i < b.length; i++) arr[i] = b.charCodeAt(i)
     const parsed = parseMidiBuffer(arr.buffer, result.fileName, result.filePath)
     // keep the song's tap-tempo correction on the saved version (timing unchanged)
-    const moved = carryCorrection(useStore.getState().tempoCorrections, useStore.getState().songKey, songKey(arr.buffer), 1)
+    const moved = carryCorrection(useStore.getState().tempoCorrections, useStore.getState().songKey, songKey(arr.buffer), 1 / (tempoKey?.bpmRatio ?? 1))
     if (moved) useStore.setState({ tempoCorrections: moved })
     useStore.getState().setMidi(parsed)
     const raw = parsed as any
@@ -109,7 +117,7 @@ export async function saveEditedCopy({ editMidi, piano, changesMusic, approve = 
  *  track at once, Orfeo's guess, saved as a new version marked "not checked
  *  yet". Checking and approving come next (3. 12., the user: split first,
  *  then check, never a lesson before you approve). */
-export async function splitPianoNow(track: number): Promise<boolean> {
+export async function splitPianoNow(track: number, o: { keepVersion?: boolean } = {}): Promise<boolean> {
   const s = useStore.getState()
   const raw = ((s.midi as any)?._unmovedRaw ?? (s.midi as any)?._raw) as ArrayBuffer | undefined   // as written, never the practice-only moved notes
   const piano = pianoIndexes(track)
@@ -127,7 +135,7 @@ export async function splitPianoNow(track: number): Promise<boolean> {
     const now = useStore.getState().midi
     const edit = midiToEditableCopy(raw)
     copyHandTagsOntoEditBuffer(now, edit)
-    return saveEditedCopy({ editMidi: edit, piano, changesMusic: true, summary: 'Split the piano into a left-hand and a right-hand track' })
+    return saveEditedCopy({ editMidi: edit, piano, changesMusic: true, keepVersion: o.keepVersion, summary: 'Split the piano into a left-hand and a right-hand track' })
   }, new Set(['notes']))
 }
 
@@ -150,4 +158,18 @@ export function continueToCheck(): void {
     if (passagesOf(st.left).length === 0) useStore.setState({ handCheckDone: true })
     else goToPassage(st.left, 0)
   }, 50)
+}
+
+/** The Lesson arranger's Approve: the two hand tracks as they are now (with
+ *  every place you said is right), saved into the same version with the
+ *  "not checked yet" mark taken out. The Note Editor's Approve, without it. */
+export async function approveHands(left: number, right: number): Promise<boolean> {
+  const s = useStore.getState()
+  const raw = ((s.midi as any)?._unmovedRaw ?? (s.midi as any)?._raw) as ArrayBuffer | undefined
+  if (!raw) return false
+  return keepUnsavedAround(async () => {
+    const edit = midiToEditableCopy(raw)
+    copyHandTagsOntoEditBuffer(useStore.getState().midi, edit)
+    return saveEditedCopy({ editMidi: edit, piano: [left, right], changesMusic: false, approve: true, summary: 'Approved the hands' })
+  }, new Set(['notes']))
 }

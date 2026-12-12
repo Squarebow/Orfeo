@@ -12,7 +12,7 @@
 // with `tune`, the bass at the bottom of the left, the chord's notes only where
 // the chord changes). Pure: no store, no files. Build plan, update 5. 12.
 
-import { readParts, LEADS_IN_RESTS, tuneScore, type PartReading, type RoleNote, type RoleTrack } from './partRoles'
+import { readParts, LEADS_IN_RESTS, tuneScore, type PartReading, type PartRole, type RoleNote, type RoleTrack } from './partRoles'
 
 export type ArrangedPart = 'tune' | 'bass' | 'piano' | 'harmony'
 export interface ArrangedNote extends RoleNote { hand: 'L' | 'R'; part: ArrangedPart; from: number; velocity: number }
@@ -124,8 +124,16 @@ function buildTune(parts: PartReading[], notesOf: (i: number) => RoleNote[], use
   return tune
 }
 
-export function arrange(tracks: RoleTrack[], o: { duration: number; lyricTimes?: number[]; parts?: PartReading[]; piano?: PianoBase | null; mode?: ArrangeMode }): Arrangement {
-  const parts = o.parts ?? readParts(tracks, o)
+/** The band tracks an arrangement is made from, by job (the Lesson arranger's *Made from*) */
+export function madeFrom(a: Arrangement): { chords: number[]; bass: number[]; tune: number[] } {
+  const of = (as: Arrangement['used'][number]['as'][]) => [...new Set(a.used.filter(u => as.includes(u.as)).map(u => u.track))]
+  return { chords: of(['chords', 'chord-changes']), bass: of(['bass']), tune: of(['tune', 'tune-in-rests']) }
+}
+
+/** `roles`: a job per track chosen by hand (the Lesson arranger's *change*), in
+ *  place of Orfeo's reading; 'colour' leaves a track out of the piano part */
+export function arrange(tracks: RoleTrack[], o: { duration: number; lyricTimes?: number[]; parts?: PartReading[]; piano?: PianoBase | null; mode?: ArrangeMode; roles?: Record<number, PartRole> }): Arrangement {
+  const parts = (o.parts ?? readParts(tracks, o)).map(p => (o.roles?.[p.track] ? { ...p, role: o.roles[p.track] } : p))
   const mode = o.mode ?? 'tune'
   // plain copies: a note's time and length can be getters (a MIDI library's
   // note objects), which a spread copy loses. Only the piano's 88 keys: karaoke

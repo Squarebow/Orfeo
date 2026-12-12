@@ -160,9 +160,11 @@ export function namedInstrument(name: string): { program: number; word: string }
   for (const [re, program, word] of NAMED) if (re.test(name)) return { program, word }
   return null
 }
-/** A bass or a voice plays one note at a time (a bass in octaves at most): a
- *  track of chords named "Bass" is a piano's lower staff, not a bass */
-const SINGLE_LINE_WORDS = new Set(['bass', 'voice'])
+/** A bass, a voice or a wind instrument plays one note at a time (a bass in
+ *  octaves at most): a track of chords named "Bass" is a piano's lower staff,
+ *  and one named "Flute" is a piano part on a mislabelled track, not a flute
+ *  (7. 12., the Lesson arranger's wrong sounds) */
+const SINGLE_LINE_WORDS = new Set(['bass', 'voice', 'flute', 'sax', 'trumpet', 'trombone', 'horn', 'clarinet', 'oboe'])
 /** Share of moments with at most `n` notes */
 export function fewNotes(notes: CheckNote[], n: number): number {
   const ns = [...notes].sort((a, b) => a.time - b.time)

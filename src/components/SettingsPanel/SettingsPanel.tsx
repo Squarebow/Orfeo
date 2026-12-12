@@ -29,6 +29,8 @@ import ExportAudioDialog from '../ExportAudioDialog'
 import Tooltip, { TooltipBox, useTooltip } from '../Tooltip'
 import { ContextMenu, ContextMenuItem, ContextMenuDivider, ContextMenuLabel } from '../ContextMenu'
 import { PRACTICE_VISIBLE, trySongInPractice, keyboardConnected } from '../../practice/practiceMode'
+import { openLessonArrangerFor } from '../../practice/arrangerHands'
+import { openSongByPath } from '../../utils/queueControl'
 import { UpdateButton, RateButton, DevModeBadge } from '../Settings/controls'
 import QuickSettings from '../Settings/QuickSettings'
 import { createPortal } from 'react-dom'
@@ -1238,6 +1240,12 @@ function LibraryPanel({ hidden = false }: { hidden?: boolean }) {
             {PRACTICE_VISIBLE && practiceOn && (
               <ContextMenuItem disabled={!keyboardConnected()} onClick={() => { const path = contextMenu.path; setContextMenu(null); void trySongInPractice(path) }}>
                 {keyboardConnected() ? t`Try it in practice mode` : t`Try it in practice mode (connect a keyboard)`}
+              </ContextMenuItem>
+            )}
+            {/* the Lesson arranger on this song: any song made a lesson, or a lesson opened on Ready (7. 12.) */}
+            {PRACTICE_VISIBLE && (
+              <ContextMenuItem onClick={() => { const path = contextMenu.path; setContextMenu(null); void openLessonArrangerFor(path, p => openSongByPath(p)) }}>
+                {t`Lesson arranger…`}
               </ContextMenuItem>
             )}
             {exportAudioEnabled && (

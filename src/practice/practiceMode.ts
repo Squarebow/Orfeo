@@ -1,4 +1,7 @@
+import { openLessonEdit } from './lessonEdit'
 import { create } from 'zustand'
+import { stagedTracks, type Staged } from './lessonArranger'
+import { openLessonArranger } from './arrangerHands'
 import { useStore } from '../store'
 import { useMidiSettings } from '../store/midiSettings'
 import { songPracticeState, isPracticePiano, PRACTICE_PREP_VISIBLE, type SongPractice } from '../utils/practiceReadiness'
@@ -91,19 +94,21 @@ export function keyboardConnected(): boolean {
 }
 
 /** The open song against the rule: two piano tracks, one per hand */
-export function currentSongPractice(): SongPractice | null {
+/** `staged`: the Lesson arranger's step 1 choices, not saved yet (lessonArranger.ts) */
+export function currentSongPractice(staged?: Staged): SongPractice | null {
   const s = useStore.getState()
   if (!s.midi) return null
-  const tracks = s.midi.tracks.map(t => {
+  const all = s.midi.tracks.map(t => {
     const ts = s.tracks.find(x => x.index === t.index)
-    return { ...t, group: ts?.group ?? t.group, isDrum: ts?.isDrum ?? t.isDrum, trackName: ts?.trackName }
+    return { ...t, name: t.name ?? '', group: ts?.group ?? t.group, isDrum: ts?.isDrum ?? t.isDrum, trackName: ts?.trackName }
   })
+  const tracks = staged ? stagedTracks(all, staged) : all
   return songPracticeState(tracks, { stavePairs: (s.midi as any)._stavePairs ?? [], options: { rhMaxFingers: s.rhMaxFingers, lhMaxFingers: s.lhMaxFingers }, unchecked: !!s.midi._handsUnchecked, approved: !!s.midi._handsApproved })
 }
 
 /** The lesson check of the open song (practice/songCheck.ts): what to leave
  *  out or merge, and what's wrong with the notes themselves */
-export function currentSongCheck(): SongCheck | null {
+export function currentSongCheck(staged?: Staged): SongCheck | null {
   const s = useStore.getState()
   if (!s.midi) return null
   const tracks = s.midi.tracks.map(t => {
@@ -115,7 +120,7 @@ export function currentSongCheck(): SongCheck | null {
   // the written meter against the drums' beat, unless the beat was already set (Tap Tempo, or the fix below)
   const corrected = !!(s.songKey && s.tempoCorrections[s.songKey]?.segments?.length)
   const meter = corrected ? null : meterFromDrums(s.midi)
-  return songCheckOf(tracks, (s.midi as any)._stavePairs ?? [], { rhMaxFingers: s.rhMaxFingers, lhMaxFingers: s.lhMaxFingers }, (s.midi as any)._source, meter)
+  return songCheckOf(staged ? stagedTracks(tracks, staged) : tracks, (s.midi as any)._stavePairs ?? [], { rhMaxFingers: s.rhMaxFingers, lhMaxFingers: s.lhMaxFingers }, (s.midi as any)._source, meter)
 }
 
 /** The Lesson check's fix for a wrongly written meter: the song's beat set to
@@ -253,26 +258,29 @@ export function fixHandsFromPractice(): void {
   s.setNoteEditorActive(true)
 }
 
-/** The open song needs preparing (Pick a song card): leave practice mode;
- *  the piano is split into its two hands at once (unless it is already),
- *  then the Note Editor walks the places Orfeo isn't sure of, and Approve
- *  brings you back (3. 12.) */
+/** Edit the lesson (practice mode's pencil, 7. 12.): leave practice mode for
+ *  the Note Editor on the whole lesson; Save the lesson or Cancel brings you
+ *  back, at the bar you left (practice/lessonEdit.ts) */
+export function editLessonFromPractice(): boolean {
+  if (currentSongPractice()?.state !== 'ready') return false
+  if (!useStore.getState().noteEditorEnabled) useStore.getState().setNoteEditorEnabled(true)
+  rememberPracticePlace('fix')
+  leavePractice()
+  openLessonEdit('practice')
+  return true
+}
+
+/** Make it a lesson (practice mode's cards, 7. 12.): leave practice mode for
+ *  the Lesson arranger on the open song. It opens on the step the song needs;
+ *  Back to practice there brings you back, at the bar you left. */
 export function prepareFromPractice(): boolean {
   const st = currentSongPractice()
-  if (!st || (st.state !== 'prepare' && st.state !== 'check')) return false
-  // the check happens in the Note Editor: preparing turns it on, no trip to
-  // Settings first (5. 12.: off by default, "Prepare it" silently did nothing)
+  if (!st || st.state === 'ready' || st.state === 'one-hand') return false
+  // the hands are checked in the Note Editor when you fix them: on, no trip to Settings first
   if (!useStore.getState().noteEditorEnabled) useStore.getState().setNoteEditorEnabled(true)
   rememberPracticePlace('prepare')
   leavePractice()
-  if (st.state === 'check') { openPrepare(st.left); return true }
-  void (async () => {
-    const { splitPianoNow } = await import('./handsSave')
-    const split = await splitPianoNow(st.tracks[0]).catch(() => false)
-    const now = currentSongPractice()
-    if (split && now?.state === 'check') openPrepare(now.left)
-    else if (!split) openPrepare(st.tracks[0])
-  })()
+  openLessonArranger('practice')
   return true
 }
 

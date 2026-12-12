@@ -24,7 +24,7 @@ export const PART_KEYS: Record<LibraryPart, string[]> = {
   marks: ['libraryTags', 'songTags', 'pinnedTags', 'libraryFavourites'],
   playlist: ['queuePaths', 'queueIndex'],
   tempos: ['tempoCorrections', 'tempoTrustCache', 'tempoWarningDismissed'],
-  practice: [],
+  practice: ['handsHeard'],
 }
 
 /** The files beside the settings each part forgets (userData-relative) */

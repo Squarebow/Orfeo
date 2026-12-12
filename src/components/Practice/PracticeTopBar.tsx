@@ -1,5 +1,5 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
-import { Play, Pause, Square, SkipBack, SlidersVertical, Volume2, VolumeX, ChevronUp, ChevronDown, WandSparkles, SquareArrowRightExit, Piano, Eye, EyeOff, Drum, UserRoundStar } from 'lucide-react'
+import { Play, Pause, Square, SkipBack, SlidersVertical, Volume2, VolumeX, ChevronUp, ChevronDown, WandSparkles, PenLine, SquareArrowRightExit, Piano, Eye, EyeOff, Drum, UserRoundStar } from 'lucide-react'
 import { useStore } from '../../store'
 import { usePlayback } from '../../hooks/usePlayback'
 import { formatTime } from '../../utils/midiParser'
@@ -24,7 +24,7 @@ import { songTitle, versionWords } from '../../utils/songTitle'
 import LoopBars from './LoopBars'
 import {
   usePractice, leavePractice, tempoLimits, metronomeAllowed, speedPercent, setSpeedPercent, practisedHand,
-  fixHandsFromPractice, setBandPreset, bandPreset, type BandPreset, setTrialCard } from '../../practice/practiceMode'
+  fixHandsFromPractice, editLessonFromPractice, setBandPreset, bandPreset, type BandPreset, setTrialCard } from '../../practice/practiceMode'
 
 // ── Practice mode's header ───────────────────────────────────────────────────
 // Top line: PRACTICE MODE (beside the window's own buttons). Then one row:
@@ -80,6 +80,7 @@ export default function PracticeTopBar() {
   const way = usePractice(s => s.way)
   const level = usePractice(s => s.level)
   const songReady = usePractice(s => s.songReady)
+  const lessonOpen = usePractice(s => s.songReady && !s.trial)
   const trial = usePractice(s => s.trial)
   const card = useSession(s => s.card)
   const cardNew = useSession(s => s.cardNew)
@@ -402,6 +403,9 @@ and which note value counts as one beat.`} placement="bottom">
           </Tooltip>
           {metroMenu && <MetronomeMenu x={metroMenu.x} y={metroMenu.y} onClose={() => setMetroMenu(null)} />}
 
+          <Tooltip title={t`Edit the lesson`} description={lessonOpen ? t`Change notes, hands, fingering, tempo or key. Save the lesson and you're back here, still a lesson.` : t`For a lesson: make this song one first.`} placement="bottom">
+            <button onClick={() => editLessonFromPractice()} disabled={!lessonOpen} style={{ ...toolBtn(), opacity: lessonOpen ? 1 : 0.35, cursor: lessonOpen ? 'pointer' : 'default' }} aria-label={t`Edit the lesson`}><PenLine {...barIcon} size={20} /></button>
+          </Tooltip>
           <Tooltip title={t`Something's not right?`} description={t`Fix hands in the MIDI Editor: leaves practice mode and opens the piano at the bars you were playing.`} placement="bottom">
             <button data-tour="practice-fix" onClick={fixHandsFromPractice} style={toolBtn()} aria-label={t`Fix hands`}><WandSparkles {...barIcon} size={20} /></button>
           </Tooltip>
