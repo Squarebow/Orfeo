@@ -13,7 +13,7 @@
     "translated": 201,
     "fuzzy": 1354,
     "readySince": null,
-    "lastChange": "2026-12-11T09:57:50.432899+01:00"
+    "lastChange": "2026-12-12T09:51:57.909669+01:00"
   },
   "fr": {
     "percent": 0,
@@ -72,11 +72,11 @@
     "lastChange": "2026-12-05T12:31:45.052502+01:00"
   },
   "zh_Hans": {
-    "percent": 3,
+    "percent": 100,
     "total": 2209,
-    "translated": 72,
-    "fuzzy": 1653,
-    "readySince": null,
-    "lastChange": "2026-12-05T12:31:47.273729+01:00"
+    "translated": 2209,
+    "fuzzy": 0,
+    "readySince": "2026-12-13",
+    "lastChange": "2026-12-12T12:44:32.924208+01:00"
   }
 }
