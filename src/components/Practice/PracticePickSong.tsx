@@ -59,11 +59,30 @@ export default function PracticePickSong() {
       </div>
       {open && notReady && (
         <div style={{ padding: '0 16px 10px', fontSize: 12, lineHeight: 1.45, color: 'var(--text-muted)' }}>
-          {t`${songTitle(open)} can't be practised yet.`} {notReady === 'prepare'
-            ? t`The piano needs a track for each hand first. Make it a lesson: the Lesson arranger splits it, you listen to the hands, then Approve, and you're back here.`
-            : notReady === 'check'
-            ? t`Orfeo worked out the piano's two hands, but nobody has checked them yet. Make it a lesson: listen to the hands, then Approve, and you're back here.`
-            : reasonText(notReady)}
+          {(() => {
+            const title = songTitle(open)
+            return notReady === 'no-piano' ? t`This song (${title}) has no piano part yet.`
+              : notReady === 'too-many' ? t`This song (${title}) has several piano tracks, and a lesson is one piano split into a left and a right hand.`
+              : notReady === 'messy' ? t`In this song (${title}) the piano's notes are doubled, or repeat faster than a hand can play.`
+              : notReady === 'prepare' ? t`In this song (${title}) the piano isn't split into two hands yet.`
+              : notReady === 'check' ? t`In this song (${title}) Orfeo has split the piano into two hands, but nobody has checked them yet.`
+              : <>{t`${title} can't be practised yet.`} {reasonText(notReady)}</>
+          })()}
+          {((notReady !== 'prepare' && notReady !== 'check' && !canTry)
+            || canTry
+            || (notReady === 'prepare' || notReady === 'check' || notReady === 'no-piano' || notReady === 'too-many' || notReady === 'messy')) && (
+            <ul style={{ margin: '6px 0 0', paddingLeft: 16, display: 'grid', rowGap: 2 }}>
+              {notReady !== 'prepare' && notReady !== 'check' && !canTry && (
+                <li>{t`Play it outside practice mode: back to the Playback Editor, where the song simply plays.`}</li>
+              )}
+              {canTry && (
+                <li>{t`Try it as it is: play it now with Orfeo's guess at the hands. Nothing is kept.`}</li>
+              )}
+              {(notReady === 'prepare' || notReady === 'check' || notReady === 'no-piano' || notReady === 'too-many' || notReady === 'messy') && (
+                <li>{t`Make it a lesson: opens the Lesson arranger, which takes you through it step by step.`}</li>
+              )}
+            </ul>
+          )}
           {notReady !== 'prepare' && notReady !== 'check' && !canTry && (
             <div style={{ marginTop: 8 }}>
               <button onClick={() => leavePractice()}

@@ -27,6 +27,7 @@ import { suggestionText, problemText } from '../MidiEditor/LessonCheck'
 import { warningText } from '../Transport/TempoWarning'
 import { getGMName } from '../../utils/gmInstruments'
 import { handHex } from '../../utils/handPalette'
+import { trackLabel, trackHandWords } from '../../utils/trackLabel'
 import { awayFromPractice } from '../../practice/editRoundTrip'
 
 export interface ArrangerProps {
@@ -227,7 +228,16 @@ function PianoPartStep(p: ArrangerProps & { why: 'pianos' | 'no-piano' | 'messy'
     const role: PartRole = job === 'tune' ? 'melody' : job
     setRoles(r => ({ ...r, [track]: on ? role : 'colour' }))
   }
-  const names = (ids: number[]) => ids.length ? ids.map(i => p.name(i)).join(', ') : t`none`
+  // a track as the Tracks panel names it, with its number (the file's own name can differ: shown beside it)
+  const panelName = (i: number) => {
+    const ts = tracks.find(x => x.index === i)
+    const label = [trackHandWords(ts), trackLabel(ts)].filter(Boolean).join(' · ') || t`Track`
+    return t`${label} · track ${i + 1}`
+  }
+  const fileName = (i: number) => {
+    const own = (midi?.tracks.find(x => x.index === i)?.name ?? '').trim()
+    return own && own !== trackLabel(tracks.find(x => x.index === i)) ? own : ''
+  }
 
   const next = () => p.run('next', async () => {
     const changed = Object.keys(staged.program).length > 0 || Object.values(staged.role).some(r => r !== 'piano')
@@ -275,13 +285,13 @@ function PianoPartStep(p: ArrangerProps & { why: 'pianos' | 'no-piano' | 'messy'
             {noPiano ? (
               <>
                 {(wrong.length > 0) && <div style={text}>{t`With those fixed, this song has no piano part.`}</div>}
-                <div style={title}>{t`Arrange for piano`}</div>
-                <div style={text}>{t`Orfeo writes a piano part from the band, for two hands. The band keeps playing with you.`}</div>
-                {candidates.length === 0 && sources.length > 0 && (
-                  <div style={dim}>{t`Or, if one of the band's tracks really is the piano part, give it a piano sound in the Tracks view.`}</div>
-                )}
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0,1fr))', gap: 8 }}>
-                  {([['easier', t`Easier to play`, t`bass and chords`], ['tune', t`With the tune on top`, t`the tune over the chords`]] as const).map(([m, name, sub]) => (
+                <div style={title}>{t`Arrange the song for piano`}</div>
+                <div style={text}>{t`This song wasn't written for piano and has no piano track, so Orfeo can write a piano part for both hands from the band's instruments. The band keeps playing along with you.`}{candidates.length === 0 && sources.length > 0 && <> {t`If one of the band's tracks really is a piano part, there's no need to arrange: give that track a piano sound in the Tracks view instead.`}</>}</div>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0,1fr))', gap: 12, margin: '6px 0' }}>
+                  {([
+                    ['easier', t`Simple piano arrangement`, t`The left hand plays the bass line, the right hand the chords. A plain, steady accompaniment, and the easier one to play.`],
+                    ['tune', t`Arrangement with the melody on top`, t`The right hand plays the melody over the chords, the left hand the bass. Sounds closest to the song, and takes a little more practice.`],
+                  ] as const).map(([m, name, sub]) => (
                     <label key={m} data-no-drag="true" style={{ display: 'flex', flexDirection: 'column', gap: 3, border: `1px solid ${mode === m ? 'var(--accent-amber-strong)' : 'var(--border)'}`, background: mode === m ? 'var(--accent-amber-subtle)' : 'transparent', borderRadius: 4, padding: '8px 10px', cursor: 'pointer' }}>
                       <span style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, fontWeight: 600, color: 'var(--text-default)' }}>
                         <input type="radio" name="arrange-mode" checked={mode === m} onChange={() => setMode(m)} style={{ accentColor: 'var(--accent-amber-strong)' }} />{name}
@@ -290,22 +300,29 @@ function PianoPartStep(p: ArrangerProps & { why: 'pianos' | 'no-piano' | 'messy'
                     </label>
                   ))}
                 </div>
+                <div style={dim}>{t`It isn't one or the other: you make one arrangement now, and you can make the other any time later from the last step, Ready › Versions of this song. Both are kept.`}</div>
                 {made && (
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
-                    <span style={label}>{t`Made from`}</span>
+                    <span style={label}>{t`Tracks the piano part is made from`}</span>
                     {jobs.map(j => (
                       <div key={j.job} style={{ ...tile, display: 'flex', flexDirection: 'column', gap: 6 }}>
                         <div style={{ display: 'grid', gridTemplateColumns: '64px minmax(0,1fr) 60px', gap: 8, alignItems: 'center', fontSize: 13 }}>
                           <span style={{ color: 'var(--text-muted)' }}>{j.label}</span>
-                          <span style={{ color: 'var(--text-default)' }}>{names(j.ids)}</span>
+                          <span style={{ color: 'var(--text-default)' }}>{j.ids.length ? j.ids.map(panelName).join(', ') : t`none`}</span>
                           <button data-no-drag="true" style={{ background: 'none', border: 'none', color: 'var(--text-amber)', fontSize: 12, cursor: 'pointer', justifySelf: 'end' }} onClick={() => setPicking(picking === j.job ? null : j.job)}>{picking === j.job ? t`done` : t`change`}</button>
                         </div>
                         {picking === j.job && (
-                          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0,1fr))', gap: 4 }}>
+                          <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr)', gap: 4 }}>
+                            <div style={{ display: 'grid', gridTemplateColumns: '18px minmax(0,1fr) minmax(0,1fr)', gap: 8, alignItems: 'center' }}>
+                              <span />
+                              <span style={label}>{t`In the Tracks panel`}</span>
+                              <span style={label}>{t`Name in the file`}</span>
+                            </div>
                             {sources.map(tr => (
-                              <label key={tr.index} data-no-drag="true" style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: 'var(--text-default)', cursor: 'pointer' }}>
+                              <label key={tr.index} data-no-drag="true" style={{ display: 'grid', gridTemplateColumns: '18px minmax(0,1fr) minmax(0,1fr)', gap: 8, alignItems: 'center', fontSize: 12, color: 'var(--text-default)', cursor: 'pointer' }}>
                                 <input type="checkbox" checked={j.ids.includes(tr.index)} onChange={e => pick(j.job, tr.index, e.target.checked)} style={{ accentColor: 'var(--accent-amber-strong)' }} />
-                                {p.name(tr.index)}
+                                <span>{panelName(tr.index)}</span>
+                                <span style={{ color: 'var(--text-dim)' }}>{fileName(tr.index) ? t`in the file: ${fileName(tr.index)}` : ''}</span>
                               </label>
                             ))}
                           </div>
