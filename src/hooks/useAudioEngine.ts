@@ -257,6 +257,15 @@ function updateMutedChannels() {
   }
 }
 
+// ── A jump while playing (the loop going back to its start) ─────────────────
+// usePlayback jumps the JZZ player itself; the key lights, hit effects and a
+// lighted keyboard are separate timers, so they start over from the new spot
+// here — without this they kept running through the song past the loop's end.
+export function gmJumped(): void {
+  if (!_player) return
+  updateMutedChannels()   // clears every lit key and timer, re-plans them from currentTime
+}
+
 // ── Count-in head start: the JZZ synth switching on (~1.2 s on first use) and
 // building the song's player (~0.2 s) both happen BEFORE the first note can
 // sound. A count-in prepares them while it clicks, so when the music is due

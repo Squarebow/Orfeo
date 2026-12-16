@@ -1,6 +1,7 @@
 import { useEffect, useRef, useCallback } from 'react'
 import { useStore } from '../store'
 import { startCountIn } from '../utils/countInRunner'
+import { gmJumped } from './useAudioEngine'
 
 export function usePlayback() {
   const rafRef = useRef<number | null>(null)
@@ -48,6 +49,7 @@ export function usePlayback() {
               fallbackStartPerfRef.current = performance.now()
               fallbackStartTimeRef.current = loopStart
               useStore.setState({ currentTime: loopStart })
+              gmJumped()   // the key lights start over with the music
               rafRef.current = requestAnimationFrame(tick)
               return
             }
@@ -59,6 +61,7 @@ export function usePlayback() {
                 fallbackStartPerfRef.current = performance.now()
                 fallbackStartTimeRef.current = 0
                 useStore.setState({ currentTime: 0 })
+                gmJumped()   // the key lights start over with the music
                 rafRef.current = requestAnimationFrame(tick)
                 return
               }

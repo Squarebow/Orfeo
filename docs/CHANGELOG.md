@@ -17,6 +17,9 @@
   turning the playbar off slid all the notes down. Now the notes coming up stay where they are, the roll reaches down to
   the keyboard, and the loop, bar numbers and Note Editor clicks line up with the notes, in practice mode too
   ([#61](https://github.com/Squarebow/Orfeo/issues/61)).
+- **Key lights didn't follow a loop with the GM sound engine**: when a loop went back to its start, the music did too,
+  but the keys lit on screen and on a lighted keyboard kept running on through the song. They now start over with the
+  loop, on every lighted keyboard.
 
 ## [1.8.3] — 2. 12. 2026 — Guitar Pro files and small keyboards
 
