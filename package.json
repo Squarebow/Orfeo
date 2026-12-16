@@ -215,13 +215,13 @@
   },
   "devDependencies": {
     "@types/pdfkit": "^0.17.7",
-    "@types/react": "^19.3.1",
+    "@types/react": "^19.3.4",
     "@types/react-dom": "^19.2.4",
     "@vitejs/plugin-react": "^4.5.2",
-    "electron": "^44.10.2",
+    "electron": "^44.13.0",
     "electron-builder": "^26.15.3",
     "electron-vite": "^3.1.0",
-    "lucide-react": "^1.79.0",
+    "lucide-react": "^1.93.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "typescript": "^5.8.3"
