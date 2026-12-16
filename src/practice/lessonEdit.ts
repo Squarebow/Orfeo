@@ -1,6 +1,7 @@
 // ── Edit the lesson ─────────────────────────────────────────────────────────
-// A ready lesson opened in the Note Editor to change anything: notes, hands,
-// fingering, and the song's tempo and key (the top bar's own controls). Save
+// A ready lesson opened in the Note & Lesson editor to change anything: notes,
+// hands, fingering, and the song's tempo and key (its Lesson editor section,
+// NoteEditor/LessonEditSection.tsx; on whenever the open song is a lesson). Save
 // makes one new version that is still a lesson; Cancel puts back the notes,
 // the tempo and the key as they were when editing began (7. 12., the Lesson
 // arranger plan, step 3 · Ready).
@@ -29,6 +30,14 @@ export function openLessonEdit(from: LessonEditFrom): void {
 /** The tempo and key saved with the lesson: the song's now against the file's own */
 export function lessonTempoKey(): { bpmRatio: number; transposeSemitones: number; finalKey?: { semitone: number; isMinor: boolean }; summary: string } | null {
   return computeTempoKeyPayload()
+}
+
+/** The tempo or the key moved since editing the lesson began */
+export function lessonChanged(): boolean {
+  const l = useLessonEdit.getState()
+  if (!l.on) return false
+  const s = useStore.getState()
+  return s.bpm !== l.bpm || (s.detectedKey?.transpose ?? 0) !== l.transpose
 }
 
 function close(): void {

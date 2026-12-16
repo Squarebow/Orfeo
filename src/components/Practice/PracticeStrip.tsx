@@ -143,11 +143,12 @@ export default function PracticeStrip() {
   // ── Version: the song as written, or rebuilt by Orfeo (practice/songVersions.ts) ──
   const versions = useSongVersions()
   const showVersions = hasVersionSwitch(versions)
-  const versionName: Record<VersionKind, string> = { written: t`As written`, easier: t`Easier`, tune: t`With the tune` }
+  // the Lesson arranger's names, short (16. 12.)
+  const versionName: Record<VersionKind, string> = { written: t`Original`, easier: t`Simple piano`, tune: t`Melody on top` }
   const versionTip: Record<VersionKind, string> = {
-    written: t`The song's piano part as it came.`,
-    easier: t`The piano part rebuilt easier to play: fewer keys at once, no big stretches.`,
-    tune: t`The piano part rebuilt with the song's tune on top of the right hand.`,
+    written: t`The original arrangement, as the file came.`,
+    easier: t`Simple piano arrangement: the left hand plays the bass line, the right hand the chords.`,
+    tune: t`Arrangement with the melody on top: the right hand plays the melody over the chords.`,
   }
   const notMade: Record<VersionKind, string> = {
     written: t`The song as written isn't in its folder any more.`,

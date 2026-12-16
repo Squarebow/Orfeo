@@ -6,7 +6,7 @@ import ListenPanel from './components/Practice/ListenPanel'
 import PracticeSummaryCard from './components/Practice/PracticeSummaryCard'
 import PracticePickSong from './components/Practice/PracticePickSong'
 import PracticeTrialCard from './components/Practice/PracticeTrialCard'
-import LessonReadyCard from './components/Practice/LessonReadyCard'
+import FirstLessonNotice from './components/Practice/FirstLessonNotice'
 import PracticeReview from './components/Practice/PracticeReview'
 import PracticeProgress from './components/Practice/PracticeProgress'
 import ScoreView from './components/Practice/ScoreView'
@@ -41,7 +41,6 @@ import { registerQueueOpener, queueStep } from './utils/queueControl'
 import MidiEditor from './components/MidiEditor/MidiEditor'
 import MixerConsole from './components/Mixer/MixerConsole'
 import NoteEditorToolbar from './components/NoteEditor/NoteEditorToolbar'
-import LessonEditBar from './components/NoteEditor/LessonEditBar'
 import { ConfirmDialogHost } from './components/ConfirmDialog'
 import Tooltip from './components/Tooltip'
 import { confirmDialog, isConfirmOpen } from './utils/confirmController'
@@ -564,7 +563,7 @@ export default function App() {
 
       {/* ── Presentation Mode: TopBar slides in from top on hover ─────────────
           In normal mode TopBar is in-flow; in PM it becomes a fixed overlay. ── */}
-      <LessonReadyCard />
+      <FirstLessonNotice />
       {practicing ? (
         // ── Practice mode: its own narrow top bar, nothing else around the roll ──
         <><PracticeTopBar /><PracticePickSong /><ListenPanel /><PracticeSummaryCard /><PracticeTrialCard /><PracticeReview /><PracticeProgress /></>
@@ -725,7 +724,6 @@ export default function App() {
           consumer already assumed. ── */}
       {noteEditorActive && <NoteEditorToolbar />}
       {/* Edit the lesson: Save / Cancel with the song's tempo and key (practice/lessonEdit.ts) */}
-      {noteEditorActive && <LessonEditBar />}
 
       {/* ── Confirm Dialog — themed replace for all native confirm/messageBox popups ── */}
       <ConfirmDialogHost />

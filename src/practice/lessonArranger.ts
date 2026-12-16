@@ -11,11 +11,13 @@ export type ArrangerStep =
   | { step: 1; why: 'pianos' | 'no-piano' | 'messy' }
   /** split: the piano isn't two hand tracks yet (Split into two hands first) */
   | { step: 2; split: boolean }
-  | { step: 3 }
+  /** 3 · Listen is step 2 with nothing left to check (the arranger decides it, it needs the roll) */
+  | { step: 4 }
 
-/** The step a song needs: the piano part first, then the hands, then ready */
+/** The step a song needs: the piano part first, then the hands (and listening
+ *  through, step 3), then ready (16. 12.: four steps) */
 export function arrangerStep(st: SongPractice, check: SongCheck): ArrangerStep {
-  if (st.state === 'ready' || st.state === 'one-hand') return { step: 3 }
+  if (st.state === 'ready' || st.state === 'one-hand') return { step: 4 }
   if (st.state === 'cant') return { step: 1, why: st.reason === 'too-many' ? 'pianos' : st.reason }
   // something to merge, leave out or give another sound: the piano part first
   if (check.suggestions.length) return { step: 1, why: check.pianos.length ? 'pianos' : 'no-piano' }

@@ -15,8 +15,8 @@ export function runLessonArrangerTest(): number {
   // ── Which step a song opens on ──
   {
     const st = (s: SongPractice) => arrangerStep(s, none)
-    check(st({ state: 'ready', left: 0, right: 1 }).step === 3, 'a lesson opens on Ready')
-    check(st({ state: 'one-hand', track: 0, hand: 'R' }).step === 3, 'a one-hand lesson opens on Ready')
+    check(st({ state: 'ready', left: 0, right: 1 }).step === 4, 'a lesson opens on Ready (step 4)')
+    check(st({ state: 'one-hand', track: 0, hand: 'R' }).step === 4, 'a one-hand lesson opens on Ready')
     const c = st({ state: 'check', left: 0, right: 1, passages: 3, split: true })
     check(c.step === 2 && !(c as any).split, 'split, not checked: the hands, nothing to split')
     const p = st({ state: 'prepare', tracks: [0], passages: 3 })

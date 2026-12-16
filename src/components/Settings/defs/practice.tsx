@@ -27,6 +27,8 @@ import { arrangeBytes } from '../../../practice/arrangeSong'
 import type { Arrangement, ArrangeMode } from '../../../practice/arranger'
 import { handsPlayable } from '../../../practice/songCheck'
 import { parseMidiBuffer } from '../../../utils/midiParser'
+import { useListenThrough, songListenEnd, forgetListening } from '../../../practice/listenThrough'
+import { lessonNoticeKey } from '../../Practice/FirstLessonNotice'
 
 const PrompterIcon = () => (
   <svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><rect width="10" height="8" x="7" y="8" rx="1"/></svg>
@@ -478,6 +480,12 @@ export function LessonArrangerPanel() {
         {cases.map(([c, name]) => <OptionBtn key={name} active={pretend === c} onClick={() => useArrangerPretend.setState({ pretend: c })}>{name}</OptionBtn>)}
       </div>
       <div><OptionBtn active={false} onClick={() => openLessonArranger('editor')}>{midi ? 'Open the Lesson arranger' : 'Open a song first'}</OptionBtn></div>
+      <div>Step 3 · Listen, and the notice the first time you practise a lesson Orfeo arranged:</div>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
+        <OptionBtn active={false} onClick={() => { const k = useStore.getState().songKey; if (k) useListenThrough.setState(s => ({ reached: { ...s.reached, [k]: songListenEnd() } })) }}>Pretend it was heard to the end</OptionBtn>
+        <OptionBtn active={false} onClick={forgetListening}>Start the listening over</OptionBtn>
+        <OptionBtn active={false} onClick={() => { const s = useStore.getState(); const k = lessonNoticeKey(s.midi); s.setLessonNoticeSeen(s.lessonNoticeSeen.filter(x => x !== k)) }}>Show the first-lesson notice again</OptionBtn>
+      </div>
     </div>
   )
 }

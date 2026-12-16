@@ -34,7 +34,7 @@ import type { Suggestion } from '../../practice/songCheck'
 import LessonCheck from './LessonCheck'
 import RebuildOffer from './RebuildOffer'
 import LessonArranger from '../LessonArranger/LessonArranger'
-import ListenBar from '../LessonArranger/ListenBar'
+import ListenBar, { ListenThroughBar } from '../LessonArranger/ListenBar'
 import type { Staged } from '../../practice/lessonArranger'
 import { awayFromPractice, backToPractice } from '../../practice/editRoundTrip'
 import { rebuildAndSave } from '../../practice/rebuildSave'
@@ -1192,8 +1192,9 @@ export default function MidiEditor() {
   }
   // Start practising / Back to practice
   const startFromArranger = () => {
+    const away = awayFromPractice()   // read first: closing the window ends the trip back (editRoundTrip.ts)
     setMidiEditorOpen(false)
-    if (awayFromPractice()) void backToPractice()
+    if (away) void backToPractice()
     else tryInPractice()
   }
 
@@ -1739,6 +1740,7 @@ export default function MidiEditor() {
 
   // folded: the listening bar over the roll instead of the window (after every
   // function above is declared: the bar's buttons call them later)
+  if (arranger.open && arranger.listening) return <ListenThroughBar />
   if (arranger.open && arranger.folded) return <ListenBar onFix={fixFromArranger} />
 
   return (

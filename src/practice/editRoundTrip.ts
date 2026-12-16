@@ -95,3 +95,17 @@ export async function backToPractice(): Promise<void> {
 
 /** Leave the round trip without going back (e.g. a different song was opened) */
 export function forgetPracticePlace(): void { usePracticeAway.setState({ away: null }) }
+
+// The Playback Editor (the Lesson arranger) closed without handing over to the
+// Note Editor, and without going back (X, Later, Esc): the trip back to
+// practice mode is over. Before 16. 12. the mark stayed, so every later Note
+// Editor said Back to practice and closing it opened practice mode (the
+// user's 2.0 test). Checked a moment later: Fix and Edit the lesson close the
+// window and open the Note Editor in the same breath.
+useStore.subscribe((s, prev) => {
+  if (!prev.midiEditorOpen || s.midiEditorOpen || !awayFromPractice()) return
+  queueMicrotask(() => {
+    const n = useStore.getState()
+    if (!n.midiEditorOpen && !n.noteEditorActive) forgetPracticePlace()
+  })
+})

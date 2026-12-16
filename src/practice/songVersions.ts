@@ -16,7 +16,7 @@ import type { ArrangeMode } from './arranger'
 
 export type VersionKind = 'written' | ArrangeMode
 export const VERSION_KINDS: VersionKind[] = ['written', 'easier', 'tune']
-export interface VersionFile { path: string; kind: VersionKind; n: number; ready: boolean }
+export interface VersionFile { path: string; kind: VersionKind; n: number; ready: boolean; /** the file has no piano part (the arranger names it so) */ noPiano?: boolean }
 export type VersionPick = Partial<Record<VersionKind, VersionFile>>
 
 const norm = (p: string | undefined | null) => (p ?? '').replace(/\\/g, '/').toLowerCase()
@@ -67,7 +67,7 @@ const fromBase64 = (b64: string) => { const b = atob(b64), u = new Uint8Array(b.
 function describe(m: any, path: string, n: number): VersionFile {
   const s = useStore.getState()
   const st = songPracticeState(m.tracks, { stavePairs: m._stavePairs ?? [], options: { rhMaxFingers: s.rhMaxFingers, lhMaxFingers: s.lhMaxFingers }, unchecked: !!m._handsUnchecked, approved: !!m._handsApproved })
-  return { path, n, kind: (m._arranged?.mode as ArrangeMode | undefined) ?? 'written', ready: st.state === 'ready' || st.state === 'one-hand' }
+  return { path, n, kind: (m._arranged?.mode as ArrangeMode | undefined) ?? 'written', ready: st.state === 'ready' || st.state === 'one-hand', noPiano: st.state === 'cant' && st.reason === 'no-piano' }
 }
 
 let asked = 0
@@ -82,9 +82,20 @@ export async function refreshSongVersions(): Promise<void> {
   const current: VersionKind = midi._arranged?.mode ?? 'written'
   // the open song's own answer at once, the others as they're read
   if (norm(useSongVersions.getState().of) !== norm(openPath)) useSongVersions.setState({ of: openPath, kinds: {}, current })
+  const kinds = await readVersions(() => req !== asked)
+  if (!kinds || req !== asked) return
+  useSongVersions.setState({ of: openPath, kinds, current })
+}
+
+/** The open song's versions, one per kind (the Lesson arranger's Ready asks
+ *  too, outside practice mode). null: no song, or `stale()` said stop. */
+export async function readVersions(stale: () => boolean = () => false): Promise<VersionPick | null> {
+  const midi: any = useStore.getState().midi
+  const openPath: string | undefined = midi?._filePath
+  if (!openPath || !window.electronAPI?.versionsOf) return null
   let list: { original: string | null; versions: { path: string; n: number }[] }
-  try { list = await window.electronAPI.versionsOf(openPath) } catch { return }
-  if (req !== asked) return
+  try { list = await window.electronAPI.versionsOf(openPath) } catch { return null }
+  if (stale()) return null
   const all = [...(list.original ? [{ path: list.original, n: 0 }] : []), ...list.versions]
   const files: VersionFile[] = []
   for (const f of all) {
@@ -97,14 +108,13 @@ export async function refreshSongVersions(): Promise<void> {
     }
     try {
       const r = await window.electronAPI.loadMidiFromPath(f.path)
-      if (req !== asked) return
+      if (stale()) return null
       if (!r?.base64) continue
       const u8 = fromBase64(r.base64)
       files.push(describe(parseMidiBuffer(u8.buffer as ArrayBuffer, r.fileName ?? '', f.path), f.path, f.n))
     } catch { /* not readable: left out */ }
   }
-  if (req !== asked) return
-  useSongVersions.setState({ of: openPath, kinds: pickVersions(files, openPath), current })
+  return stale() ? null : pickVersions(files, openPath)
 }
 
 /** Open the song's other version, keeping your place and loop by bar */

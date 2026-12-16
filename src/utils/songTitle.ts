@@ -10,8 +10,8 @@ export function songTitle(fileName: string): string {
   return stripOrfeoSuffix(noExt(fileName)).replace(/\.(mid|midi|kar)$/i, '')
 }
 
-/** "Easier", "With the tune", "Your version" for a version Orfeo saved; null for the song as it came */
+/** "Simple piano", "Melody on top", "Your version" for a version Orfeo saved; null for the song as it came */
 export function versionWords(fileName: string, arranged?: { mode?: string } | null): string | null {
   if (!isOrfeoVersionBase(noExt(fileName))) return null
-  return arranged?.mode === 'easier' ? t`Easier` : arranged?.mode === 'tune' ? t`With the tune` : t`Your version`
+  return arranged?.mode === 'easier' ? t`Simple piano` : arranged?.mode === 'tune' ? t`Melody on top` : t`Your version`
 }

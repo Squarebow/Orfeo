@@ -15,7 +15,9 @@ import { goToPassage, togglePassagePlay, markPassageCorrect, fixPassageByHand } 
 import { pianoSet, guessAcrossPiano } from '../../practice/pianoSet'
 import { currentSongPractice } from '../../practice/practiceMode'
 import { handsFromOwnTracks } from '../../utils/practiceReadiness'
-import { useLessonEdit, lessonTempoKey } from '../../practice/lessonEdit'
+import { useLessonEdit, lessonTempoKey, lessonChanged, cancelLessonEdit } from '../../practice/lessonEdit'
+import { openLessonArranger } from '../../practice/arrangerHands'
+import LessonEditSection from './LessonEditSection'
 import { saveEditedCopy, pianoIndexes, takeApproval, approveOnNextSave, continueToCheck } from '../../practice/handsSave'
 
 // ── Toolbar SVG icons ─────────────────────────────────────────────────────────
@@ -64,6 +66,18 @@ export default function NoteEditorToolbar() {
   const [showCloseConfirm, setShowCloseConfirm] = useState(false)
   // came here from practice mode: the buttons lead back there (practice/editRoundTrip.ts)
   const away = usePracticeAway(s => s.away !== null)
+  // ── The Note & Lesson editor (16. 12.): lesson mode is whether the open song
+  // is a lesson, not how the editor was opened. A lesson saves with Save the
+  // lesson below (tempo and key with it), so Save & Reload steps aside. ────
+  const midiNow = useStore(s => s.midi)
+  const handRev = useStore(s => s.handCheckRev)
+  const isLesson = useMemo(() => { const st = currentSongPractice(); return st?.state === 'ready' || st?.state === 'one-hand' }, [midiNow, handRev, trackSignature])
+  const lessonOn = useLessonEdit(s => s.on)
+  useEffect(() => {
+    if (!noteEditorActive || !isLesson || useLessonEdit.getState().on) return
+    const s = useStore.getState()
+    useLessonEdit.setState({ on: true, from: awayFromPractice() ? 'practice' : 'library', bpm: s.bpm, transpose: s.detectedKey?.transpose ?? 0 })
+  }, [noteEditorActive, isLesson])
   // ── Icon hover hint — replaces native `title` tooltips for every icon in
   // this panel. Hovering an icon shows its description in the row-3
   // tooltip section instead of a browser tooltip popup; moving off it
@@ -196,7 +210,7 @@ export default function NoteEditorToolbar() {
 
   // ── Close handler — defined before early return (it's a useCallback/hook) ─
   const doClose = useCallback(async () => {
-    if (NES.dirty) {
+    if (NES.dirty || lessonChanged()) {
       setShowCloseConfirm(true)
       return
     }
@@ -219,6 +233,8 @@ export default function NoteEditorToolbar() {
 
   const doConfirmDiscardAndClose = useCallback(() => {
     setShowCloseConfirm(false)
+    // a lesson: the tempo and the key go back too (Cancel)
+    if (useLessonEdit.getState().on) { cancelLessonEdit(); return }
     if (awayFromPractice()) { void backToPractice(); return }
     unsoloTrackForEdit()
     setNoteEditorActive(false)
@@ -472,7 +488,8 @@ export default function NoteEditorToolbar() {
           track is always truly centered on the row regardless of the close
           button's width — 168px was measured against the title's actual
           rendered width (logo 16 + gap 6 + "MIDI NOTE EDITOR" text ~133,
-          i.e. ~155px) plus headroom, not against whatever happened to be in
+          i.e. ~155px) plus headroom (16. 12.: "NOTE AND LESSON EDITOR",
+          ~215px, so 236px), not against whatever happened to be in
           the right column, so removing/adding a right-side icon can never
           make the title clip or throw off centering (see CLAUDE.md's CSS
           Grid layout convention). ──────────────────────────────────────── */}
@@ -481,7 +498,7 @@ export default function NoteEditorToolbar() {
           e.preventDefault()
           dragState.current = { startX: e.clientX, startY: e.clientY, startPosX: pos.x, startPosY: pos.y }
         }}
-        style={{ display: 'grid', gridTemplateColumns: '168px 1fr 168px', alignItems: 'center', minHeight: 32, padding: '4px 8px', gap: 6, cursor: 'grab' }}
+        style={{ display: 'grid', gridTemplateColumns: '236px minmax(0,1fr) 236px', alignItems: 'center', minHeight: 32, padding: '4px 8px', gap: 6, cursor: 'grab' }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
           <div style={{ display: 'flex', alignItems: 'center', flexShrink: 0 }}>
@@ -492,12 +509,14 @@ export default function NoteEditorToolbar() {
             color: 'var(--text-amber)', textTransform: 'uppercase',
             whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
           }}>
-            {t`MIDI NOTE EDITOR`}
+            {t`NOTE AND LESSON EDITOR`}
           </span>
         </div>
         <div style={{
           fontSize: 11, color: 'var(--text-muted)', textAlign: 'center',
           whiteSpace: 'normal', lineHeight: 1.3,
+          // only while no track is chosen; its room stays, so nothing moves
+          visibility: noteEditorSoloTrackIndex === null ? 'visible' : 'hidden',
         }}>
           {t`Click a track in the Tracks panel to solo it for editing`}
         </div>
@@ -513,6 +532,8 @@ export default function NoteEditorToolbar() {
           </button>
         </div>
       </div>
+
+      <div style={{ padding: '4px 8px 0', fontSize: 10, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--text-muted)', borderTop: '1px solid var(--state-hover-bg)' }}>{t`MIDI note editor`}</div>
 
       {/* ── Row 2: TOOLS + MODES — one row, two groups with breathing room
           between them, instead of stacked rows that fought the panel for
@@ -661,7 +682,7 @@ export default function NoteEditorToolbar() {
           >
             {t`Reset`}
           </button>
-          {away ? (
+          {lessonOn && !away ? null : away ? (
             <button
               onClick={() => void doClose()}
               {...hintHandlers(t`Back to practice mode, at the bar you left. With changes, it asks whether to save them first.`)}
@@ -688,6 +709,18 @@ export default function NoteEditorToolbar() {
           )}
         </div>
       </div>
+
+      {/* ── Lesson editor: tempo, key, Save the lesson, Cancel ──────────── */}
+      <LessonEditSection isLesson={isLesson} btnBase={btnBase}
+        onHint={h => { setIconHint(h); setIconHintAmber(false) }}
+        onMakeLesson={() => {
+          if (NES.dirty) { setIconHint(t`Save or discard your note changes first, then make it a lesson.`); setIconHintAmber(true); return }
+          const from = awayFromPractice() ? 'practice' : 'editor'
+          unsoloTrackForEdit()
+          setNoteEditorActive(false)
+          NES.reset()
+          openLessonArranger(from)
+        }} />
 
       {/* ── Unsaved-changes close confirmation strip ──────────────────────── */}
       {showCloseConfirm && (

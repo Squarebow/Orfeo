@@ -375,7 +375,7 @@ with octave buttons to move them. Notes beyond their edges show fainter on the k
     description: 'Plays your part on the simulated keyboard while practice mode plays: spot on, early, late, wrong or missed notes, hesitating, rolled chords or the right hand only. Session only, nothing saved.',
     keywords: 'dev test practice pianist virtual play part' },
   { id: 'devLessonArranger', group: 'devtools', name: 'Lesson arranger cases', summary: 'Open the Lesson arranger, with a pretend fault.',
-    description: 'Opens the Lesson arranger on the open song. A pretend fault (doubled notes, hands no one can play, a Guitar Pro file) shows what the arranger says and offers for it. Session only, nothing saved.',
+    description: 'Opens the Lesson arranger on the open song. A pretend fault (doubled notes, hands no one can play, a Guitar Pro file) shows what the arranger says and offers for it. Also: pretend step 3 was heard to the end, start it over, show the first-lesson notice again. Session only, nothing saved.',
     keywords: 'dev test lesson arranger prepare hands piano part' },
   { id: 'devListen', group: 'devtools', name: 'Orfeo listens', summary: 'Show what Orfeo heard in practice mode.',
     description: 'A panel in practice mode lists right, missed and extra notes live, per hand, and how early or late, to check what Orfeo heard against what was played. Session only, nothing saved.',
