@@ -15,7 +15,7 @@ export function runPracticeHistoryTest(): number {
     st.save('C:\\Lib\\a.mid', { v: 1, sessions: [1] })
     check((st.load('C:/lib/A.mid') as any)?.sessions?.[0] === 1, 'kept, found again whatever the slashes and capitals')
     st.save('C:\\Lib\\a.mid', { v: 1, sessions: [1, 2] })
-    check(readdirSync(dir).filter(f => f !== 'index.json').length === 1, 'one file per song, written over')
+    check(readdirSync(dir).filter(f => !['index.json', 'keys.json', 'places.json'].includes(f)).length === 1, 'one file per song, written over')
     check(!readdirSync(dir).some(f => f.endsWith('.tmp')), 'no spare file left behind')
 
     st.remap([{ oldPath: 'C:\\Lib\\a.mid', newPath: 'C:\\Lib\\Jazz\\a.mid' }])
@@ -57,6 +57,18 @@ export function runPracticeHistoryTest(): number {
     m.save(c, { v: 1, sessions: [7] })
     const twin = song('waltz copy.mid', 'MThd waltz')
     check(m.load(twin) === null, 'a copy beside a song still in place starts its own')
+
+    // a system where letter case matters (Linux): a song whose place has
+    // capitals is still in place, so a copy of it starts its own history
+    {
+      const there = new Set(['/home/Ana/Music/Waltz.mid', '/home/Ana/Music/Waltz copy.mid'])
+      const cs = practiceStore(join(dir, '..', 'practice4'), { keyOf: () => 'same-song', exists: (p) => there.has(p) })
+      cs.save('/home/Ana/Music/Waltz.mid', { v: 1, sessions: [7] })
+      check(cs.load('/home/Ana/Music/Waltz copy.mid') === null, 'letter case matters: a copy beside a song still in place starts its own')
+      check((cs.load('/home/Ana/Music/Waltz.mid') as any)?.sessions?.[0] === 7, 'letter case matters: the song keeps its history')
+      there.delete('/home/Ana/Music/Waltz.mid'); there.add('/home/Ana/Jazz/Waltz.mid')
+      check((cs.load('/home/Ana/Jazz/Waltz.mid') as any)?.sessions?.[0] === 7, 'letter case matters: moved, the history still finds it')
+    }
 
     // older histories: the key the Library scan remembered for the old place
     const legacyDir = join(dir, '..', 'practice3')

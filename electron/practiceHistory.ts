@@ -11,6 +11,12 @@
 // history whose song is gone from its old place and has the same key moves
 // over to the new place. Histories kept before keys.json fall back to the key
 // the Library scan remembered for the old place (legacyKey).
+//
+// The index finds a place whatever its letter case (Song.mid = song.mid, as on
+// Windows); places.json keeps each song's place exactly as written, so "is it
+// still there?" also works where letter case matters (Linux): before, every
+// place with a capital looked moved there, and a copy of a song could take
+// over its history (16. 12.).
 import { readFileSync, writeFileSync, existsSync, mkdirSync, renameSync, unlinkSync, statSync } from 'fs'
 import { join } from 'path'
 import { songKey } from '../src/utils/songIdentity'
@@ -19,6 +25,7 @@ const norm = (p: string) => p.replace(/\\/g, '/').toLowerCase()
 
 type Index = Record<string, string>   // song path (normalised) → file name
 type Keys = Record<string, string>    // history file name → its song's key
+type Places = Record<string, string>  // history file name → its song's place as written
 
 export interface PracticeStoreOptions {
   /** the song's key, from its bytes (null: unreadable) */
@@ -48,8 +55,15 @@ export function practiceStore(dir: string, opts: PracticeStoreOptions = {}) {
   const exists = opts.exists ?? existsSync
   const indexPath = join(dir, 'index.json')
   const keysPath = join(dir, 'keys.json')
+  const placesPath = join(dir, 'places.json')
   const index = (): Index => readJson<Index>(indexPath) ?? {}
   const keys = (): Keys => readJson<Keys>(keysPath) ?? {}
+  const places = (): Places => readJson<Places>(placesPath) ?? {}
+  /** remember where a history's song is, as written */
+  const place = (f: string, song: string) => {
+    const pl = places()
+    if (pl[f] !== song) { pl[f] = song; writeJson(placesPath, pl) }
+  }
   const ensure = () => { if (!existsSync(dir)) mkdirSync(dir, { recursive: true }) }
   const age = (f: string) => { try { return statSync(join(dir, f)).mtimeMs } catch { return 0 } }
 
@@ -57,7 +71,8 @@ export function practiceStore(dir: string, opts: PracticeStoreOptions = {}) {
    *  the song has left (moved or renamed outside Orfeo)? Then it moves here.
    *  Two old places with the same song: the one practised last wins. */
   function findMoved(song: string, ix: Index): string | null {
-    const gone = Object.entries(ix).filter(([p]) => !exists(p))
+    const pl = places()
+    const gone = Object.entries(ix).filter(([p, f]) => !exists(pl[f] ?? p))
     if (!gone.length) return null
     const key = keyOf(song)
     if (!key) return null
@@ -69,6 +84,7 @@ export function practiceStore(dir: string, opts: PracticeStoreOptions = {}) {
     delete ix[old]
     ix[norm(song)] = f
     writeJson(indexPath, ix)
+    place(f, song)
     return f
   }
 
@@ -88,6 +104,7 @@ export function practiceStore(dir: string, opts: PracticeStoreOptions = {}) {
         writeJson(indexPath, ix)
       }
       writeJson(join(dir, f), data)
+      place(f, song)
       // the song's key, so the history finds it again after a move outside Orfeo
       const key = keyOf(song)
       if (key) {
@@ -104,6 +121,8 @@ export function practiceStore(dir: string, opts: PracticeStoreOptions = {}) {
       try { unlinkSync(join(dir, f)) } catch {}
       const ks = keys()
       if (f in ks) { delete ks[f]; writeJson(keysPath, ks) }
+      const pl = places()
+      if (f in pl) { delete pl[f]; writeJson(placesPath, pl) }
     },
     /** A song saved as a new version (_ORFEO_vN): the new one starts with a
      *  copy of the history so far, so weeks of progress carry on; the earlier
@@ -119,6 +138,7 @@ export function practiceStore(dir: string, opts: PracticeStoreOptions = {}) {
       writeJson(join(dir, g), data)
       ix[norm(to)] = g
       writeJson(indexPath, ix)
+      place(g, to)
       const key = keyOf(to)
       if (key) { const ks = keys(); ks[g] = key; writeJson(keysPath, ks) }
     },
@@ -131,7 +151,7 @@ export function practiceStore(dir: string, opts: PracticeStoreOptions = {}) {
         const f = ix[norm(oldPath)]
         if (!f || norm(oldPath) === norm(newPath)) continue
         // a song already there keeps its own history
-        if (!ix[norm(newPath)]) ix[norm(newPath)] = f
+        if (!ix[norm(newPath)]) { ix[norm(newPath)] = f; place(f, newPath) }
         delete ix[norm(oldPath)]
         changed = true
       }

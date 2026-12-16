@@ -9,14 +9,16 @@
 #      "Generated with …" line — in the commits, the PR title or its description.
 #      This one fails the check, with the way to fix it.
 #
-# `pull_request_target` so it runs on fork pull requests straight away, without
-# waiting for approval. That is safe here because nothing from the pull request
-# is checked out or run: the job only reads the PR's metadata and commit list
-# through the API, and the PR's text is passed as data (env), never as code.
+# `pull_request`: since 2–3 Dec 2026 GitHub blocks `pull_request_target` on
+# public repositories by default, and every run ended in "startup failure"
+# with no log. Nothing from the pull request is checked out or run here: the
+# job only reads the PR's metadata and commit list through the API (read-only
+# token, fine for forks too), and the PR's text is passed as data (env), never
+# as code. A first-time contributor's run waits for approval, like the tests.
 name: Pull request check
 
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, reopened, synchronize, edited]
 
 permissions:
