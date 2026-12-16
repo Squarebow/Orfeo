@@ -24,11 +24,10 @@ import { usePractice, practisedHand as practisedHandOf } from '../../practice/pr
 import { useReview } from '../../practice/reviewState'
 import { reviewMarks, REVIEW_COLORS } from '../../practice/review'
 import { t } from '../../utils/i18n'
+import { PLAYHEAD_RATIO, hitLineY, rollGeometry, yAtTime, timeAtY, shownTimes } from '../../utils/rollGeometry'
 
-const VISIBLE_SECONDS  = 6
 const NOTE_RADIUS      = 3
 const MIN_NOTE_H       = 4
-const PLAYHEAD_RATIO   = 0.80
 const RESIZE_ZONE_PX   = 6
 const DRAG_THRESHOLD   = 4
 // ── Velocity lane (edit mode, toggled on demand) — one thin bar per note of
@@ -223,8 +222,29 @@ function LoopOverlay() {
   const noteEditorActive   = useStore(s => s.noteEditorActive)
   const midi               = useStore(s => s.midi)
   const checkingHands      = useStore(s => s.handCheck !== null)
+  // the hit line moves with the playbar and the keyboard: the loop follows it
+  useStore(playbarOn)
+  useStore(s => s.keyboardTopY)
 
   const overlayRef  = useRef<HTMLDivElement>(null)
+  /** where the notes sit on the roll now: the loop is drawn and dragged by the same rule */
+  const loopGeometry = () => {
+    const s = useStore.getState()
+    const r = overlayRef.current?.getBoundingClientRect()
+    const H = r?.height || 1
+    return rollGeometry(H, s.zoomLevel, hitLineY(H, r?.top ?? 0, playbarOn(s), s.keyboardTopY))
+  }
+  // the roll's height, measured: the loop waits for it (before it, a first
+  // frame would place the loop by a 1-pixel roll), and redraws when it changes
+  const [rollH, setRollH] = useState(0)
+  useEffect(() => {
+    const el = overlayRef.current
+    if (!el) return
+    const ro = new ResizeObserver(() => setRollH(el.getBoundingClientRect().height))
+    ro.observe(el)
+    setRollH(el.getBoundingClientRect().height)
+    return () => ro.disconnect()
+  }, [])
   const draggingRef = useRef<'start' | 'end' | null>(null)
   const newDragRef  = useRef<{ anchorTime: number } | null>(null)
   const [mousePos,  setMousePos]  = useState<{ x: number; y: number } | null>(null)
@@ -235,10 +255,8 @@ function LoopOverlay() {
       const el = overlayRef.current
       if (!el) return 0
       const rect = el.getBoundingClientRect()
-      const pct  = Math.max(0, Math.min(100, (clientY - rect.top) / rect.height * 100))
-      const s    = useStore.getState()
-      const vs   = VISIBLE_SECONDS / (s.zoomLevel ?? 1)
-      return s.currentTime + vs * (1 - pct / (PLAYHEAD_RATIO * 100))
+      const y = Math.max(0, Math.min(rect.height, clientY - rect.top))
+      return timeAtY(loopGeometry(), useStore.getState().currentTime, y)
     }
     const onMove = (e: MouseEvent) => {
       const st  = useStore.getState()
@@ -301,10 +319,8 @@ function LoopOverlay() {
     const el = overlayRef.current
     if (!el) return
     const rect = el.getBoundingClientRect()
-    const pct  = Math.max(0, Math.min(100, (e.clientY - rect.top) / rect.height * 100))
-    const s    = useStore.getState()
-    const vs   = VISIBLE_SECONDS / (s.zoomLevel ?? 1)
-    newDragRef.current = { anchorTime: s.currentTime + vs * (1 - pct / (PLAYHEAD_RATIO * 100)) }
+    const y = Math.max(0, Math.min(rect.height, e.clientY - rect.top))
+    newDragRef.current = { anchorTime: timeAtY(loopGeometry(), useStore.getState().currentTime, y) }
   }
 
   const handleWrap = (pct: number): React.CSSProperties => ({
@@ -315,10 +331,11 @@ function LoopOverlay() {
     display: 'flex', alignItems: 'center',
   })
 
-  const hasSelection = loopStart !== null && loopEnd !== null
-  const visibleSecs  = VISIBLE_SECONDS / (zoomLevel ?? 1)
-  const timeToPct    = (t: number) =>
-    PLAYHEAD_RATIO * 100 - ((t - currentTime) / visibleSecs) * (PLAYHEAD_RATIO * 100)
+  const hasSelection = loopStart !== null && loopEnd !== null && rollH > 0
+  // the same rule as the notes (utils/rollGeometry.ts), in % of the roll's height
+  void zoomLevel
+  const g = loopGeometry()
+  const timeToPct    = (t: number) => yAtTime(g, currentTime, t) / (rollH || 1) * 100
 
   const topPct    = hasSelection ? Math.max(0, Math.min(100, timeToPct(loopEnd!)))   : 0
   const botPct    = hasSelection ? Math.max(0, Math.min(100, timeToPct(loopStart!))) : 0
@@ -663,8 +680,7 @@ export default function PianoRoll() {
         for (const t of tracks) trackMap.set(t.index, t)
         const hasSolo = tracks.some((t: any) => t.solo)
 
-        const visStart  = currentTime - (VISIBLE_SECONDS / (storeRef.current.zoomLevel ?? 1)) * (1 - PLAYHEAD_RATIO)
-        const visEnd    = currentTime + (VISIBLE_SECONDS / (storeRef.current.zoomLevel ?? 1)) * PLAYHEAD_RATIO
+        const { from: visStart, to: visEnd } = shownTimes({ py, pps, ahead: 0 }, currentTime, app.screen.height)
         const totalKeys = midiMax - midiMin + 1
 
         // Mirror parseMidiBuffer's empty-track filter so position-based index mapping stays in sync
@@ -888,14 +904,10 @@ export default function PianoRoll() {
         // FIXED ratio regardless — only where the line/notes visually land
         // moves, per the feature's own scope ("only where the trigger
         // threshold is read from", not how notes are drawn or fall).
-        const staticPy    = H * PLAYHEAD_RATIO
-        const visibleSecs = VISIBLE_SECONDS / (zoomLevel ?? 1)
-        const pps         = staticPy / visibleSecs
-        let py = staticPy
-        if (!playbarVisible && keyboardTopY !== null) {
-          const rect = el.getBoundingClientRect()
-          py = Math.max(20, Math.min(H - 4, keyboardTopY - rect.top))
-        }
+        // One rule (utils/rollGeometry.ts): the top edge shows the same moment
+        // ahead with or without the playbar; with it off the notes fall a
+        // little further, to the keyboard's top edge (issue #61)
+        const { py, pps } = rollGeometry(H, zoomLevel, hitLineY(H, playbarVisible ? 0 : el.getBoundingClientRect().top, playbarVisible, keyboardTopY))
         const midiMin = keyViewLo, midiMax = keyViewHi
         const totalKeys   = midiMax - midiMin + 1
         // portable keyboards: notes past the edges move onto them by octaves,
@@ -1003,8 +1015,10 @@ export default function PianoRoll() {
 
         if (!midi) { editG.clear(); return }
 
-        const visStart = currentTime - visibleSecs * (1 - PLAYHEAD_RATIO)
-        const visEnd   = currentTime + visibleSecs * PLAYHEAD_RATIO
+        // every note that reaches the screen, top edge to bottom edge (notes
+        // starting in the top sixth used to be left out: an empty band, #61)
+        const { from: visStart, to: visEnd } = shownTimes({ py, pps, ahead: 0 }, currentTime, H)
+        const visibleSecs = visEnd - visStart
 
         // ── Rebuild flat note array once per MIDI file load (or after edit) ──
         // Skipped entirely while actively editing — the edit-mode rebuild
@@ -1271,9 +1285,9 @@ export default function PianoRoll() {
         const { currentTime, zoomLevel, keyView: kv, keyViewLo: kvLo, keyViewHi: kvHi, detectedKey } = storeRef.current
         const { lo: keyViewLo, hi: keyViewHi } = rollView(kv, kvLo, kvHi)
         const H = app.screen.height
-        const py = H * PLAYHEAD_RATIO
-        const visibleSecs = VISIBLE_SECONDS / (zoomLevel ?? 1)
-        const pps = py / visibleSecs
+        // the same hit line the notes are drawn at, so a click lands on the note under it
+        const pbOn = playbarOn(storeRef.current)
+        const { py, pps } = rollGeometry(H, zoomLevel, hitLineY(H, pbOn ? 0 : el.getBoundingClientRect().top, pbOn, storeRef.current.keyboardTopY))
         const midiMin = keyViewLo, midiMax = keyViewHi
         const transpose = (detectedKey as any)?.transpose ?? 0
         return { currentTime, py, pps, midiMin, midiMax, transpose }

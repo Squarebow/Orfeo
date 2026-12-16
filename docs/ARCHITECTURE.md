@@ -155,6 +155,18 @@ React still owns everything **around** the roll (toolbars, panels, modals);
 PixiJS owns only the roll surface itself. The two communicate through the
 Zustand store and a small set of refs, never by React re-rendering the canvas.
 
+**Where a moment sits on the roll** is decided in one place,
+`src/utils/rollGeometry.ts`, and everything on the roll uses it: the notes, the
+bar lines, the loop region, hit effects and Note Editor clicks and drags. The
+hit line is the playbar (80 % down) or, with the playbar hidden, the top edge
+of the docked keyboard. The roll's top edge always shows the same moment ahead
+(`VISIBLE_SECONDS` ÷ zoom) either way. So hiding the playbar stretches the
+picture down to the keyboard and leaves the notes coming up where they are.
+Notes are drawn from the roll's bottom edge to its top edge (`shownTimes`).
+Never compute a time↔pixel mapping locally: before this rule the loop overlay
+had its own copy, and with the playbar hidden it disagreed with the notes
+(issue #61).
+
 ---
 
 ## State — Zustand

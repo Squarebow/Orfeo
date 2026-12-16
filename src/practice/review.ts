@@ -8,6 +8,7 @@ import { cachedHistory, allTakes } from './history'
 import { useReview, type ReviewUnit, type ReviewHear } from './reviewState'
 import type { TakeRecord } from './take'
 import { sameSongSwap } from './handsApart'
+import { VISIBLE_SECONDS, PLAYHEAD_RATIO } from '../utils/rollGeometry'   // as the piano roll draws
 
 // ── The practice review (practice stage 5) ───────────────────────────────────
 // After playing, the song stays stopped and the piano roll shows how it went,
@@ -74,7 +75,6 @@ export function passageBefore(unit: ReviewUnit, from: number, bars: Bars, span: 
 }
 
 // ── Running it ───────────────────────────────────────────────────────────────
-const VISIBLE_SECONDS = 6, PLAYHEAD_RATIO = 0.8   // as the piano roll draws (PianoRoll.tsx)
 const screenSpan = () => (VISIBLE_SECONDS / (useStore.getState().zoomLevel || 1)) * PLAYHEAD_RATIO * 0.95
 const songBars = (): Bars => { const s = useStore.getState(); return { starts: s.barStarts, duration: s.midi?.duration ?? 0 } }
 const take = () => { const r = useReview.getState(); return r.takes[r.idx] ?? null }

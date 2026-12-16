@@ -12,9 +12,7 @@
 // Keyboard.tsx), not React refs, since callers here are unrelated siblings
 // in the component tree.
 
-// Matches PianoRoll.tsx's own PLAYHEAD_RATIO — kept in sync manually since
-// pulling it from PianoRoll would import a component module for one constant.
-const PLAYHEAD_RATIO = 0.80
+import { PLAYHEAD_RATIO } from './rollGeometry'   // the piano roll's own playbar line
 
 export function getPianoRollAreaRect(): DOMRect | null {
   return document.querySelector('[data-piano-roll-area]')?.getBoundingClientRect() ?? null

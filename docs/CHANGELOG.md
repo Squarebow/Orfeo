@@ -10,6 +10,14 @@
 ### New
 - **Install with winget.** On Windows you can now install Orfeo with `winget install SquareBow.Orfeo` and keep it current with `winget upgrade SquareBow.Orfeo`. Each new version reaches winget on its own, usually within a day. See [Install with winget](https://github.com/Squarebow/Orfeo/blob/main/docs/INSTALLATION.md#install-with-winget).
 
+### Fixed
+- **The piano roll left an empty strip at the top**: notes coming up appeared a moment late, below the top edge. They now
+  fall in from the very top ([#61](https://github.com/Squarebow/Orfeo/issues/61)).
+- **With the playbar off, the yellow loop sat in the wrong place**: it played a different stretch than it showed, and
+  turning the playbar off slid all the notes down. Now the notes coming up stay where they are, the roll reaches down to
+  the keyboard, and the loop, bar numbers and Note Editor clicks line up with the notes, in practice mode too
+  ([#61](https://github.com/Squarebow/Orfeo/issues/61)).
+
 ## [1.8.3] — 2. 12. 2026 — Guitar Pro files and small keyboards
 
 **In short**

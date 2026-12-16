@@ -9,7 +9,7 @@ import { useStore } from '../../store'
 import { isPortableSize } from '../../utils/keyLayout'
 
 export const SMALL_KEYBOARD_GAP = 8
-const PLAYHEAD_RATIO = 0.80   // as PianoRoll.tsx and utils/modalAnchors.ts
+import { PLAYHEAD_RATIO } from '../../utils/rollGeometry'   // the piano roll's own playbar line
 const ROLL_PAD_TOP = 6        // the roll area's own top padding (App.tsx)
 
 export default function SmallKeyboardSpace() {
