@@ -223,6 +223,15 @@ function useVersions(): VersionPick {
   return kinds
 }
 
+/** After a split: two hands to check go straight on to the places, in the
+ *  strip over the roll; anything else says why, never folds away into nothing
+ *  (17. 12.: a split that came out messy left the arranger blank) */
+function afterSplit(): true | string {
+  const st = currentSongPractice()
+  if (st?.state === 'check' || st?.state === 'ready') { useStore.getState().setLessonArranger({ folded: true }); return true }
+  return t`The piano is split, but its notes are still doubled or too fast for two hands. Go back to the piano part and leave out another track, or make a Simple piano arrangement.`
+}
+
 // ── The piano part ───────────────────────────────────────────────────────────
 function PianoPartStep(p: ArrangerProps & { why: 'pianos' | 'no-piano' | 'messy'; busy: string | null; run: Run; rebuild: Rebuild }) {
   const check = p.check!
@@ -301,9 +310,7 @@ function PianoPartStep(p: ArrangerProps & { why: 'pianos' | 'no-piano' | 'messy'
     const now = currentSongPractice()
     if (now?.state === 'prepare') {
       const ok = await splitPianoNow(now.tracks[0], { keepVersion: changed })
-      // split: straight on to the places Orfeo isn't sure of, in the strip
-      if (ok) useStore.getState().setLessonArranger({ folded: true })
-      return ok
+      return ok && afterSplit()
     }
     if (now && (now.state === 'check' || now.state === 'ready' || now.state === 'one-hand')) return true
     if (now?.state === 'cant' && now.reason === 'no-piano') return true   // the screen offers Arrange for piano
@@ -524,9 +531,7 @@ function HandsStep(p: ArrangerProps & { flow: number[]; count: { total: number }
     const notes = set.flatMap(i => midi?.tracks.find(x => x.index === i)?.notes ?? [])
     const split = () => p.run('split', async () => {
       const ok = await splitPianoNow(track!)
-      // split: straight on to the places, in the strip over the roll
-      if (ok) useStore.getState().setLessonArranger({ folded: true })
-      return ok
+      return ok && afterSplit()
     })
     return (
       <>

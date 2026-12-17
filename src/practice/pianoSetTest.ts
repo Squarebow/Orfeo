@@ -55,6 +55,20 @@ export function runPianoSetTest(): number {
   check(a.instrument.number === 0 && b.instrument.number === 0, 'two different piano sounds: both the grand piano')
   check(a.name === 'Piano 1 Left Hand' && b.name === 'Piano 1 Right Hand', 'the hands take the first part\'s name')
 
+  // ── two parts doubling each other: a key both strike at once is struck once ──
+  const d = new Midi()
+  const da = d.addTrack(); da.name = 'Grand'; da.instrument.number = 0; (da as any).index = 0
+  const db = d.addTrack(); db.name = 'Electric Grand'; db.instrument.number = 2; (db as any).index = 1
+  for (let i = 0; i < 4; i++) {
+    da.addNote({ midi: 43, ticks: i * 480, durationTicks: 300, velocity: 0.5 }); (da.notes[da.notes.length - 1] as any).hand = 'L'
+    da.addNote({ midi: 74, ticks: i * 480, durationTicks: 300, velocity: 0.5 }); (da.notes[da.notes.length - 1] as any).hand = 'R'
+    db.addNote({ midi: 74, ticks: i * 480, durationTicks: 450, velocity: 0.9 }); (db.notes[db.notes.length - 1] as any).hand = 'R'
+  }
+  db.addNote({ midi: 79, ticks: 4 * 480, durationTicks: 300 }); (db.notes[db.notes.length - 1] as any).hand = 'R'
+  check(reshapePianoToHands(d, [0, 1]) === true, 'two doubling parts made into the hands')
+  check(da.notes.length === 4 && db.notes.length === 5, 'the doubled key kept once: 4 left, 4 + 1 right (not 8 + 1)')
+  check(db.notes.slice(0, 4).every(x => x.durationTicks === 450 && Math.abs(x.velocity - 0.9) < 0.01), 'the kept stroke: the longer sound and the louder touch')
+
   // ── the guess across two parts ──
   const n = (midi: number, time: number, hand: 'L' | 'R'): ParsedNote => ({ midi, time, duration: 0.4, velocity: 0.7, trackIndex: 0, hand, handConfidence: 1 } as ParsedNote)
   const t1 = [n(36, 0, 'R'), n(38, 0.5, 'R'), n(84, 1, 'R')], t2 = [n(80, 0, 'R'), n(82, 0.5, 'R'), n(40, 1, 'R')]

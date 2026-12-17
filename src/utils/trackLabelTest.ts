@@ -11,6 +11,8 @@ export function runTrackLabelTest(): number {
   check(trackHandWords({ ...piano, name: 'Strings' }) === undefined, 'no hand in the name: nothing added')
   check(trackHandWords({ ...piano, name: 'Piano', practiceHand: 'L' }) === 'Left hand', "practice mode's hand")
   check(trackHandWords({ gmName: 'Acoustic Grand Piano', trackName: 'My Left Hand', name: 'Piano Left Hand' }) === undefined, 'a label that already says the hand: not said twice')
+  check(trackHandWords({ gmName: 'Marimba', trackName: 'Marimba', name: 'M #7 Right Hand', group: 'chromatic' }) === undefined, 'not a piano: no hand, whatever the file calls it')
+  check(trackHandWords({ ...piano, name: 'M #2 Left Hand', group: 'piano' }) === 'Left hand', 'a piano track still names its hand')
   console.log(`${pass} passed, ${fail} failed`)
   console.groupEnd()
   return fail

@@ -6,6 +6,7 @@ import { isPracticePiano, trackHand, MAX_PRACTICE_PIANOS, PRACTICE_PREP_VISIBLE,
 import { useStore } from '../store'
 import { NES } from '../utils/noteEditorState'
 import { copyHandTagsOntoEditBuffer } from '../utils/noteEditorCommands'
+import { dropUnisons } from '../utils/mergeNotes'
 
 // ── The piano, as one instrument, in the Note Editor ─────────────────────────
 // A song's piano may come as one track (both hands) or two (the two hands, or
@@ -78,6 +79,10 @@ export function reshapePianoToHands(editMidi: Midi, pianoIndexes: number[]): boo
     return !!x && !!y && x !== y
   })()
   const all = tracks.flatMap(t => t.notes as any[])
+  // two parts made into one piano: a key both strike at the same moment is one
+  // stroke, the way merging tracks does it (17. 12.: two piano tracks doubling
+  // each other came out with every note twice in each hand)
+  if (tracks.length === 2 && !wasPair) dropUnisons(all)
   const left = all.filter(n => handOf(n) === 'L')
   const right = all.filter(n => handOf(n) === 'R')
   if (tracks.length === 1 && (left.length === 0 || right.length === 0)) return false   // one hand only
