@@ -226,7 +226,7 @@ export default function PracticeStrip() {
         )}
 
         <Tooltip title={t`Hands`} placement="top" disabled={open === 'hands'}
-          description={(trial ? t`Trying it as it is: both hands, with Orfeo's guess at which hand plays what. A lesson lets you play one hand alone.`
+          description={(trial ? t`Not a lesson yet: both hands, with Orfeo's guess at which hand plays what. A lesson lets you play one hand alone.`
             : onlyHand ? t`The song's piano is for one hand only.`
             : handsChoice ? t`Which hand you play; Orfeo plays the other. Click to choose.`
             : t`${ways[way].name} is always both hands.`) + (beyond > 0 ? '\n' + t`Some notes of your part are beyond your keyboard: click to see them.` : '')}>

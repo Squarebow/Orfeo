@@ -42,7 +42,7 @@ export function trialReport(): TrialReport | null {
         ? t`The piano is one track with both hands in it, so Orfeo guessed which hand plays each note, and isn't sure in ${st.passages} places.`
         : t`The piano is one track with both hands in it: Orfeo is sure of its guess, but nobody has checked it yet.`)
       : t`The piano comes as two parts that aren't the two hands, so Orfeo guessed the hands across both.`
-    todo = t`Make it a lesson: the Lesson arranger splits the piano into its two hands, you listen to the places Orfeo isn't sure of, then Approve. You come back here, at this bar.`
+    todo = t`Click Make it a lesson to open the Lesson arranger: it splits the piano into your two hands, you listen to the places Orfeo isn't sure of, then Approve. You come back here, at this bar.`
     action = 'prepare'
   } else if (st.state === 'check') {
     why = !st.split
@@ -52,19 +52,19 @@ export function trialReport(): TrialReport | null {
       : st.passages > 0
         ? t`Orfeo split the piano into its two hands, but nobody has checked them yet, and it isn't sure in ${st.passages} places.`
         : t`Orfeo split the piano into its two hands and is sure of its guess, but nobody has checked it yet.`
-    todo = t`Make it a lesson: the Lesson arranger takes you through the places Orfeo isn't sure of, you fix any note in the wrong hand, then Approve. You come back here, at this bar.`
+    todo = t`Click Make it a lesson to open the Lesson arranger: it takes you through the places Orfeo isn't sure of, you fix any note in the wrong hand, then Approve. You come back here, at this bar.`
     action = 'prepare'
   } else if (st.reason === 'too-many') {
     why = t`This song has ${st.pianos} piano tracks. A lesson is exactly two: the piano's left hand and right hand.`
-    todo = t`Make it a lesson: the Lesson arranger has already chosen which piano parts to keep and which to leave out. Change any, then on to the hands.`
+    todo = t`Click Make it a lesson to open the Lesson arranger: it suggests which piano parts to keep and which to leave out. Change any, then on to the hands.`
     action = 'prepare'
   } else if (st.reason === 'messy') {
     why = t`The piano's notes are doubled, or repeated faster than a hand can play, all the way through: the file itself is faulty.`
-    todo = t`Make it a lesson: the Lesson arranger can arrange the piano part afresh, easier to play, with clean notes.`
+    todo = t`Click Make it a lesson to open the Lesson arranger: it can arrange the piano part afresh, easier to play, with clean notes.`
     action = 'prepare'
   } else {
     why = t`There's no piano part in this song: you're trying its keyboard part instead.`
-    todo = t`Make it a lesson: the Lesson arranger can give a track the piano sound, or arrange the song for piano from the band.`
+    todo = t`Click Make it a lesson to open the Lesson arranger: it can give a track the piano sound, or arrange the song for piano from the band.`
     action = 'prepare'
   }
   const check = currentSongCheck()

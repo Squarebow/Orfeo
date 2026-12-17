@@ -44,7 +44,9 @@ export function usePlayback() {
             const { loopRegionActive, loopStart, loopEnd } = useStore.getState()
 
             // ── Loop region seek — fires before end-of-file check ──────────────
-            if (loopRegionActive && loopStart !== null && loopEnd !== null && secs >= loopEnd) {
+            // (a loop reaching past the song's end turns at the end: 17. 12., a
+            // place at the last bars played on into the song's start)
+            if (loopRegionActive && loopStart !== null && loopEnd !== null && secs >= Math.min(loopEnd, duration > 0 ? duration : Infinity)) {
               try { player.play(); player.jumpMS(Math.floor(loopStart * 1000)) } catch {}
               fallbackStartPerfRef.current = performance.now()
               fallbackStartTimeRef.current = loopStart
@@ -82,7 +84,7 @@ export function usePlayback() {
       const { loopRegionActive, loopStart, loopEnd } = useStore.getState()
 
       // ── Loop region seek (fallback/samples path) ─────────────────────────
-      if (loopRegionActive && loopStart !== null && loopEnd !== null && newTime >= loopEnd) {
+      if (loopRegionActive && loopStart !== null && loopEnd !== null && newTime >= Math.min(loopEnd, duration > 0 ? duration : Infinity)) {
         stopRaf()
         useStore.setState({ currentTime: loopStart, playbackState: 'paused' })
         Promise.resolve().then(() => useStore.setState({ playbackState: 'playing' }))

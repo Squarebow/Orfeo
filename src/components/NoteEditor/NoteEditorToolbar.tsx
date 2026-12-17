@@ -73,6 +73,10 @@ export default function NoteEditorToolbar() {
   const handRev = useStore(s => s.handCheckRev)
   const isLesson = useMemo(() => { const st = currentSongPractice(); return st?.state === 'ready' || st?.state === 'one-hand' }, [midiNow, handRev, trackSignature])
   const lessonOn = useLessonEdit(s => s.on)
+  // Fix notes from the Lesson arranger's hands strip: only the note editor,
+  // one way back, to the strip on the same place (17. 12., the user: no hands
+  // panel, no lesson part, never "Back to practice" in the middle of arranging)
+  const fixing = useStore(s => s.lessonArranger.back)
   useEffect(() => {
     if (!noteEditorActive || !isLesson || useLessonEdit.getState().on) return
     const s = useStore.getState()
@@ -215,17 +219,27 @@ export default function NoteEditorToolbar() {
       return
     }
     // came from practice mode: straight back there, at the bar you left
-    if (awayFromPractice()) { void backToPractice(); return }
+    // (not from the arranger's Fix notes: back to its strip, arrangerHands.ts)
+    if (awayFromPractice() && !useStore.getState().lessonArranger.back) { void backToPractice(); return }
     unsoloTrackForEdit()
     setNoteEditorActive(false)
     NES.reset()
   }, [setNoteEditorActive, unsoloTrackForEdit])
 
+  // Fix notes: saved (hands alone into this version; changed notes, a new
+  // one), then back to the arranger's strip (arrangerHands.ts reopens it)
+  const backToHands = useCallback(async () => {
+    if (NES.dirty && !(await handleSave())) return
+    unsoloTrackForEdit()
+    setNoteEditorActive(false)
+    NES.reset()
+  }, [handleSave, setNoteEditorActive, unsoloTrackForEdit])
+
   const doConfirmSaveAndClose = useCallback(async () => {
     setShowCloseConfirm(false)
     const saved = await handleSave()
     if (!saved) return   // user cancelled save dialog — stay in editor
-    if (awayFromPractice()) { void backToPractice(); return }
+    if (awayFromPractice() && !useStore.getState().lessonArranger.back) { void backToPractice(); return }
     unsoloTrackForEdit()
     setNoteEditorActive(false)
     NES.reset()
@@ -235,7 +249,7 @@ export default function NoteEditorToolbar() {
     setShowCloseConfirm(false)
     // a lesson: the tempo and the key go back too (Cancel)
     if (useLessonEdit.getState().on) { cancelLessonEdit(); return }
-    if (awayFromPractice()) { void backToPractice(); return }
+    if (awayFromPractice() && !useStore.getState().lessonArranger.back) { void backToPractice(); return }
     unsoloTrackForEdit()
     setNoteEditorActive(false)
     NES.reset()
@@ -509,7 +523,7 @@ export default function NoteEditorToolbar() {
             color: 'var(--text-amber)', textTransform: 'uppercase',
             whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
           }}>
-            {t`NOTE AND LESSON EDITOR`}
+            {fixing ? t`NOTE EDITOR` : t`NOTE AND LESSON EDITOR`}
           </span>
         </div>
         <div style={{
@@ -642,7 +656,7 @@ export default function NoteEditorToolbar() {
       </div>
 
       {/* ── Hands: step through the passages worth a look (Hand mode only) ── */}
-      {reassignHands && <HandPassagesRow onHint={(h, amber) => { setIconHint(h); setIconHintAmber(!!h && !!amber) }} />}
+      {reassignHands && !fixing && <HandPassagesRow onHint={(h, amber) => { setIconHint(h); setIconHintAmber(!!h && !!amber) }} />}
 
       {/* ── Row 3: dynamic tooltip (left, ~2/3) + Reset/Save (right, ~1/3) ──
           Both columns are fixed-fraction (flex-basis on a fixed-width
@@ -682,7 +696,19 @@ export default function NoteEditorToolbar() {
           >
             {t`Reset`}
           </button>
-          {lessonOn && !away ? null : away ? (
+          {fixing ? (
+            <button
+              onClick={() => void backToHands()}
+              {...hintHandlers(t`Back to the hands: your changes are saved into this version, and the strip comes back on the same place.`)}
+              style={{
+                ...btnBase, flex: 1, justifyContent: 'center', fontSize: 12, fontWeight: 600,
+                color: 'var(--text-near-black)', border: 'none', background: 'var(--text-amber)',
+                whiteSpace: 'nowrap', padding: '0 4px', gap: 5,
+              }}
+            >
+              <Undo2 size={12} /> {t`Back to the hands`}
+            </button>
+          ) : lessonOn && !away ? null : away ? (
             <button
               onClick={() => void doClose()}
               {...hintHandlers(t`Back to practice mode, at the bar you left. With changes, it asks whether to save them first.`)}
@@ -711,7 +737,7 @@ export default function NoteEditorToolbar() {
       </div>
 
       {/* ── Lesson editor: tempo, key, Save the lesson, Cancel ──────────── */}
-      <LessonEditSection isLesson={isLesson} btnBase={btnBase}
+      {!fixing && <LessonEditSection isLesson={isLesson} btnBase={btnBase}
         onHint={h => { setIconHint(h); setIconHintAmber(false) }}
         onMakeLesson={() => {
           if (NES.dirty) { setIconHint(t`Save or discard your note changes first, then make it a lesson.`); setIconHintAmber(true); return }
@@ -720,7 +746,7 @@ export default function NoteEditorToolbar() {
           setNoteEditorActive(false)
           NES.reset()
           openLessonArranger(from)
-        }} />
+        }} />}
 
       {/* ── Unsaved-changes close confirmation strip ──────────────────────── */}
       {showCloseConfirm && (

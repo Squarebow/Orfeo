@@ -5,8 +5,9 @@ import { useStore } from '../../store'
 import { t } from '../../utils/i18n'
 import { usePractice, setTrialCard, prepareFromPractice, leavePractice } from '../../practice/practiceMode'
 import { trialReport } from '../../practice/trialReport'
+import { cardCaps, cardText, cardNote, cardSection, btnMain, btnLink } from '../LessonArranger/cardStyles'
 
-// ── Why it isn't a lesson yet (Try it as it is) ─────────────────────────────
+// ── Why it isn't a lesson yet (the header's NOT A LESSON tag) ───────────────
 // Opened when you stop after trying a song as it is, and from the header's
 // "Why not a lesson?": what the song is as a lesson sees it, what that holds
 // back (one hand alone, the score, the practice log), what the Lesson check
@@ -23,45 +24,41 @@ export default function PracticeTrialCard() {
   const doIt = () => {
     prepareFromPractice()
   }
-  const btn: React.CSSProperties = {
-    height: 26, padding: '0 12px', borderRadius: 4, cursor: 'pointer', fontFamily: 'var(--font-ui)', fontSize: 11, fontWeight: 600,
-    letterSpacing: '0.06em', textTransform: 'uppercase', background: 'var(--accent-amber-subtle)',
-    border: '1px solid var(--accent-amber-strong)', color: 'var(--text-amber)',
-  }
   return (
     <div {...dragProps} className="app-no-drag orfeo-modal-glow" role="dialog" aria-label={t`Not a lesson yet`} style={{
       position: 'fixed', top: UNDER_HEADER + off.y, left: `calc(50% + ${off.x}px)`, transform: 'translateX(-50%)', zIndex: 950, cursor: 'grab',
-      width: 'min(480px, calc(100vw - 32px))', boxSizing: 'border-box', padding: '12px 14px 12px 16px', borderRadius: 'var(--radius-md)',
+      width: 'min(540px, calc(100vw - 32px))', boxSizing: 'border-box', padding: '14px 16px 14px 18px', borderRadius: 'var(--radius-md)',
       background: 'var(--bg-tooltip)', border: '1px solid var(--accent-amber-strong)', fontFamily: 'var(--font-ui)', color: 'var(--text-default)',
       '--_modal-shadow': 'var(--elevation-popover)',
     } as React.CSSProperties}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-        <span style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 10, fontWeight: 600, letterSpacing: '0.1em', textTransform: 'uppercase', color: AMBER }}>
-          <GripHorizontal size={12} color="var(--text-muted)" />{t`Not a lesson yet`}
+        <span style={{ display: 'flex', alignItems: 'center', gap: 6, ...cardCaps, color: AMBER }}>
+          <GripHorizontal size={13} color="var(--text-muted)" />{t`Not a lesson yet`}
         </span>
         <button onClick={close} aria-label={t`Close`} style={{ background: 'none', border: 'none', padding: 2, cursor: 'pointer', color: 'var(--text-muted)', display: 'flex' }}><X size={14} /></button>
       </div>
-      <div style={{ display: 'grid', rowGap: 8, fontSize: 13, lineHeight: 1.45 }}>
-        <p style={{ margin: 0 }}>{report.why}</p>
-        <p style={{ margin: 0, color: 'var(--text-muted)' }}>{t`So for now it plays with both hands only, without the score, and your playing isn't kept for the practice log or your progress.`}</p>
+      {/* one size throughout (17. 12., the user); the why in capitals on top */}
+      <div style={{ display: 'grid', rowGap: 10 }}>
+        <p style={{ margin: 0, ...cardText, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.03em', color: 'var(--text-bright)' }}>{report.why}</p>
+        <p style={{ margin: 0, ...cardNote }}>{t`So for now it plays with both hands only, without the score, and your playing isn't kept for the practice log or your progress.`}</p>
         {report.found.length > 0 && (
           <div>
-            <div style={{ fontSize: 10, fontWeight: 600, letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--text-muted)', marginBottom: 3 }}>{t`What Orfeo found`}</div>
-            <ul style={{ margin: 0, paddingLeft: 18, display: 'grid', rowGap: 3, fontSize: 12 }}>
+            <div style={{ ...cardSection, marginTop: 0, marginBottom: 4 }}>{t`What Orfeo found`}</div>
+            <ul style={{ margin: 0, paddingLeft: 20, display: 'grid', rowGap: 3, ...cardText }}>
               {report.found.map((f, i) => <li key={i}>{f}</li>)}
             </ul>
           </div>
         )}
-        <p style={{ margin: 0 }}>{report.todo}</p>
+        <p style={{ margin: 0, ...cardText }}>{report.todo}</p>
       </div>
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 12 }}>
         {report.action && (
-          <button onClick={doIt} style={btn}>
+          <button onClick={doIt} style={btnMain}>
             {t`Make it a lesson`}
           </button>
         )}
-        <button onClick={close} style={{ marginLeft: 'auto', background: 'none', border: 'none', padding: 0, cursor: 'pointer', fontFamily: 'var(--font-ui)', fontSize: 11, color: 'var(--text-muted)', textDecoration: 'underline', textUnderlineOffset: 2 }}>
-          {t`Keep trying it`}
+        <button onClick={close} style={{ ...btnLink, marginLeft: 'auto' }}>
+          {t`Play it as it is`}
         </button>
       </div>
     </div>

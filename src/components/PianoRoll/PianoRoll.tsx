@@ -278,12 +278,12 @@ function LoopOverlay() {
         if (end - start > 0.01) st.setLoopRegion(start, end)
         return
       }
-      // Track position for cursor tooltip (only when inside overlay bounds)
+      // Track position for cursor tooltip: only when the roll itself is under
+      // the mouse, not a window or strip lying over it (17. 12.: the hint
+      // showed all over the Lesson arranger)
       const el = overlayRef.current
       if (el) {
-        const rect = el.getBoundingClientRect()
-        if (e.clientX >= rect.left && e.clientX <= rect.right &&
-            e.clientY >= rect.top  && e.clientY <= rect.bottom) {
+        if (e.target instanceof Node && el.contains(e.target)) {
           setMousePos({ x: e.clientX, y: e.clientY })
         } else {
           setMousePos(null)
@@ -296,9 +296,8 @@ function LoopOverlay() {
       const el = overlayRef.current
       // in the Note Editor, right-click belongs to the notes (Assign to Left Hand…)
       if (!el || useStore.getState().noteEditorActive) return
-      const rect = el.getBoundingClientRect()
-      if (e.clientX >= rect.left && e.clientX <= rect.right &&
-          e.clientY >= rect.top  && e.clientY <= rect.bottom) {
+      // the roll itself, not a window over it (a right-click there kept clearing the loop)
+      if (e.target instanceof Node && el.contains(e.target)) {
         e.preventDefault()
         useStore.getState().clearLoopRegion()
       }

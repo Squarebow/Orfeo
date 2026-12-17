@@ -43,7 +43,10 @@ let _practiceSnapshot: Map<number, { muted: boolean; visible: boolean; solo: boo
 // Only these groups light up the piano keyboard
 const KEYBOARD_DISPLAY_GROUPS = new Set(['piano', 'chromatic', 'organ'])
 
-export interface LessonArrangerUi { open: boolean; from: 'practice' | 'editor' | 'library'; back: boolean; folded: boolean; listening: boolean }
+/** flow: the steps this song goes through, by id (1 piano part, 2 hands, 3 listen,
+ *  4 ready), shown numbered 1, 2, 3… in that order; set when the arranger opens
+ *  on a song, kept through its saves and the trips to the Note Editor (17. 12.) */
+export interface LessonArrangerUi { open: boolean; from: 'practice' | 'editor' | 'library'; back: boolean; folded: boolean; listening: boolean; flow: number[] | null }
 
 interface OrfeoStore {
   midi: ParsedMidi | null
@@ -979,8 +982,8 @@ export const useStore = create<OrfeoStore>((set, get) => ({
   setScaleExplorerMinimized: (scaleExplorerMinimized) => set({ scaleExplorerMinimized }),
   setMixerOpen: (mixerOpen) => set({ mixerOpen }),
   midiEditorOpen: false,
-  setMidiEditorOpen: (midiEditorOpen) => set(s => ({ midiEditorOpen, ...(midiEditorOpen ? {} : { lessonArranger: { ...s.lessonArranger, open: false, folded: false, listening: false } }) })),
-  lessonArranger: { open: false, from: 'editor', back: false, folded: false, listening: false },
+  setMidiEditorOpen: (midiEditorOpen) => set(s => ({ midiEditorOpen, ...(midiEditorOpen ? {} : { lessonArranger: { ...s.lessonArranger, open: false, folded: false, listening: false, flow: s.lessonArranger.back ? s.lessonArranger.flow : null } }) })),
+  lessonArranger: { open: false, from: 'editor', back: false, folded: false, listening: false, flow: null },
   setLessonArranger: (patch) => set(s => ({ lessonArranger: { ...s.lessonArranger, ...patch } })),
   handsHeard: {},
   setHandsHeard: (key, starts) => set(s => {

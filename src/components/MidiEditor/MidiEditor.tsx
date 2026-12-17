@@ -35,6 +35,7 @@ import LessonCheck from './LessonCheck'
 import RebuildOffer from './RebuildOffer'
 import LessonArranger from '../LessonArranger/LessonArranger'
 import ListenBar, { ListenThroughBar } from '../LessonArranger/ListenBar'
+import HandLines from '../LessonArranger/HandLines'
 import type { Staged } from '../../practice/lessonArranger'
 import { awayFromPractice, backToPractice } from '../../practice/editRoundTrip'
 import { rebuildAndSave } from '../../practice/rebuildSave'
@@ -1160,7 +1161,7 @@ export default function MidiEditor() {
   }
   // step 1's save: the sounds fixed and the tracks left out (several piano
   // parts merged into one piano), one new version, opened in place
-  const saveArrangerPart = async (staged: Staged): Promise<boolean> => {
+  const saveArrangerPart = async (staged: Staged, merge: boolean): Promise<boolean> => {
     const rows = state.rows.filter(r => !r.isMerged && !r.splitHand && staged.role[r.index] !== 'out')
     const includedTracks = rows.map(r => {
       const program = staged.program[r.index] ?? r.newProgram
@@ -1168,7 +1169,9 @@ export default function MidiEditor() {
       return { index: r.index, newProgram: program, name: renamed ? getGMName(program) : r.trackName, color: r.color, visible: r.visible, showOnKeyboard: r.showOnKeyboard, muted: r.muted }
     })
     const pianos = currentSongCheck(staged)?.pianos ?? []
-    const mergeGroups: MergeGroup[] = pianos.length > 2 ? [pianos] : []
+    // more piano parts than two, or two doubling each other: one piano (the save
+    // plays a note struck on two tracks at once only once: dropUnisons)
+    const mergeGroups: MergeGroup[] = pianos.length > 2 || (merge && pianos.length >= 2) ? [pianos] : []
     const { rhMaxFingers, lhMaxFingers } = useStore.getState()
     return keepUnsavedAround(async () => {
       const result = await window.electronAPI.saveMidiEditor({ filePath: state.filePath, outputPath: orfeoName(state.filePath), includedTracks, mergeGroups, rhMaxFingers, lhMaxFingers })
@@ -1953,6 +1956,18 @@ export default function MidiEditor() {
               <div style={{ gridColumn: '2 / -1', minWidth: 0, display: 'flex', alignItems: 'center' }}>{practiceEl}</div>
             </div>
           )}
+          {/* 2.0: the hands at a glance under every keyboard track, left hand
+              blue below, right hand pink above (17. 12., the user: bring the
+              lines back; only a picture, the hands are checked in the Lesson arranger) */}
+          {PRACTICE_PREP_VISIBLE && KEYBOARD_GROUPS.has(track.group) && !track.isDrum && !track.isMerged && (() => {
+            const ns = midi?.tracks.find(x => x.index === track.index)?.notes ?? []
+            if (!ns.some(n => n.hand)) return null
+            return (
+              <div style={{ padding: '5px 14px 8px', background: 'var(--bg-modal)', borderBottom: '1px solid var(--border-row)' }}>
+                <HandLines notes={ns} duration={midi?.duration ?? 0} height={20} legend={false} />
+              </div>
+            )
+          })()}
           {hasInfoStrip && infoStats && (() => {
             const expanded = expandedInfoRows.has(track.index)
             const passages = getLowConfidencePassages(infoNotes)

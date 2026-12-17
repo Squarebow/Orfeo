@@ -25,6 +25,22 @@ export function arrangerStep(st: SongPractice, check: SongCheck): ArrangerStep {
   return { step: 2, split: true }
 }
 
+/** The steps a song goes through, from the step it opens on (17. 12., the user:
+ *  only the steps this song takes, numbered from 1). A song with no piano is
+ *  arranged with every note in its hand already: no hands step. A ready lesson
+ *  shows the steps it most likely came by. */
+export function arrangerFlow(where: ArrangerStep, arranged: boolean): number[] {
+  if (where.step === 1) return where.why === 'no-piano' ? [1, 3, 4] : [1, 2, 3, 4]
+  if (where.step === 2) return [2, 3, 4]
+  return arranged ? [1, 3, 4] : [2, 3, 4]
+}
+
+/** A step's number as shown, in this song's flow */
+export function stepNumber(flow: number[], id: number): number {
+  const i = flow.indexOf(id)
+  return i >= 0 ? i + 1 : id
+}
+
 export type Role = 'piano' | 'band' | 'out'
 /** step 1's choices, not saved yet: a new sound per track, a role per track */
 export interface Staged { program: Record<number, number>; role: Record<number, Role> }

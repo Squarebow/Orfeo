@@ -1,6 +1,6 @@
 // ── The Lesson arranger's step 3 · Listen (16. 12., the user's 2.0 test) ─────
 // Before the hands are approved the song is heard (or scrolled) through once,
-// to its last note, in the Listen strip over the roll. How far you've got is
+// to 90 % of it, in the Listen strip over the roll. How far you've got is
 // kept per song for the session, so folding the strip, closing the arranger or
 // a save in between never starts it over. Approve shows once it's done.
 import { create } from 'zustand'
@@ -13,8 +13,9 @@ export function listenEnd(notesEnd: number, duration: number): number {
   return Math.max(0, end)
 }
 
-/** Heard enough: within a second and a half of the end */
-export const heardThrough = (reached: number, end: number): boolean => end <= 0 || reached >= end - 1.5
+/** Heard enough: 90 % of the song, heard or scrolled through (17. 12., the user) */
+export const HEARD_ENOUGH = 0.9
+export const heardThrough = (reached: number, end: number): boolean => end <= 0 || reached >= end * HEARD_ENOUGH - 1e-6
 
 /** How far through, 0..1, for the strip's little bar */
 export const heardShare = (reached: number, end: number): number => (end <= 0 ? 1 : Math.max(0, Math.min(1, reached / end)))

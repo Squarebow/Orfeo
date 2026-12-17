@@ -1,5 +1,5 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
-import { Play, Pause, Square, SkipBack, SlidersVertical, Volume2, VolumeX, ChevronUp, ChevronDown, WandSparkles, PenLine, SquareArrowRightExit, Piano, Eye, EyeOff, Drum, UserRoundStar } from 'lucide-react'
+import { Play, Pause, Square, SkipBack, SlidersVertical, Volume2, VolumeX, ChevronUp, ChevronDown, WandSparkles, SquareArrowRightExit, Piano, Eye, EyeOff, Drum, UserRoundStar } from 'lucide-react'
 import { useStore } from '../../store'
 import { usePlayback } from '../../hooks/usePlayback'
 import { formatTime } from '../../utils/midiParser'
@@ -311,11 +311,11 @@ export default function PracticeTopBar() {
             {midi ? songTitle(midi.fileName) : ''}
             {midi && versionWords(midi.fileName, midi._arranged) && <span style={{ color: 'var(--text-dim)' }}> · {versionWords(midi.fileName, midi._arranged)}</span>}
             {trial && (
-              <Tooltip title={t`Trying it as it is`} description={t`This song isn't a lesson yet: the hands are Orfeo's guess. Click to see why, and what makes it one.`} placement="bottom">
+              <Tooltip title={t`Not a lesson`} description={t`This song isn't a lesson yet. Click to see why, and what makes it one.`} placement="bottom">
                 <button data-tour="practice-trial" className="app-no-drag" onClick={() => setTrialCard(true)} style={{
                   marginLeft: 10, padding: 0, border: 'none', background: 'none', cursor: 'pointer', fontFamily: 'var(--font-ui)',
                   fontSize: 10, fontWeight: 600, letterSpacing: '0.08em', textTransform: 'uppercase', color: AMBER,
-                }}>{t`Trying it as it is · why?`}</button>
+                }}>{t`Not a lesson`}</button>
               </Tooltip>
             )}
           </span>
@@ -403,11 +403,12 @@ and which note value counts as one beat.`} placement="bottom">
           </Tooltip>
           {metroMenu && <MetronomeMenu x={metroMenu.x} y={metroMenu.y} onClose={() => setMetroMenu(null)} />}
 
-          <Tooltip title={t`Edit the lesson`} description={lessonOpen ? t`Change notes, hands, fingering, tempo or key. Save the lesson and you're back here, still a lesson.` : t`For a lesson: make this song one first.`} placement="bottom">
-            <button onClick={() => editLessonFromPractice()} disabled={!lessonOpen} style={{ ...toolBtn(), opacity: lessonOpen ? 1 : 0.35, cursor: lessonOpen ? 'pointer' : 'default' }} aria-label={t`Edit the lesson`}><PenLine {...barIcon} size={20} /></button>
-          </Tooltip>
-          <Tooltip title={t`Something's not right?`} description={t`Fix hands in the MIDI Editor: leaves practice mode and opens the piano at the bars you were playing.`} placement="bottom">
-            <button data-tour="practice-fix" onClick={fixHandsFromPractice} style={toolBtn()} aria-label={t`Fix hands`}><WandSparkles {...barIcon} size={20} /></button>
+          {/* one button for the one Note & Lesson editor (17. 12., the user: the
+              pencil and the wand opened the same tool) */}
+          <Tooltip title={t`Note & Lesson editor`} description={lessonOpen
+            ? t`Fix notes and hands at the bars you were playing,\nor change the lesson's tempo and key.\nSave the lesson and you're back here.`
+            : t`Fix notes and hands at the bars you were playing.\nYou're back here when you close it.`} placement="bottom">
+            <button data-tour="practice-fix" onClick={() => (lessonOpen ? editLessonFromPractice() : fixHandsFromPractice())} style={toolBtn()} aria-label={t`Note & Lesson editor`}><WandSparkles {...barIcon} size={20} /></button>
           </Tooltip>
           <Tooltip title={t`Exit practice mode`} oneLine placement="bottom">
             <button data-tour="practice-exit" onClick={leavePractice} style={toolBtn()} aria-label={t`Exit practice mode`}><SquareArrowRightExit {...barIcon} size={20} /></button>

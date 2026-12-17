@@ -61,9 +61,9 @@ export function tourSteps(id: TourId): TourStep[] {
     { title: t`Practice mode`, side: 'bottom', targets: [], welcome: true,
       text: t`Practise a song's piano part with your own keyboard. Orfeo plays the band, lights the keys you play next, waits for you when you want it to, and tells you how it went. A quick look round the screen:` },
     // only while trying a song that isn't a lesson yet
-    ...(usePractice.getState().trial ? [{ title: t`Trying it as it is`, side: 'bottom' as const, targets: ['practice-trial'],
+    ...(usePractice.getState().trial ? [{ title: t`Not a lesson`, side: 'bottom' as const, targets: ['practice-trial'],
       teaser: t`A song that isn't a lesson yet.`,
-      text: t`This song isn't a lesson yet, so you're trying it as it is: both hands, with Orfeo's guess at which hand plays what. Click here to see why, and how to make it a lesson.` }] : []),
+      text: t`This song isn't a lesson yet, so you play it as it is: both hands, with Orfeo's guess at which hand plays what. Click here to see why, and how to make it a lesson.` }] : []),
     { title: t`Play, Stop and Loop`, side: 'bottom', targets: ['practice-transport'],
       teaser: t`Play, stop, and go round a few bars.`,
       text: t`Play and pause (or Space). Stop ends the run, goes back to the start and shows how it went. The loop button lets you choose the bars that go round, by number.` },
@@ -107,6 +107,6 @@ export function tourSteps(id: TourId): TourStep[] {
     // the app's promise, a lesson from any song: where it starts (5. 12. review)
     { title: t`Make it a lesson`, side: 'left', targets: ['practice-button'], fallback: 'tool-playback-editor', prepare: openTracks,
       teaser: t`Practise the piano part with your keyboard.`,
-      text: t`Practice mode, for your own keyboard. A song becomes a lesson in the Playback Editor: Prepare for practice gives each hand its own part, you listen through the few places Orfeo isn't sure of, then Approve. Until then you can still try it as it is.` },
+      text: t`Practice mode, for your own keyboard. Any song becomes a lesson in the Lesson arranger (Playback Editor › Lesson arranger): it gives each hand its own part, you listen to the few places Orfeo isn't sure of, then Approve. Until then you can still play it as it is.` },
   ]
 }

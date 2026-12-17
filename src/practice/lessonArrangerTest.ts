@@ -1,4 +1,4 @@
-import { arrangerStep, stagedTracks, wrongSounds, channelSound, NOTHING_STAGED } from './lessonArranger'
+import { arrangerStep, arrangerFlow, stepNumber, stagedTracks, wrongSounds, channelSound, NOTHING_STAGED } from './lessonArranger'
 import { checkSong, type CheckNote, type CheckTrack, type SongCheck } from './songCheck'
 import { songPracticeState, type SongPractice } from '../utils/practiceReadiness'
 
@@ -24,6 +24,13 @@ export function runLessonArrangerTest(): number {
     const out: SongCheck = { suggestions: [{ kind: 'leave-out', track: 1, why: 'copy', of: 0 }], problems: [], pianos: [0] }
     const p1 = arrangerStep({ state: 'prepare', tracks: [0, 1], passages: 0 }, out)
     check(p1.step === 1 && (p1 as any).why === 'pianos', 'a copy to leave out: the piano part first')
+    // only the steps this song goes through, numbered from 1 (17. 12.)
+    const f = (w: Parameters<typeof arrangerFlow>[0], a = false) => arrangerFlow(w, a).join(',')
+    check(f({ step: 1, why: 'no-piano' }) === '1,3,4', 'no piano: the piano part, listen, ready (an arrangement needs no hands step)')
+    check(f({ step: 1, why: 'pianos' }) === '1,2,3,4', 'pianos to choose: all four steps')
+    check(f({ step: 2, split: true }) === '2,3,4', 'one piano track: the hands, listen, ready')
+    check(f({ step: 4 }, true) === '1,3,4' && f({ step: 4 }) === '2,3,4', 'a lesson: the steps it came by')
+    check(stepNumber([2, 3, 4], 2) === 1 && stepNumber([2, 3, 4], 3) === 2 && stepNumber([1, 3, 4], 4) === 3, 'steps numbered from 1 in the flow')
     for (const reason of ['too-many', 'no-piano', 'messy'] as const) {
       const s = st({ state: 'cant', reason, pianos: 3 })
       check(s.step === 1 && (s as any).why === (reason === 'too-many' ? 'pianos' : reason), `can't (${reason}): step 1`)

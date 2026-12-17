@@ -43,7 +43,7 @@ export function goToPassage(track: number, index: number): void {
   if (!savedLoop) savedLoop = { loopStart: s.loopStart, loopEnd: s.loopEnd, loopRegionActive: s.loopRegionActive }
   const start = Math.max(0, p.start - PAD_SEC)
   useStore.setState({
-    loopStart: start, loopEnd: p.end + PAD_SEC, loopRegionActive: true,
+    loopStart: start, loopEnd: Math.min(p.end + PAD_SEC, s.midi?.duration || Infinity), loopRegionActive: true,
     currentTime: start,
     ...(s.playbackState === 'playing' ? { playbackState: 'paused' as const } : {}),
     handCheck: { track, index: i, panel: true },

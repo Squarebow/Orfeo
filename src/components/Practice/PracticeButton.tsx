@@ -46,7 +46,7 @@ export default function PracticeButton({ size, strokeWidth, wrapperStyle }: { si
   const tryable = !gate.ok && ['prepare', 'check', 'too-many', 'messy', 'no-piano'].includes(gate.reason) && !!trialHands()
   const ready = can.ok || tryable
   const why = gate.ok ? t`Practise this song's piano part with your keyboard.`
-    : tryable ? `${reasonText(gate.reason, gate.reason === 'too-many' ? gate.pianos : gate.passages)} ${t`Click to try it as it is.`}`
+    : tryable ? `${reasonText(gate.reason, gate.reason === 'too-many' ? gate.pianos : gate.passages)} ${t`Click to play it as it is.`}`
     : can.ok ? t`Practise with your keyboard: pick a song from your practice queue.`
     : reasonText(can.reason, !gate.ok && can.reason === 'too-many' ? gate.pianos : !gate.ok ? gate.passages : undefined)
   return (

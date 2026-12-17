@@ -10,6 +10,7 @@ import { reasonText } from './PracticeButton'
 import { songTitle } from '../../utils/songTitle'
 import { useSongVersions, hasVersionSwitch, switchVersion, VERSION_KINDS, type VersionKind } from '../../practice/songVersions'
 import { AMBER, featLabel, UNDER_HEADER, useDragAnywhere } from './practiceBar'
+import { cardText, cardSection, cardDivider, btnMain, btnSecond } from '../LessonArranger/cardStyles'
 
 // ── Practice mode with no song ready to practise open: pick one from the
 // practice queue (also in the header's Playlist). Says why the open song can't
@@ -30,7 +31,7 @@ export default function PracticePickSong() {
   // another version of this song that is ready (practice/songVersions.ts): one click back to it
   const versions = useSongVersions()
   const readyOthers = hasVersionSwitch(versions) ? VERSION_KINDS.filter(k => k !== versions.current && versions.kinds[k]?.ready) : []
-  const practiseOther: Record<VersionKind, string> = { written: t`Practise it as written`, easier: t`Practise the easier version`, tune: t`Practise the version with the tune` }
+  const practiseOther: Record<VersionKind, string> = { written: t`Practise the original`, easier: t`Practise the Simple piano version`, tune: t`Practise the Melody on top version` }
   // × or Esc: out of practice mode, back to the song in plain playback. The card
   // shows only when nothing here can be played, so staying would leave an empty
   // practice screen (25. 11., the user: a dropped song with no piano, no way out)
@@ -47,87 +48,57 @@ export default function PracticePickSong() {
   if (songReady) return null
   return (
     <div {...dragProps} role="dialog" aria-label={t`Pick a song to practise`} className="orfeo-modal-glow app-no-drag" style={{
-      position: 'fixed', top: UNDER_HEADER + 40 + off.y, left: `calc(50% + ${off.x}px)`, transform: 'translateX(-50%)', cursor: 'grab', zIndex: 950, width: 440,
+      position: 'fixed', top: UNDER_HEADER + 40 + off.y, left: `calc(50% + ${off.x}px)`, transform: 'translateX(-50%)', cursor: 'grab', zIndex: 950, width: 540,
       maxHeight: `calc(100vh - ${UNDER_HEADER + 200}px)`, overflowY: 'auto', boxSizing: 'border-box', padding: '14px 0 8px',
       background: 'var(--bg-tooltip)', border: '1px solid var(--accent-amber-strong)', borderRadius: 'var(--radius-md)',
       '--_modal-shadow': 'var(--elevation-popover)',
     } as React.CSSProperties}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '0 16px 8px' }}>
         <ListMusic size={18} strokeWidth={1.6} color={AMBER} />
-        <span style={featLabel}>{t`Pick a song to practise`}</span>
+        <span style={{ ...featLabel, fontSize: 13 }}>{t`Pick a song to practise`}</span>
         <button onClick={() => leavePractice()} aria-label={t`Leave practice mode`} title={t`Leave practice mode (Esc)`} style={{ marginLeft: 'auto', background: 'none', border: 'none', padding: 2, cursor: 'pointer', color: 'var(--text-muted)', display: 'flex' }}><X size={14} /></button>
       </div>
-      {open && notReady && (
-        <div style={{ padding: '0 16px 10px', fontSize: 12, lineHeight: 1.45, color: 'var(--text-muted)' }}>
-          {(() => {
-            const title = songTitle(open)
-            return notReady === 'no-piano' ? t`This song (${title}) has no piano part yet.`
-              : notReady === 'too-many' ? t`This song (${title}) has several piano tracks, and a lesson is one piano split into a left and a right hand.`
-              : notReady === 'messy' ? t`In this song (${title}) the piano's notes are doubled, or repeat faster than a hand can play.`
-              : notReady === 'prepare' ? t`In this song (${title}) the piano isn't split into two hands yet.`
-              : notReady === 'check' ? t`In this song (${title}) Orfeo has split the piano into two hands, but nobody has checked them yet.`
-              : <>{t`${title} can't be practised yet.`} {reasonText(notReady)}</>
-          })()}
-          {((notReady !== 'prepare' && notReady !== 'check' && !canTry)
-            || canTry
-            || (notReady === 'prepare' || notReady === 'check' || notReady === 'no-piano' || notReady === 'too-many' || notReady === 'messy')) && (
-            <ul style={{ margin: '6px 0 0', paddingLeft: 16, display: 'grid', rowGap: 2 }}>
-              {notReady !== 'prepare' && notReady !== 'check' && !canTry && (
-                <li>{t`Play it outside practice mode: back to the Playback Editor, where the song simply plays.`}</li>
-              )}
-              {canTry && (
-                <li>{t`Try it as it is: play it now with Orfeo's guess at the hands. Nothing is kept.`}</li>
-              )}
-              {(notReady === 'prepare' || notReady === 'check' || notReady === 'no-piano' || notReady === 'too-many' || notReady === 'messy') && (
-                <li>{t`Make it a lesson: opens the Lesson arranger, which takes you through it step by step.`}</li>
-              )}
+      {open && notReady && (() => {
+        const title = songTitle(open)
+        const lesson = notReady === 'prepare' || notReady === 'check' || notReady === 'no-piano' || notReady === 'too-many' || notReady === 'messy'
+        const outside = notReady !== 'prepare' && notReady !== 'check' && !canTry
+        // the reason in one sentence, its fact in bold (17. 12., the user)
+        const why = notReady === 'no-piano' ? <>{t`This song (${title}) `}<b>{t`has no piano part yet`}</b>.</>
+          : notReady === 'too-many' ? <>{t`This song (${title}) `}<b>{t`has several piano tracks`}</b>{t`, and a lesson is one piano split into a left and a right hand.`}</>
+          : notReady === 'messy' ? <>{t`In this song (${title}) `}<b>{t`the piano's notes are doubled`}</b>{t`, or repeat faster than a hand can play.`}</>
+          : notReady === 'prepare' ? <>{t`In this song (${title}) `}<b>{t`the piano isn't split into two hands yet`}</b>.</>
+          : notReady === 'check' ? <>{t`In this song (${title}) Orfeo has split the piano into two hands, but `}<b>{t`nobody has checked them yet`}</b>.</>
+          : <>{t`${title} can't be practised yet.`} {reasonText(notReady)}</>
+        const buttons = [
+          outside && <button key="out" onClick={() => leavePractice()} style={btnSecond}>{t`Play in Playback Editor`}</button>,
+          canTry && <button key="try" onClick={() => { startTrial() }} title={t`Play it now with Orfeo's guess at the hands: both hands, no score, nothing kept. Afterwards Orfeo says what makes it a lesson.`} style={btnSecond}>{t`Play it as it is`}</button>,
+          lesson && <button key="lesson" onClick={() => { prepareFromPractice() }} style={btnMain}>{t`Make it a lesson`}</button>,
+        ].filter(Boolean)
+        return (
+          <div style={{ padding: '0 18px 12px', display: 'grid', rowGap: 10 }}>
+            <div style={cardText}>{why}</div>
+            <ul style={{ margin: 0, paddingLeft: 20, display: 'grid', rowGap: 3, ...cardText }}>
+              {outside && <li><b>{t`Play in Playback Editor`}</b>{t`: outside practice mode, where the song simply plays.`}</li>}
+              {canTry && <li><b>{t`Play it as it is`}</b>{t`: both hands now, with Orfeo's guess at the hands. Nothing is kept.`}</li>}
+              {lesson && <li><b>{t`Make it a lesson`}</b>{t`: opens the Lesson arranger, which takes you through it step by step.`}</li>}
             </ul>
-          )}
-          {notReady !== 'prepare' && notReady !== 'check' && !canTry && (
-            <div style={{ marginTop: 8 }}>
-              <button onClick={() => leavePractice()}
-                style={{
-                  padding: '4px 12px', borderRadius: 'var(--radius-sm)', fontFamily: 'var(--font-ui)', fontSize: 12, fontWeight: 600, cursor: 'pointer',
-                  border: '1px solid var(--accent-amber-strong)', background: 'var(--accent-amber-subtle)', color: AMBER,
-                }}>{t`Play it outside practice mode`}</button>
-            </div>
-          )}
-          {(notReady === 'prepare' || notReady === 'check' || notReady === 'no-piano' || notReady === 'too-many' || notReady === 'messy' || canTry) && (
-            <div style={{ marginTop: 8, display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-              {canTry && (
-                <button onClick={() => { startTrial() }}
-                  title={t`Play it now with Orfeo's guess at the hands: both hands, no score, nothing kept. Afterwards Orfeo says what makes it a lesson.`}
-                  style={{
-                    padding: '4px 12px', borderRadius: 'var(--radius-sm)', fontFamily: 'var(--font-ui)', fontSize: 12, fontWeight: 600, cursor: 'pointer',
-                    border: '1px solid var(--accent-amber-strong)', background: 'var(--accent-amber-subtle)', color: AMBER,
-                  }}>{t`Try it as it is`}</button>
-              )}
-              {(notReady === 'prepare' || notReady === 'check' || notReady === 'no-piano' || notReady === 'too-many' || notReady === 'messy') && <button onClick={() => { prepareFromPractice() }}
-                style={{
-                  padding: '4px 12px', borderRadius: 'var(--radius-sm)', fontFamily: 'var(--font-ui)', fontSize: 12, fontWeight: 600,
-                  cursor: 'pointer', border: 'none',
-                  background: AMBER, color: 'var(--text-near-black)',
-                }}>{t`Make it a lesson`}</button>}
-            </div>
-          )}
-          {readyOthers.length > 0 && (
-            <div style={{ marginTop: 8, display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-              {readyOthers.map(k => (
-                <button key={k} onClick={() => { void switchVersion(k) }}
-                  style={{
-                    padding: '4px 12px', borderRadius: 'var(--radius-sm)', fontFamily: 'var(--font-ui)', fontSize: 12, fontWeight: 600, cursor: 'pointer',
-                    border: '1px solid var(--accent-amber-strong)', background: 'var(--accent-amber-subtle)', color: AMBER,
-                  }}>{practiseOther[k]}</button>
-              ))}
-            </div>
-          )}
-        </div>
-      )}
+            {/* the buttons in one row, all the same size */}
+            {buttons.length > 0 && <div style={{ display: 'grid', gridTemplateColumns: `repeat(${buttons.length}, minmax(0,1fr))`, gap: 10 }}>{buttons}</div>}
+            {readyOthers.length > 0 && (
+              <div style={{ display: 'grid', gridTemplateColumns: `repeat(${readyOthers.length}, minmax(0,1fr))`, gap: 10 }}>
+                {readyOthers.map(k => <button key={k} onClick={() => { void switchVersion(k) }} style={btnSecond}>{practiseOther[k]}</button>)}
+              </div>
+            )}
+            <div style={cardDivider} />
+          </div>
+        )
+      })()}
+      {paths.length > 0 && <div style={{ ...cardSection, marginTop: 0, padding: '0 18px 6px' }}>{t`Songs you can practise as lessons`}</div>}
       {paths.length === 0 && (
-        <div style={{ padding: '0 16px 10px', fontSize: 13, color: 'var(--text-default)' }}>{reasonText('no-queue')}</div>
+        <div style={{ padding: '0 18px 10px', ...cardText }}>{reasonText('no-queue')}</div>
       )}
       {paths.length > 0 && shown.length === 0 && (
-        <div style={{ padding: '0 16px 10px', fontSize: 13, lineHeight: 1.45, color: 'var(--text-default)' }}>
+        <div style={{ padding: '0 18px 10px', ...cardText }}>
           {view === 'lessons'
             ? t`No lessons in your playlist yet. Open the Playlist: add the songs ready to practise, or pick one under To prepare and approve its hands.`
             : t`Nothing to prepare: every song in your playlist is a lesson.`}
@@ -137,7 +108,7 @@ export default function PracticePickSong() {
         <button key={path} onClick={() => void openQueueAt(i, false)}
           style={{
             display: 'flex', alignItems: 'center', gap: 10, width: '100%', padding: '7px 16px', border: 'none', textAlign: 'left',
-            background: 'none', cursor: 'pointer', fontFamily: 'var(--font-ui)', fontSize: 13,
+            background: 'none', cursor: 'pointer', fontFamily: 'var(--font-ui)', fontSize: 14,
             color: i === index ? AMBER : 'var(--text-default)',
           }}
           onMouseEnter={e => { e.currentTarget.style.background = 'var(--bg-tile)' }}

@@ -10,6 +10,8 @@ export function runListenThroughTest(): number {
   check(listenEnd(240, 230) === 230, 'never past the file\'s end')
   check(!heardThrough(0, 200), 'nothing heard yet: no Approve')
   check(!heardThrough(150, 200), 'three quarters through: not yet')
+  check(!heardThrough(179, 200), 'just short of 90 %: not yet')
+  check(heardThrough(180, 200), '90 % heard: done')
   check(heardThrough(198.6, 200), 'up to the last notes: done')
   check(heardThrough(200, 200), 'to the end: done')
   check(heardThrough(0, 0), 'an empty song never blocks Approve')

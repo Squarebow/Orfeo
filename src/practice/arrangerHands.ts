@@ -61,21 +61,24 @@ export async function approveArrangerHands(left: number, right: number): Promise
 export const checkedSet = (track: number): number[] => pianoSet(useStore.getState().tracks, track)
 
 /** Open the Lesson arranger (the Playback Editor's other body) on the open song */
-export function openLessonArranger(from: 'practice' | 'editor' | 'library'): void {
+export function openLessonArranger(from: 'practice' | 'editor' | 'library', o: { keepFlow?: boolean; folded?: boolean } = {}): void {
   const s = useStore.getState()
   if (!s.midi) return
-  s.setLessonArranger({ open: true, from, folded: false, back: false })
+  // a fresh start reads the song's steps again (LessonArranger sets them);
+  // back from Fix, or another version opened from Ready, keeps this run's steps
+  s.setLessonArranger({ open: true, from, folded: !!o.folded, back: false, ...(o.keepFlow ? {} : { flow: null }) })
   s.setMidiEditorOpen(true)
   // setMidiEditorOpen(true) keeps the arranger open; set again in case it was already showing Tracks
   s.setLessonArranger({ open: true })
 }
 
-// Fix went to the Note Editor: closing it comes back to the arranger, on the same step
+// Fix notes went to the Note Editor: closing it comes back to the place-by-place
+// strip, on the same place (17. 12.: back to the hands, never the window)
 useStore.subscribe((s, prev) => {
   if (!prev.noteEditorActive || s.noteEditorActive || !s.lessonArranger.back) return
   const from = s.lessonArranger.from
   s.setLessonArranger({ back: false })
-  setTimeout(() => openLessonArranger(from), 0)
+  setTimeout(() => openLessonArranger(from, { keepFlow: true, folded: true }), 0)
 })
 
 /** The Library's right-click: open the song (if it isn't open) and the arranger on it */
