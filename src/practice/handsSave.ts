@@ -120,12 +120,9 @@ export async function splitPianoNow(track: number, o: { keepVersion?: boolean } 
   const raw = ((s.midi as any)?._unmovedRaw ?? (s.midi as any)?._raw) as ArrayBuffer | undefined   // as written, never the practice-only moved notes
   const piano = pianoIndexes(track)
   if (!raw || piano.length === 0) return false
-  const notes = piano.flatMap(i => s.midi?.tracks.find(t => t.index === i)?.notes ?? [])
-  if (!notes.some(n => n.hand === 'L') || !notes.some(n => n.hand === 'R')) {
-    // two parts: the guess comes first, then the hands can be told
-    if (piano.length !== 2) return false
-  }
-  // two parts: Orfeo's guess at the hands across both, as one piano.
+  // two parts, or one track whose notes are all one hand (named for a hand by
+  // the file): Orfeo's guess at the hands across the whole piano comes first
+  // (guessHandsAcross leaves a track that already has both hands as it is)
   // The tracks keep their places (the right hand is added at the end), so
   // your unsaved Mixer and track changes are put back on the saved song.
   guessAcrossPiano(piano)

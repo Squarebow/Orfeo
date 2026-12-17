@@ -34,6 +34,14 @@ export function pickVersions(files: VersionFile[], openPath?: string): VersionPi
   return out
 }
 
+/** The song's versions other than the open file, one per kind: a finished
+ *  lesson before one still to finish, then the newest. What the Lesson arranger
+ *  offers on a song that already has a lesson, instead of making it again
+ *  (17. 12.: the open original hid the finished lesson made from it) */
+export function otherVersions(files: VersionFile[], openPath?: string): VersionPick {
+  return pickVersions(files.filter(f => norm(f.path) !== norm(openPath)))
+}
+
 /** Where `t` falls in the bars: bar index + how far into it (0..1). No bars: the time itself. */
 export function barPlace(t: number, bars: number[]): number {
   if (bars.length < 2) return t
@@ -90,6 +98,18 @@ export async function refreshSongVersions(): Promise<void> {
 /** The open song's versions, one per kind (the Lesson arranger's Ready asks
  *  too, outside practice mode). null: no song, or `stale()` said stop. */
 export async function readVersions(stale: () => boolean = () => false): Promise<VersionPick | null> {
+  const r = await readVersionFiles(stale)
+  return r && pickVersions(r.files, r.openPath)
+}
+
+/** The open song's versions, one per kind (as readVersions), and its other
+ *  versions apart from the open file (otherVersions) */
+export async function readAllVersions(stale: () => boolean = () => false): Promise<{ kinds: VersionPick; others: VersionPick } | null> {
+  const r = await readVersionFiles(stale)
+  return r && { kinds: pickVersions(r.files, r.openPath), others: otherVersions(r.files, r.openPath) }
+}
+
+async function readVersionFiles(stale: () => boolean): Promise<{ files: VersionFile[]; openPath: string } | null> {
   const midi: any = useStore.getState().midi
   const openPath: string | undefined = midi?._filePath
   if (!openPath || !window.electronAPI?.versionsOf) return null
@@ -114,7 +134,7 @@ export async function readVersions(stale: () => boolean = () => false): Promise<
       files.push(describe(parseMidiBuffer(u8.buffer as ArrayBuffer, r.fileName ?? '', f.path), f.path, f.n))
     } catch { /* not readable: left out */ }
   }
-  return stale() ? null : pickVersions(files, openPath)
+  return stale() ? null : { files, openPath }
 }
 
 /** Open the song's other version, keeping your place and loop by bar */

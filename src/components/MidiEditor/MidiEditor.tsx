@@ -1174,7 +1174,8 @@ export default function MidiEditor() {
     const mergeGroups: MergeGroup[] = pianos.length > 2 || (merge && pianos.length >= 2) ? [pianos] : []
     const { rhMaxFingers, lhMaxFingers } = useStore.getState()
     return keepUnsavedAround(async () => {
-      const result = await window.electronAPI.saveMidiEditor({ filePath: state.filePath, outputPath: orfeoName(state.filePath), includedTracks, mergeGroups, rhMaxFingers, lhMaxFingers })
+      const handsUnchecked = !(useStore.getState().midi as any)?._handsApproved
+      const result = await window.electronAPI.saveMidiEditor({ filePath: state.filePath, outputPath: orfeoName(state.filePath), includedTracks, mergeGroups, rhMaxFingers, lhMaxFingers, handsUnchecked })
       if (!(result.ok && result.base64 && result.fileName && result.filePath)) return false
       reloadFile(result.base64, result.fileName, result.filePath)
       useStore.getState().notifyLibrarySaved(result.filePath)

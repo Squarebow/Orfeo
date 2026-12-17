@@ -17,7 +17,7 @@ import { confirmPlace, showPlace, startHandsCheck, approveArrangerHands } from '
 import { passagesOf, togglePassagePlay, endHandCheck } from '../../utils/handCheck'
 import { usePlayback } from '../../hooks/usePlayback'
 import { stepNumber } from '../../practice/lessonArranger'
-import { reachedNow, songListenEnd, heardThrough, heardShare, useListenThrough } from '../../practice/listenThrough'
+import { reachedNow, songListenEnd, heardThrough, heardShare, useListenThrough, takePlayOnOpen } from '../../practice/listenThrough'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { strip, stripLabel, stripText, btnSmall, btnPlain } from './cardStyles'
 
@@ -124,6 +124,7 @@ export function ListenThroughBar() {
     if (!hands) useStore.getState().setLessonArranger({ listening: false })
     else if (places.length > 0) useStore.getState().setLessonArranger({ listening: false, folded: true })
   }, [hands, places.length])
+  useEffect(() => { if (takePlayOnOpen() && hands && places.length === 0) play() }, [])   // eslint-disable-line react-hooks/exhaustive-deps
   if (!hands) return null
   const end = songListenEnd()
   const reached = reachedNow()

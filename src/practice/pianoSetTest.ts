@@ -74,6 +74,11 @@ export function runPianoSetTest(): number {
   const t1 = [n(36, 0, 'R'), n(38, 0.5, 'R'), n(84, 1, 'R')], t2 = [n(80, 0, 'R'), n(82, 0.5, 'R'), n(40, 1, 'R')]
   check(guessHandsAcross([t1, t2]) && t1[0].hand === 'L' && t2[0].hand === 'R', 'two parts guessed as one piano: low notes left, high right')
   check(!guessHandsAcross([[n(40, 0, 'L')], [n(80, 0, 'R')]]), 'already the two hands: left as they are')
+  // one track that is the whole piano, its notes all one hand (the file named it "Right Hand"): guessed afresh
+  const one = [n(36, 0, 'R'), n(40, 0.5, 'R'), n(84, 1, 'R'), n(88, 1.5, 'R')]
+  check(guessHandsAcross([one]) && one[0].hand === 'L' && one[3].hand === 'R', 'one track named for one hand: both hands guessed across it')
+  const both = [n(36, 0, 'L'), n(84, 1, 'R')]
+  check(!guessHandsAcross([both]), 'one track already with both hands: left as it is')
 
   console.log(`${pass} passed, ${fail} failed`)
   console.groupEnd()

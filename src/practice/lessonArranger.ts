@@ -6,6 +6,7 @@
 import type { SongPractice } from '../utils/practiceReadiness'
 import type { SongCheck, Suggestion, CheckTrack } from './songCheck'
 import { getGMGroup } from '../utils/gmInstruments'
+import { assignHands, type HandAssignOptions } from '../utils/handAssignment'
 
 export type ArrangerStep =
   | { step: 1; why: 'pianos' | 'no-piano' | 'messy' }
@@ -76,4 +77,16 @@ export function channelSound(tracks: { index: number; channel?: number; program?
   if (t?.channel === undefined) return named
   const mate = tracks.find(x => x.index !== track && !others.has(x.index) && !x.isDrum && x.channel === t.channel && x.group !== 'piano' && x.program !== undefined)
   return mate?.program ?? named
+}
+
+/** A piano part that is only one hand's notes, as Orfeo reads it (a track the
+ *  file wrote as the right hand alone, kept without its left hand): no lesson
+ *  for two hands can be split from it. The hand it is, or null (17. 12.) */
+export function oneHandOnly(notes: { midi: number; time: number; duration: number }[], options: HandAssignOptions = {}): 'L' | 'R' | null {
+  if (notes.length < 8) return null
+  const guess = assignHands(notes.map(n => ({ midi: n.midi, time: n.time, duration: n.duration })), options).assignments
+  const left = guess.filter(g => g.hand === 'L').length
+  const other = Math.min(left, guess.length - left)
+  if (other / guess.length > 0.02) return null
+  return left > guess.length / 2 ? 'L' : 'R'
 }

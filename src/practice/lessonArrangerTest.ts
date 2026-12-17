@@ -1,4 +1,4 @@
-import { arrangerStep, arrangerFlow, stepNumber, stagedTracks, wrongSounds, channelSound, NOTHING_STAGED } from './lessonArranger'
+import { arrangerStep, arrangerFlow, stepNumber, stagedTracks, wrongSounds, channelSound, NOTHING_STAGED, oneHandOnly } from './lessonArranger'
 import { checkSong, type CheckNote, type CheckTrack, type SongCheck } from './songCheck'
 import { songPracticeState, type SongPractice } from '../utils/practiceReadiness'
 
@@ -92,6 +92,12 @@ export function runLessonArrangerTest(): number {
     const ms = performance.now() - t0
     check(ms < 200, `16 tracks of 500 notes read again in ${Math.round(ms)} ms`)
   }
+
+  // one hand's part alone: no two-hand lesson in it
+  const high = Array.from({ length: 40 }, (_, i) => ({ midi: 66 + (i % 15), time: i * 0.25, duration: 0.2 }))
+  check(oneHandOnly(high) === 'R', 'a part high up only: the right hand alone')
+  const wide = Array.from({ length: 40 }, (_, i) => ({ midi: i % 2 ? 76 + (i % 7) : 40 + (i % 7), time: Math.floor(i / 2) * 0.5, duration: 0.4 }))
+  check(oneHandOnly(wide) === null, 'low and high notes together: both hands')
 
   console.log(`  lessonArranger: ${pass} passed, ${fail} failed`)
   console.groupEnd()

@@ -1204,6 +1204,10 @@ ipcMain.handle('editor:save', async (_e, payload: {
   bpmRatio?: number
   transposeSemitones?: number
   finalKey?: { semitone: number; isMinor: boolean }
+  // the Lesson arranger, on a song whose hands nobody approved yet: the saved
+  // version keeps "not checked yet", so its hands are listened to and
+  // approved before it's a lesson, whatever its tracks are called (17. 12.)
+  handsUnchecked?: boolean
 }) => {
   try {
     if (!payload.filePath) return { ok: false, message: t`No source file loaded` }
@@ -1470,7 +1474,7 @@ ipcMain.handle('editor:save', async (_e, payload: {
 
     // A split here is Orfeo's guess at the hands: not ready to practise until
     // someone checks and approves it (src/utils/handMetadata.ts, 3. 12.)
-    if (payload.includedTracks.some(it => it.splitHand)) {
+    if (payload.handsUnchecked || payload.includedTracks.some(it => it.splitHand)) {
       ;(midi.header as any).meta = setHandsUnchecked((midi.header as any).meta ?? [], true)
     }
 

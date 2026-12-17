@@ -329,16 +329,25 @@ export function checkSong(all: CheckTrack[], o: { hands?: Map<number, 'L' | 'R'>
     return o.read(ps.flatMap(t => t.notes))
   }
   // more piano parts than two hands can play together: leave out, one at a
-  // time, the part whose going helps most (on a tie the smaller), until two
-  // hands can play the rest. Never one of the file's own two hands.
+  // time, a part until two hands can play the rest. When leaving out any of
+  // several parts would do, the smallest goes: the most music is kept (17. 12.:
+  // a piano playing all through was suggested out, to keep one that only
+  // comes in now and then, because the sparse one alone is the easiest).
+  // When none would do yet, the part whose going helps most (on a tie the
+  // smaller). Never one of the file's own two hands.
   const ownHands = !!o.hands && pianos.length === 2 && pianos.every(t => o.hands!.has(t.index))
   if (pianos.length >= 2 && !ownHands) {
     let share = unplayableShare(handsOf(pianos))
     while (share > UNPLAYABLE_MAX && pianos.length > 1) {
       let best: { t: CheckTrack; share: number } | null = null
+      const enough = (x: number) => x <= UNPLAYABLE_MAX
       for (const t of pianos) {
         const next = unplayableShare(handsOf(pianos.filter(x => x !== t)))
-        if (!best || next < best.share - 1e-9 || (Math.abs(next - best.share) < 1e-9 && t.notes.length < best.t.notes.length)) best = { t, share: next }
+        const better = !best
+          || (enough(next) && !enough(best.share))
+          || (enough(next) && enough(best.share) && t.notes.length < best.t.notes.length)
+          || (!enough(next) && !enough(best.share) && (next < best.share - 1e-9 || (Math.abs(next - best.share) < 1e-9 && t.notes.length < best.t.notes.length)))
+        if (better) best = { t, share: next }
       }
       if (!best || best.share >= share) break
       const gone = best.t

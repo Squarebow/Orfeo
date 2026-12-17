@@ -54,3 +54,9 @@ useStore.subscribe((s, prev) => {
   if ((r[k] ?? 0) >= s.currentTime) return
   useListenThrough.setState({ reached: { ...r, [k]: s.currentTime } })
 })
+
+// "▶ Listen through" in the arranger: the strip starts playing as it opens
+// (17. 12.: the ▶ only folded the window, and nothing played)
+let playOnOpen = false
+export function playWhenStripOpens(): void { playOnOpen = true }
+export function takePlayOnOpen(): boolean { const p = playOnOpen; playOnOpen = false; return p }

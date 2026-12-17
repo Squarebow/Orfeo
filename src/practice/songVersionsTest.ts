@@ -1,4 +1,4 @@
-import { pickVersions, barPlace, timeAtBar, hasVersionSwitch, type VersionFile } from './songVersions'
+import { pickVersions, otherVersions, barPlace, timeAtBar, hasVersionSwitch, type VersionFile } from './songVersions'
 
 export function runSongVersionsTest(): number {
   console.group('[songVersions] self-check')
@@ -31,6 +31,17 @@ export function runSongVersionsTest(): number {
   check(Math.abs(timeAtBar(barPlace(3, a), b) - 3.75) < 1e-9, 'the same place by bar in the other version')
   check(Math.abs(timeAtBar(barPlace(7, a), b) - 8.75) < 1e-9, 'past the last bar line: the last bar length carries on')
   check(timeAtBar(barPlace(4.2, []), []) === 4.2, 'no bars: the time itself')
+
+  // the original open, its finished lesson beside it: offered, not hidden behind the original
+  const orig = 'd:\\m\\Song.mid'
+  const vs: VersionFile[] = [
+    { path: orig, kind: 'written', n: 0, ready: false },
+    { path: 'd:\\m\\Orfeo\\Song_ORFEO_v1.mid', kind: 'written', n: 1, ready: true },
+    { path: 'd:\\m\\Orfeo\\Song_ORFEO_v2.mid', kind: 'written', n: 2, ready: false },
+  ]
+  check(pickVersions(vs, orig).written?.n === 0, 'one per kind: the open original stands for its kind')
+  check(otherVersions(vs, orig).written?.n === 1, 'the other versions: the finished lesson, before a newer one not finished')
+  check(Object.keys(otherVersions([vs[0]], orig)).length === 0, 'no other version: nothing to offer')
 
   console.log(`${pass} passed, ${fail} failed`)
   console.groupEnd()

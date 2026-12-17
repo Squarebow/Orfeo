@@ -11,12 +11,12 @@
 // The steps shown are only the ones this song goes through, numbered from 1
 // (practice/lessonArranger.ts › arrangerFlow; 17. 12., the user's 2nd test).
 // Opening it saves nothing. Plan: Obsidian "Practice mode/Lesson arranger - plan.md".
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useStore } from '../../store'
 import { t } from '../../utils/i18n'
 import Tooltip from '../Tooltip'
 import { currentSongCheck, currentSongPractice } from '../../practice/practiceMode'
-import { arrangerStep, arrangerFlow, stepNumber, wrongSounds, channelSound, type Role, type Staged } from '../../practice/lessonArranger'
+import { arrangerStep, arrangerFlow, stepNumber, wrongSounds, channelSound, oneHandOnly, type Role, type Staged } from '../../practice/lessonArranger'
 import type { SongCheck, Problem } from '../../practice/songCheck'
 import type { TimingCheck } from '../../practice/timingCheck'
 import type { ArrangeMode } from '../../practice/arranger'
@@ -32,9 +32,9 @@ import { warningText } from '../Transport/TempoWarning'
 import { getGMName } from '../../utils/gmInstruments'
 import { trackLabel, trackHandWords } from '../../utils/trackLabel'
 import { Wand2, WandSparkles, Piano, Play } from 'lucide-react'
-import { readVersions, type VersionKind, type VersionPick } from '../../practice/songVersions'
+import { readVersions, readAllVersions, type VersionKind, type VersionPick } from '../../practice/songVersions'
 import { openSongByPath } from '../../utils/queueControl'
-import { reachedNow, songListenEnd, heardThrough, heardShare, useListenThrough } from '../../practice/listenThrough'
+import { reachedNow, songListenEnd, heardThrough, heardShare, useListenThrough, playWhenStripOpens } from '../../practice/listenThrough'
 import HandLines from './HandLines'
 import { cardTitle, cardText, cardNote, cardSection, optionHead, btnMain, btnSecond, btnSmall, btnPlain, btnLink, off } from './cardStyles'
 
@@ -91,7 +91,11 @@ export default function LessonArranger(props: ArrangerProps) {
   const [error, setError] = useState<string | null>(null)
   // "Check the hands again" from Ready
   const [again, setAgain] = useState(false)
-  useEffect(() => { setAgain(false); setError(null) }, [midi])
+  // the original of a song with a lesson already made: that lesson is offered
+  // first (17. 12., with or without a piano); "Make it" on the original goes on
+  const others = useOtherVersions()
+  const [makeNew, setMakeNew] = useState(false)
+  useEffect(() => { setAgain(false); setError(null); setMakeNew(false) }, [midi])
   const st = useMemo(() => currentSongPractice(), [midi])
   useStore(s => s.handCheckRev)
   const where = !midi || !st || !p.check ? null : pretend === 'messy' ? { step: 1 as const, why: 'messy' as const } : arrangerStep(st, p.check)
@@ -127,9 +131,20 @@ export default function LessonArranger(props: ArrangerProps) {
   // a new arrangement: straight to listening to it, in the strip
   const rebuild = (mode: ArrangeMode, choices = {}) => run(mode, async () => {
     const r = await rebuildAndSave(mode, choices)
-    if (r.ok) { useStore.setState({ currentTime: 0 }); useStore.getState().setLessonArranger({ listening: true, folded: false }); return true }
+    if (r.ok) { useStore.setState({ currentTime: 0 }); useStore.getState().setLessonArranger({ listening: true, folded: false, flow: [1, 3, 4] }); return true }
     return r.why === 'no-notes' ? t`Nothing to arrange from: Orfeo found no tune, chords or bass in this song.` : r.why === 'no-song' ? t`Save the song first.` : false
   })
+
+  const isOriginal = !(midi as any)._arranged && !/_ORFEO_v\d+/i.test((midi as any)._filePath ?? '')
+  const isLesson = st.state === 'ready' || st.state === 'one-hand'
+  if (isOriginal && !isLesson && !makeNew && Object.keys(others).length > 0) {
+    const noPiano = st.state === 'cant' && st.reason === 'no-piano'
+    return (
+      <Frame flow={flow} step={0} error={error}>
+        <MadeAlready {...p} kinds={others} noPiano={noPiano} busy={busy} rebuild={rebuild} onMakeWritten={() => setMakeNew(true)} />
+      </Frame>
+    )
+  }
 
   return (
     <Frame flow={flow} step={listen ? 3 : step} error={error}>
@@ -144,26 +159,31 @@ export default function LessonArranger(props: ArrangerProps) {
 /** Fold the arranger into the Listen strip, from the start if nothing's been heard yet */
 export function startListening(): void {
   if (reachedNow() < 0.5) useStore.setState({ currentTime: 0 })
+  playWhenStripOpens()
   useStore.getState().setLessonArranger({ listening: true, folded: false })
 }
 
 // ── The frame: the song's steps on top, the step's body, its footer ──
 const STEP_NAMES: Record<number, string> = { 1: t`The piano part`, 2: t`The hands`, 3: t`Listen`, 4: t`Ready` }
 export const stepName = (id: number) => STEP_NAMES[id] ?? ''
+// a message about the last action shows in the footer, in place of its note:
+// the step names above never move (17. 12.: it squeezed them onto two lines)
+const ErrorCtx = createContext<string | null>(null)
 function Frame({ flow, step, error, children }: { flow: number[]; step: number; error?: string | null; children: ReactNode }) {
   return (
+    <ErrorCtx.Provider value={error ?? null}>
     <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', fontFamily: 'var(--font-ui)' }}>
       <div style={{ flexShrink: 0, display: 'flex', alignItems: 'center', gap: 14, padding: '11px 20px', borderBottom: '1px solid var(--bg-tile)', fontSize: 14 }}>
         {flow.map((id, i) => (
           <span key={id} style={{ display: 'contents' }}>
             {i > 0 && <span style={{ color: 'var(--text-dimmest)' }}>—</span>}
-            <span style={{ fontWeight: step === id ? 700 : 400, color: step === id ? 'var(--text-amber)' : 'var(--text-muted)' }}>{t`${stepNumber(flow, id)} · ${stepName(id)}`}</span>
+            <span style={{ whiteSpace: 'nowrap', fontWeight: step === id ? 700 : 400, color: step === id ? 'var(--text-amber)' : 'var(--text-muted)' }}>{t`${stepNumber(flow, id)} · ${stepName(id)}`}</span>
           </span>
         ))}
-        {error && <span style={{ marginLeft: 'auto', fontSize: 13, color: 'var(--text-amber)' }}>{error}</span>}
       </div>
       {children}
     </div>
+    </ErrorCtx.Provider>
   )
 }
 
@@ -171,9 +191,12 @@ function Body({ children }: { children: ReactNode }) {
   return <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '18px 20px', display: 'flex', flexDirection: 'column', gap: 10 }}>{children}</div>
 }
 function Footer({ note, children }: { note?: string; children?: ReactNode }) {
+  const error = useContext(ErrorCtx)
   return (
     <div style={{ flexShrink: 0, padding: '11px 20px', borderTop: '1px solid var(--border)', background: 'var(--bg-modal-header)', display: 'flex', alignItems: 'center', gap: 12 }}>
-      <span style={{ flex: 1, ...cardNote }}>{note}</span>
+      {error
+        ? <span role="alert" style={{ flex: 1, ...cardText, fontWeight: 600, color: 'var(--text-amber)' }}>{error}</span>
+        : <span style={{ flex: 1, ...cardNote }}>{note}</span>}
       {children}
     </div>
   )
@@ -201,14 +224,37 @@ function TrackName({ index }: { index: number }) {
   const n = usePanelNames()
   const own = n.file(index)
   return (
-    <span style={{ ...cardText, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-      {n.panel(index)}{own && <span style={{ color: 'var(--text-dim)' }}>{t`  (in the file: ${own})`}</span>}
+    // the whole name, wrapping if it must, never cut off: rows of the same
+    // sound ("Acoustic Grand Piano") only differ by the number and the file's
+    // own name (17. 12.: every row read "Acoustic Grand …")
+    <span style={{ display: 'flex', flexDirection: 'column', minWidth: 0, overflowWrap: 'anywhere' }}>
+      <span style={cardText}>{n.panel(index)}</span>
+      {own && <span style={{ ...cardNote, fontSize: 13, lineHeight: 1.35 }}>{t`in the file: ${own}`}</span>}
     </span>
   )
 }
 
 type Run = (what: string, job: () => Promise<boolean | string | null>) => Promise<void>
 type Rebuild = (mode: ArrangeMode, choices?: { programs?: Record<number, number>; leaveOut?: number[]; roles?: Record<number, PartRole> }) => Promise<void>
+
+/** The lesson versions already made of the open original (never the open
+ *  file, never the original itself), read again with every song */
+function useOtherVersions(): VersionPick {
+  const midi = useStore(s => s.midi)
+  const [others, setOthers] = useState<VersionPick>({})
+  useEffect(() => {
+    let stale = false
+    setOthers({})
+    void readAllVersions(() => stale).then(r => {
+      if (!r) return
+      const made: VersionPick = {}
+      for (const [k, f] of Object.entries(r.others)) if (f && f.n > 0) made[k as VersionKind] = f
+      setOthers(made)
+    })
+    return () => { stale = true }
+  }, [midi])
+  return others
+}
 
 /** The song's versions on disk (as written, Simple piano, Melody on top), read again with every song */
 function useVersions(): VersionPick {
@@ -303,6 +349,24 @@ function PianoPartStep(p: ArrangerProps & { why: 'pianos' | 'no-piano' | 'messy'
   // the doubled notes made one; then the piano is split into the hands. Never a
   // button that does nothing (17. 12.: four pianos, Next did nothing).
   const next = () => p.run('next', async () => {
+    // kept tracks two hands can't play together: said here, nothing saved
+    // (17. 12.: keeping both made a split no hand could play, and the hands
+    // step offered Split again, round in circles)
+    const tooMuch = currentSongCheck(staged)?.suggestions.find(s => s.kind === 'leave-out' && s.why === 'too-much')
+    if (tooMuch && tooMuch.kind === 'leave-out') {
+      const name = trackLabel(useStore.getState().tracks.find(x => x.index === tooMuch.track)) ?? ''
+      return t`Two hands can't play all of these tracks together. Leave out ${name} (or another track) and press Next again.`
+    }
+    // one track kept that is only one hand's notes: no lesson for two hands in
+    // it, said before anything is saved (17. 12.: the file's right hand alone)
+    const kept = currentSongCheck(staged)?.pianos ?? []
+    if (kept.length === 1) {
+      const s = useStore.getState()
+      const hand = oneHandOnly(s.midi?.tracks.find(x => x.index === kept[0])?.notes ?? [], { rhMaxFingers: s.rhMaxFingers, lhMaxFingers: s.lhMaxFingers })
+      const name = trackLabel(s.tracks.find(x => x.index === kept[0])) ?? ''
+      if (hand === 'R') return t`${name} is only the right hand's notes, so there's no left hand to split from it. Keep the track with the low notes too, and press Next again.`
+      if (hand === 'L') return t`${name} is only the left hand's notes, so there's no right hand to split from it. Keep the track with the high notes too, and press Next again.`
+    }
     const before = currentSongPractice(staged)
     const merge = before?.state === 'cant' && before.reason !== 'no-piano' && before.pianos >= 2
     const changed = merge || Object.keys(staged.program).length > 0 || Object.values(staged.role).some(r => r !== 'piano')
@@ -310,9 +374,13 @@ function PianoPartStep(p: ArrangerProps & { why: 'pianos' | 'no-piano' | 'messy'
     const now = currentSongPractice()
     if (now?.state === 'prepare') {
       const ok = await splitPianoNow(now.tracks[0], { keepVersion: changed })
+      // never "nothing was changed" when the piano part was just saved
+      if (!ok && changed) return t`The piano part is saved as a new version, but it couldn't be split into two hands. Press Split into two hands to try again.`
       return ok && afterSplit()
     }
-    if (now && (now.state === 'check' || now.state === 'ready' || now.state === 'one-hand')) return true
+    // the two hands to check: straight on to the places, as after a split
+    if (now?.state === 'check') return afterSplit()
+    if (now && (now.state === 'ready' || now.state === 'one-hand')) return true
     if (now?.state === 'cant' && now.reason === 'no-piano') return true   // the screen offers Arrange for piano
     if (now?.state === 'cant' && now.reason === 'messy') return t`Even as one piano, these notes are doubled or too fast for two hands. Leave out another track, or make a Simple piano arrangement.`
     return t`Two hands can't play all of these together. Leave out another track and press Next again.`
@@ -325,9 +393,6 @@ function PianoPartStep(p: ArrangerProps & { why: 'pianos' | 'no-piano' | 'messy'
   ] : []
   const sources = tracks.filter(tr => !tr.isDrum && !leaveOut.includes(tr.index) && (midi?.tracks.find(x => x.index === tr.index)?.notes.length ?? 0) > 0)
 
-  // the song as it came, with piano versions already made: play or practise those (17. 12.)
-  const madeAlready = noPiano && !(midi as any)?._arranged && (kinds.easier || kinds.tune)
-  if (madeAlready) return <MadeAlready {...p} kinds={kinds} busy={p.busy} rebuild={p.rebuild} />
 
   const intro = merging
     ? t`Orfeo reads these ${pianos.length} tracks as one piano part. Next merges them into one piano (notes two tracks play together become one) and splits it into your two hands. Leave out any track that isn't part of it.`
@@ -342,7 +407,11 @@ function PianoPartStep(p: ArrangerProps & { why: 'pianos' | 'no-piano' | 'messy'
           {(wrong.length > 0 || keysToPiano.length > 0) && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
               <div style={cardTitle}>{wrong.length + keysToPiano.length === 1 ? t`1 track plays the wrong sound` : t`${wrong.length + keysToPiano.length} tracks play the wrong sound`}</div>
-              <div style={cardText}>{t`They have no instrument of their own, so they play as a piano. Their names, and their notes, say what they really are.`}</div>
+              {/* why, for each kind there is (17. 12.: a harpsichord was said to have "no instrument of its own") */}
+              {wrong.length > 0 && <div style={cardText}>{wrong.length === 1
+                ? t`It has no instrument of its own, so it plays as a piano. Its name, and its notes, say what it really is.`
+                : t`They have no instrument of their own, so they play as a piano. Their names, and their notes, say what they really are.`}</div>}
+              {keysToPiano.length > 0 && <div style={cardText}>{t`A harpsichord or a clavinet is a keyboard, but not a piano lesson as it is. With the piano sound it can be the lesson.`}</div>}
               {wrong.map(w => (
                 <label key={w.track} data-no-drag="true" style={{ ...tile, display: 'grid', gridTemplateColumns: '20px minmax(0,1fr) minmax(0,1fr)', gap: 8, alignItems: 'center', cursor: 'pointer' }}>
                   <input type="checkbox" checked={staged.program[w.track] !== undefined} onChange={e => setProgram(w.track, e.target.checked ? w.program : undefined)} style={{ accentColor: 'var(--accent-amber-strong)' }} />
@@ -446,7 +515,9 @@ function PianoPartStep(p: ArrangerProps & { why: 'pianos' | 'no-piano' | 'messy'
                   </div>
                 ))}
                 {guitarPro && <div style={cardNote}>{problemText(guitarPro)}</div>}
-                {pianos.length > 0 && <div style={cardNote}>{pianos.length === 1 ? t`The piano part: 1 track.` : t`The piano part: ${pianos.length} tracks, played as one piano.`}</div>}
+                {/* the tracks you keep, as you chose them (17. 12.: it counted Orfeo's suggestion instead) */}
+                {(() => { const kept = candidates.filter(tr => staged.role[tr.index] !== 'out').length
+                  return kept > 0 && <div style={cardNote}>{kept === 1 ? t`The piano part: 1 track.` : t`The piano part: ${kept} tracks, played as one piano.`}</div> })()}
               </>
             )}
           </div>
@@ -465,7 +536,7 @@ function PianoPartStep(p: ArrangerProps & { why: 'pianos' | 'no-piano' | 'messy'
 
 // ── The song as it came, already arranged: play or practise a version ──────
 // (17. 12., the user: arranging the same version again makes the same notes)
-function MadeAlready(p: ArrangerProps & { kinds: VersionPick; busy: string | null; rebuild: Rebuild }) {
+function MadeAlready(p: ArrangerProps & { kinds: VersionPick; noPiano: boolean; busy: string | null; rebuild: Rebuild; onMakeWritten: () => void }) {
   const [opening, setOpening] = useState(false)
   const open = async (path: string, then: 'play' | 'practise') => {
     if (opening) return
@@ -474,7 +545,9 @@ function MadeAlready(p: ArrangerProps & { kinds: VersionPick; busy: string | nul
     if (then === 'practise') p.onStart()
     else useStore.getState().setMidiEditorOpen(false)
   }
-  const versions: { kind: 'easier' | 'tune'; label: string; sub: string }[] = [
+  const versions: { kind: VersionKind; label: string; sub: string }[] = [
+    // the song's own piano part as a lesson: only a song that has one
+    ...(p.noPiano ? [] : [{ kind: 'written' as const, label: t`Original arrangement`, sub: t`The song's own piano part, split into your two hands.` }]),
     { kind: 'easier', label: t`Simple piano arrangement`, sub: t`The left hand plays the bass line, the right hand the chords.` },
     { kind: 'tune', label: t`Arrangement with the melody on top`, sub: t`The right hand plays the melody over the chords, the left hand the bass.` },
   ]
@@ -482,8 +555,10 @@ function MadeAlready(p: ArrangerProps & { kinds: VersionPick; busy: string | nul
     <>
       <Body>
         <div style={cardTitle}>{t`This song already has a piano lesson`}</div>
-        <div style={cardText}>{t`This is the song as it came, with no piano part. Orfeo has already arranged it for piano: practise that version, or play it in the Playback Editor. Arranging it again would make the same notes.`}</div>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0,1fr))', gap: 14, marginTop: 6 }}>
+        <div style={cardText}>{p.noPiano
+          ? t`This is the song as it came, with no piano part. Orfeo has already arranged it for piano: practise that version, or play it in the Playback Editor. Arranging it again would make the same notes.`
+          : t`This is the song as it came. A piano lesson of it is already made: practise it, or play it in the Playback Editor, instead of making it again.`}</div>
+        <div style={{ display: 'grid', gridTemplateColumns: `repeat(${versions.length}, minmax(0,1fr))`, gap: 14, marginTop: 6 }}>
           {versions.map(v => {
             const file = p.kinds[v.kind]
             return (
@@ -491,12 +566,12 @@ function MadeAlready(p: ArrangerProps & { kinds: VersionPick; busy: string | nul
                 <span style={optionHead}>{v.label}</span>
                 <span style={cardNote}>{v.sub}</span>
                 {file ? (
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0,1fr))', gap: 8, marginTop: 4 }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0,1fr))', gap: 8, marginTop: 'auto', paddingTop: 4 }}>
                     <button data-no-drag="true" style={off(btnSmall, opening)} disabled={opening} onClick={() => void open(file.path, 'practise')}><Piano size={14} />{file.ready ? t`Practise` : t`Finish it`}</button>
                     <button data-no-drag="true" style={off(btnPlain, opening)} disabled={opening} onClick={() => void open(file.path, 'play')}><Play size={13} />{t`Play`}</button>
                   </div>
                 ) : (
-                  <button data-no-drag="true" style={{ ...off(btnSmall, !!p.busy), alignSelf: 'flex-start', marginTop: 4 }} disabled={!!p.busy} onClick={() => void p.rebuild(v.kind)}>
+                  <button data-no-drag="true" style={{ ...off(btnSmall, !!p.busy), alignSelf: 'flex-start', marginTop: 'auto' }} disabled={!!p.busy} onClick={() => v.kind === 'written' ? p.onMakeWritten() : void p.rebuild(v.kind)}>
                     <Wand2 size={13} />{p.busy === v.kind ? t`Arranging…` : t`Make it`}
                   </button>
                 )}
@@ -594,7 +669,7 @@ function ListenStep(p: ArrangerProps & { busy: string | null; run: Run; hands: {
         <div style={cardTitle}>{t`Listen to the lesson once`}</div>
         <div style={cardText}>{midi?._arranged
           ? t`Orfeo arranged this piano part and chose a hand for every note. Listen to it once, or scroll through it, and watch which hand plays what.`
-          : t`Every place Orfeo wasn't sure of is checked. Now listen to the whole song once, or scroll through it, and watch which hand plays what.`}</div>
+          : t`Nothing is left to check place by place. Now listen to the whole song once, or scroll through it, and watch which hand plays what.`}</div>
         <div style={{ marginTop: 6 }}><HandLines notes={notes} duration={midi?.duration ?? 0} /></div>
         <div style={cardNote}>{t`While you listen, the arranger folds into a small strip over the piano roll. Approve the hands appears there once you've heard 90 % of the song.`}</div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>

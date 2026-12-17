@@ -57,6 +57,14 @@ export function runSongCheckTest(): number {
     const extra = Array.from({ length: 32 }, (_, i) => cluster(i * 0.5)).flat().map(n => ({ ...n, midi: n.midi + 12 }))
     const c2 = checkSong([tr(0, lh()), tr(1, rh()), tr(2, extra.slice(0, 70))], { read })
     check(c2.suggestions.some(s => s.kind === 'leave-out' && s.why === 'too-much' && s.track === 2), `too much for two hands: the smallest part out ${JSON.stringify(c2.suggestions)}`)
+    // two parts too much together, either one alone playable: the part that
+    // plays most is kept, the sparse one goes (17. 12.: a piano playing all
+    // through was suggested out to keep one that comes in now and then)
+    const full = Array.from({ length: 64 }, (_, i) => [48, 52, 55, 72, 76, 79].map(m => ({ midi: m, time: i * 0.5, duration: 0.45 }))).flat()
+    full.push(...[72, 74, 76, 77, 79, 81, 83].map(m => ({ midi: m, time: 40, duration: 0.4 })))   // one hard moment of its own
+    const sparse = Array.from({ length: 10 }, (_, i) => [74, 77, 81, 84].map(m => ({ midi: m, time: i * 3, duration: 0.45 }))).flat()
+    const keepFull = checkSong([tr(0, full), tr(1, sparse)], { read })
+    check(keepFull.suggestions.some(s => s.kind === 'leave-out' && s.why === 'too-much' && s.track === 1) && keepFull.pianos.join() === '0', `the part playing all through is kept ${JSON.stringify(keepFull.suggestions)}`)
     // the file's own hands that no hand could play
     const badR = Array.from({ length: 32 }, (_, i) => [72, 91].map(m => ({ midi: m, time: i * 0.5, duration: 0.4 }))).flat()
     const c3 = checkSong([tr(0, lh()), tr(1, badR)], { read, hands: new Map([[0, 'L'], [1, 'R']]) })

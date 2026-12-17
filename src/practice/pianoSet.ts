@@ -32,10 +32,16 @@ export function pianoSet(tracks: TrackLike[], index: number): number[] {
  *  parts): Orfeo's guess across both, as if they were one piano. Hands you
  *  set yourself are kept and left out of the guessing. */
 export function guessHandsAcross(trackNotes: ParsedNote[][], options: HandAssignOptions = {}): boolean {
-  if (trackNotes.length !== 2) return false
-  const [a, b] = trackNotes
-  const ha = trackHand({ notes: a }), hb = trackHand({ notes: b })
-  if (ha && hb && ha !== hb) return false   // already the two hands
+  if (trackNotes.length !== 1 && trackNotes.length !== 2) return false
+  const [a, b = []] = trackNotes
+  if (trackNotes.length === 1) {
+    // the whole piano on one track: guessed only when every note is one hand
+    // (a track the file names "Right Hand", the only piano left: 17. 12.)
+    if (!a.length || a.some(n => n.hand !== a[0].hand)) return false
+  } else {
+    const ha = trackHand({ notes: a }), hb = trackHand({ notes: b })
+    if (ha && hb && ha !== hb) return false   // already the two hands
+  }
   const open = [...a, ...b].filter(n => n.handSource !== 'manual').sort((x, y) => x.time - y.time)
   const stream = open.map(n => ({ midi: n.midi, time: n.time, duration: n.duration, src: n }))
   for (const g of assignHands(stream, options).assignments) {
@@ -48,7 +54,7 @@ export function guessHandsAcross(trackNotes: ParsedNote[][], options: HandAssign
 /** The same, on the open song: shown at once, and the Note Editor's copy
  *  follows, so saving keeps it */
 export function guessAcrossPiano(set: number[]): void {
-  if (set.length !== 2) return
+  if (set.length !== 1 && set.length !== 2) return
   const s = useStore.getState()
   const notes = set.map(i => s.midi?.tracks.find(t => t.index === i)?.notes ?? [])
   if (!guessHandsAcross(notes, { rhMaxFingers: s.rhMaxFingers, lhMaxFingers: s.lhMaxFingers })) return
