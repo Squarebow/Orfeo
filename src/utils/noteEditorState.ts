@@ -117,9 +117,10 @@ export function noteEditsChangeMusic(descriptions: string[]): boolean {
 }
 
 export function buildNoteEditSummary(descriptions: string[]): string {
-  let added = 0, removed = 0, moved = 0, repitched = 0, resized = 0, velocityChanged = 0, reassigned = 0, confirmed = 0
+  let added = 0, removed = 0, joinedNotes = 0, joinedInto = 0, moved = 0, repitched = 0, resized = 0, velocityChanged = 0, reassigned = 0, confirmed = 0
   for (const d of descriptions) {
     const batchRemove = d.match(/^Remove (\d+) notes?$/)
+    const batchJoin = d.match(/^Join (\d+) notes into (\d+)$/)
     const batchVelocity = d.match(/^Set velocity on (\d+) notes/)
     // Assign left/right hand — "Assign left hand" (1 note) or "Assign right
     // hand to N notes" (batch), from PianoRoll.tsx's assignSelectedHand.
@@ -132,6 +133,10 @@ export function buildNoteEditSummary(descriptions: string[]): string {
     if (d.startsWith('Add note')) added++
     else if (batchRemove) removed += parseInt(batchRemove[1], 10)
     else if (d.startsWith('Remove note')) removed++
+    else if (batchJoin) {
+      joinedNotes += parseInt(batchJoin[1], 10)
+      joinedInto += parseInt(batchJoin[2], 10)
+    }
     else if (batchMove) moved += parseInt(batchMove[1], 10)
     else if (d.startsWith('Move note')) moved++
     else if (d.startsWith('Repitch note')) repitched++
@@ -149,6 +154,7 @@ export function buildNoteEditSummary(descriptions: string[]): string {
   const parts: string[] = []
   if (added > 0) parts.push(`added ${added} note${s(added)}`)
   if (removed > 0) parts.push(`removed ${removed} note${s(removed)}`)
+  if (joinedNotes > 0) parts.push(`joined ${joinedNotes} notes into ${joinedInto}`)
   if (moved > 0) parts.push(`moved ${moved} note${s(moved)}`)
   if (repitched > 0) parts.push(`repitched ${repitched} note${s(repitched)}`)
   if (resized > 0) parts.push(`resized ${resized} note${s(resized)}`)

@@ -36,8 +36,8 @@ const PrompterIcon = () => (
 
 // ── Dev Tools for practice mode (cards in defs/devtools.tsx). Dev-only words,
 // not translated. Everything plays through a simulated keyboard. ──
-const devBox: React.CSSProperties = { marginTop: 12, padding: 8, border: '1px dashed var(--border2)', borderRadius: 4, fontSize: 10, color: 'var(--text-muted)', fontFamily: 'var(--font-ui)', display: 'grid', rowGap: 6 }
-const devHead: React.CSSProperties = { fontSize: 9, fontWeight: 600, letterSpacing: '0.1em', textTransform: 'uppercase' }
+export const devBox: React.CSSProperties = { marginTop: 12, padding: 8, border: '1px dashed var(--border2)', borderRadius: 4, fontSize: 10, color: 'var(--text-muted)', fontFamily: 'var(--font-ui)', display: 'grid', rowGap: 6 }
+export const devHead: React.CSSProperties = { fontSize: 9, fontWeight: 600, letterSpacing: '0.1em', textTransform: 'uppercase' }
 function NeedsSim() {
   useMidiSettings(s => s.devices)
   return pluggedSim() ? null : <div style={{ color: 'var(--text-amber)' }}>Plug in a simulated keyboard first (Simulated keyboards, above).</div>

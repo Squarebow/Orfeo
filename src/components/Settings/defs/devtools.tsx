@@ -1,4 +1,4 @@
-import { Hand, Combine, KeyboardMusic, Music2, TriangleAlert, ListOrdered, MicVocal, MousePointerClick, Heart, Ruler, Lightbulb, Languages, Keyboard, UserRound, Ear, History, Music, FolderSync } from 'lucide-react'
+import { Hand, Combine, KeyboardMusic, Music2, TriangleAlert, ListOrdered, MicVocal, MousePointerClick, Heart, Ruler, Lightbulb, Languages, Keyboard, UserRound, Ear, History, Music, FolderSync, Scissors } from 'lucide-react'
 import { PracticeKeysPanel, PianistPanel, ListenTestPanel, PracticeHistoryPanel, ScoreTestPanel, HandReadingPanel, ArrangerPanel, LessonArrangerPanel } from './practice'
 import type { SettingDef } from '../types'
 import { SimulatorPanel, KeyRangeTestPanel, KeyLightsTestPanel } from './midi'
@@ -7,6 +7,7 @@ import { QueueTestPanel, LyricsTestPanel, OpenWithTestPanel, MovedSongsTestPanel
 import { TranslationsTestPanel } from './language'
 import { SupportNotePreview } from './appearance'
 import { ResetLibraryPanel, FreshWindowPanel, RESET_DEV_ICONS } from './reset'
+import { ChoppedNotesPanel } from './pianoRoll'
 
 // ── Dev Tools — every "test builds only" tool in one group, shown only in dev
 // mode (simAvailable: npm run dev, test builds, Ctrl+Alt+Shift+D). Each tool is
@@ -28,6 +29,7 @@ export const DEVTOOLS_DEFS: SettingDef[] = [
   { id: 'devQueue', icon: ListOrdered, kind: 'choice', Control: QueueTestPanel },
   { id: 'devLyrics', icon: MicVocal, kind: 'choice', Control: LyricsTestPanel },
   { id: 'devMovedSongs', icon: FolderSync, kind: 'choice', Control: MovedSongsTestPanel },
+  { id: 'devChoppedNotes', icon: Scissors, kind: 'choice', Control: ChoppedNotesPanel },
   { id: 'devOpenWith', icon: MousePointerClick, kind: 'choice', Control: OpenWithTestPanel },
   { id: 'devTranslations', icon: Languages, kind: 'choice', Control: TranslationsTestPanel },
   { id: 'devSupportNote', icon: Heart, kind: 'choice', Control: SupportNotePreview },

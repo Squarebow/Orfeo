@@ -3,9 +3,12 @@ import { ZoomIn, Grid3x3, Minus, Sparkles, ToggleLeft, ToggleRight, Undo2 } from
 import { useStore } from '../../../store'
 import type { HitEffectPattern } from '../../../types'
 import Tooltip from '../../Tooltip'
-import { Switch, RollZoomStepper, GlanceLine, SubLabel, HelpText, HitEffectColorSwatch, SettingsDropdown } from '../controls'
+import { Switch, OptionBtn, RollZoomStepper, GlanceLine, SubLabel, HelpText, HitEffectColorSwatch, SettingsDropdown } from '../controls'
 import type { SettingDef } from '../types'
 import { t } from '../../../utils/i18n'
+import { NES } from '../../../utils/noteEditorState'
+import { cmdChopNotes } from '../../../utils/joinNotes'
+import { devBox, devHead } from './practice'
 
 export const HIT_EFFECT_DESCRIPTIONS: Record<HitEffectPattern, string> = {
   glowBloom: t`Soft radial glow that blooms outward and fades.`,
@@ -121,6 +124,41 @@ function VisualEffectsExtra() {
       </div>
       <HelpText>{t`Lower values make more of the effect glow; higher values only bloom the brightest parts.`}</HelpText>
     </>
+  )
+}
+
+// ── Dev Tools: chop long notes into sixteenths, to try Join notes ─────────────
+export function ChoppedNotesPanel() {
+  const active = useStore(s => s.noteEditorActive)
+  const ready = active && NES.editMidi !== null
+  const chop = () => {
+    const editMidi = NES.editMidi
+    if (!useStore.getState().noteEditorActive || !editMidi) return
+    const st = useStore.getState()
+    const solo = st.noteEditorSoloTrackIndex
+    const drums = new Set(st.tracks.filter(t => t.isDrum).map(t => t.index))
+    const tracks = editMidi.tracks.filter(t => {
+      const idx = (t as any).index
+      if (solo !== null) return idx === solo
+      return !drums.has(idx) && (t as any).channel !== 9
+    })
+    const cmd = cmdChopNotes(tracks, editMidi.header.ppq)
+    if (!cmd) return
+    cmd.apply()
+    NES.history.push(cmd)
+    NES.syncEditedNotes()
+    NES.dirty = true
+    NES.needsFlatRebuild = true
+    NES.onHistoryChange?.()
+  }
+  return (
+    <div style={devBox}>
+      <div style={devHead}>Chopped notes · test builds only</div>
+      <div>In the open Note Editor, chops every note longer than a sixteenth into sixteenths, as a damaged file would arrive. One undo step; nothing is saved unless you press Save.</div>
+      <div>
+        <OptionBtn active={false} onClick={chop}>{ready ? 'Chop the notes' : 'Open the Note Editor first'}</OptionBtn>
+      </div>
+    </div>
   )
 }
 

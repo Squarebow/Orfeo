@@ -13,6 +13,7 @@ import {
   cmdAddNote, cmdRemoveNotes, cmdSetRangeVelocity, midiToEditableCopy, copyHandTagsOntoEditBuffer,
   type ToneNote,
 } from '../../utils/noteEditorCommands'
+import { cmdJoinNotes } from '../../utils/joinNotes'
 import { noteLabelText, resolveSa } from '../../utils/noteNames'
 import { PENCIL_CURSOR } from '../../utils/cursors'
 import type { Hand } from '../../types'
@@ -1411,18 +1412,28 @@ export default function PianoRoll() {
         return parsedMidi?.tracks?.find((t: any) => t.index === parsedIdx)?.channel
       }
 
+      // ── selectedByTrack — the selected notes grouped by their edit track.
+      // Read from the tracks, not editFlatNotes: that one holds only what's on
+      // screen, so notes selected before scrolling on were left out. Tracks not
+      // shown on the roll stay untouched. ───────────────────────────────────
+      const selectedByTrack = (): Map<Track, ToneNote[]> => {
+        const byTrack = new Map<Track, ToneNote[]>()
+        const { tracks } = storeRef.current
+        const hasSolo = tracks.some(t => t.solo)
+        for (const track of NES.editMidi?.tracks ?? []) {
+          const ts = tracks.find(t => t.index === (track as any).index)
+          if (!ts || !isOnRoll(ts, hasSolo)) continue
+          const notes = track.notes.filter(n => editSelectedNotes.has(n))
+          if (notes.length > 0) byTrack.set(track, notes)
+        }
+        return byTrack
+      }
+
       // ── deleteSelectedNotes — shared by Delete key and context menu ───────
       const deleteSelectedNotes = () => {
         if (editSelectedNotes.size === 0) return
         const notesToDel = [...editSelectedNotes]
-        const byTrack = new Map<Track, ToneNote[]>()
-        for (const ef of editFlatNotes) {
-          if (editSelectedNotes.has(ef.note)) {
-            const arr = byTrack.get(ef.track) ?? []
-            arr.push(ef.note)
-            byTrack.set(ef.track, arr)
-          }
-        }
+        const byTrack = selectedByTrack()
         for (const [t, ns] of byTrack) {
           const cmd = cmdRemoveNotes(t, ns)
           cmd.apply()
@@ -1448,6 +1459,20 @@ export default function PianoRoll() {
         const cmd = cmdSetRangeVelocity(notes, avg)
         cmd.apply()
         cmd.touched = notes
+        history_push(cmd)
+      }
+
+      // ── joinSelectedNotes — joins touching/small-gap notes on the same key
+      // into one held note as a single undoable step. Keeps the first note of
+      // each run selected; removed notes leave the selection (newNotes is left
+      // alone so undo keeps its marks). ────────────────────────────────────────
+      const joinSelectedNotes = () => {
+        const editMidi = NES.editMidi
+        if (!editMidi) return
+        const cmd = cmdJoinNotes(selectedByTrack(), editMidi.header.ppq)
+        if (!cmd) return
+        cmd.apply()
+        for (const n of cmd.removed) editSelectedNotes.delete(n)
         history_push(cmd)
       }
 
@@ -1888,6 +1913,12 @@ export default function PianoRoll() {
           if ([...editSelectedNotes].some(n => (n as any).finger)) options.push({ label: t`No finger`, onClick: () => { setSelectedFinger(undefined); setContextMenu(null) } })
           if ([...editSelectedNotes].some(n => (n as any).fingerHint && !(n as any).finger)) options.push({ label: t`Keep suggested fingering`, onClick: () => { keepSuggestedFingers(); setContextMenu(null) } })
           if (editSelectedNotes.size >= 2) {
+            const joinCmd = NES.editMidi ? cmdJoinNotes(selectedByTrack(), NES.editMidi.header.ppq) : null
+            options.push({
+              label: t`Join notes (selected notes: ${editSelectedNotes.size})`,
+              disabled: !joinCmd,
+              onClick: () => { joinSelectedNotes(); setContextMenu(null) },
+            })
             options.push({
               label: t`Flatten Velocity (selected notes: ${editSelectedNotes.size})`,
               onClick: () => { flattenSelectedVelocity(); setContextMenu(null) },

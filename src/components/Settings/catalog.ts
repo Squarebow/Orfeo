@@ -36,7 +36,7 @@ export type SettingId =
   | 'midiKeyboards' | 'midiReconnect' | 'liveResponse' | 'latencyOffset' | 'gmOutput' | 'touchResponse' | 'duplicateFilter'
   | 'pedalsControls' | 'delayCheck' | 'midiTools'
   | 'resetSettings' | 'devReset' | 'devFreshWindow'
-  | 'keyLights' | 'devKeyboard' | 'devKeyRange' | 'devKeyLights' | 'devExplorers' | 'devClosingWarning' | 'devQueue' | 'devLyrics' | 'devOpenWith' | 'devSupportNote' | 'devTranslations' | 'devPracticeKeys' | 'devPianist' | 'devListen' | 'devPracticeHistory' | 'devScore' | 'devHands' | 'devArranger' | 'devLessonArranger' | 'devMovedSongs'
+  | 'keyLights' | 'devKeyboard' | 'devKeyRange' | 'devKeyLights' | 'devExplorers' | 'devClosingWarning' | 'devQueue' | 'devLyrics' | 'devOpenWith' | 'devSupportNote' | 'devTranslations' | 'devPracticeKeys' | 'devPianist' | 'devListen' | 'devPracticeHistory' | 'devScore' | 'devHands' | 'devArranger' | 'devLessonArranger' | 'devMovedSongs' | 'devChoppedNotes'
 
 export interface SettingInfo {
   id: SettingId
@@ -87,7 +87,7 @@ export const GROUPS: GroupInfo[] = [
       { key: 'dev-practice', name: 'Practice mode', ids: ['devPracticeKeys', 'devPianist', 'devListen', 'devPracticeHistory', 'devScore', 'devHands', 'devArranger', 'devLessonArranger', 'devQueue'] },
       { key: 'dev-language', name: 'Language', ids: ['devTranslations'] },
       { key: 'dev-start', name: 'Starting over', ids: ['devFreshWindow', 'devReset'] },
-      { key: 'dev-other', name: 'Other', ids: ['devClosingWarning', 'devLyrics', 'devMovedSongs', 'devOpenWith', 'devSupportNote'] },
+      { key: 'dev-other', name: 'Other', ids: ['devClosingWarning', 'devLyrics', 'devMovedSongs', 'devOpenWith', 'devSupportNote', 'devChoppedNotes'] },
     ] },
 ]
 
@@ -419,6 +419,9 @@ with octave buttons to move them. Notes beyond their edges show fainter on the k
   { id: 'devSupportNote', group: 'devtools', name: 'Support note', summary: 'Show the note and the new-version dot.',
     description: 'Shows the small note that offers ways to support Orfeo, in its usual and Microsoft Store forms, and the dot on the update button.',
     keywords: 'dev test support note store update dot' },
+  { id: 'devChoppedNotes', group: 'devtools', name: 'Chopped notes', summary: 'Chop long notes into sixteenths, to try Join notes.',
+    description: 'In the open Note Editor, chops every note longer than a sixteenth into sixteenths, as a damaged file would arrive. One undo step; nothing is saved unless you press Save.',
+    keywords: 'dev test chop join merge split notes editor' },
   { id: 'devFreshWindow', group: 'devtools', name: 'Start fresh', summary: 'Orfeo starts again like a new install.',
     description: 'Closes this window and starts Orfeo with its own empty memory, made new each time: pick a Library, the first read, the first-start tours. Your everyday memory is never touched.',
     keywords: 'dev test fresh install new install first start onboarding clean profile window' },

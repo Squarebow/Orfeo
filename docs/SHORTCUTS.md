@@ -84,6 +84,7 @@ Available on the Piano Roll once Note Editor edit mode is active.
 | Lasso tool — `Shift` + drag | Add to the selection |
 | Pen tool — `Alt` + click empty space | Add a note |
 | Pen tool — click an existing note | Mark the note for deletion |
+| Right-click → **Join notes** (2+ notes selected) | Make notes on the same key that follow straight on (no more than a 32nd note of silence between them) one long note |
 
 ### Velocity lane
 
@@ -101,7 +102,7 @@ Available on the Piano Roll once Note Editor edit mode is active.
 | `Ctrl+Y` or `Ctrl+Shift+Z` | Redo |
 | `Delete` / `Backspace` | Delete selected note(s) |
 | `Escape` | Close the note-edit context menu |
-| Right-click a note | Context menu: Assign to Left / Right Hand, Flatten Velocity, Deselect, Undo, Redo, Delete |
+| Right-click a note | Context menu: Assign to Left / Right Hand, Join Notes, Flatten Velocity, Deselect, Undo, Redo, Delete |
 
 ---
 
