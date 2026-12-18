@@ -4,6 +4,9 @@
   "description": "Modern piano learning app with MIDI visualization",
   "author": "SquareBow",
   "license": "SEE LICENSE IN LICENSE.md",
+  "engines": {
+    "node": ">=22.12.0"
+  },
   "main": "out/main/main.js",
   "type": "module",
   "scripts": {
@@ -225,5 +228,12 @@
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "typescript": "^5.8.3"
+  },
+  "overrides": {
+    "app-builder-lib": {
+      "@electron/universal": "^3.0.6",
+      "minimatch": "^11.0.8",
+      "tar": "^8.0.2"
+    }
   }
 }
