@@ -15,6 +15,8 @@
 - **Delete in the Note Editor skipped selected notes that had scrolled out of view.** It now deletes the whole selection.
 - **The piano roll left an empty strip at the top**: notes coming up appeared a moment late, below the top edge. They now
   fall in from the very top ([#61](https://github.com/Squarebow/Orfeo/issues/61)).
+- **Notes held for a long time disappeared from the piano roll** while they were still sounding. They now stay until they
+  end.
 - **With the playbar off, the yellow loop sat in the wrong place**: it played a different stretch than it showed, and
   turning the playbar off slid all the notes down. Now the notes coming up stay where they are, the roll reaches down to
   the keyboard, and the loop, bar numbers and Note Editor clicks line up with the notes, in practice mode too

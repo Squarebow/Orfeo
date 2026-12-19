@@ -40,3 +40,31 @@ export const timeAtY = (g: RollGeometry, now: number, y: number): number => now 
 export function shownTimes(g: RollGeometry, now: number, H: number): { from: number; to: number } {
   return { from: timeAtY(g, now, H), to: timeAtY(g, now, 0) }
 }
+
+// ── Which notes to draw: where in the song's note list to start ─────────────
+// The list is in order of when notes start, but a note held for a long time
+// started long ago: what counts is whether it still sounds (19. 12., issue #65:
+// chords held over many bars vanished from the roll while they were sounding,
+// because only the last few seconds' starts were looked at).
+
+/** For each place in a list sorted by start: how late any note up to there sounds */
+export function soundsUntil(notes: { time: number; duration: number }[]): number[] {
+  const until = new Array<number>(notes.length)
+  let latest = -Infinity
+  for (let i = 0; i < notes.length; i++) {
+    latest = Math.max(latest, notes[i].time + notes[i].duration)
+    until[i] = latest
+  }
+  return until
+}
+
+/** The first place in that list that can hold a note still sounding at `from` */
+export function firstSounding(until: number[], from: number): number {
+  let lo = 0, hi = until.length
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1
+    if (until[mid] < from) lo = mid + 1
+    else hi = mid
+  }
+  return lo
+}

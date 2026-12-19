@@ -25,7 +25,7 @@ import { usePractice, practisedHand as practisedHandOf } from '../../practice/pr
 import { useReview } from '../../practice/reviewState'
 import { reviewMarks, REVIEW_COLORS } from '../../practice/review'
 import { t } from '../../utils/i18n'
-import { PLAYHEAD_RATIO, hitLineY, rollGeometry, yAtTime, timeAtY, shownTimes } from '../../utils/rollGeometry'
+import { PLAYHEAD_RATIO, hitLineY, rollGeometry, yAtTime, timeAtY, shownTimes, soundsUntil, firstSounding } from '../../utils/rollGeometry'
 
 const NOTE_RADIUS      = 3
 const MIN_NOTE_H       = 4
@@ -186,16 +186,6 @@ export interface ContextMenuState {
   x: number
   y: number
   options: ContextMenuOption[]
-}
-
-function lowerBound(notes: FlatNote[], target: number): number {
-  let lo = 0, hi = notes.length
-  while (lo < hi) {
-    const mid = (lo + hi) >> 1
-    if (notes[mid].time < target) lo = mid + 1
-    else hi = mid
-  }
-  return lo
 }
 
 // ── xToMidi — screen X → MIDI pitch via key layout ───────────────────────────
@@ -460,6 +450,7 @@ export default function PianoRoll() {
   const lastKeySizeRef    = useRef<string>('')
   const lastMidiRef       = useRef<any>(null)
   const flatNotesRef      = useRef<FlatNote[]>([])
+  const soundsUntilRef    = useRef<number[]>([])   // goes with flatNotesRef (rollGeometry.ts › soundsUntil)
   // ── Tracks whose notes are ALL the same hand — i.e. a genuine "split into
   // two tracks" output (Piano LH / Piano RH). These always render in the
   // fixed hand colors regardless of the Left/Right Hand setting; a single
@@ -992,6 +983,7 @@ export default function PianoRoll() {
             }
             flat.sort((a, b) => a.time - b.time)
             flatNotesRef.current = flat
+            soundsUntilRef.current = soundsUntil(flat)
             homogeneousHandTracksRef.current = homogeneous
           } else {
             lastMidiRef.current = null   // fallback: let the normal path rebuild
@@ -1018,7 +1010,6 @@ export default function PianoRoll() {
         // every note that reaches the screen, top edge to bottom edge (notes
         // starting in the top sixth used to be left out: an empty band, #61)
         const { from: visStart, to: visEnd } = shownTimes({ py, pps, ahead: 0 }, currentTime, H)
-        const visibleSecs = visEnd - visStart
 
         // ── Rebuild flat note array once per MIDI file load (or after edit) ──
         // Skipped entirely while actively editing — the edit-mode rebuild
@@ -1048,6 +1039,7 @@ export default function PianoRoll() {
           }
           flat.sort((a, b) => a.time - b.time)
           flatNotesRef.current = flat
+          soundsUntilRef.current = soundsUntil(flat)
           homogeneousHandTracksRef.current = homogeneous
         }
 
@@ -1061,7 +1053,7 @@ export default function PianoRoll() {
         const handTracks = handColouredTracks(midi, tracks)
 
         const flat     = flatNotesRef.current
-        const startIdx = lowerBound(flat, visStart - visibleSecs)
+        const startIdx = firstSounding(soundsUntilRef.current, visStart)
         // practice mode, one hand: the other hand's track plays along, drawn faded
         const practisedHand = usePractice.getState().active ? practisedHandOf() : 'B'
         // fingering: the numbers on the notes in the Note Editor, where you set
