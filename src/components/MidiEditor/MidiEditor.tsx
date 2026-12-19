@@ -1168,14 +1168,17 @@ export default function MidiEditor() {
       const renamed = program !== r.program && r.trackName === r.gmName
       return { index: r.index, newProgram: program, name: renamed ? getGMName(program) : r.trackName, color: r.color, visible: r.visible, showOnKeyboard: r.showOnKeyboard, muted: r.muted }
     })
-    const pianos = currentSongCheck(staged)?.pianos ?? []
+    const found = currentSongCheck(staged)
+    const pianos = found?.pianos ?? []
+    // long notes chopped into short ones are saved as held notes, unless you said not to
+    const joinChopped = staged.asWritten ? [] : found?.chopped ?? []
     // more piano parts than two, or two doubling each other: one piano (the save
     // plays a note struck on two tracks at once only once: dropUnisons)
     const mergeGroups: MergeGroup[] = pianos.length > 2 || (merge && pianos.length >= 2) ? [pianos] : []
     const { rhMaxFingers, lhMaxFingers } = useStore.getState()
     return keepUnsavedAround(async () => {
       const handsUnchecked = !(useStore.getState().midi as any)?._handsApproved
-      const result = await window.electronAPI.saveMidiEditor({ filePath: state.filePath, outputPath: orfeoName(state.filePath), includedTracks, mergeGroups, rhMaxFingers, lhMaxFingers, handsUnchecked })
+      const result = await window.electronAPI.saveMidiEditor({ filePath: state.filePath, outputPath: orfeoName(state.filePath), includedTracks, mergeGroups, rhMaxFingers, lhMaxFingers, handsUnchecked, joinChopped })
       if (!(result.ok && result.base64 && result.fileName && result.filePath)) return false
       reloadFile(result.base64, result.fileName, result.filePath)
       useStore.getState().notifyLibrarySaved(result.filePath)

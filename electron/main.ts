@@ -13,6 +13,7 @@ import { Chord, Note } from 'tonal'
 import PDFDocument from 'pdfkit'
 import { assignHands, assignHandsByTrack, findStavePairs } from '../src/utils/handAssignment'
 import { dropUnisons } from '../src/utils/mergeNotes'
+import { joinChopped } from '../src/utils/choppedNotes'
 import { setHandModelOn } from '../src/utils/handModelReader'
 import { addReadings, allReadings, forgetReadings, type StoredReadings } from '../src/utils/handReadCache'
 import { buildHandExportHint, withHandSuffix, nameHandFromSuffix, parseHandMapMeta, handsToRestore, RESTORED_CONFIDENCE, setHandsUnchecked } from '../src/utils/handMetadata'
@@ -1208,6 +1209,9 @@ ipcMain.handle('editor:save', async (_e, payload: {
   // version keeps "not checked yet", so its hands are listened to and
   // approved before it's a lesson, whatever its tracks are called (17. 12.)
   handsUnchecked?: boolean
+  // the Lesson arranger: tracks whose long notes are chopped into short ones,
+  // saved as held notes (src/utils/choppedNotes.ts)
+  joinChopped?: number[]
 }) => {
   try {
     if (!payload.filePath) return { ok: false, message: t`No source file loaded` }
@@ -1271,12 +1275,24 @@ ipcMain.handle('editor:save', async (_e, payload: {
     const noteTrackIndices: number[] = []
     midi.tracks.forEach((t, i) => { if (t.notes.length > 0) noteTrackIndices.push(i) })
 
+    // Chopped notes joined part by part, before any merge: merged first, a held
+    // note of one part would swallow another part's stroke on the same key.
+    let joined = 0
+    const joinedTracks = new Set<number>()
+    for (const i of payload.joinChopped ?? []) {
+      const track = midi.tracks[noteTrackIndices[i]]
+      if (!track) continue
+      joined += joinChopped(track.notes as any[])
+      joinedTracks.add(noteTrackIndices[i])
+    }
+
     // ── Where it lands (saveOutputPath): a track deleted, split or merged, or
     // tempo / key saved with it, is a new version; instruments, colours,
     // names, shown / lights / mute and the Mixer save into the same file. ────
     const keptTracks = new Set(payload.includedTracks.map(it => it.index)).size
     const changesMusic = keptTracks < noteTrackIndices.length
       || payload.mergeGroups.length > 0
+      || joined > 0
       || payload.includedTracks.some(it => it.splitHand)
       || (payload.bpmRatio !== undefined && payload.bpmRatio !== 1)
       || !!payload.transposeSemitones
@@ -1403,6 +1419,8 @@ ipcMain.handle('editor:save', async (_e, payload: {
       }
       // one key struck once: parts doubling each other in unison become one note
       dropUnisons(base.notes as any[])
+      // a chopped note whose pieces were shared out between two hands is whole again
+      if (idxs.some(i => joinedTracks.has(i))) joinChopped(base.notes as any[])
 
       if (staffHand.size > 0) {
         handsByRawIdx.set(idxs[0], base.notes.map((n: any) => isManualNote(n) ? n.hand : staffHand.get(n)!))
@@ -1536,6 +1554,7 @@ ipcMain.handle('editor:save', async (_e, payload: {
     if (payload.mergeGroups.length > 0) editSummaryParts.push(`${payload.mergeGroups.length} track merge(s)`)
     const splitCount = payload.includedTracks.filter(t => t.splitHand).length
     if (splitCount > 0) editSummaryParts.push('hand split')
+    if (joined > 0) editSummaryParts.push('chopped notes joined')
     const renamedCount = payload.includedTracks.filter(t => t.name).length
     if (renamedCount > 0) editSummaryParts.push(`${renamedCount} track rename(s)`)
     if (payload.bpmRatio && payload.bpmRatio !== 1) editSummaryParts.push('tempo change')

@@ -471,7 +471,7 @@ export function ArrangerPanel() {
 export function LessonArrangerPanel() {
   const midi = useStore(s => s.midi)
   const pretend = useArrangerPretend(s => s.pretend)
-  const cases: [ArrangerPretend, string][] = [[null, 'As it is'], ['messy', 'Doubled notes'], ['unplayable', 'Hands no one can play'], ['guitar-pro', 'From Guitar Pro']]
+  const cases: [ArrangerPretend, string][] = [[null, 'As it is'], ['messy', 'Doubled notes'], ['unplayable', 'Hands no one can play'], ['guitar-pro', 'From Guitar Pro'], ['chopped', 'Chopped notes']]
   return (
     <div style={devBox}>
       <div style={devHead}>Lesson arranger cases · nothing saved</div>

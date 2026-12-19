@@ -9,7 +9,7 @@ import { getGMGroup } from '../utils/gmInstruments'
 import { assignHands, type HandAssignOptions } from '../utils/handAssignment'
 
 export type ArrangerStep =
-  | { step: 1; why: 'pianos' | 'no-piano' | 'messy' }
+  | { step: 1; why: 'pianos' | 'no-piano' | 'messy' | 'chopped' }
   /** split: the piano isn't two hand tracks yet (Split into two hands first) */
   | { step: 2; split: boolean }
   /** 3 · Listen is step 2 with nothing left to check (the arranger decides it, it needs the roll) */
@@ -22,6 +22,9 @@ export function arrangerStep(st: SongPractice, check: SongCheck): ArrangerStep {
   if (st.state === 'cant') return { step: 1, why: st.reason === 'too-many' ? 'pianos' : st.reason }
   // something to merge, leave out or give another sound: the piano part first
   if (check.suggestions.length) return { step: 1, why: check.pianos.length ? 'pianos' : 'no-piano' }
+  // two hands whose long notes are chopped: joined in the piano part's step
+  // before anyone listens (one piano track: joined with the split, step 2)
+  if (st.state === 'check' && check.chopped?.length) return { step: 1, why: 'chopped' }
   if (st.state === 'check') return { step: 2, split: false }
   return { step: 2, split: true }
 }
@@ -44,7 +47,9 @@ export function stepNumber(flow: number[], id: number): number {
 
 export type Role = 'piano' | 'band' | 'out'
 /** step 1's choices, not saved yet: a new sound per track, a role per track */
-export interface Staged { program: Record<number, number>; role: Record<number, Role> }
+export interface Staged { program: Record<number, number>; role: Record<number, Role>
+  /** chopped notes left as the file has them (they're joined unless the tick is taken out) */
+  asWritten?: boolean }
 export const NOTHING_STAGED: Staged = { program: {}, role: {} }
 
 /** The tracks as step 1's choices would save them: sounds changed (and their

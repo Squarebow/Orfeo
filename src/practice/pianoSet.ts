@@ -42,13 +42,18 @@ export function guessHandsAcross(trackNotes: ParsedNote[][], options: HandAssign
     const ha = trackHand({ notes: a }), hb = trackHand({ notes: b })
     if (ha && hb && ha !== hb) return false   // already the two hands
   }
-  const open = [...a, ...b].filter(n => n.handSource !== 'manual').sort((x, y) => x.time - y.time)
+  guessHands([...a, ...b], options)
+  return true
+}
+
+/** Orfeo's guess at the hands of one piano's notes; hands you set yourself stay */
+export function guessHands(notes: ParsedNote[], options: HandAssignOptions = {}): void {
+  const open = notes.filter(n => n.handSource !== 'manual').sort((x, y) => x.time - y.time)
   const stream = open.map(n => ({ midi: n.midi, time: n.time, duration: n.duration, src: n }))
   for (const g of assignHands(stream, options).assignments) {
     g.note.src.hand = g.hand
     g.note.src.handConfidence = g.confidence
   }
-  return true
 }
 
 /** The same, on the open song: shown at once, and the Note Editor's copy

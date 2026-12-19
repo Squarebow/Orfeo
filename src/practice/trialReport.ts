@@ -68,6 +68,6 @@ export function trialReport(): TrialReport | null {
     action = 'prepare'
   }
   const check = currentSongCheck()
-  const found = check ? [...check.problems.map(problemText), ...check.suggestions.map(x => suggestionText(x, name))].slice(0, 5) : []
+  const found = check ? [...(check.chopped?.length ? [t`Long notes are chopped into rows of short ones. The Lesson arranger joins them into held notes.`] : []), ...check.problems.map(problemText), ...check.suggestions.map(x => suggestionText(x, name))].slice(0, 5) : []
   return { why, found, todo, action, checking: st.state === 'check' }
 }

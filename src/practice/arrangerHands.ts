@@ -90,5 +90,5 @@ export async function openLessonArrangerFor(path: string, open: (path: string) =
 
 // Dev Tools › Lesson arranger cases: pretend the open song has a fault, to see
 // what the arranger says and offers. Session only, saves nothing.
-export type ArrangerPretend = 'messy' | 'unplayable' | 'guitar-pro' | null
+export type ArrangerPretend = 'messy' | 'unplayable' | 'guitar-pro' | 'chopped' | null
 export const useArrangerPretend = create<{ pretend: ArrangerPretend }>(() => ({ pretend: null }))

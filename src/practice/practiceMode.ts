@@ -103,7 +103,7 @@ export function currentSongPractice(staged?: Staged): SongPractice | null {
     return { ...t, name: t.name ?? '', group: ts?.group ?? t.group, isDrum: ts?.isDrum ?? t.isDrum, trackName: ts?.trackName }
   })
   const tracks = staged ? stagedTracks(all, staged) : all
-  return songPracticeState(tracks, { stavePairs: (s.midi as any)._stavePairs ?? [], options: { rhMaxFingers: s.rhMaxFingers, lhMaxFingers: s.lhMaxFingers }, unchecked: !!s.midi._handsUnchecked, approved: !!s.midi._handsApproved })
+  return songPracticeState(tracks, { stavePairs: (s.midi as any)._stavePairs ?? [], options: { rhMaxFingers: s.rhMaxFingers, lhMaxFingers: s.lhMaxFingers }, unchecked: !!s.midi._handsUnchecked, approved: !!s.midi._handsApproved, asWritten: staged?.asWritten })
 }
 
 /** The lesson check of the open song (practice/songCheck.ts): what to leave
@@ -120,7 +120,7 @@ export function currentSongCheck(staged?: Staged): SongCheck | null {
   // the written meter against the drums' beat, unless the beat was already set (Tap Tempo, or the fix below)
   const corrected = !!(s.songKey && s.tempoCorrections[s.songKey]?.segments?.length)
   const meter = corrected ? null : meterFromDrums(s.midi)
-  return songCheckOf(staged ? stagedTracks(tracks, staged) : tracks, (s.midi as any)._stavePairs ?? [], { rhMaxFingers: s.rhMaxFingers, lhMaxFingers: s.lhMaxFingers }, (s.midi as any)._source, meter)
+  return songCheckOf(staged ? stagedTracks(tracks, staged) : tracks, (s.midi as any)._stavePairs ?? [], { rhMaxFingers: s.rhMaxFingers, lhMaxFingers: s.lhMaxFingers }, (s.midi as any)._source, meter, staged?.asWritten)
 }
 
 /** The Lesson check's fix for a wrongly written meter: the song's beat set to

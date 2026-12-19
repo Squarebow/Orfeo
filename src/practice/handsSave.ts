@@ -10,7 +10,8 @@ import { carryCorrection } from '../utils/tempoCorrection'
 import { detectKeyFromTracks, parseKeySignature } from '../utils/keyDetection'
 import { keepUnsavedAround } from '../utils/sessionSave'
 import { PRACTICE_PREP_VISIBLE } from '../utils/practiceReadiness'
-import { pianoSet, guessAcrossPiano, reshapePianoToHands } from './pianoSet'
+import { pianoSet, guessAcrossPiano, guessHands, reshapePianoToHands } from './pianoSet'
+import { isChopped, joinChopped } from '../utils/choppedNotes'
 
 // ── Saving an edited copy of the song ────────────────────────────────────────
 // The Note Editor's save, and Prepare for practice's split (which needs no
@@ -115,7 +116,7 @@ export async function saveEditedCopy({ editMidi, piano, changesMusic, approve = 
  *  track at once, Orfeo's guess, saved as a new version marked "not checked
  *  yet". Checking and approving come next (3. 12., the user: split first,
  *  then check, never a lesson before you approve). */
-export async function splitPianoNow(track: number, o: { keepVersion?: boolean } = {}): Promise<boolean> {
+export async function splitPianoNow(track: number, o: { keepVersion?: boolean; asWritten?: boolean } = {}): Promise<boolean> {
   const s = useStore.getState()
   const raw = ((s.midi as any)?._unmovedRaw ?? (s.midi as any)?._raw) as ArrayBuffer | undefined   // as written, never the practice-only moved notes
   const piano = pianoIndexes(track)
@@ -130,6 +131,15 @@ export async function splitPianoNow(track: number, o: { keepVersion?: boolean } 
     const now = useStore.getState().midi
     const edit = midiToEditableCopy(raw)
     copyHandTagsOntoEditBuffer(now, edit)
+    // long notes chopped into short ones become held notes first, part by part,
+    // and the hands are worked out again from the notes as they'll be played
+    const parts = edit.tracks.filter(x => piano.includes((x as any).index))
+    const chopped = o.asWritten ? [] : parts.filter(x => isChopped(x.notes))
+    if (chopped.length) {
+      for (const x of chopped) joinChopped(x.notes)
+      const st = useStore.getState()
+      guessHands(parts.flatMap(x => x.notes) as any[], { rhMaxFingers: st.rhMaxFingers, lhMaxFingers: st.lhMaxFingers })
+    }
     return saveEditedCopy({ editMidi: edit, piano, changesMusic: true, keepVersion: o.keepVersion, summary: 'Split the piano into a left-hand and a right-hand track' })
   }, new Set(['notes']))
 }

@@ -131,7 +131,7 @@ function VisualEffectsExtra() {
 export function ChoppedNotesPanel() {
   const active = useStore(s => s.noteEditorActive)
   const ready = active && NES.editMidi !== null
-  const chop = () => {
+  const chop = (fast: boolean) => {
     const editMidi = NES.editMidi
     if (!useStore.getState().noteEditorActive || !editMidi) return
     const st = useStore.getState()
@@ -142,7 +142,11 @@ export function ChoppedNotesPanel() {
       if (solo !== null) return idx === solo
       return !drums.has(idx) && (t as any).channel !== 9
     })
-    const cmd = cmdChopNotes(tracks, editMidi.header.ppq)
+    // fast: short enough (under 80 ms) that no hand could repeat them, what the Lesson arranger looks for
+    const ppq = editMidi.header.ppq
+    let piece = ppq / 4
+    if (fast) while (piece > 2 && editMidi.header.ticksToSeconds(piece) > 0.08) piece /= 2
+    const cmd = cmdChopNotes(tracks, ppq, piece)
     if (!cmd) return
     cmd.apply()
     NES.history.push(cmd)
@@ -154,9 +158,10 @@ export function ChoppedNotesPanel() {
   return (
     <div style={devBox}>
       <div style={devHead}>Chopped notes · test builds only</div>
-      <div>In the open Note Editor, chops every note longer than a sixteenth into sixteenths, as a damaged file would arrive. One undo step; nothing is saved unless you press Save.</div>
-      <div>
-        <OptionBtn active={false} onClick={chop}>{ready ? 'Chop the notes' : 'Open the Note Editor first'}</OptionBtn>
+      <div>In the open Note Editor, chops every long note into short ones, as a damaged file would arrive. Sixteenths: to try Join notes. Very short: faster than a hand can repeat a key, so after Save the Lesson arranger finds them and offers to join them. One undo step; nothing is saved unless you press Save.</div>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
+        <OptionBtn active={false} onClick={() => chop(false)}>{ready ? 'Chop into sixteenths' : 'Open the Note Editor first'}</OptionBtn>
+        {ready && <OptionBtn active={false} onClick={() => chop(true)}>Chop very short</OptionBtn>}
       </div>
     </div>
   )

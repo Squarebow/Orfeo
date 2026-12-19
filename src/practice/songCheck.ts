@@ -245,6 +245,9 @@ export interface SongCheck {
   pianos: number[]
   /** tracks that join one of the file's own hands (a `join` suggestion), by hand */
   joins?: { track: number; hand: 'L' | 'R' }[]
+  /** piano tracks whose long notes are written as rows of short ones
+   *  (utils/choppedNotes.ts): read here as held notes, joined when saved */
+  chopped?: number[]
 }
 
 export type Reader = (notes: CheckNote[]) => CheckNote[]

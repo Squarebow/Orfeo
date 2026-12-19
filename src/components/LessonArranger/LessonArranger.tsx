@@ -16,7 +16,7 @@ import { useStore } from '../../store'
 import { t } from '../../utils/i18n'
 import Tooltip from '../Tooltip'
 import { currentSongCheck, currentSongPractice } from '../../practice/practiceMode'
-import { arrangerStep, arrangerFlow, stepNumber, wrongSounds, channelSound, oneHandOnly, type Role, type Staged } from '../../practice/lessonArranger'
+import { arrangerStep, arrangerFlow, stepNumber, wrongSounds, channelSound, oneHandOnly, NOTHING_STAGED, type Role, type Staged } from '../../practice/lessonArranger'
 import type { SongCheck, Problem } from '../../practice/songCheck'
 import type { TimingCheck } from '../../practice/timingCheck'
 import type { ArrangeMode } from '../../practice/arranger'
@@ -25,6 +25,8 @@ import { arrangeBytes } from '../../practice/arrangeSong'
 import type { PartRole } from '../../practice/partRoles'
 import { rebuildAndSave } from '../../practice/rebuildSave'
 import { splitPianoNow } from '../../practice/handsSave'
+import { guessHands } from '../../practice/pianoSet'
+import { heldNotes } from '../../utils/choppedNotes'
 import { startHandsCheck, showPlace, approveArrangerHands, useArrangerPretend, openLessonArranger } from '../../practice/arrangerHands'
 import { passagesOf } from '../../utils/handCheck'
 import { suggestionText, problemText } from '../MidiEditor/LessonCheck'
@@ -84,6 +86,7 @@ export default function LessonArranger(props: ArrangerProps) {
   const names = usePanelNames()
   const p: ArrangerProps = useMemo(() => {
     if (!pretend || !props.check) return { ...props, name: names.panel }
+    if (pretend === 'chopped') return { ...props, name: names.panel, check: { ...props.check, chopped: props.check.pianos } }
     const fake: Problem = pretend === 'messy' ? { kind: 'stacked', share: 0.4 } : pretend === 'unplayable' ? { kind: 'unplayable', share: 0.3, tracks: [] } : { kind: 'guitar-pro' }
     return { ...props, name: names.panel, check: { ...props.check, problems: [...props.check.problems, fake] } }
   }, [props, pretend, names])
@@ -95,7 +98,9 @@ export default function LessonArranger(props: ArrangerProps) {
   // first (17. 12., with or without a piano); "Make it" on the original goes on
   const others = useOtherVersions()
   const [makeNew, setMakeNew] = useState(false)
-  useEffect(() => { setAgain(false); setError(null); setMakeNew(false) }, [midi])
+  // chopped notes are joined in whatever step saves next, unless the tick is taken out
+  const [asWritten, setAsWritten] = useState(false)
+  useEffect(() => { setAgain(false); setError(null); setMakeNew(false); setAsWritten(false) }, [midi])
   const st = useMemo(() => currentSongPractice(), [midi])
   useStore(s => s.handCheckRev)
   const where = !midi || !st || !p.check ? null : pretend === 'messy' ? { step: 1 as const, why: 'messy' as const } : arrangerStep(st, p.check)
@@ -148,10 +153,10 @@ export default function LessonArranger(props: ArrangerProps) {
 
   return (
     <Frame flow={flow} step={listen ? 3 : step} error={error}>
-      {step === 1 && <PianoPartStep {...p} why={(where as any).why} busy={busy} run={run} rebuild={rebuild} />}
-      {step === 2 && !listen && <HandsStep {...p} flow={flow} count={count} busy={busy} run={run} rebuild={rebuild} />}
+      {step === 1 && <PianoPartStep {...p} asWritten={asWritten} setAsWritten={setAsWritten} why={(where as any).why} busy={busy} run={run} rebuild={rebuild} />}
+      {step === 2 && !listen && <HandsStep {...p} asWritten={asWritten} setAsWritten={setAsWritten} flow={flow} count={count} busy={busy} run={run} rebuild={rebuild} />}
       {listen && <ListenStep {...p} busy={busy} run={run} hands={hands!} />}
-      {step === 4 && <ReadyStep {...p} busy={busy} rebuild={rebuild} onCheckAgain={() => { setAgain(true); startListening() }} />}
+      {step === 4 && <ReadyStep {...p} busy={busy} run={run} rebuild={rebuild} onCheckAgain={() => { setAgain(true); startListening() }} />}
     </Frame>
   )
 }
@@ -202,6 +207,22 @@ function Footer({ note, children }: { note?: string; children?: ReactNode }) {
   )
 }
 
+/** Long notes written as rows of short ones (utils/choppedNotes.ts): joined in
+ *  the save this step makes anyway, ticked unless you say otherwise. One line,
+ *  the same size either way, never a step of its own (19. 12., the user). */
+interface Chopped { asWritten: boolean; setAsWritten: (v: boolean) => void }
+function ChoppedOffer({ asWritten, setAsWritten }: Chopped) {
+  return (
+    <label data-no-drag="true" style={{ ...tile, display: 'grid', gridTemplateColumns: '20px minmax(0,1fr)', gap: 8, alignItems: 'start', cursor: 'pointer' }}>
+      <input type="checkbox" checked={!asWritten} onChange={e => setAsWritten(!e.target.checked)} style={{ accentColor: 'var(--accent-amber-strong)', marginTop: 4 }} />
+      <span style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+        <span style={{ ...cardText, fontWeight: 700, color: 'var(--text-amber)' }}>{t`Join the chopped notes`}</span>
+        <span style={cardNote}>{t`The long notes in this file are chopped into rows of very short ones, faster than any hand can repeat a key. Joined, each row is one held note.`}</span>
+      </span>
+    </label>
+  )
+}
+
 /** Where in the song a track plays: a thin bar, lit where it has notes */
 function WhereItPlays({ index }: { index: number }) {
   const midi = useStore(s => s.midi)
@@ -235,7 +256,7 @@ function TrackName({ index }: { index: number }) {
 }
 
 type Run = (what: string, job: () => Promise<boolean | string | null>) => Promise<void>
-type Rebuild = (mode: ArrangeMode, choices?: { programs?: Record<number, number>; leaveOut?: number[]; roles?: Record<number, PartRole> }) => Promise<void>
+type Rebuild = (mode: ArrangeMode, choices?: { programs?: Record<number, number>; leaveOut?: number[]; roles?: Record<number, PartRole>; asWritten?: boolean }) => Promise<void>
 
 /** The lesson versions already made of the open original (never the open
  *  file, never the original itself), read again with every song */
@@ -279,7 +300,7 @@ function afterSplit(): true | string {
 }
 
 // ── The piano part ───────────────────────────────────────────────────────────
-function PianoPartStep(p: ArrangerProps & { why: 'pianos' | 'no-piano' | 'messy'; busy: string | null; run: Run; rebuild: Rebuild }) {
+function PianoPartStep(p: ArrangerProps & Chopped & { why: 'pianos' | 'no-piano' | 'messy' | 'chopped'; busy: string | null; run: Run; rebuild: Rebuild }) {
   const check = p.check!
   const midi = useStore(s => s.midi)
   const tracks = useStore(s => s.tracks)
@@ -301,8 +322,9 @@ function PianoPartStep(p: ArrangerProps & { why: 'pianos' | 'no-piano' | 'messy'
     for (const s of check.suggestions) if (s.kind === 'leave-out') role[s.track] = 'out'
     return { program, role }
   }, [check, wrong, keysToPiano])
-  const [staged, setStaged] = useState<Staged>(initial)
+  const [chosen, setStaged] = useState<Staged>(initial)
   useEffect(() => setStaged(initial), [initial])
+  const staged = useMemo((): Staged => ({ ...chosen, asWritten: p.asWritten }), [chosen, p.asWritten])
 
   // read again with the choices, a moment after the last one (a song with many tracks takes a little while)
   const [live, setLive] = useState<{ check: SongCheck | null; st: ReturnType<typeof currentSongPractice> }>({ check, st: currentSongPractice() })
@@ -310,6 +332,7 @@ function PianoPartStep(p: ArrangerProps & { why: 'pianos' | 'no-piano' | 'messy'
     const id = setTimeout(() => setLive({ check: currentSongCheck(staged), st: currentSongPractice(staged) }), 150)
     return () => clearTimeout(id)
   }, [staged, midi])
+  const pretendChopped = useArrangerPretend(s => s.pretend === 'chopped')
   const noPiano = !!live.check && live.check.pianos.length === 0 && live.st?.state === 'cant' && live.st.reason === 'no-piano'
   const pianos = live.check?.pianos ?? []
 
@@ -322,7 +345,7 @@ function PianoPartStep(p: ArrangerProps & { why: 'pianos' | 'no-piano' | 'messy'
   const candidates = tracks.filter(tr => !tr.isDrum && (midi?.tracks.find(x => x.index === tr.index)?.notes.length ?? 0) > 0
     && (tr.group === 'piano' || staged.program[tr.index] === 0) && !wrong.some(w => w.track === tr.index && staged.program[tr.index] !== undefined))
   const organs = tracks.filter(tr => pianos.includes(tr.index) && tr.group === 'organ')
-  const messy = check.problems.filter(x => x.kind === 'stacked' || x.kind === 'too-fast')
+  const messy = ((p.asWritten && live.check) || check).problems.filter(x => x.kind === 'stacked' || x.kind === 'too-fast')
   const guitarPro = check.problems.find(x => x.kind === 'guitar-pro')
   const joins = check.suggestions.filter(s => s.kind === 'join')
   const leaveOuts = check.suggestions.filter(s => s.kind === 'leave-out')
@@ -336,7 +359,10 @@ function PianoPartStep(p: ArrangerProps & { why: 'pianos' | 'no-piano' | 'messy'
   const made = useMemo(() => {
     const raw = ((midi as any)?._unmovedRaw ?? (midi as any)?._raw) as ArrayBuffer | undefined
     if (!noPiano || !raw) return null
-    try { return madeFrom(arrangeBytes(raw, { mode, programs: staged.program, leaveOut, roles }).arrangement) } catch { return null }
+    try {
+      const r = arrangeBytes(raw, { mode, programs: staged.program, leaveOut, roles, asWritten: p.asWritten })
+      return { ...madeFrom(r.arrangement), chopped: r.chopped.length > 0 }
+    } catch { return null }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [noPiano, midi, mode, staged, roles])
   const pick = (job: 'chords' | 'bass' | 'tune', track: number, on: boolean) => {
@@ -348,18 +374,20 @@ function PianoPartStep(p: ArrangerProps & { why: 'pianos' | 'no-piano' | 'messy'
   // doubling each other (the same key struck twice at once), become one piano,
   // the doubled notes made one; then the piano is split into the hands. Never a
   // button that does nothing (17. 12.: four pianos, Next did nothing).
+  const chopped = noPiano ? !!made?.chopped : pretendChopped || !!(live.check ?? check).chopped?.length
   const next = () => p.run('next', async () => {
     // kept tracks two hands can't play together: said here, nothing saved
     // (17. 12.: keeping both made a split no hand could play, and the hands
     // step offered Split again, round in circles)
-    const tooMuch = currentSongCheck(staged)?.suggestions.find(s => s.kind === 'leave-out' && s.why === 'too-much')
+    const reading = currentSongCheck(staged)
+    const tooMuch = reading?.suggestions.find(s => s.kind === 'leave-out' && s.why === 'too-much')
     if (tooMuch && tooMuch.kind === 'leave-out') {
       const name = trackLabel(useStore.getState().tracks.find(x => x.index === tooMuch.track)) ?? ''
       return t`Two hands can't play all of these tracks together. Leave out ${name} (or another track) and press Next again.`
     }
     // one track kept that is only one hand's notes: no lesson for two hands in
     // it, said before anything is saved (17. 12.: the file's right hand alone)
-    const kept = currentSongCheck(staged)?.pianos ?? []
+    const kept = reading?.pianos ?? []
     if (kept.length === 1) {
       const s = useStore.getState()
       const hand = oneHandOnly(s.midi?.tracks.find(x => x.index === kept[0])?.notes ?? [], { rhMaxFingers: s.rhMaxFingers, lhMaxFingers: s.lhMaxFingers })
@@ -368,12 +396,16 @@ function PianoPartStep(p: ArrangerProps & { why: 'pianos' | 'no-piano' | 'messy'
       if (hand === 'L') return t`${name} is only the left hand's notes, so there's no right hand to split from it. Keep the track with the high notes too, and press Next again.`
     }
     const before = currentSongPractice(staged)
-    const merge = before?.state === 'cant' && before.reason !== 'no-piano' && before.pianos >= 2
-    const changed = merge || Object.keys(staged.program).length > 0 || Object.values(staged.role).some(r => r !== 'piano')
+    const joining = !p.asWritten && !!reading?.chopped?.length
+    // hands Orfeo guessed from chopped notes, not approved yet: one held note's
+    // pieces can sit in both hands, so it's one piano again and split anew
+    const guessedChopped = joining && before?.state === 'check' && before.split
+    const merge = guessedChopped || (before?.state === 'cant' && before.reason !== 'no-piano' && before.pianos >= 2)
+    const changed = merge || joining || Object.keys(staged.program).length > 0 || Object.values(staged.role).some(r => r !== 'piano')
     if (changed && !(await p.savePart(staged, merge))) return false
     const now = currentSongPractice()
     if (now?.state === 'prepare') {
-      const ok = await splitPianoNow(now.tracks[0], { keepVersion: changed })
+      const ok = await splitPianoNow(now.tracks[0], { keepVersion: changed, asWritten: p.asWritten })
       // never "nothing was changed" when the piano part was just saved
       if (!ok && changed) return t`The piano part is saved as a new version, but it couldn't be split into two hands. Press Split into two hands to try again.`
       return ok && afterSplit()
@@ -385,7 +417,7 @@ function PianoPartStep(p: ArrangerProps & { why: 'pianos' | 'no-piano' | 'messy'
     if (now?.state === 'cant' && now.reason === 'messy') return t`Even as one piano, these notes are doubled or too fast for two hands. Leave out another track, or make a Simple piano arrangement.`
     return t`Two hands can't play all of these together. Leave out another track and press Next again.`
   })
-  const arrangeNow = () => p.rebuild(mode, { programs: staged.program, leaveOut, roles })
+  const arrangeNow = () => p.rebuild(mode, { programs: staged.program, leaveOut, roles, asWritten: p.asWritten })
 
   const jobs: { job: 'chords' | 'bass' | 'tune'; label: string; ids: number[] }[] = made ? [
     { job: 'chords', label: t`Chords`, ids: made.chords }, { job: 'bass', label: t`Bass`, ids: made.bass },
@@ -449,6 +481,7 @@ function PianoPartStep(p: ArrangerProps & { why: 'pianos' | 'no-piano' | 'messy'
                     </label>
                   ))}
                 </div>
+                {chopped && <ChoppedOffer asWritten={p.asWritten} setAsWritten={p.setAsWritten} />}
                 <div style={cardNote}>{t`It isn't one or the other: you make one arrangement now, and you can make the other any time later from the last step, Ready › Versions of this song. Both are kept.`}</div>
                 {made && (
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
@@ -485,6 +518,7 @@ function PianoPartStep(p: ArrangerProps & { why: 'pianos' | 'no-piano' | 'messy'
               <>
                 <div style={cardTitle}>{p.why === 'messy' ? t`The piano's notes need cleaning up` : t`Which tracks are the piano?`}</div>
                 <div style={cardText}>{intro}</div>
+                {chopped && <ChoppedOffer asWritten={p.asWritten} setAsWritten={p.setAsWritten} />}
                 {candidates.map(tr => {
                   const role: Role = staged.role[tr.index] ?? 'piano'
                   const why = leaveOuts.find(s => s.track === tr.index)
@@ -511,7 +545,7 @@ function PianoPartStep(p: ArrangerProps & { why: 'pianos' | 'no-piano' | 'messy'
                 {messy.map((m, i) => (
                   <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                     <span style={{ flex: 1, ...cardText }}>{problemText(m)} {t`Next makes the tracks one piano, which plays each doubled note once; if that's not enough:`}</span>
-                    <button data-no-drag="true" style={btnSmall} onClick={() => p.rebuild('easier')}>{p.busy === 'easier' ? t`Arranging…` : t`Simple piano arrangement`}</button>
+                    <button data-no-drag="true" style={btnSmall} onClick={() => p.rebuild('easier', { asWritten: p.asWritten })}>{p.busy === 'easier' ? t`Arranging…` : t`Simple piano arrangement`}</button>
                   </div>
                 ))}
                 {guitarPro && <div style={cardNote}>{problemText(guitarPro)}</div>}
@@ -579,6 +613,7 @@ function MadeAlready(p: ArrangerProps & { kinds: VersionPick; noPiano: boolean; 
             )
           })}
         </div>
+        {!!p.check?.chopped?.length && <div style={cardNote}>{t`The long notes in this file are chopped into rows of very short ones. Any version you make here joins them into held notes.`}</div>}
       </Body>
       <Footer note={t`The song as it came stays as it is.`}>
         <button data-no-drag="true" style={btnPlain} onClick={() => useStore.getState().setMidiEditorOpen(false)}>{t`Play the original`}</button>
@@ -591,7 +626,7 @@ function MadeAlready(p: ArrangerProps & { kinds: VersionPick; noPiano: boolean; 
 // Split first; then the places Orfeo isn't sure of are listened to in the strip
 // over the roll (ListenBar.tsx). This window only shows when you come back to
 // it from the strip (17. 12.: no list of places covering the roll).
-function HandsStep(p: ArrangerProps & { flow: number[]; count: { total: number } | null; busy: string | null; run: Run; rebuild: Rebuild }) {
+function HandsStep(p: ArrangerProps & Chopped & { flow: number[]; count: { total: number } | null; busy: string | null; run: Run; rebuild: Rebuild }) {
   useStore(s => s.handCheckRev)
   const midi = useStore(s => s.midi)
   const handCheck = useStore(s => s.handCheck)
@@ -599,13 +634,23 @@ function HandsStep(p: ArrangerProps & { flow: number[]; count: { total: number }
   const hands = st && (st.state === 'check' || st.state === 'ready') ? { left: st.left, right: st.right } : null
   const unplayable = p.check?.problems.find(x => x.kind === 'unplayable')
   const duration = midi?.duration ?? 0
+  // the hands as the split will make them: chopped notes joined, then read again
+  const toSplit = st?.state === 'prepare' ? st.tracks.join() : ''
+  const splitPreview = useMemo(() => {
+    const parts = toSplit ? toSplit.split(',').map(i => midi?.tracks.find(x => x.index === +i)?.notes ?? []) : []
+    if (p.asWritten || !parts.some(ns => heldNotes(ns))) return parts.flat()
+    const held = parts.flatMap(ns => (heldNotes(ns) ?? ns).map(n => ({ ...n })))
+    const s = useStore.getState()
+    guessHands(held, { rhMaxFingers: s.rhMaxFingers, lhMaxFingers: s.lhMaxFingers })
+    return held
+  }, [midi, toSplit, p.asWritten])
 
   if (!hands) {
     const track = st?.state === 'prepare' ? st.tracks[0] : null
     const set = st?.state === 'prepare' ? st.tracks : []
-    const notes = set.flatMap(i => midi?.tracks.find(x => x.index === i)?.notes ?? [])
+    const chopped = !!p.check?.chopped?.length
     const split = () => p.run('split', async () => {
-      const ok = await splitPianoNow(track!)
+      const ok = await splitPianoNow(track!, { asWritten: p.asWritten })
       return ok && afterSplit()
     })
     return (
@@ -615,7 +660,8 @@ function HandsStep(p: ArrangerProps & { flow: number[]; count: { total: number }
           <div style={cardText}>{set.length > 1
             ? t`The piano comes as two parts that aren't the two hands. Orfeo reads them as one piano and gives each note to a hand: the left hand blue, the right hand pink. Below is its reading, along the whole song.`
             : t`The piano is one track with both hands in it. Orfeo gives each note to a hand: the left hand blue, the right hand pink. Below is its reading, along the whole song.`}</div>
-          <div style={{ marginTop: 6 }}><HandLines notes={notes} duration={duration} /></div>
+          {chopped && <ChoppedOffer asWritten={p.asWritten} setAsWritten={p.setAsWritten} />}
+          <div style={{ marginTop: 6 }}><HandLines notes={splitPreview} duration={duration} /></div>
           <div style={cardNote}>{t`After the split you listen to the places Orfeo isn't sure of, one by one, in a small strip over the piano roll.`}</div>
         </Body>
         <Footer note={t`Saved as a new version. The song as it came stays as it is.`}>
@@ -695,7 +741,7 @@ function ListenStep(p: ArrangerProps & { busy: string | null; run: Run; hands: {
 // warning that the hands are Orfeo's best guess, how to fix one, the song's
 // versions, then Start practising / Edit the lesson below them (17. 12.),
 // and what practice mode can do.
-function ReadyStep(p: ArrangerProps & { busy: string | null; rebuild: Rebuild; onCheckAgain: () => void }) {
+function ReadyStep(p: ArrangerProps & { busy: string | null; run: Run; rebuild: Rebuild; onCheckAgain: () => void }) {
   const midi: any = useStore(s => s.midi)
   const song = String(midi?.fileName ?? '').replace(/\.(mid|midi|kar)$/i, '').replace(/_ORFEO_(v\d+|IMPORTED)$/i, '')
   const arranged: ArrangeMode | undefined = midi?._arranged?.mode
@@ -727,7 +773,8 @@ function ReadyStep(p: ArrangerProps & { busy: string | null; rebuild: Rebuild; o
     t`See your progress bar by bar; every run is kept in your practice log.`,
     t`Switch between this song's versions while you practise.`,
   ]
-  const before = !!(timing?.tempo || timing?.silentSec || meter)
+  const chopped = !!p.check?.chopped?.length
+  const before = !!(timing?.tempo || timing?.silentSec || meter || chopped)
   return (
     <>
       <Body>
@@ -777,6 +824,12 @@ function ReadyStep(p: ArrangerProps & { busy: string | null; rebuild: Rebuild; o
         </ul>
 
         {before && <span style={cardSection}>{t`Before you practise`}</span>}
+        {chopped && (
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <span style={{ flex: 1, ...cardText }}>{t`The long notes are chopped into rows of very short ones, faster than any hand can repeat a key.`}</span>
+            <button data-no-drag="true" style={off(btnSmall, !!p.busy)} disabled={!!p.busy} onClick={() => void p.run('join', () => p.savePart(NOTHING_STAGED, false))}>{p.busy === 'join' ? t`Joining…` : t`Join them`}</button>
+          </div>
+        )}
         {timing?.silentSec ? (
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <span style={{ flex: 1, ...cardText }}>{t`The song starts with ${timing.silentSec} seconds of silence before the music.`}</span>

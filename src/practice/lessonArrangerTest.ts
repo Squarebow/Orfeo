@@ -1,5 +1,6 @@
 import { arrangerStep, arrangerFlow, stepNumber, stagedTracks, wrongSounds, channelSound, NOTHING_STAGED, oneHandOnly } from './lessonArranger'
 import { checkSong, type CheckNote, type CheckTrack, type SongCheck } from './songCheck'
+import { songCheckOf } from './songCheckOf'
 import { songPracticeState, type SongPractice } from '../utils/practiceReadiness'
 
 export function runLessonArrangerTest(): number {
@@ -91,6 +92,25 @@ export function runLessonArrangerTest(): number {
     checkSong(stagedTracks(big, { program: { 3: 52 }, role: { 5: 'out' } }), { read })
     const ms = performance.now() - t0
     check(ms < 200, `16 tracks of 500 notes read again in ${Math.round(ms)} ms`)
+  }
+
+  // ── Long notes chopped into rows of short ones (#65): read as held notes ──
+  {
+    const chop = (midi: number, from: number, len: number, step = 0.08) => Array.from({ length: Math.round(len / step) }, (_, i) => ({ midi, time: from + i * step, duration: step, velocity: 0.5 }))
+    const CH = [[40, 52, 64, 67], [45, 52, 61, 69], [43, 50, 62, 71], [47, 54, 63, 66]]
+    const song = Array.from({ length: 16 }, (_, b) => CH[b % 4].flatMap(m => chop(m, b * 2, 2, 0.04))).flat().sort((a, b) => a.time - b.time)
+    const tracks = [{ ...tr(0, song), notes: song as any }]
+    const c = songCheckOf(tracks, [], {})
+    check(c.chopped?.join() === '0' && c.problems.length === 0, `a chopped piano part is named, and reads clean ${JSON.stringify(c)}`)
+    check(songCheckOf(tracks, [], {}, undefined, null, true).problems.some(p => p.kind === 'too-fast'), 'as written it is still faster than a hand can play')
+    check(songPracticeState(tracks).state === 'prepare', 'the song can become a lesson')
+    check(songPracticeState(tracks, { asWritten: true }).state === 'cant', 'kept as written it cannot')
+    check(songPracticeState(tracks, { approved: true }).state !== 'ready', 'never a ready lesson while the file still has them chopped')
+    const at = arrangerStep({ state: 'check', left: 0, right: 1, passages: 0, split: true }, { ...none, chopped: [0] })
+    check(at.step === 1 && (at as any).why === 'chopped', 'two chopped hands: joined in the piano part first, no step of its own')
+    check(arrangerFlow(at, false).join() === '1,2,3,4', 'the same four steps')
+    const band = songCheckOf([...tracks, { ...tr(1, song, 'strings', 'Strings', 48), notes: song as any }], [], {})
+    check(band.chopped?.join() === '0', 'the band is never joined: a tremolo is written the same way')
   }
 
   // one hand's part alone: no two-hand lesson in it

@@ -41,6 +41,24 @@ export function runArrangeSongTest(): number {
   const gone = readMidi(arrangeBytes(bytes, { mode: 'easier', leaveOut: [BASS] }).bytes)
   check(!gone.tracks.some(t => t.name === 'Bass guitar'), 'a track left out is gone')
 
+  // a piano part with its long notes chopped (#65): arranged as held notes, the band as it is
+  {
+    const s = new Midi(); s.header.setTempo(187)
+    const pno = s.addTrack(); pno.channel = 0
+    const str = s.addTrack(); str.channel = 1; str.instrument.number = 48
+    for (let b = 0; b < 12; b++) for (const m of CH[b % 4].flatMap(x => [x - 12, x])) for (let i = 0; i < 24; i++) for (const t of [pno, str]) t.addNote({ midi: m, time: b * 1.92 + i * 0.08, duration: 0.08, velocity: 0.5 })
+    const b = s.toArray()
+    const held = arrangeBytes(b, { mode: 'easier' }), raw = arrangeBytes(b, { mode: 'easier', asWritten: true })
+    check(held.chopped.includes(0) && raw.chopped.includes(0), 'the chopped part is named either way')
+    const longest = Math.max(...held.arrangement.notes.map(n => n.duration))
+    check(held.arrangement.notes.length * 5 < raw.arrangement.notes.length && longest > 1, `held notes, not rows: ${held.arrangement.notes.length} against ${raw.arrangement.notes.length}, longest ${longest.toFixed(1)} s`)
+    check(readMidi(held.bytes).tracks[0].notes.length === str.notes.length, 'the strings keep every note')
+    // no piano: the chords come from the strings, named as chopped too
+    const b2 = new Midi(b); b2.tracks.splice(0, 1)
+    const fromBand = arrangeBytes(b2.toArray(), { mode: 'easier' })
+    check(fromBand.chopped.join() === '0', `a chopped band track the piano part is made from is named: ${fromBand.chopped.join()}`)
+  }
+
   // with a piano part: it's rebuilt, so the old piano track goes and the band stays
   const withPiano = new Midi(); withPiano.header.setTempo(120)
   const pt = withPiano.addTrack(); pt.name = 'Piano'; pt.channel = 0; pt.instrument.number = 0

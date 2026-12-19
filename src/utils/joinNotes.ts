@@ -130,9 +130,8 @@ interface ChopPlan {
   added: ToneNote[] | null
 }
 
-/** Chops every note longer than a sixteenth into sixteenths, as a damaged file would arrive. */
-export function cmdChopNotes(tracks: Track[], ppq: number): NoteCommand | null {
-  const pieceLen = ppq / 4
+/** Chops every note longer than a sixteenth (or `pieceLen` ticks) into pieces that long, as a damaged file would arrive. */
+export function cmdChopNotes(tracks: Track[], ppq: number, pieceLen = ppq / 4): NoteCommand | null {
   const plans: ChopPlan[] = []
   let choppedCount = 0
 

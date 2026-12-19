@@ -3,6 +3,7 @@ import { assignHands, type HandAssignOptions } from './handAssignment'
 import { RESTORED_CONFIDENCE } from './handMetadata'
 import { getLowConfidencePassages } from './handPreview'
 import { simAvailable } from './midiSimulator'
+import { heldNotes } from './choppedNotes'
 import { handsPlayable, tracksFaults, UNPLAYABLE_MAX, STACKED_MAX, TOO_FAST_MAX } from '../practice/songCheck'
 
 // ── Ready for practice? ──────────────────────────────────────────────────────
@@ -60,7 +61,7 @@ export function countPracticePianos(rows: { group: string; isDrum?: boolean; inc
 export const NOT_A_PIANO_LESSON = new Set([6, 7])
 /** Raised with every change to what counts as ready: the background reading's
  *  kept answers (practice/handPrescan.ts) are then worked out again */
-export const READY_RULES = 9   // 9: a quiet hand beside its other hand is a hand (7. 12.); 7: the answer also says whether a song can become a lesson (the playlist's views); 8: a wind instrument's name counts only on one line (7. 12.)
+export const READY_RULES = 10   // 10: long notes chopped into short ones are read as held notes (19. 12.); 9: a quiet hand beside its other hand is a hand (7. 12.); 7: the answer also says whether a song can become a lesson (the playlist's views); 8: a wind instrument's name counts only on one line (7. 12.)
 export const isPracticePiano = (t: { group?: string; isDrum?: boolean; program?: number }): boolean =>
   t.group === 'piano' && !t.isDrum && !NOT_A_PIANO_LESSON.has(t.program ?? 0)
 
@@ -174,7 +175,7 @@ export function lessonKind(st: SongPractice): 'lesson' | 'prepare' | 'cant' {
 
 export function songPracticeState(
   tracks: { index: number; group?: string; isDrum?: boolean; name?: string; trackName?: string; notes: ParsedNote[]; program?: number }[],
-  { stavePairs = [], options = {}, unchecked = false, approved = false }: { stavePairs?: [number, number][]; options?: HandAssignOptions; unchecked?: boolean; approved?: boolean } = {},
+  { stavePairs = [], options = {}, unchecked = false, approved = false, asWritten = false }: { stavePairs?: [number, number][]; options?: HandAssignOptions; unchecked?: boolean; approved?: boolean; asWritten?: boolean } = {},
 ): SongPractice {
   const others = tracks.some(t => !isPracticePiano(t) && t.notes.length > 0)
   const counted = tracks.filter(t => isPracticePiano(t) && t.notes.length > 0 && (!others || t.notes.length >= MIN_PRACTICE_NOTES))
@@ -212,7 +213,15 @@ export function songPracticeState(
   // notes no lesson can be made of: the same key struck twice at once, or
   // re-struck faster than a hand can, all through (practice/songCheck.ts)
   const ff = tracksFaults(pianos)
-  if (ff.stacked / ff.notes > STACKED_MAX || ff.tooFast / ff.notes > TOO_FAST_MAX) return { state: 'cant', reason: 'messy', pianos: pianos.length }
+  if (ff.stacked / ff.notes > STACKED_MAX || ff.tooFast / ff.notes > TOO_FAST_MAX) {
+    // long notes chopped into short ones: the arranger joins them, so the song
+    // can become a lesson. Never ready as it is: the file still has them chopped.
+    if (!asWritten && pianos.some(t => heldNotes(t.notes))) {
+      const held = tracks.map(t => (pianos.includes(t) ? { ...t, notes: heldNotes(t.notes) ?? t.notes } : t))
+      return songPracticeState(held, { stavePairs, options, unchecked, approved: false, asWritten: true })
+    }
+    return { state: 'cant', reason: 'messy', pianos: pianos.length }
+  }
   if (pianos.length === 1) {
     const t = pianos[0]
     const h = trackHand({ notes: t.notes })
