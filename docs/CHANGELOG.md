@@ -11,6 +11,10 @@
 - **Install with winget.** On Windows you can now install Orfeo with `winget install SquareBow.Orfeo` and keep it current with `winget upgrade SquareBow.Orfeo`. Each new version reaches winget on its own, usually within a day. See [Install with winget](https://github.com/Squarebow/Orfeo/blob/main/docs/INSTALLATION.md#install-with-winget).
 - **Join notes in the Note Editor.** Some files arrive with a long note chopped into many short ones. Select them, right-click and choose **Join notes**: notes on the same key that follow straight on become one held note ([#65](https://github.com/Squarebow/Orfeo/issues/65)).
 
+### Changed
+- **Settings › Language › Translations: "New translations" is now "Update available"**: the language has newer words than
+  the ones your Orfeo is using.
+
 ### Fixed
 - **Delete in the Note Editor skipped selected notes that had scrolled out of view.** It now deletes the whole selection.
 - **The piano roll left an empty strip at the top**: notes coming up appeared a moment late, below the top edge. They now

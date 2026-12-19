@@ -65,7 +65,7 @@ const pageLocale = (): string => (typeof document !== 'undefined' && document.do
 function statusText(s: LangStatus): string {
   switch (s.kind) {
     case 'upToDate': return t`Up to date`
-    case 'newTranslations': return t`New translations`
+    case 'newTranslations': return t`Update available`
     case 'newWords': return s.count === 1 ? t`1 new word` : t`${s.count} new words`
     case 'needs': return t`Needs ${s.percent} % more`
     case 'arriving': return s.when === 'nextStart' ? t`Next start` : t`With the next Orfeo`
