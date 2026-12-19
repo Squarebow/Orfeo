@@ -14,7 +14,7 @@ import { LibrarySongName } from '../SettingsPanel/LibrarySongName'
 import Tooltip from '../Tooltip'
 import { nameStyle } from '../Settings/QuickRow'  // same look as a setting's name in Setup
 import { PRACTICE_PREP_VISIBLE } from '../../utils/practiceReadiness'
-import { useReadyScan, scanForPracticeReady, stopReadyScan, readyToAdd, rescanForLessons } from '../../practice/scanReady'
+import { useReadyScan, scanForPracticeReady, stopReadyScan, readyToAdd, rescanForLessons, checkOffered } from '../../practice/scanReady'
 import { useHandPrescan, prescanLibrary } from '../../practice/handPrescan'
 
 // ── Scan for practice-ready songs (practice/scanReady.ts): the last row of the
@@ -37,6 +37,17 @@ function ScanReadyRow({ onClear, clearLabel }: { onClear?: (() => void) | null; 
     if (!bgDone) return null
     return readyToAdd(queued).add.length
   }, [bgDone, queued, added, kinds, library])
+  // "1 song added." belongs to the last press, not to the next time the list opens
+  useEffect(() => () => { if (!useReadyScan.getState().running) useReadyScan.setState({ added: null, versions: 0 }) }, [])
+  // ... and none whose file was deleted: asked when the list opens or changes,
+  // and on coming back to Orfeo from the folder
+  useEffect(() => {
+    if (!bgDone) return
+    const ask = () => void checkOffered()
+    ask()
+    window.addEventListener('focus', ask)
+    return () => window.removeEventListener('focus', ask)
+  }, [bgDone, queued, library])
   const row: React.CSSProperties = {
     width: '100%', padding: '7px 10px', border: 'none', borderTop: '1px solid var(--bg-tile)', background: 'none', textAlign: 'left',
     display: 'flex', alignItems: 'center', gap: 6, fontSize: 10, fontFamily: 'var(--font-ui)', boxSizing: 'border-box',
@@ -68,7 +79,7 @@ function ScanReadyRow({ onClear, clearLabel }: { onClear?: (() => void) | null; 
             <Sparkles size={12} /> {bg === null ? t`Scan for practice-ready songs` : bg === 0 ? t`No new practice-ready songs` : bg === 1 ? t`Add 1 practice-ready song` : t`Add ${bg} practice-ready songs`}
           </button>
         </Tooltip>
-        {onClear && <ClearQueueButton label={clearLabel} onClick={onClear} style={{ marginLeft: 'auto', width: 'auto', padding: 0, borderTop: 'none' }} />}
+        {onClear && <ClearQueueButton label={clearLabel} onClick={() => { useReadyScan.setState({ added: null, versions: 0 }); onClear() }} style={{ marginLeft: 'auto', width: 'auto', padding: 0, borderTop: 'none' }} />}
       </div>
       {/* the folder read again from disk; its words change, its place doesn't */}
       <Tooltip title={t`Rescan the Library`} description={t`Looks through your Library folder again for lessons: songs added, changed or deleted since.`}>

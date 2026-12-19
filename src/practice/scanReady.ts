@@ -67,6 +67,25 @@ export function readyToAdd(queuePaths: string[]): { add: string[]; versions: num
   return oneOfEachSong(found, queuePaths.map(p => idOf(p)))
 }
 
+/** Of `paths`, the ones whose file is still there; the others stop counting as
+ *  lessons. Asked when the playlist opens and changes, so the button's number is
+ *  true by itself after a file was deleted outside Orfeo (19. 12.) */
+export async function stillThere(paths: string[]): Promise<Set<string>> {
+  if (paths.length === 0) return new Set()
+  const found = await window.electronAPI.statFiles(paths).catch(() => null)
+  if (!found) return new Set(paths)   // couldn't ask: leave the list as it is
+  const there = new Set(found.map(f => f.path))
+  for (const p of paths) if (!there.has(p)) forgetSong(p)
+  return there
+}
+/** A forgotten version may uncover another one of the same song, so look again until all are there */
+export async function checkOffered(): Promise<void> {
+  for (let i = 0; i < 20; i++) {
+    const offered = readyToAdd(useStore.getState().queue.paths).add
+    if ((await stillThere(offered)).size === offered.length) return
+  }
+}
+
 export async function scanForPracticeReady(): Promise<void> {
   if (useReadyScan.getState().running) return
   stopRequested = false
@@ -98,12 +117,8 @@ export async function scanForPracticeReady(): Promise<void> {
   }
   // a file deleted since it was read isn't a lesson any more: left out, and
   // another version of the song may take its place
-  const there: SongId[] = []
-  for (const s of found) {
-    const r = await window.electronAPI.loadMidiFromPath(s.path).catch(() => null)
-    if (r?.base64) there.push(s); else forgetSong(s.path)
-  }
-  const { add, versions } = oneOfEachSong(there, useStore.getState().queue.paths.map(p => idOf(p)))
+  const there = await stillThere(found.map(s => s.path))
+  const { add, versions } = oneOfEachSong(found.filter(s => there.has(s.path)), useStore.getState().queue.paths.map(p => idOf(p)))
   if (add.length) useStore.getState().queueAdd(add)
   useReadyScan.setState({ running: false, added: add.length, versions })
 }
