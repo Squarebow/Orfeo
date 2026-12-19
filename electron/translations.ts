@@ -11,7 +11,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import english from '../src/i18n/locales/en.json'
 import { validateCatalog } from '../src/i18n/validateCatalog'
-import { isNewer, type LangStats, type Snapshot } from '../src/i18n/readiness'
+import { isNewer, type LangStats, type Snapshot, type WordCounts } from '../src/i18n/readiness'
 
 export const WEBLATE_LIST = 'https://hosted.weblate.org/api/components/orfeo/app/translations/'
 export const weblateFile = (code: string) => `https://hosted.weblate.org/api/translations/orfeo/app/${code}/file/?format=json&q=state:%3E%3Dtranslated`
@@ -22,9 +22,9 @@ export const REQUEST_TIMEOUT_MS = 15_000
 
 export interface TranslationsDeps { fetch: typeof fetch; dir: string; now: () => number }
 // Dev Tools > Translations: session-only pretend numbers, kept in the main process's memory
-export interface DevOverrides { percents?: Record<string, number>; offline?: boolean; newer?: boolean; tempDir?: boolean }
+export interface DevOverrides { percents?: Record<string, number>; offline?: boolean; newer?: boolean; newEnglish?: boolean; tempDir?: boolean }
 export const hasDevOverrides = (o: DevOverrides | null | undefined): o is DevOverrides =>
-  !!o && (!!o.offline || !!o.newer || !!o.tempDir || Object.keys(o.percents ?? {}).length > 0)
+  !!o && (!!o.offline || !!o.newer || !!o.newEnglish || !!o.tempDir || Object.keys(o.percents ?? {}).length > 0)
 
 // The numbers with the pretend ones on top: a chosen percentage (nothing machine-drafted) and/or "changed just now"
 export function applyDevOverrides(stats: LangStats[], o: DevOverrides | null | undefined, now: number): LangStats[] {
@@ -37,7 +37,9 @@ export function applyDevOverrides(stats: LangStats[], o: DevOverrides | null | u
       next.translated = Math.round(s.total * Math.min(100, Math.max(0, p)) / 100)
       next.fuzzy = 0
     }
-    if (o.newer) next.lastChange = when
+    if (o.newer) { next.lastChange = when; next.pretendNewer = true }
+    // what Weblate does when Orfeo adds English texts: more texts, a new date, no new translation
+    if (o.newEnglish) { next.lastChange = when; next.total += 5 }
     return next
   })
 }
@@ -55,7 +57,7 @@ export interface BootState {
   // how many texts this Orfeo has to translate
   texts: number
   seenReady: string[]
-  downloaded: Record<string, { catalog: Record<string, string>; lastChange: string | null }>
+  downloaded: Record<string, { catalog: Record<string, string>; lastChange: string | null; counts?: WordCounts }>
   stats: LangStats[] | null
   fetchedAt: number | null
   remote: Snapshot | null
@@ -94,11 +96,20 @@ const readDownloaded = (dir: string): Record<string, string | null> => {
   return d && typeof d === 'object' && !Array.isArray(d) ? d : {}
 }
 
+// How many texts each download had, beside downloaded.json: that one keeps its shape, as
+// Orfeo 1.8 reads it too. Missing for downloads made before this existed.
+const COUNTS = 'downloaded-counts.json'
+const readCounts = (dir: string): Record<string, WordCounts> => {
+  const c = readJson<Record<string, WordCounts>>(join(dir, COUNTS))
+  return c && typeof c === 'object' && !Array.isArray(c) ? c : {}
+}
+
 export function bootState(deps: TranslationsDeps, bundled: Snapshot, locale = ''): BootState {
   const { dir } = deps
   const seen = readJson<string[]>(join(dir, 'seen-ready.json'))
   const stats = readStats(dir)
   const record = readDownloaded(dir)
+  const counts = readCounts(dir)
   const downloaded: BootState['downloaded'] = {}
   let changed = false
   for (const [code, lastChange] of Object.entries(record)) {
@@ -111,7 +122,7 @@ export function bootState(deps: TranslationsDeps, bundled: Snapshot, locale = ''
       continue
     }
     const v = validateCatalog(readJson<unknown>(join(dir, `${code}.json`)), ENGLISH)
-    if (v) downloaded[code] = { catalog: v.catalog, lastChange }
+    if (v) downloaded[code] = { catalog: v.catalog, lastChange, counts: counts[code] }
   }
   if (changed) { try { writeJson(dir, 'downloaded.json', record) } catch { /* ignore */ } }
   return {
@@ -193,9 +204,12 @@ export async function download(deps: TranslationsDeps, code: string): Promise<'s
   let raw: unknown
   try { raw = await getJson(deps, weblateFile(code)) } catch { return 'failed' }
   if (!validateCatalog(raw, ENGLISH)) return 'invalid'
-  const lastChange = readStats(deps.dir)?.stats.find(s => s.code === code)?.lastChange ?? null
+  const now = readStats(deps.dir)?.stats.find(s => s.code === code)
+  const lastChange = now?.lastChange ?? null
   try {
     writeJson(deps.dir, `${code}.json`, raw)
+    const { [code]: _old, ...others } = readCounts(deps.dir)
+    writeJson(deps.dir, COUNTS, now ? { ...others, [code]: { total: now.total, translated: now.translated } } : others)
     writeJson(deps.dir, 'downloaded.json', { ...readDownloaded(deps.dir), [code]: lastChange })
   } catch { return 'failed' }
   return 'saved'

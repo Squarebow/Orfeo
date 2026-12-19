@@ -53,7 +53,7 @@ function useRows(): { rows: LangRow[]; fetchedAt: number | null; offline: boolea
     seenReady: startup.boot?.seenReady ?? [],
   }
   return {
-    rows: buildRows(src, startup.have, updates),
+    rows: buildRows(src, startup.have, updates, startup.counts),
     fetchedAt: l.result?.fetchedAt ?? startup.boot?.fetchedAt ?? null,
     offline: l.failed || !!l.result?.offline,
   }
@@ -74,8 +74,8 @@ function statusText(s: LangStatus): string {
 
 // Dev Tools › Translations: the pretend numbers asked for. Kept while you go from the
 // panel to the Language page and back; closing Settings throws them away.
-interface Pretend { percents: Record<string, number>; offline: boolean; newer: boolean }
-const REAL: Pretend = { percents: {}, offline: false, newer: false }
+interface Pretend { percents: Record<string, number>; offline: boolean; newer: boolean; newEnglish: boolean }
+const REAL: Pretend = { percents: {}, offline: false, newer: false, newEnglish: false }
 let pretend = REAL
 const i18nDev = (o: object) => (window.electronAPI as unknown as { i18nDev: (o: object) => Promise<void> }).i18nDev(o)
 async function pretendNumbers(next: Pretend): Promise<CheckResult> {
@@ -267,16 +267,17 @@ export function TranslationsTestPanel() {
   const [percents, setPercents] = useState(pretend.percents)
   const [offline, setOffline] = useState(pretend.offline)
   const [newer, setNewer] = useState(pretend.newer)
+  const [newEnglish, setNewEnglish] = useState(pretend.newEnglish)
   const [msg, setMsg] = useState('')
   const apply = async () => {
     setMsg('Checking...')
     try {
-      const r = await pretendNumbers({ percents, offline, newer })
+      const r = await pretendNumbers({ percents, offline, newer, newEnglish })
       setMsg(r.offline ? 'Done: Weblate counted as not reachable.' : 'Done: the Language page now shows these numbers, until you press Clear or close Settings.')
     } catch { setLatest({ result: latest.result, failed: true }); setMsg('The check failed.') }
   }
   const clear = async () => {
-    setPercents({}); setOffline(false); setNewer(false)
+    setPercents({}); setOffline(false); setNewer(false); setNewEnglish(false)
     try { await pretendNumbers(REAL); setMsg('Cleared: the real numbers are back.') } catch { setMsg('Cleared. The real check failed.') }
   }
   const tick = (label: string, v: boolean, set: (b: boolean) => void) => <Tick checked={v} label={label} onClick={() => set(!v)} />
@@ -297,6 +298,7 @@ export function TranslationsTestPanel() {
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', columnGap: 12 }}>
         {tick('Pretend offline', offline, setOffline)}
         {tick('Pretend Weblate has newer words', newer, setNewer)}
+        {tick('Pretend only new English texts were added', newEnglish, setNewEnglish)}
       </div>
       <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
         <button onClick={() => void apply()} style={devBtn}>Apply and check again</button>

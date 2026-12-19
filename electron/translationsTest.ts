@@ -102,6 +102,11 @@ export async function runTranslationsTest(): Promise<number> {
     // bootState
     let b = bootState(deps2, {})
     check(b.downloaded.de?.lastChange === '2026-11-02T00:00:00Z' && b.downloaded.de.catalog[keys[0]] === 'T:' + keys[0], 'boot reads downloads')
+    check(b.downloaded.de?.counts?.total === 10 && b.downloaded.de.counts.translated === 9, 'and how many texts it had')
+    const countsFile = readFileSync(join(d2, 'downloaded-counts.json'), 'utf8')
+    rmSync(join(d2, 'downloaded-counts.json'))
+    check(bootState(deps2, {}).downloaded.de?.counts === undefined, 'a download from an older Orfeo: no counts')
+    writeFileSync(join(d2, 'downloaded-counts.json'), countsFile)
     check(b.stats?.length === 2 && b.remote?.de !== undefined && b.fetchedAt !== null, 'boot has cache')
     writeFileSync(join(d2, 'de.json'), '{broken')
     b = bootState(deps2, {})
@@ -141,6 +146,8 @@ export async function runTranslationsTest(): Promise<number> {
     check(applyDevOverrides(base, { percents: { de: 150 } }, 0)[0].translated === 100 && applyDevOverrides(base, { percents: { de: -5 } }, 0)[0].translated === 0, 'clamped to 0-100')
     const o2 = applyDevOverrides(base, { newer: true }, Date.UTC(2026, 10, 13))
     check(o2.every(s => s.lastChange === '2026-11-13T00:00:00.000Z') && o2[0].translated === 50, 'newer: changed just now')
+    const o3 = applyDevOverrides(base, { newEnglish: true }, Date.UTC(2026, 10, 13))
+    check(o2[0].pretendNewer === true && hasDevOverrides({ newEnglish: true }) && o3[0].total === 105 && o3[0].translated === 50 && o3[0].lastChange === '2026-11-13T00:00:00.000Z' && !o3[0].pretendNewer, 'new English texts: more texts and a new date, nothing translated')
     check(base[0].translated === 50 && base[0].lastChange === '2026-11-01T00:00:00Z', 'input not mutated')
     // refresh with overrides: no hour limit, no cache written, pretend numbers shown
     const d6 = fresh(), deps6 = mk(d6)

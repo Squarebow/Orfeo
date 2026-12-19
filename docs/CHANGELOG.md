@@ -15,7 +15,8 @@
 
 ### Changed
 - **Settings › Language › Translations: "New translations" is now "Update available"**: the language has newer words than
-  the ones your Orfeo is using.
+  the ones your Orfeo is using. It no longer appears when only new English texts were added and there is nothing new to
+  download.
 
 ### Fixed
 - **Delete in the Note Editor skipped selected notes that had scrolled out of view.** It now deletes the whole selection.

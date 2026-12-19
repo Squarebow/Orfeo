@@ -1,5 +1,5 @@
 import { CATALOGS } from '../i18n/catalogs'
-import { isReady, type Snapshot } from '../i18n/readiness'
+import { isReady, type Snapshot, type WordCounts } from '../i18n/readiness'
 import bundledTranslations from '../i18n/translations.json'
 import type { BootState } from '../../electron/translations'
 
@@ -40,10 +40,12 @@ export function wordsFor(code: string, b: BootState | null = boot, catalogs: Rec
 function codesWithWords(b: BootState | null): string[] {
   return [...new Set([...Object.keys(CATALOGS), ...Object.keys(b?.downloaded ?? {})])]
 }
-export const startup: { ready: string[]; have: Record<string, string | null>; boot: BootState | null } = {
+export const startup: { ready: string[]; have: Record<string, string | null>; counts: Record<string, WordCounts | undefined>; boot: BootState | null } = {
   ready: [...new Set([...codesWithWords(boot), ...Object.keys(BUNDLED), ...(boot?.stats?.map(s => s.code) ?? []), ...Object.keys(boot?.remote ?? {}), ...(boot?.seenReady ?? [])])]
     .filter(c => c !== ENGLISH && isLanguageReady(c)),
   have: Object.fromEntries(codesWithWords(boot).map(c => [c, boot?.downloaded[c]?.lastChange ?? BUNDLED[c]?.lastChange ?? null])),
+  // how many texts each had then, from the same place as its date
+  counts: Object.fromEntries(codesWithWords(boot).map(c => [c, boot?.downloaded[c] ? boot.downloaded[c].counts : BUNDLED[c]])),
   boot,
 }
 
