@@ -35,7 +35,7 @@
 ### Fixed
 - **Track colours in the Tracks panel and the Mixer match the piano roll.** Piano tracks played by the left and right hand
   showed a colour of their own there; they now show the hands' colours.
-- **Showing a chord's inversions lit other keys too**, in the colours of the tracks, when the song was paused with *Reflect
+- **Lock-a-Chord lit other keys too when you picked an inversion**, in the colours of the tracks, if the song was paused with *Reflect
   piano roll on keyboard* on. Only the chord you look at is lit now.
 - **Delete in the Note Editor skipped selected notes that had scrolled out of view.** It now deletes the whole selection.
 - **The Note Editor's right-click menu ran off the bottom of the window** when you clicked low on the piano roll. It now
