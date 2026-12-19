@@ -14,7 +14,7 @@ export interface ScoreOptions {
   fingering: boolean      // the player's finger numbers on the notes
 }
 
-export const DEFAULT_SCORE_OPTIONS: ScoreOptions = { writing: 'auto', chords: 'main', triplets: true, swing: true, voices: true, pedal: true, fingering: true }
+export const DEFAULT_SCORE_OPTIONS: ScoreOptions = { writing: 'auto', chords: 'main', triplets: true, swing: true, voices: true, pedal: true, fingering: false }
 
 /** Saved choices on top of the defaults, anything unknown dropped */
 export function readScoreOptions(raw: unknown): ScoreOptions {

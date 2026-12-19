@@ -10,8 +10,10 @@ import { getPianoRollCenterX, getKeyboardHeaderTop } from '../utils/modalAnchors
 import { useFocusTrap } from '../hooks/useFocusTrap'
 import { useClampPositionOnZoom } from '../hooks/useClampPositionOnZoom'
 import { t } from '../utils/i18n'
+import { DragGrip } from './DragGrip'
+import { usePractice } from '../practice/practiceMode'
 
-const MODAL_WIDTH  = 220
+const MODAL_WIDTH  = 256
 const MODAL_HEIGHT = 100
 
 // ── Rotate voicing one inversion up — lowest note moves up an octave ─────────
@@ -52,6 +54,10 @@ export default function LockedChordModal() {
   // An Explorer opening lets go of the locked chord (store setters): close too
   const explorerOpen = useStore((s) => s.chordExplorerOpen || s.scaleExplorerOpen)
   useEffect(() => { if (explorerOpen) setModalOpen(false) }, [explorerOpen])
+  // The song plays again: the chord being studied lets go, or its keys would
+  // stay lit among the song's
+  const playing = useStore((s) => s.playbackState === 'playing')
+  useEffect(() => { if (playing && useStore.getState().lockedKeys.size > 0) { clearLockedKeys(); setModalOpen(false) } }, [playing, clearLockedKeys])
   // ── Position state — bottom edge on the keyboard header, horizontally
   // centered on the piano roll; computed on first actual open (not at app
   // mount, so the layout is settled), then left alone. ───────────────────────
@@ -115,7 +121,7 @@ export default function LockedChordModal() {
   const applyInversion = useCallback((fn: (n: Set<number>) => Set<number>, direction: 1 | -1) => {
     const newKeys = fn(lockedKeys)
     const newColors = new Map<number, string>()
-    newKeys.forEach(k => newColors.set(k, 'var(--text-amber)'))
+    newKeys.forEach(k => newColors.set(k, 'var(--lock-chord-color)'))
     setLockedKeys(newKeys, newColors)
     const s = useStore.getState()
     s.setLockedInversionCount(s.lockedInversionCount + direction)
@@ -137,6 +143,8 @@ export default function LockedChordModal() {
     return () => window.removeEventListener('keydown', handler)
   }, [modalOpen, handleClose])
 
+  const practicing = usePractice((s) => s.active)
+  const title = practicing ? t`Chord inversions` : t`Lock-a-Chord`
   const panelRef = useRef<HTMLDivElement>(null)
   useFocusTrap(panelRef, modalOpen)
   useClampPositionOnZoom(pos, setPos, panelRef)
@@ -144,7 +152,7 @@ export default function LockedChordModal() {
   if (!modalOpen) return null
 
   return (
-    <div ref={panelRef} role="dialog" aria-modal="true" aria-label={t`Lock-a-Chord`} className="orfeo-modal-glow app-no-drag" style={{
+    <div ref={panelRef} role="dialog" aria-modal="true" aria-label={title} className="orfeo-modal-glow app-no-drag" style={{
       position: 'fixed',
       left: pos.x,
       top: pos.y,
@@ -173,10 +181,11 @@ export default function LockedChordModal() {
           borderBottom: '1px solid var(--border)',
         }}
       >
+        <DragGrip />
         <OrfeoMark height={16} />
         {/* ── Title in amber to distinguish from other panels ──────────────── */}
         <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontSize: 14, fontWeight: 700, color: 'var(--text-amber)', letterSpacing: '0.08em', textTransform: 'uppercase' }}>
-          {t`Lock-a-Chord`}
+          {title}
         </span>
         <button
           onClick={handleClose}

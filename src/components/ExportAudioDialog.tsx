@@ -9,6 +9,7 @@ import { X } from 'lucide-react'
 import { useStore } from '../store'
 import { t } from '../utils/i18n'
 import OrfeoMark from './OrfeoMark'
+import { DragGrip } from './DragGrip'
 import { useFocusTrap } from '../hooks/useFocusTrap'
 import { modalCloseButtonStyle, modalCloseButtonHoverColor, modalCloseButtonIdleColor } from '../utils/modalCloseButtonStyle'
 import { SettingsDropdown } from './Settings/controls'
@@ -145,7 +146,10 @@ export default function ExportAudioDialog({ path, name, onClose }: { path: strin
           '--_modal-shadow': 'var(--elevation-modal)', ...(pos ? { position: 'fixed', left: pos.x, top: pos.y } : {}) } as CSSProperties}
         onMouseDown={e => e.stopPropagation()}>
         <div onMouseDown={startDrag} style={{ display: 'grid', gridTemplateColumns: 'auto minmax(0, 1fr) auto', alignItems: 'center', gap: 6, cursor: 'grab' }}>
-          <OrfeoMark height={22} />
+          <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+            <DragGrip />
+            <OrfeoMark height={22} />
+          </span>
           <span style={{ fontFamily: 'var(--font-mono)', fontSize: 14, color: 'var(--text-amber)', letterSpacing: '0.08em', textTransform: 'uppercase' }}>{t`Export to audio`}</span>
           <button type="button" onClick={close} aria-label={t`Close`} style={modalCloseButtonStyle}
             onMouseEnter={e => { e.currentTarget.style.color = modalCloseButtonHoverColor }}

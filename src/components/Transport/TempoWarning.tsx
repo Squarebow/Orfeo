@@ -3,6 +3,8 @@ import { createPortal } from 'react-dom'
 import { useStore } from '../../store'
 import { t } from '../../utils/i18n'
 import Tooltip from '../Tooltip'
+import { DragGrip } from '../DragGrip'
+import { useDragAnywhere } from '../Practice/practiceBar'
 import { useMenuDismiss } from '../ContextMenu'
 import { warningVisible } from '../../utils/tempoWarningRules'
 import { armTapSession, fmtSongTime } from '../../utils/tapTempoSession'
@@ -40,6 +42,7 @@ export function TempoWarning({ anchor }: { anchor: 'pad' | 'key' }) {
   const closedAt = useRef(0)
   const close = useCallback(() => { closedAt.current = performance.now(); setPanel(null) }, [])
   useMenuDismiss(!!panel, panelRef, close)
+  const { off, dragProps } = useDragAnywhere('tempo-warning')
 
   if ((anchor === 'pad') !== padOn) return null
   if (!visible || !hasMidi || !trust?.flagged || tapping || !key) return null
@@ -81,17 +84,21 @@ export function TempoWarning({ anchor }: { anchor: 'pad' | 'key' }) {
       </Tooltip>
       {panel && createPortal(
         <div
+          {...dragProps}
           ref={panelRef}
           className="app-no-drag orfeo-modal-glow"
           role="dialog"
           aria-label={t`Tempo looks off`}
           style={{
-            position: 'fixed', top: panel.y, left: panel.x, transform: 'translateX(-50%)', zIndex: 9400, width: 300,
+            position: 'fixed', top: panel.y + off.y, left: panel.x + off.x, transform: 'translateX(-50%)', zIndex: 9400, width: 300,
             background: 'var(--bg-tooltip)', border: '1px solid var(--accent-amber-strong)', borderRadius: 'var(--radius-md)',
-            padding: '10px 12px', display: 'flex', flexDirection: 'column', gap: 8, fontSize: 'var(--text-xs)', color: 'var(--text-default)',
+            padding: '10px 12px', display: 'flex', flexDirection: 'column', gap: 8, fontSize: 'var(--text-xs)', color: 'var(--text-default)', cursor: 'grab',
           }}
         >
-          <span style={{ fontSize: 9, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--text-amber)' }}>{t`Tempo looks off`}</span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+            <DragGrip />
+            <span style={{ fontSize: 9, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--text-amber)' }}>{t`Tempo looks off`}</span>
+          </div>
           <span style={{ lineHeight: 1.45 }}>{warningText(trust)}</span>
           <span style={{ color: 'var(--text-faint)', fontSize: 10, lineHeight: 1.4 }}>{t`Tap Tempo fixes this: park the playhead where it goes wrong and tap along. Your MIDI file isn't changed.`}</span>
           <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>

@@ -30,6 +30,10 @@ export const toolBtn = (disabled = false): CSSProperties => ({
   cursor: disabled ? 'default' : 'pointer', opacity: disabled ? 0.45 : 1, flexShrink: 0,
 })
 
+/** A list's heading and its items are one size: an item is never bigger than
+ *  the heading over it (19. 12., the user) */
+const POP_SIZE = 12
+
 /** One choice in a panel: a tick or a colour mark, its name, and a line under it */
 export function PopItem({ on, onClick, children, hint, disabled }: {
   on?: boolean; onClick: () => void; children: ReactNode; hint?: ReactNode; disabled?: boolean
@@ -43,7 +47,7 @@ export function PopItem({ on, onClick, children, hint, disabled }: {
         padding: '8px 14px', border: 'none', textAlign: 'left', cursor: disabled ? 'default' : 'pointer',
         background: hover && !disabled ? 'var(--bg-tile)' : 'none', opacity: disabled ? 0.45 : 1,
       }}>
-      <span style={{ display: 'flex', alignItems: 'center', gap: 8, fontFamily: 'var(--font-ui)', fontSize: 13,
+      <span style={{ display: 'flex', alignItems: 'center', gap: 8, width: '100%', fontFamily: 'var(--font-ui)', fontSize: POP_SIZE,
         color: on ? AMBER : hover && !disabled ? AMBER : 'var(--text-default)', fontWeight: on ? 600 : 400 }}>
         {children}
       </span>
@@ -52,7 +56,9 @@ export function PopItem({ on, onClick, children, hint, disabled }: {
   )
 }
 
-export const popHeading: CSSProperties = { ...featLabel, fontSize: 10, padding: '6px 14px 4px' }
+/** The title on top of a panel: one size in all of them (the playlist, what you hear) */
+export const popTitle: CSSProperties = { fontSize: 13, color: AMBER }
+export const popHeading: CSSProperties = { ...featLabel, fontSize: POP_SIZE, padding: '6px 14px 4px' }
 export function PopDivider() { return <div style={{ height: 1, background: 'var(--border)', margin: '4px 0' }} /> }
 
 /** Room for the widest of `options`, so a changing value never moves what

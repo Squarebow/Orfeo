@@ -590,6 +590,8 @@ interface OrfeoStore {
   /** the same song with other notes (Hands apart): tracks, mix, place, loop and tempo all stay */
   swapSongNotes: (midi: ParsedMidi) => void
   handSize: 'small' | 'medium' | 'large'   // for suggested fingering: how far the hand reaches
+  footerChord: 'toPlay' | 'youPlay'        // practice mode's footer: the chord to play next, or the one in the keys you hold
+  setFooterChord: (v: 'toPlay' | 'youPlay') => void
   toPlayShows: 'chords' | 'notes'          // practice mode's TO PLAY: the song's chords, or every note of your part
   setToPlayShows: (v: 'chords' | 'notes') => void
   setHandSize: (v: 'small' | 'medium' | 'large') => void
@@ -1388,7 +1390,7 @@ export const useStore = create<OrfeoStore>((set, get) => ({
   setPracticePlaybar: (practicePlaybar) => set({ practicePlaybar }),
   practiceFingering: true,
   setPracticeFingering: (practiceFingering) => set({ practiceFingering }),
-  fingerHints: false,
+  fingerHints: true,
   setFingerHints: (fingerHints) => set({ fingerHints }),
   handsApart: false,
   setHandsApart: (handsApart) => set({ handsApart }),
@@ -1403,6 +1405,8 @@ export const useStore = create<OrfeoStore>((set, get) => ({
     set({ midi: next, barStarts: (next as any)._barStarts ?? get().barStarts })
   },
   handSize: 'medium',
+  footerChord: 'toPlay',
+  setFooterChord: (footerChord) => set({ footerChord }),
   toPlayShows: 'chords',
   setToPlayShows: (toPlayShows) => set({ toPlayShows }),
   setHandSize: (handSize) => set({ handSize }),
@@ -1623,6 +1627,7 @@ async function restoreLibraryPrefs() {
     if (typeof prefs.handsApart === 'boolean') store.setHandsApart(prefs.handsApart)
     if (typeof prefs.octaveIn === 'boolean') store.setOctaveIn(prefs.octaveIn)
     if (prefs.handSize === 'small' || prefs.handSize === 'medium' || prefs.handSize === 'large') store.setHandSize(prefs.handSize)
+    if (prefs.footerChord === 'toPlay' || prefs.footerChord === 'youPlay') store.setFooterChord(prefs.footerChord)
     if (prefs.toPlayShows === 'chords' || prefs.toPlayShows === 'notes') store.setToPlayShows(prefs.toPlayShows)
     if (typeof prefs.saveTempoKeyChangesEnabled === 'boolean') store.setSaveTempoKeyChangesEnabled(prefs.saveTempoKeyChangesEnabled)
     if (typeof prefs.tapTempoPadEnabled === 'boolean') store.setTapTempoPadEnabled(prefs.tapTempoPadEnabled)
@@ -1871,6 +1876,7 @@ let _prevHandsApart: boolean | null = null
 let _prevOctaveIn: boolean | null = null
 let _prevHandSize: string | null = null
 let _prevToPlayShows: string | null = null
+let _prevFooterChord: string | null = null
 let _prevSaveTempoKeyChangesEnabled: boolean | null = null
 let _prevTapTempoPadEnabled: boolean | null = null
 let _prevTapTempoMode: string | null = null
@@ -1965,6 +1971,7 @@ const _unsubPrefs = useStore.subscribe((state) => {
     _prevOctaveIn = state.octaveIn
     _prevHandSize = state.handSize
     _prevToPlayShows = state.toPlayShows
+    _prevFooterChord = state.footerChord
     _prevSaveTempoKeyChangesEnabled = state.saveTempoKeyChangesEnabled
     _prevTapTempoPadEnabled = state.tapTempoPadEnabled
     _prevTapTempoMode = state.tapTempoMode
@@ -2062,6 +2069,7 @@ const _unsubPrefs = useStore.subscribe((state) => {
     state.octaveIn !== _prevOctaveIn ||
     state.handSize !== _prevHandSize ||
     state.toPlayShows !== _prevToPlayShows ||
+    state.footerChord !== _prevFooterChord ||
     state.saveTempoKeyChangesEnabled !== _prevSaveTempoKeyChangesEnabled ||
     state.tapTempoPadEnabled !== _prevTapTempoPadEnabled ||
     state.tapTempoMode !== _prevTapTempoMode ||
@@ -2151,6 +2159,7 @@ const _unsubPrefs = useStore.subscribe((state) => {
     _prevOctaveIn = state.octaveIn
     _prevHandSize = state.handSize
     _prevToPlayShows = state.toPlayShows
+    _prevFooterChord = state.footerChord
     _prevSaveTempoKeyChangesEnabled = state.saveTempoKeyChangesEnabled
     _prevTapTempoPadEnabled = state.tapTempoPadEnabled
     _prevTapTempoMode = state.tapTempoMode
@@ -2246,6 +2255,7 @@ const _unsubPrefs = useStore.subscribe((state) => {
       octaveIn: state.octaveIn,
       handSize: state.handSize,
       toPlayShows: state.toPlayShows,
+      footerChord: state.footerChord,
       saveTempoKeyChangesEnabled: state.saveTempoKeyChangesEnabled,
       tapTempoPadEnabled: state.tapTempoPadEnabled,
       tapTempoMode: state.tapTempoMode,

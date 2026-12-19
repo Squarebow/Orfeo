@@ -8,6 +8,7 @@ import { getPianoRollAreaRect, getPianoRollCenterX } from '../../utils/modalAnch
 import { modalCloseButtonStyle, modalCloseButtonHoverColor, modalCloseButtonIdleColor } from '../../utils/modalCloseButtonStyle'
 import { HAND_ASSIGN_GROUPS } from '../../utils/keyboardGroups'
 import OrfeoMark from '../OrfeoMark'
+import { DragGrip } from '../DragGrip'
 import { t } from '../../utils/i18n'
 import { keepUnsavedAround } from '../../utils/sessionSave'
 import { getLowConfidencePassages, estimateHandAccuracy } from '../../utils/handPreview'
@@ -503,7 +504,7 @@ export default function NoteEditorToolbar() {
           button's width — 168px was measured against the title's actual
           rendered width (logo 16 + gap 6 + "MIDI NOTE EDITOR" text ~133,
           i.e. ~155px) plus headroom (16. 12.: "NOTE AND LESSON EDITOR",
-          ~215px, so 236px), not against whatever happened to be in
+          ~215px, plus the drag grip, so 256px), not against whatever happened to be in
           the right column, so removing/adding a right-side icon can never
           make the title clip or throw off centering (see CLAUDE.md's CSS
           Grid layout convention). ──────────────────────────────────────── */}
@@ -512,9 +513,10 @@ export default function NoteEditorToolbar() {
           e.preventDefault()
           dragState.current = { startX: e.clientX, startY: e.clientY, startPosX: pos.x, startPosY: pos.y }
         }}
-        style={{ display: 'grid', gridTemplateColumns: '236px minmax(0,1fr) 236px', alignItems: 'center', minHeight: 32, padding: '4px 8px', gap: 6, cursor: 'grab' }}
+        style={{ display: 'grid', gridTemplateColumns: '256px minmax(0,1fr) 256px', alignItems: 'center', minHeight: 32, padding: '4px 8px', gap: 6, cursor: 'grab' }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
+          <DragGrip />
           <div style={{ display: 'flex', alignItems: 'center', flexShrink: 0 }}>
             <OrfeoMark height={16} />
           </div>

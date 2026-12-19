@@ -11,6 +11,8 @@ import { useStore } from '../store'
 import Tooltip from './Tooltip'
 import { t } from '../utils/i18n'
 import { SaveBadge } from './Transport/SaveBadge'
+import { DragGrip } from './DragGrip'
+import { useDragAnywhere } from './Practice/practiceBar'
 
 const STRIP_H       = 24
 const HANDLE_VIS_W  = 4   // drawn width — thin enough not to hide small selections
@@ -132,6 +134,7 @@ export default function LoopRegionStrip() {
   const [popupOpen, setPopupOpen] = useState(false)
   const [fromBar, setFromBar]     = useState(1)
   const [toBar, setToBar]         = useState(4)
+  const { off, dragProps } = useDragAnywhere('loop-bars')
 
   // ── Keep storeRef current ──────────────────────────────────────────────────
   useEffect(() => useStore.subscribe(s => { storeRef.current = s }), [])
@@ -540,26 +543,31 @@ on the waterfall above for precise timing.`}
             every other floating panel in the app (ScaleExplorer, FileInfoModal). */}
         {popupOpen && createPortal(
           <div
+            {...dragProps}
             ref={popupRef}
             className="orfeo-modal-glow"
             style={{
               position: 'fixed',
-              top: (iconBtnRef.current?.getBoundingClientRect().bottom ?? 0) + 4,
-              left: iconBtnRef.current?.getBoundingClientRect().left ?? 0,
+              top: (iconBtnRef.current?.getBoundingClientRect().bottom ?? 0) + 4 + off.y,
+              left: (iconBtnRef.current?.getBoundingClientRect().left ?? 0) + off.x,
               background: 'var(--bg)',
               border: '1px solid var(--border-popup)',
               borderRadius: 6,
               padding: '10px 12px',
               zIndex: 200,
-              width: 158,
+              width: 172,
               display: 'flex',
               flexDirection: 'column',
               gap: 10,
+              cursor: 'grab',
               '--_modal-shadow': 'var(--elevation-strip)',
             } as CSSProperties}
           >
             {/* Header */}
             <div style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: 6,
               fontSize: 9,
               color: 'var(--text-muted)',
               fontFamily: 'var(--font-ui)',
@@ -567,6 +575,7 @@ on the waterfall above for precise timing.`}
               textTransform: 'uppercase',
               letterSpacing: '0.1em',
             }}>
+              <DragGrip />
               {t`Bar Range`}
             </div>
 

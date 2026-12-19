@@ -17,7 +17,7 @@ import OrfeoLogo from '../OrfeoLogo'
 import VolumeKnob from '../VolumeKnob'
 import { QueueButton } from '../Transport/QueueButton'
 import { TBtn, BpmValue, TempoDisplayMenu, MetronomeMenu, METRO_MENU_WIDTH } from '../Transport/TopBar'
-import { AMBER, barIcon, featLabel, featValue, toolBtn, BarPop, popHeading, PopDivider, HandMarks, Reserve, ResetMark } from './practiceBar'
+import { AMBER, barIcon, featLabel, featValue, popTitle, toolBtn, BarPop, PopDivider, HandMarks, Reserve, ResetMark } from './practiceBar'
 import { useSession, toggleCard } from '../../practice/session'
 import { tickPath } from '../../practice/songTicks'
 import { songTitle, versionWords } from '../../utils/songTitle'
@@ -29,7 +29,7 @@ import {
 // ── Practice mode's header ───────────────────────────────────────────────────
 // Top line: PRACTICE MODE (beside the window's own buttons). Then one row:
 // ORFEO, the playlist, what you hear, key and tempo on the left; the song and
-// its playback in the middle; volume, bar, metronome, Fix hands and Exit on
+// its playback in the middle; volume, time signature, metronome, Fix hands and Exit on
 // the right. Under it, the song as a line of ticks (one every half second,
 // every tenth taller; amber as far as you've played) to move through it. Always there; a little lower while the song
 // plays, as a web page's header does once you scroll.
@@ -62,7 +62,6 @@ export default function PracticeTopBar() {
   const tracks = useStore(s => s.tracks)
   const playbackState = useStore(s => s.playbackState)
   const currentTime = useStore(s => s.currentTime)
-  const barStarts = useStore(s => s.barStarts)
   const bpm = useStore(s => s.bpm)
   const originalBpm = useStore(s => s.originalBpm)
   // Speed up gradually counts in percent: the tempo shows as a speed while it's on
@@ -106,7 +105,7 @@ export default function PracticeTopBar() {
   const practised = practisedHand()
   const mine = (tr: { practiceHand?: 'L' | 'R' }) => practised === 'B' || tr.practiceHand === practised
   const preset = band.length ? bandPreset(tracks) : 'piano'
-  const presetName: Record<BandPreset, string> = { piano: t`Piano only`, focus: t`Focus`, band: t`Band` }
+  const presetName: Record<BandPreset, string> = { piano: t`Piano`, focus: t`Focus`, band: t`Band` }
 
   // ── Tempo: where you are in the song (it may change along the way), at your speed
   const pct = speedPercent()
@@ -135,8 +134,6 @@ export default function PracticeTopBar() {
   const keyNames = ['—', ...[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].flatMap(semitone => [false, true].map(isMinor => formatKey({ semitone, isMinor, transpose: 0 }, noteNaming, accidentals)))]
   const metroOk = metronomeAllowed()
 
-  let bar = 1
-  for (let i = 0; i < barStarts.length; i++) { if (barStarts[i] <= currentTime + 1e-6) bar = i + 1; else break }
   const hasLoop = loopStart !== null && loopEnd !== null && loopEnd > loopStart
   const sigMap = (midi as any)?._timeSigMap as { num: number; den: number; time: number }[] | undefined
   const timeSig = sigMap?.length
@@ -195,9 +192,9 @@ export default function PracticeTopBar() {
           </Tooltip>
           {open === 'tracks' && (
             <BarPop anchor={tracksBtn.current} width={290} onClose={() => setOpen('')} label={t`What you hear`}>
-              <div style={popHeading}>{t`What you hear`}</div>
+              <div style={{ ...featLabel, ...popTitle, padding: '8px 14px 6px' }}>{t`What you hear during practice`}</div>
               <div style={{ display: 'flex', gap: 6, padding: '4px 14px 8px' }}>
-                {([['piano', Piano, t`Piano only`], ['focus', Eye, t`Focus`], ['band', Drum, t`Band`]] as const).map(([id, Icon, name]) => (
+                {([['piano', Piano, t`Piano`], ['focus', Eye, t`Focus`], ['band', Drum, t`Band`]] as const).map(([id, Icon, name]) => (
                   <Tooltip key={id} oneLine placement="bottom"
                     title={id === 'piano' ? t`Just your piano` : id === 'focus' ? t`The piano, bass and drums` : t`Every track`}>
                     <button className="app-no-drag" disabled={!band.length && id !== 'piano'} onClick={() => setBandPreset(id)}
@@ -337,7 +334,7 @@ export default function PracticeTopBar() {
               {/* how it went, when you want it (it never pops up by itself); the icon
                   pulses gently while there are words not read yet */}
               <Tooltip title={t`Practice log`} placement="bottom"
-                description={card ? t`A few words on how it went since you last pressed Play,\nclick to open.` : t`after you've played,\na few words on how it went.`}>
+                description={card ? t`A few words on how it went since you last pressed Play.` : t`After you've played, a few words on how it went.`}>
                 <button data-tour="practice-log" onClick={() => toggleCard()} disabled={!card && !hasLog} aria-pressed={cardOpen} aria-label={t`Practice log`}
                   style={{ ...toolBtn(!card), marginLeft: 18, gap: 6, height: 26 }}>
                   <UserRoundStar {...barIcon} size={16} className={cardNew ? 'orfeo-soft-pulse' : undefined} />
@@ -348,20 +345,11 @@ export default function PracticeTopBar() {
           </div>
         </div>
 
-        {/* ── Right: volume, bar, time signature, metronome, Fix hands, Exit (icons and values only) ── */}
+        {/* ── Right: volume, time signature, metronome, Fix hands, Exit (icons and values only) ── */}
         <div className="app-no-drag" style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 6, minWidth: 0 }}>
           <VolumeKnob bare />
-          <Tooltip title={t`Bar ${bar} of ${barStarts.length}`} description={t`Position in the song,
-counted in bars.`} placement="bottom">
-            <div style={{ background: 'var(--bg-tile)', borderRadius: 4, padding: '4px 7px', display: 'flex', alignItems: 'baseline', margin: '0 8px' }}>
-              <span style={{ color: 'var(--topbar-bar-number)', fontFamily: 'var(--font-mono)', fontSize: 'var(--text-sm)', fontWeight: 700, lineHeight: 1, minWidth: '3ch', textAlign: 'right' }}>{bar}</span>
-              <span style={{ color: 'var(--topbar-bar-total)', fontFamily: 'var(--font-mono)', fontSize: 'var(--text-sm)', lineHeight: 1 }}>|{barStarts.length}</span>
-            </div>
-          </Tooltip>
-
           {/* the time signature where you are (it may change along the way), as in the normal top bar */}
-          <Tooltip title={t`Time signature: ${timeSig.num}/${timeSig.den}`} description={t`Number of beats in each bar,
-and which note value counts as one beat.`} placement="bottom">
+          <Tooltip title={t`Time signature: ${timeSig.num}/${timeSig.den}`} description={t`How many beats are in each bar, and which note counts as one beat.`} placement="bottom">
             <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', lineHeight: 1, padding: '0 6px' }}>
               <span style={{ color: 'var(--text-active)', fontFamily: 'var(--font-mono)', fontSize: 'var(--text-base)', fontWeight: 700 }}>{timeSig.num}</span>
               <div style={{ width: 14, height: 1, background: 'var(--topbar-timesig-divider)', margin: '2px 0' }} />
@@ -373,7 +361,7 @@ and which note value counts as one beat.`} placement="bottom">
             title={!metroOk ? t`Metronome off` : metronomeEnabled ? t`Metronome on` : t`Metronome off`}
             description={!metroOk
               ? (way === 'wait' ? t`No metronome in Wait for me: the song waits for you, so there is no beat to keep.` : t`No metronome at this level.`)
-              : countInEnabled ? t`Click to toggle metronome ON/OFF. Right-click for volume and count-in.` : t`Click to turn it ON, right-click \nfor volume and count-in.`}
+              : countInEnabled ? t`Click to toggle metronome ON/OFF. Right-click for volume and count-in.` : t`Click to turn it ON, right-click for volume and count-in.`}
             placement="bottom" disabled={!!metroMenu}>
             <button
               onClick={() => metroOk && useStore.getState().setMetronomeEnabled(!metronomeEnabled)}
@@ -406,8 +394,8 @@ and which note value counts as one beat.`} placement="bottom">
           {/* one button for the one Note & Lesson editor (17. 12., the user: the
               pencil and the wand opened the same tool) */}
           <Tooltip title={t`Note & Lesson editor`} description={lessonOpen
-            ? t`Fix notes and hands at the bars you were playing,\nor change the lesson's tempo and key.\nSave the lesson and you're back here.`
-            : t`Fix notes and hands at the bars you were playing.\nYou're back here when you close it.`} placement="bottom">
+            ? t`Fix notes and hands at the bars you were playing, or change the lesson's tempo and key. Save the lesson and you're back here.`
+            : t`Fix notes and hands at the bars you were playing. You're back here when you close it.`} placement="bottom">
             <button data-tour="practice-fix" onClick={() => (lessonOpen ? editLessonFromPractice() : fixHandsFromPractice())} style={toolBtn()} aria-label={t`Note & Lesson editor`}><WandSparkles {...barIcon} size={20} /></button>
           </Tooltip>
           <Tooltip title={t`Exit practice mode`} oneLine placement="bottom">

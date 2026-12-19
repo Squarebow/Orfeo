@@ -7,6 +7,7 @@ import { formatChordSuffix, detectChordStructured, localizeChord } from '../util
 import type { NoteNaming, Accidentals, ChordNamingStyle } from '../types'
 import SpeedControl from './SpeedControl'
 import OrfeoMark from './OrfeoMark'
+import { DragGrip } from './DragGrip'
 import ChevronPlayIcon from './ChevronPlayIcon'
 import { useFocusTrap } from '../hooks/useFocusTrap'
 import { getKeyboardHeaderTop } from '../utils/modalAnchors'
@@ -1029,6 +1030,7 @@ export default function ScaleExplorer() {
         cursor: 'grab', userSelect: 'none',
       }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
+          <DragGrip />
           <OrfeoMark height={22} />
           <span style={{ fontFamily: 'var(--font-ui)', fontSize: 14, fontWeight: 700, color: 'var(--text-amber)', letterSpacing: '0.14em', textTransform: 'uppercase' }}>
             {t`Scales Explorer`}

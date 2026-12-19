@@ -127,12 +127,13 @@ function setToPlay(notes: number[], chord: string | null = null) {
   useToPlay.setState({ notes, chord })
 }
 /** The song's chord at song time `t` (the last chord change at or before it) */
-function songChordAt(t: number): string | null {
+export function songChordEventAt(t: number) {
   const seq = useStore.getState().chordSequence
   let lo = 0, hi = seq.length
   while (lo < hi) { const m = (lo + hi) >> 1; if (seq[m].time <= t + 1e-6) lo = m + 1; else hi = m }
-  return lo > 0 ? seq[lo - 1].name || null : null
+  return lo > 0 ? seq[lo - 1] : null
 }
+const songChordAt = (t: number): string | null => songChordEventAt(t)?.name || null
 
 // ── The keys the song waits for, pulsing on the on-screen keyboard ──────────
 // While the song waits, the notes it waits for (a chord together) pulse slowly

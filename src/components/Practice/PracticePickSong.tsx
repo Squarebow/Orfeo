@@ -11,6 +11,7 @@ import { songTitle } from '../../utils/songTitle'
 import { useSongVersions, hasVersionSwitch, switchVersion, VERSION_KINDS, type VersionKind } from '../../practice/songVersions'
 import { AMBER, featLabel, UNDER_HEADER, useDragAnywhere } from './practiceBar'
 import { cardText, cardSection, cardDivider, btnMain, btnSecond } from '../LessonArranger/cardStyles'
+import { DragGrip } from '../DragGrip'
 
 // ── Practice mode with no song ready to practise open: pick one from the
 // practice queue (also in the header's Playlist). Says why the open song can't
@@ -54,6 +55,7 @@ export default function PracticePickSong() {
       '--_modal-shadow': 'var(--elevation-popover)',
     } as React.CSSProperties}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '0 16px 8px' }}>
+        <DragGrip />
         <ListMusic size={18} strokeWidth={1.6} color={AMBER} />
         <span style={{ ...featLabel, fontSize: 13 }}>{t`Pick a song to practise`}</span>
         <button onClick={() => leavePractice()} aria-label={t`Leave practice mode`} title={t`Leave practice mode (Esc)`} style={{ marginLeft: 'auto', background: 'none', border: 'none', padding: 2, cursor: 'pointer', color: 'var(--text-muted)', display: 'flex' }}><X size={14} /></button>

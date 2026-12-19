@@ -15,6 +15,8 @@ import { usePractice } from '../../practice/practiceMode'
 import { ContextMenu, ContextMenuItem } from '../ContextMenu'
 import { outputLatencySec } from '../../audio/engine'
 import { isShown } from '../../utils/trackShown'
+import { mergeKeyLights } from '../../utils/keyboardLights'
+import { lockChord } from '../../utils/lockChord'
 import { t } from '../../utils/i18n'
 import { useKeyFingers } from '../../practice/keyFingers'
 import { useWaitPulse } from '../../practice/practiceLights'
@@ -377,33 +379,11 @@ export default function Keyboard() {
     // a locked chord and an Explorer never light the keyboard at once
     if (chordExplorerOpen || scaleExplorerOpen) { setChordCtxMenu(null); return }
     const { realMidi, displayName, inversionCount } = chordCtxMenu
-    // ── The real voicing from the file (built in handleChordContextMenu).
-    // Clamp to the current keyboard's playable range as a safety net; a
-    // portable keyboard moves the outside notes onto it by octaves instead. ──
-    const { min, max } = targetRange({ keyboardSize, keyboardOctave })
-    const fold = foldRange({ keyboardSize, keyboardOctave })
-    const midiNotes = fold
-      ? [...new Set(realMidi.map(m => foldIntoRange(m, min, max)))]
-      : realMidi.filter(m => m >= min && m <= max)
-    if (midiNotes.length > 0) {
-      // ── Lock-a-chord is a single detached chord being studied while
-      // paused, not song playback — a tool, so amber (--lock-chord-color),
-      // never the source-track / LH-RH colors the song's own notes keep
-      // ("Reflect on keyboard"), so the two read apart on keys they share
-      // (see allActiveColors below). An Explorer uses amber too, so the two
-      // never show at once: opening one lets go of the lock. ─────────────
-      const colors = new Map(midiNotes.map(m => [m, 'var(--lock-chord-color)'] as [number, string]))
-      // ── Setting lockedKeys is enough — LockedChordModal auto-opens itself
-      // via its own effect watching lockedKeys.size, same as Shift+Click. ────
-      setLockedKeysStore(new Set(midiNotes), colors)
-      useStore.getState().setOriginalLockedChordName(displayName)
-      // Real inversion + distinct-note count so the modal labels it "D7/A 2ⁿᵈ
-      // inv" exactly as the playback display did, not a bare root-position "D7".
-      useStore.getState().setLockedInversionCount(inversionCount)
-      useStore.getState().setLockedChordNoteCount(new Set(midiNotes.map(m => m % 12)).size)
-    }
+    // the real voicing from the file, with its real inversion, so the window
+    // names it exactly as the chord display did
+    lockChord(realMidi, displayName, inversionCount)
     setChordCtxMenu(null)
-  }, [chordCtxMenu, keyboardSize, keyboardOctave, setLockedKeysStore, chordExplorerOpen, scaleExplorerOpen])
+  }, [chordCtxMenu, chordExplorerOpen, scaleExplorerOpen])
 
   const handleOpenChordInExplorer = useCallback(() => {
     if (!chordCtxMenu) return
@@ -489,31 +469,6 @@ export default function Keyboard() {
   // name an octave (or more) in, fainter — so all of the music still shows ──
   const fold = useMemo(() => foldRange({ keyboardSize, keyboardOctave }), [keyboardSize, keyboardOctave])
 
-  const allActiveKeysRaw = useMemo(() => {
-    const merged = new Set(activeKeys)
-    lockedKeys.forEach(k => merged.add(k))
-    explorerKeys.forEach(k => merged.add(k))
-    reflectKeys.forEach(k => merged.add(k))
-    return merged
-  }, [activeKeys, lockedKeys, explorerKeys, reflectKeys])
-  // folded key → the note it stands for (only keys not lit by a note of their own)
-  const foldedFrom = useMemo(() => {
-    const m = new Map<number, number>()
-    if (!fold) return m
-    allActiveKeysRaw.forEach(k => {
-      if (k >= fold.min && k <= fold.max) return
-      const f = foldIntoRange(k, fold.min, fold.max)
-      if (!allActiveKeysRaw.has(f) && !m.has(f)) m.set(f, k)
-    })
-    return m
-  }, [allActiveKeysRaw, fold])
-  const allActiveKeys = useMemo(() => {
-    if (foldedFrom.size === 0) return allActiveKeysRaw
-    const merged = new Set(allActiveKeysRaw)
-    foldedFrom.forEach((_from, k) => merged.add(k))
-    return merged
-  }, [allActiveKeysRaw, foldedFrom])
-
   // "Reflect on keyboard" — the paused song's notes in their own track (or
   // left/right hand) colours, exactly as playback lights them: amber belongs
   // to the tools (Explorers, glissando), so a chord auditioned over a paused
@@ -533,15 +488,31 @@ export default function Keyboard() {
     return m
   }, [reflectSounding, trackStates, homogeneousTracks, noteEditorActiveForColours])
 
-  const allActiveColors = useMemo(() => {
-    const merged = new Map(activeKeyColors)
-    // the song first, then the tools over it: Explorer tiles, then a locked
-    // chord's pink, which stays the visible one on a shared key
-    reflectColors.forEach((c, k) => merged.set(k, c))
-    explorerKeyColors.forEach((c, k) => merged.set(k, c))
-    lockedColors.forEach((c, k) => merged.set(k, c))
+  // one merge for keys and colours (utils/keyboardLights.ts): a locked chord
+  // stands alone, the paused song's notes don't light around it
+  const { keys: allActiveKeysRaw, colors: allActiveColors } = useMemo(() => mergeKeyLights({
+    active: { keys: activeKeys, colors: activeKeyColors },
+    song: { keys: reflectKeys, colors: reflectColors },
+    explorer: { keys: explorerKeys, colors: explorerKeyColors },
+    locked: { keys: lockedKeys, colors: lockedColors },
+  }), [activeKeys, activeKeyColors, reflectKeys, reflectColors, explorerKeys, explorerKeyColors, lockedKeys, lockedColors])
+  // folded key → the note it stands for (only keys not lit by a note of their own)
+  const foldedFrom = useMemo(() => {
+    const m = new Map<number, number>()
+    if (!fold) return m
+    allActiveKeysRaw.forEach(k => {
+      if (k >= fold.min && k <= fold.max) return
+      const f = foldIntoRange(k, fold.min, fold.max)
+      if (!allActiveKeysRaw.has(f) && !m.has(f)) m.set(f, k)
+    })
+    return m
+  }, [allActiveKeysRaw, fold])
+  const allActiveKeys = useMemo(() => {
+    if (foldedFrom.size === 0) return allActiveKeysRaw
+    const merged = new Set(allActiveKeysRaw)
+    foldedFrom.forEach((_from, k) => merged.add(k))
     return merged
-  }, [activeKeyColors, lockedColors, explorerKeyColors, reflectColors])
+  }, [allActiveKeysRaw, foldedFrom])
 
   const getColor = (midi: number): string | null => {
     if (!allActiveKeys.has(midi)) return null

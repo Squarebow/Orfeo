@@ -9,6 +9,7 @@ import { useFocusTrap } from '../hooks/useFocusTrap'
 import { t } from '../utils/i18n'
 import { modalCloseButtonStyle } from '../utils/modalCloseButtonStyle'
 import { parseInline, parseLicenseMarkdown, type Block } from '../utils/licenseMarkdown'
+import { DragGrip } from './DragGrip'
 
 type Texts = { orfeo: string; thirdParty: string }
 
@@ -126,7 +127,10 @@ function LicensesWindow({ onClose }: { onClose: () => void }) {
           background: 'var(--bg-modal)', border: '1px solid var(--border2)', borderRadius: 'var(--radius-lg)', padding: '16px 18px', fontFamily: 'var(--font-ui)',
           ...(pos ? { position: 'fixed', left: pos.x, top: pos.y } : {}) }}>
         <div onMouseDown={startDrag} style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto', alignItems: 'center', gap: 12, cursor: 'grab' }}>
-          <span style={{ fontFamily: 'var(--font-mono)', fontSize: 14, color: 'var(--text-amber)', letterSpacing: '0.08em', textTransform: 'uppercase' }}>{t`Licenses`}</span>
+          <span style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
+            <DragGrip />
+            <span style={{ fontFamily: 'var(--font-mono)', fontSize: 14, color: 'var(--text-amber)', letterSpacing: '0.08em', textTransform: 'uppercase' }}>{t`Licenses`}</span>
+          </span>
           <button onClick={onClose} aria-label={t`Close`} style={modalCloseButtonStyle}><X size={14} /></button>
         </div>
         <p style={{ margin: '8px 0 10px', ...paragraphFont, fontSize: 'var(--text-sm)', lineHeight: 1.5, color: 'var(--text-default)' }}>

@@ -2,6 +2,8 @@ import { Star, Heart, X } from 'lucide-react'
 import { useSupportNote, requestStoreReview, closeSupportNote } from '../hooks/useSupportNote'
 import Tooltip from './Tooltip'
 import { t } from '../utils/i18n'
+import { DragGrip } from './DragGrip'
+import { useDragAnywhere } from './Practice/practiceBar'
 
 // ── "Enjoying Orfeo?" — a small note in the corner every 5th launch (see
 // hooks/useSupportNote.ts), switchable in Settings › Appearance.
@@ -39,20 +41,23 @@ const btn = (primary: boolean): React.CSSProperties => ({
 export function SupportNote() {
   const open = useSupportNote((s) => s.noteOpen)
   const store = useSupportNote((s) => s.preview?.store ?? s.store)
+  const { off, dragProps } = useDragAnywhere('support-note')
   if (!open) return null
   const visit = (url: string) => { closeSupportNote('later'); window.electronAPI.openExternal(url) }
   return (
     <div
+      {...dragProps}
       role="dialog"
       aria-label={t`Enjoying Orfeo?`}
       style={{
-        position: 'fixed', right: 24, bottom: 32, zIndex: 9900, width: store ? 340 : 400,
+        position: 'fixed', right: 24 - off.x, bottom: 32 - off.y, zIndex: 9900, width: store ? 340 : 400,
         background: 'var(--bg-modal)', border: '1px solid var(--border2)',
         borderRadius: 'var(--radius-lg)', padding: '14px 16px',
-        boxShadow: '0 4px 16px rgba(0,0,0,0.5)', fontFamily: 'var(--font-ui)',
+        boxShadow: '0 4px 16px rgba(0,0,0,0.5)', fontFamily: 'var(--font-ui)', cursor: 'grab',
       }}>
       <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto', alignItems: 'center', marginBottom: 8 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 7, color: 'var(--text-amber)', fontFamily: 'var(--font-ui)', fontSize: 'var(--text-sm)', fontWeight: 600 }}>
+          <DragGrip />
           <Star size={13} strokeWidth={1.5} />
           {t`Enjoying Orfeo?`}
         </div>

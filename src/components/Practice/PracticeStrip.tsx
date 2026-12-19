@@ -1,14 +1,17 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { Piano, Hand, History, MonitorUp, FoldVertical, Hourglass, Volume2, VolumeX, Check, Layers } from 'lucide-react'
+import { useEffect, useLayoutEffect, useRef, useState, type DependencyList, type ReactNode } from 'react'
+import { Piano, Spotlight, Hand, History, FoldVertical, Hourglass, Ear, EarOff, Check, Layers, Columns3, SixteenthNotes, SquareAxisHorizontal, Numbers, type LucideIcon } from 'lucide-react'
 import { useStore } from '../../store'
 import { useMidiSettings } from '../../store/midiSettings'
 import { detectChord, localizeChord } from '../../utils/chordDetection'
 import { getNoteName } from '../../utils/noteNames'
 import { useToPlay } from '../../practice/practiceLights'
+import { chordForKeyboard, type ShownChord } from '../../practice/chordForKeyboard'
+import { lockChord } from '../../utils/lockChord'
 import { modelName } from '../../utils/midiDeviceNames'
 import { t } from '../../utils/i18n'
 import Tooltip from '../Tooltip'
 import MidiIcon from '../MidiIcon'
+import { ContextMenu, ContextMenuItem, ContextMenuDivider, useMenuDismiss } from '../ContextMenu'
 import { usePractice, setHearMine, fixHandsFromPractice, type PracticeWay, type PracticeHand, type PracticeView } from '../../practice/practiceMode'
 import { useSession } from '../../practice/session'
 import { RAMP_ROUNDS, RAMP_START, RAMP_STEP } from '../../practice/take'
@@ -41,9 +44,29 @@ function useChordName(notes: number[] | Set<number>, settle = 0): string {
   return name
 }
 
-// The centre of the footer: the chord your part plays next (as the keys light
-// up) beside the chord in the keys you're holding
+// Where you are, in bars (19. 12.: from the header to here, beside the chord)
+function BarCount() {
+  const total = useStore(s => s.barStarts.length)
+  const bar = useStore(s => {
+    let lo = 0, hi = s.barStarts.length
+    while (lo < hi) { const m = (lo + hi) >> 1; if (s.barStarts[m] <= s.currentTime + 1e-6) lo = m + 1; else hi = m }
+    return Math.max(1, lo)
+  })
+  return (
+    <Tooltip title={t`Bar ${bar} of ${total}`} description={t`Where you are in the song, counted in bars.`} placement="top">
+      <div data-practice-bar style={{ background: 'var(--bg-tile)', borderRadius: 4, height: 28, boxSizing: 'border-box', padding: '0 9px', display: 'flex', alignItems: 'center', fontFamily: 'var(--font-mono)', fontSize: 'var(--text-base)', lineHeight: 1 }}>
+        <span style={{ color: 'var(--topbar-bar-number)', fontWeight: 700, minWidth: `${Math.max(2, String(total).length)}ch`, textAlign: 'right' }}>{bar}</span>
+        <span style={{ color: 'var(--topbar-bar-total)' }}>|{total}</span>
+      </div>
+    </Tooltip>
+  )
+}
+
+// The centre of the footer: one chord, the one your part plays next (as the
+// keys light up) or the one in the keys you're holding. Right-click chooses
+// which, and shows the chord on the keyboard to go through its inversions
 function Chords() {
+  const which = useStore(s => s.footerChord)
   // the song's chord (steady through fast runs), or every note of your part (Settings › Practice)
   const shows = useStore(s => s.toPlayShows)
   const toPlayNotes = useChordName(useToPlay(s => s.notes))
@@ -52,25 +75,83 @@ function Chords() {
   const toPlay = shows === 'notes' ? toPlayNotes : songChord ?? ''
   // read a moment after the last key change, so a rolled chord doesn't flicker
   const youPlay = useChordName(useStore(s => s.midiHeldKeys), 40)
-  const name = (v: string, colour: string) => (
-    <span style={{ fontFamily: 'var(--font-ui)', fontSize: 20, fontWeight: 700, color: colour, minWidth: 72, textAlign: 'left', whiteSpace: 'nowrap' }}>{v || '—'}</span>
-  )
+  const name = which === 'toPlay' ? toPlay : youPlay
+  const label = which === 'toPlay' ? t`To play:` : t`You play:`
+  const playing = useStore(s => s.playbackState === 'playing')
+  const anchor = useRef<HTMLDivElement>(null)
+  // the chord as it was when the menu opened (the keys you hold may be let go before you choose)
+  const [menu, setMenu] = useState<{ x: number; y: number; chord: ShownChord | null } | null>(null)
+  const what = which === 'youPlay' ? t`The chord in the keys you're holding.`
+    : shows === 'notes' ? t`What your part plays next.` : t`The song's chord where your next notes are.`
   return (
-    <div data-tour="practice-chords" style={{ justifySelf: 'center', display: 'flex', alignItems: 'center', gap: 28 }}>
-      <Tooltip title={t`To play`} description={shows === 'notes' ? t`The notes your part plays next, as its keys light up (a chord's name, or a single note's).
-Settings › Practice: Chords, for the song's chords instead.` : t`The song's chord where your next notes are, as the chord display reads it.
-Settings › Practice: Every note, for each note of your part.`} placement="top">
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <span style={featLabel}>{t`To play:`}</span>{name(toPlay, AMBER)}
+    <div data-tour="practice-chords" style={{ justifySelf: 'center', display: 'flex', alignItems: 'center', gap: 20 }}>
+      <BarCount />
+      <Tooltip title={which === 'toPlay' ? t`To play` : t`You play`} placement="top" disabled={!!menu}
+        description={what + ' ' + (playing ? t`Pause, then right-click to show it on the keyboard.` : t`Right-click to show it on the keyboard.`)}>
+        <div ref={anchor} style={{ display: 'flex', alignItems: 'center', gap: 10, height: 34 }}
+          onContextMenu={e => {
+            e.preventDefault()
+            const r = e.currentTarget.getBoundingClientRect()
+            setMenu({ x: r.left, y: r.top - 6, chord: chordForKeyboard(which) })
+          }}>
+          <Reserve options={[t`To play:`, t`You play:`].map((x, i) => <span key={i} style={featLabel}>{x}</span>)} align="end"><span style={featLabel}>{label}</span></Reserve>
+          <span style={{ fontFamily: 'var(--font-ui)', fontSize: 20, fontWeight: 700, color: 'var(--text-active)', minWidth: 96, textAlign: 'left', whiteSpace: 'nowrap' }}>{name || '—'}</span>
         </div>
       </Tooltip>
-      <Tooltip title={t`You play`} description={t`The chord in the keys you're holding on your keyboard right now.`} placement="top">
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <span style={featLabel}>{t`You play:`}</span>{name(youPlay, 'var(--text-active)')}
-        </div>
-      </Tooltip>
+      {menu && <ChordMenu {...menu} which={which} playing={playing} onClose={() => setMenu(null)} />}
     </div>
   )
+}
+
+function ChordMenu({ x, y, chord, which, playing, onClose }: { x: number; y: number; chord: ShownChord | null; which: 'toPlay' | 'youPlay'; playing: boolean; onClose: () => void }) {
+  const ref = useRef<HTMLDivElement>(null)
+  useMenuDismiss(true, ref, onClose)
+  const item = (v: 'toPlay' | 'youPlay', label: string) => (
+    <ContextMenuItem onClick={() => { useStore.getState().setFooterChord(v); onClose() }}>
+      <Check size={11} style={{ visibility: which === v ? 'visible' : 'hidden', flexShrink: 0 }} />
+      {label}
+    </ContextMenuItem>
+  )
+  return (
+    <ContextMenu ref={ref} x={x} y={y} up minWidth={170} ariaLabel={t`Chord`} className="app-no-drag">
+      {item('toPlay', t`To play`)}
+      {item('youPlay', t`You play`)}
+      <ContextMenuDivider />
+      <ContextMenuItem disabled={!chord || playing} onClick={() => { if (chord) lockChord(chord.notes, chord.name, chord.inversion); onClose() }}>
+        <Piano size={11} style={{ flexShrink: 0 }} />{t`Show on keyboard`}
+      </ContextMenuItem>
+    </ContextMenu>
+  )
+}
+
+// A side of the footer keeps to its third of the bar: where its words don't fit
+// (a narrow window, Speed up's count on), the labels go and the icons and
+// values stay; each still names itself on hover.
+// 0: everything; 1: no labels; 2: the rest short too
+function useCompact(deps: DependencyList) {
+  const ref = useRef<HTMLDivElement>(null)
+  const [compact, setCompact] = useState<0 | 1 | 2>(0)
+  const [, remeasure] = useState(0)
+  // something changed what's there, or the room for it: the words first, again
+  // (before the measuring below, so the measuring has the last word)
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useLayoutEffect(() => { setCompact(0) }, deps)
+  useLayoutEffect(() => {
+    const el = ref.current
+    if (!el || compact === 2) return
+    // the children's own widths: a right-aligned row overflows to the left, where scrollWidth doesn't see it
+    const kids = [...el.children] as HTMLElement[]
+    const need = kids.reduce((w, k) => w + k.offsetWidth, 0) + Math.max(0, kids.length - 1) * (parseFloat(getComputedStyle(el).columnGap) || 0)
+    if (need > el.clientWidth + 1) setCompact(c => (c < 2 ? (c + 1) as 1 | 2 : c))
+  })
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const ro = new ResizeObserver(() => { setCompact(0); remeasure(n => n + 1) })   // also when it's 0 already
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [])
+  return [ref, compact] as const
 }
 
 export default function PracticeStrip() {
@@ -81,35 +162,21 @@ export default function PracticeStrip() {
   const set = usePractice.setState
   const [open, setOpen] = useState<'' | 'mode' | 'hands' | 'version' | 'view' | 'midi'>('')
   const refs = { mode: useRef<HTMLButtonElement>(null), hands: useRef<HTMLButtonElement>(null), version: useRef<HTMLButtonElement>(null), view: useRef<HTMLButtonElement>(null), midi: useRef<HTMLButtonElement>(null) }
+  const fingersOnKeys = useStore(s => s.practiceFingering) && fingerHints
+  const fingersOnScore = useStore(s => s.scoreOptions.fingering) && fingerHints
   const toggle = (n: typeof open) => setOpen(o => (o === n ? '' : n))
-  // ── The left side keeps to its third of the bar: where its words don't fit
-  // (a narrow window, Speed up's count on), the labels go and the icons and
-  // values stay; each still names itself on hover ──
-  const leftRef = useRef<HTMLDivElement>(null)
-  // 0: everything; 1: no labels; 2: also Speed up's count short and Wait as its icon
-  const [compact, setCompact] = useState<0 | 1 | 2>(0)
-  // something changed what's there, or the room for it: the words first, again
-  // (before the measuring below, so the measuring has the last word)
-  useLayoutEffect(() => { setCompact(0) }, [way, ramp, waitOn, hearMine, onlyHand, hand, trial, streak])
-  useLayoutEffect(() => {
-    const el = leftRef.current
-    if (el && compact < 2 && el.scrollWidth > el.clientWidth + 1) setCompact(c => (c < 2 ? (c + 1) as 1 | 2 : c))
-  })
-  useEffect(() => {
-    const el = leftRef.current
-    if (!el) return
-    const ro = new ResizeObserver(() => setCompact(0))
-    ro.observe(el)
-    return () => ro.disconnect()
-  }, [])
+  const [leftRef, compact] = useCompact([way, ramp, waitOn, hearMine, onlyHand, hand, trial, streak])
   const close = () => setOpen('')
 
   // ── The three ways of playing ──
-  const ways: Record<PracticeWay, { name: string; tip: string }> = {
-    practise: { name: t`Play along`, tip: t`Play with the song, one hand or both, at any tempo, with or without the metronome. Turn on Wait and the song waits for your notes, so you learn at your own pace.` },
-    wait: { name: t`Wait for me`, tip: t`Both hands. The song waits for every note at its own tempo, so you can learn it at your own pace.` },
-    perform: { name: t`Performance`, tip: t`Both hands. The song keeps going, as on stage. Three levels, from any tempo with a metronome to the song's own tempo with nothing else.` },
+  // "Wait" as it looks in the footer: its hourglass and its name, in amber
+  const waitWord = <span style={{ color: AMBER, whiteSpace: 'nowrap' }}><Hourglass size={11} strokeWidth={1.8} style={{ verticalAlign: '-1.5px', marginRight: 3 }} />{t`Wait`}</span>
+  const ways: Record<PracticeWay, { name: string; icon: LucideIcon; tip: ReactNode }> = {
+    practise: { name: t`Play along`, icon: Piano, tip: <>{t`Play with the song, one hand or both, at any tempo, with or without the metronome. Turn on`} {waitWord} {t`and the song waits for your notes, so you learn at your own pace.`}</> },
+    wait: { name: t`Wait for me`, icon: Piano, tip: t`Both hands. The song waits for every note at its own tempo, so you can learn it at your own pace.` },
+    perform: { name: t`Spotlight`, icon: Spotlight, tip: t`Both hands. The song keeps going, as on stage. Three levels, from any tempo with a metronome to the song's own tempo with nothing else.` },
   }
+  const WayIcon = ways[way].icon
   const levels: [1 | 2 | 3, string][] = [
     [1, t`Metronome and any tempo`],
     [2, t`No metronome, at most 20 % slower`],
@@ -156,11 +223,13 @@ export default function PracticeStrip() {
     tune: t`Not made yet. Leave practice mode, open the Playback Editor and choose Make it easier › With the tune on top.`,
   }
   // ── Views ──
-  const views: Record<PracticeView, { name: string; tip: string }> = {
-    roll: { name: t`Piano roll`, tip: t`The notes fall onto the keyboard.` },
-    split: { name: t`Split`, tip: t`The score above, the piano roll below it, half and half.` },
-    score: { name: t`Score`, tip: t`The notes written out, a page at a time.` },
+  const views: Record<PracticeView, { name: string; icon: LucideIcon; tip: string }> = {
+    roll: { name: t`Piano roll`, icon: Columns3, tip: t`The notes fall onto the keyboard.` },
+    split: { name: t`Split`, icon: SquareAxisHorizontal, tip: t`The score above, the piano roll below it, half and half.` },
+    score: { name: t`Score`, icon: SixteenthNotes, tip: t`The notes written out, a page at a time.` },
   }
+  const ViewIcon = views[view].icon
+  const [rightRef, compactRight] = useCompact([view, showVersions, versions.current])
   // ── Keyboards ──
   const allDevices = useMidiSettings(s => s.devices)
   const devices = allDevices.filter(d => d.connected)
@@ -183,25 +252,26 @@ export default function PracticeStrip() {
     }}>
       {/* ── Left: mode, hands, wait ── */}
       <div ref={leftRef} style={{ display: 'flex', alignItems: 'center', gap: compact === 2 ? 8 : compact ? 12 : 18, minWidth: 0 }}>
-        <Tooltip title={ways[way].name} description={ways[way].tip + '\n' + t`Click to choose how you play.`} placement="top" disabled={open === 'mode'}>
+        <Tooltip title={ways[way].name} body={ways[way].tip} placement="top" disabled={open === 'mode'}>
           <button ref={refs.mode} data-tour="practice-mode" onClick={() => toggle('mode')} style={toolBtn()} aria-label={t`Mode`} aria-expanded={open === 'mode'}>
-            <Piano {...barIcon} />
+            <WayIcon {...barIcon} />
             {!compact && <span style={featLabel}>{t`Mode:`}</span>}
-            <Reserve options={[ways.practise.name, t`Performance ${3}`].map((x, i) => <span key={i} style={featValue}>{x}</span>)}>
-              <span style={featValue}>{way === 'perform' ? t`Performance ${level}` : ways[way].name}</span>
+            <Reserve options={[ways.practise.name, t`Spotlight ${3}`].map((x, i) => <span key={i} style={featValue}>{x}</span>)}>
+              <span style={featValue}>{way === 'perform' ? t`Spotlight ${level}` : ways[way].name}</span>
             </Reserve>
           </button>
         </Tooltip>
         {open === 'mode' && (
           <BarPop anchor={refs.mode.current} up width={320} onClose={close} label={t`Mode`}>
             <div style={popHeading}>{t`How you play`}</div>
-            {/* two ways: Play along (with Wait, it's what Wait for me was) and Performance */}
-            {(['practise', 'perform'] as PracticeWay[]).map(id => (
-              <PopItem key={id} on={way === id} disabled={trial && id === 'perform'} onClick={() => { set({ way: id }); if (id !== 'perform') close() }}
-                hint={trial && id === 'perform' ? t`Performance is for a song that's a lesson: its hands checked and kept as two tracks.` : ways[id].tip}>
-                {id === 'practise' ? t`Play along & Wait for me` : ways[id].name}
+            {/* two ways: Play along (with Wait, it's what Wait for me was) and Spotlight (its id stays 'perform') */}
+            {(['practise', 'perform'] as PracticeWay[]).map(id => {
+              const Icon = ways[id].icon
+              return <PopItem key={id} on={way === id} disabled={trial && id === 'perform'} onClick={() => { set({ way: id }); if (id !== 'perform') close() }}
+                hint={trial && id === 'perform' ? t`Spotlight is for a song that's a lesson: its hands checked and kept as two tracks.` : ways[id].tip}>
+                <Icon size={14} color={AMBER} />{ways[id].name}
               </PopItem>
-            ))}
+            })}
             {way === 'perform' && (
               <>
                 <PopDivider />
@@ -215,7 +285,7 @@ export default function PracticeStrip() {
               <>
                 <PopDivider />
                 <PopItem on={ramp} onClick={() => set({ ramp: !ramp })}
-                  hint={t`Starts at ${RAMP_START} % of the song's tempo and goes up ${RAMP_STEP} % after every ${RAMP_ROUNDS} clean times round the loop (or through the song), up to the song's own tempo. Clean: nothing missed, at most one stray key, and the song never kept waiting. Off again: back to the speed you had.`}>
+                  hint={t`Starts at ${RAMP_START} % of the song's tempo and goes up ${RAMP_STEP} % after every ${RAMP_ROUNDS} clean times round the loop (or through the song), up to the song's own tempo.`}>
                   <History size={14} color={AMBER} />
                   <span style={{ flex: 1 }}>{t`Speed up`}</span>
                   <MiniSwitch on={ramp} />
@@ -282,7 +352,7 @@ export default function PracticeStrip() {
               <>
                 <PopDivider />
                 <PopItem on={apart} onClick={() => useStore.getState().setHandsApart(!apart)}
-                  hint={t`Where both hands play the same key, or the left hand reaches over the right, those notes move an octave apart: the right hand's up, the left hand's down. Only while you practise this rebuilt version; the song itself never changes.`}>
+                  hint={t`Your hands don't get in each other's way: where they would meet on the same keys, one of them plays an octave away. Your song stays as it is.`}>
                   <Hand size={14} color={AMBER} />
                   <span style={{ flex: 1 }}>{t`Hands apart`}</span>
                   <MiniSwitch on={apart} />
@@ -299,10 +369,10 @@ export default function PracticeStrip() {
 
         {way === 'practise' && (
           <Tooltip title={hearMine ? t`My part: heard` : t`My part: silent`} placement="top"
-            description={hearMine ? t`Your part plays quietly with you, as a guide.\nClick to play it on your own.` : t`Only you play your part.\nClick to hear it quietly with you, as a guide.`}>
+            description={hearMine ? t`Orfeo plays your part quietly with you, as a guide.` : t`Only you play your part. Click to hear it quietly with you.`}>
             <button data-tour="practice-mine" onClick={() => setHearMine(!hearMine)} style={toolBtn()} aria-pressed={hearMine} aria-label={t`My part`}>
-              {hearMine ? <Volume2 {...barIcon} /> : <VolumeX {...barIcon} />}
-              {!compact && <span style={featLabel}>{t`My part`}</span>}
+              {hearMine ? <Ear {...barIcon} /> : <EarOff {...barIcon} />}
+              {!compact && <span style={featValue}>{t`My part`}</span>}
             </button>
           </Tooltip>
         )}
@@ -336,12 +406,13 @@ export default function PracticeStrip() {
       <Chords />
 
       {/* ── Right: view, playbar, keyboard ── */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 14, minWidth: 0 }}>
+      <div ref={rightRef} style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: compactRight ? 8 : 14, minWidth: 0 }}>
         {showVersions && versions.current && (
           <Tooltip title={t`Version`} placement="top" disabled={open === 'version'}
-            description={t`Which version of the song you practise: as written, or rebuilt by Orfeo. Click to choose.`}>
+            description={t`Which version of the song you practise: as written, or rebuilt by Orfeo.`}>
             <button ref={refs.version} data-tour="practice-version" onClick={() => toggle('version')} style={toolBtn()} aria-label={t`Version`} aria-expanded={open === 'version'}>
               <Layers {...barIcon} />
+              {!compactRight && <span style={featLabel}>{t`Version:`}</span>}
               <Reserve options={VERSION_KINDS.map(k => <span key={k} style={featValue}>{versionName[k]}</span>)}>
                 <span style={featValue}>{versionName[versions.switching ?? versions.current]}</span>
               </Reserve>
@@ -361,40 +432,44 @@ export default function PracticeStrip() {
                 </PopItem>
               )
             })}
-            <div style={{ padding: '4px 14px 8px', fontSize: 11, lineHeight: 1.4, color: 'var(--text-dim)' }}>
-              {t`Each is its own file. Switching keeps your place and your loop.`}
-            </div>
           </BarPop>
         )}
 
-        <Tooltip title={views[view].name} description={views[view].tip + '\n' + t`Click to change the view.`} placement="top" disabled={open === 'view'}>
+        <Tooltip title={views[view].name} description={views[view].tip} placement="top" disabled={open === 'view'}>
           <button ref={refs.view} data-tour="practice-view" onClick={() => toggle('view')} style={toolBtn()} aria-label={t`View`} aria-expanded={open === 'view'}>
-            <MonitorUp {...barIcon} />
-            <span style={featLabel}>{t`View:`}</span>
-            <span style={featValue}>{views[view].name}</span>
+            <ViewIcon {...barIcon} />
+            {!compactRight && <span style={featLabel}>{t`View:`}</span>}
+            {compactRight < 2 && <span style={featValue}>{views[view].name}</span>}
           </button>
         </Tooltip>
         {open === 'view' && (
           <BarPop anchor={refs.view.current} up align="right" width={250} onClose={close} label={t`View`}>
             <div style={popHeading}>{t`View`}</div>
-            {(['roll', 'score', 'split'] as PracticeView[]).map(id => (
-              <PopItem key={id} on={view === id} disabled={trial && id !== 'roll'} onClick={() => { set({ view: id }); close() }}
-                hint={trial && id !== 'roll' ? t`The score needs the hands checked: it shows once the song is a lesson.` : views[id].tip}>{views[id].name}</PopItem>
-            ))}
-            {/* the same switch as Settings › Practice › Fingering */}
+            {(['roll', 'score', 'split'] as PracticeView[]).map(id => {
+              const Icon = views[id].icon
+              return <PopItem key={id} on={view === id} disabled={trial && id !== 'roll'} onClick={() => { set({ view: id }); close() }}
+                hint={trial && id !== 'roll' ? t`The score needs the hands checked: it shows once the song is a lesson.` : views[id].tip}>
+                <Icon size={14} color={view === id ? AMBER : 'var(--text-muted)'} />{views[id].name}
+              </PopItem>
+            })}
+            {/* where the finger numbers show (Settings › Practice › Fingering has the same two) */}
             <PopDivider />
-            <PopItem on={fingerHints} onClick={() => useStore.getState().setFingerHints(!fingerHints)}
-              hint={t`Orfeo's finger numbers where you haven't set your own. A suggestion, not the only right way.`}>
-              <Hand size={14} color={AMBER} />
-              <span style={{ flex: 1 }}>{t`Suggested fingering`}</span>
-              <MiniSwitch on={fingerHints} />
+            <div style={{ ...popHeading, display: 'flex', alignItems: 'center', gap: 8 }}><Numbers size={16} color={AMBER} />{t`Suggested fingering`}</div>
+            <PopItem on={fingersOnKeys} onClick={() => { useStore.getState().setPracticeFingering(!fingersOnKeys); if (!fingersOnKeys) useStore.getState().setFingerHints(true) }}>
+              <span style={{ flex: 1 }}>{t`Show on keyboard`}</span><MiniSwitch on={fingersOnKeys} />
             </PopItem>
+            <PopItem on={fingersOnScore} onClick={() => { const s = useStore.getState(); s.setScoreOptions({ fingering: !fingersOnScore }); if (!fingersOnScore) s.setFingerHints(true) }}>
+              <span style={{ flex: 1 }}>{t`Show on notation`}</span><MiniSwitch on={fingersOnScore} />
+            </PopItem>
+            <div style={{ padding: '4px 14px 8px', fontFamily: 'var(--font-ui)', fontSize: 11, letterSpacing: 'normal', lineHeight: 1.4, color: 'var(--text-muted)' }}>
+              {t`Orfeo's finger numbers where you haven't set your own. A suggestion, not the only right way.`}
+            </div>
           </BarPop>
         )}
 
         {view === 'roll' && (
           <Tooltip title={playbar ? t`Playbar: on` : t`Playbar: off`} placement="top"
-            description={t`The line where the notes meet the keys.\nOff, the notes fall straight onto the keyboard.`}>
+            description={t`The line where the notes meet the keys. Off, the notes fall straight onto the keyboard.`}>
             <button onClick={() => useStore.getState().setPracticePlaybar(!playbar)} style={{ ...toolBtn(), opacity: playbar ? 1 : 0.45 }} aria-pressed={playbar} aria-label={t`Playbar`}>
               <FoldVertical {...barIcon} />
             </button>

@@ -5,6 +5,7 @@ import { useStore } from '../../store'
 import { t } from '../../utils/i18n'
 import Tooltip from '../Tooltip'
 import OrfeoMark from '../OrfeoMark'
+import { DragGrip, ResizeGrip } from '../DragGrip'
 import LicensesLink from '../LicensesLink'
 import { GROUPS, SETTINGS, type SettingId } from './catalog'
 import { searchSettings, CARD_GAP } from './search'
@@ -130,6 +131,7 @@ export default function SettingsWindow() {
         <div onMouseDown={startDrag} style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 320px) minmax(0, 1fr)', alignItems: 'center',
           gap: 12, padding: '10px 14px', borderBottom: '1px solid var(--border2)', background: 'var(--bg-modal-header)' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
+            <DragGrip />
             <OrfeoMark height={18} />
             <span style={{ fontSize: 'var(--text-lg)', color: 'var(--text-default)', fontWeight: 600 }}>{t`Settings`}</span>
           </div>
@@ -241,10 +243,7 @@ export default function SettingsWindow() {
         </div>
       </div>
       {/* edges and corners to resize by, and a small grip as a hint */}
-      <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden
-        style={{ position: 'absolute', right: 5, bottom: 5, pointerEvents: 'none', color: 'var(--text-dimmest)' }}>
-        <path d="M9 3 3 9M9 7 7 9" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
-      </svg>
+      <ResizeGrip />
       {RESIZE_EDGES.map(edge => (
         <div key={edge} onMouseDown={startResize(edge)} onDoubleClick={resetFrame} aria-hidden
           style={{ position: 'absolute', cursor: RESIZE_CURSOR[edge], ...RESIZE_HANDLE[edge] }} />

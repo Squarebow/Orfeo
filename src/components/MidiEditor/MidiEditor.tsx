@@ -19,6 +19,7 @@ import { TRACK_COLOR_PALETTE, pianoFamilyColor, distinctTrackColor } from '../..
 import { handHex } from '../../utils/handPalette'
 import { modalCloseButtonStyle, modalCloseButtonHoverColor, modalCloseButtonIdleColor } from '../../utils/modalCloseButtonStyle'
 import OrfeoMark from '../OrfeoMark'
+import { DragGrip } from '../DragGrip'
 import { useStore, playerTrackFlags } from '../../store'
 import { parseMidiBuffer } from '../../utils/midiParser'
 import { detectKeyFromTracks, parseKeySignature } from '../../utils/keyDetection'
@@ -1793,7 +1794,8 @@ export default function MidiEditor() {
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
-          <div style={{ flexShrink: 0, display: 'flex', alignItems: 'center' }}>
+          <div style={{ flexShrink: 0, display: 'flex', alignItems: 'center', gap: 7 }}>
+            <DragGrip />
             <OrfeoMark height={22} />
           </div>
           {PRACTICE_PREP_VISIBLE ? (

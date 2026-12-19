@@ -72,7 +72,7 @@ export function tourSteps(id: TourId): TourStep[] {
       text: t`Your piano alone or with the band. Slow the song down while you learn it (it shows how far, as a share of the song's own tempo), and move it up or down a semitone at a time.` },
     { title: t`How you practise`, side: 'top', targets: ['practice-mode', 'practice-hands', 'practice-mine', 'practice-wait'], oneRing: true,
       teaser: t`One hand or both, and let the song wait.`,
-      text: t`Play along, or Performance when you know it. One hand at a time (Orfeo plays the other) or both. Turn on Wait and the song waits for your notes, so you learn at your own pace.` },
+      text: t`Play along, or Spotlight when you know it. One hand at a time (Orfeo plays the other) or both. Turn on Wait and the song waits for your notes, so you learn at your own pace.` },
     { title: t`Your keys`, side: 'top', targets: ['keyboard'],
       teaser: t`Your next notes light up.`,
       text: t`The keys you play next light up a moment before they're due, in your hand's colour. View, bottom right, shows the score instead of the falling notes, or both.` },

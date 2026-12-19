@@ -1,4 +1,5 @@
-import { X, GripHorizontal } from 'lucide-react'
+import { X } from 'lucide-react'
+import { DragGrip } from '../DragGrip'
 import { useMemo } from 'react'
 import { UNDER_HEADER, useDragAnywhere, AMBER } from './practiceBar'
 import { useStore } from '../../store'
@@ -33,7 +34,7 @@ export default function PracticeTrialCard() {
     } as React.CSSProperties}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
         <span style={{ display: 'flex', alignItems: 'center', gap: 6, ...cardCaps, color: AMBER }}>
-          <GripHorizontal size={13} color="var(--text-muted)" />{t`Not a lesson yet`}
+          <DragGrip />{t`Not a lesson yet`}
         </span>
         <button onClick={close} aria-label={t`Close`} style={{ background: 'none', border: 'none', padding: 2, cursor: 'pointer', color: 'var(--text-muted)', display: 'flex' }}><X size={14} /></button>
       </div>

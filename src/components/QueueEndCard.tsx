@@ -3,6 +3,7 @@ import { useStore } from '../store'
 import { t } from '../utils/i18n'
 import { libraryDisplayName } from '../utils/libraryNames'
 import { nextQueueSong, openQueueAt, openSongIsQueued, firstShownQueueSong } from '../utils/queueControl'
+import { DragGrip } from './DragGrip'
 
 // ── When a queued song plays to its end (Settings › Practice queue › When a song
 // ends). Repeat and Stop need no card. Ask shows Again · Next · Stop queue; Play
@@ -104,6 +105,7 @@ export default function QueueEndCard({ replay }: { replay: () => void }) {
         // the look of Orfeo's other floating windows: dark, amber edge and glow
         background: 'var(--bg-modal)', border: '1px solid var(--accent-amber-strong)', borderRadius: 'var(--radius-md)',
         '--_modal-shadow': 'var(--elevation-popover)' } as React.CSSProperties}>
+      <DragGrip />
       <span style={{ fontSize: 9, fontWeight: 600, letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--text-amber)', flexShrink: 0 }}>{t`Queue`}</span>
       {card.next ? (
         <>

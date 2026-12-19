@@ -43,7 +43,7 @@ function takeLabel(k: TakeRecord): string {
   const hm = d.toLocaleTimeString(currentLanguage, { hour: '2-digit', minute: '2-digit' })
   const today = new Date().toDateString() === d.toDateString()
   const when = today ? t`Today ${hm}` : `${d.toLocaleDateString(currentLanguage, { day: 'numeric', month: 'short' })} ${hm}`
-  const way = k.way === 'wait' ? t`Wait for me` : k.way === 'perform' ? t`Performance` : t`Play along`
+  const way = k.way === 'wait' ? t`Wait for me` : k.way === 'perform' ? t`Spotlight` : t`Play along`
   const hand = k.hand === 'L' ? t`left hand` : k.hand === 'R' ? t`right hand` : t`both hands`
   return `${when} · ${way} · ${hand} · ${k.speed} %`
 }

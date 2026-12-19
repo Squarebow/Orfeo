@@ -1,6 +1,7 @@
 import { useMemo, useState, useRef, useEffect } from 'react'
 import { ChevronRight, Eye, Volume2, VolumeX, ChevronDown, AudioLines, ListTree, SlidersVertical, GripVertical, Piano } from 'lucide-react'
 import { useStore } from '../../store'
+import { trackColorAsDrawn } from '../../utils/handColors'
 import { t, tName } from '../../utils/i18n'
 import { trackLabel, trackHandWords } from '../../utils/trackLabel'
 import { GM_GROUPS } from '../../utils/gmInstruments'
@@ -539,7 +540,7 @@ on the Piano Roll again`}
                       <div style={{ display: 'flex', gap: 2 }}>
                         {groupTracks.map(track => (
                           <Tooltip key={track.index} title={trackLabel(track) ?? ''} description={t`Track's color in the piano roll`}>
-                            <div style={{ width: 7, height: 7, borderRadius: 2, background: track.color, flexShrink: 0 }} />
+                            <div style={{ width: 7, height: 7, borderRadius: 2, background: trackColorAsDrawn(track.color, midi?.tracks.find(t => t.index === track.index)?.notes), flexShrink: 0 }} />
                           </Tooltip>
                         ))}
                       </div>
@@ -626,6 +627,7 @@ function TrackRow({
   // Friendly channel/program label
   const ch = (track as any).channel != null ? (track as any).channel + 1 : track.index + 1
   const prog = track.isDrum ? t`drums` : t`prog ${track.program + 1}`
+  const drawnColor = useStore(s => trackColorAsDrawn(track.color, s.midi?.tracks.find(t => t.index === track.index)?.notes))
   const noteCount = useStore(s => (s.midi as any)?.tracks?.find((t: any) => t.index === track.index)?.notes?.length ?? 0)
   // Amber dot on a button whose state differs from the song file's own (saved
   // with the save badge or the Playback Editor; otherwise gone next time).
@@ -745,7 +747,7 @@ function TrackRow({
         >
           <GripVertical size={11} />
         </div>
-        {pill(track.color, vuFillRef)}
+        {pill(drawnColor, vuFillRef)}
         <MarqueeText name={[trackHandWords(track), trackLabel(track)].filter(Boolean).join(' · ')} spanStyle={{ fontSize: 'var(--text-sm)', fontWeight: 500, color: 'var(--text-muted)' }} />
       </div>
 

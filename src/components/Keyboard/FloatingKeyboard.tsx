@@ -9,6 +9,7 @@ import { useStore } from '../../store'
 import Keyboard from './Keyboard'
 import KeyboardControls from './KeyboardControls'
 import OrfeoMark from '../OrfeoMark'
+import { DragGrip, ResizeGrip } from '../DragGrip'
 import Tooltip from '../Tooltip'
 import { getPianoRollCenterX, getPlaybarY } from '../../utils/modalAnchors'
 import { modalCloseButtonStyle, modalCloseButtonHoverColor, modalCloseButtonIdleColor } from '../../utils/modalCloseButtonStyle'
@@ -165,6 +166,7 @@ export default function FloatingKeyboard() {
       {/* Resize handles (not on 25 / 37 / 49 keys) */}
       {!fixedW && <div onMouseDown={startResizeW} style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: HANDLE_PX, cursor: 'ew-resize', zIndex: 10 }} />}
       {!fixedW && <div onMouseDown={startResizeE} style={{ position: 'absolute', right: 0, top: 0, bottom: 0, width: HANDLE_PX, cursor: 'ew-resize', zIndex: 10 }} />}
+      {!fixedW && <ResizeGrip style={{ zIndex: 11 }} />}
 
       {/* Title bar */}
       <div
@@ -182,6 +184,7 @@ export default function FloatingKeyboard() {
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
+          <DragGrip />
           <OrfeoMark height={22} />
           <span style={{ fontFamily: 'var(--font-ui)', fontSize: 9, fontWeight: 700, color: 'var(--text-amber)', letterSpacing: '0.14em', textTransform: 'uppercase' }}>
             {t`Keyboard`}

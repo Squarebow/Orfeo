@@ -22,6 +22,14 @@ export function isHomogeneousHandTrack(notes: { hand?: Hand }[]): boolean {
   return true
 }
 
+/** The colour that stands for a whole track (Tracks panel, Mixer): the one its
+ *  notes have on the roll. A left- or right-hand track shows its hand's colour,
+ *  any other its own */
+export function trackColorAsDrawn(color: string, notes: { hand?: Hand }[] | undefined, hands = { lh: HAND_LH_CSS, rh: HAND_RH_CSS }): string {
+  if (!notes?.length || !isHomogeneousHandTrack(notes)) return color
+  return notes[0].hand === 'L' ? hands.lh : hands.rh
+}
+
 export function resolveHandAwareColor(
   note: { hand?: Hand },
   defaultColor: string,

@@ -4,6 +4,8 @@ import { X } from 'lucide-react'
 import { useStore } from '../../store'
 import { t } from '../../utils/i18n'
 import Tooltip from '../Tooltip'
+import { DragGrip } from '../DragGrip'
+import { useDragAnywhere } from '../Practice/practiceBar'
 import { ContextMenu, ContextMenuItem, ContextMenuDivider, useMenuDismiss } from '../ContextMenu'
 import { confirmDialog } from '../../utils/confirmController'
 import { useTapTempo } from '../../hooks/useTapTempo'
@@ -66,6 +68,7 @@ export function TapTempoPad() {
   }, [sessionOpen])
 
   useMenuDismiss(!!menu, menuRef, closeMenu)
+  const { off, dragProps } = useDragAnywhere('tap-tempo')
 
   // A session must never outlive its pad (Settings toggle off, Note Editor
   // opened) — Space/MIDI keys would stay captured with no panel on screen
@@ -160,14 +163,16 @@ export function TapTempoPad() {
 
       {ses && panelPos && createPortal(
         <div
+          {...dragProps}
           className="app-no-drag orfeo-modal-glow"
           style={{
-            position: 'fixed', top: panelPos.y, left: panelPos.x, transform: 'translateX(-50%)',
+            position: 'fixed', top: panelPos.y + off.y, left: panelPos.x + off.x, transform: 'translateX(-50%)',
             background: 'var(--bg-tooltip)', border: '1px solid var(--accent-amber-strong)', borderRadius: 'var(--radius-md)',
-            padding: '10px 12px', zIndex: 9400, display: 'flex', flexDirection: 'column', gap: 8, alignItems: 'center',
-            whiteSpace: 'nowrap', fontSize: 'var(--text-xs)', color: 'var(--text-default)',
+            padding: '10px 24px', zIndex: 9400, display: 'flex', flexDirection: 'column', gap: 8, alignItems: 'center',
+            whiteSpace: 'nowrap', fontSize: 'var(--text-xs)', color: 'var(--text-default)', cursor: 'grab',
           }}
         >
+          <DragGrip style={{ position: 'absolute', top: 8, left: 8 }} />
           {capturing ? (
             <>
               <span style={{ fontWeight: 600 }}>

@@ -5,6 +5,7 @@ import { bringToFront, MODAL_BASE_Z } from '../../utils/modalFocus'
 import ChannelStrip from './ChannelStrip'
 import MasterStrip from './MasterStrip'
 import OrfeoMark from '../OrfeoMark'
+import { DragGrip } from '../DragGrip'
 import { getPianoRollCenterX, getKeyboardHeaderTop } from '../../utils/modalAnchors'
 import { modalCloseButtonStyle, modalCloseButtonHoverColor, modalCloseButtonIdleColor } from '../../utils/modalCloseButtonStyle'
 import { KEYBOARD_GROUPS } from '../../utils/keyboardGroups'
@@ -322,7 +323,8 @@ export default function MixerConsole() {
         }}
       >
         {/* ── Logo mark ──────────────────────────────────────────────────── */}
-        <div style={{ flexShrink: 0, display: 'flex', alignItems: 'center', marginRight: 10 }}>
+        <div style={{ flexShrink: 0, display: 'flex', alignItems: 'center', gap: 7, marginRight: 10 }}>
+          <DragGrip />
           <OrfeoMark height={22} />
         </div>
 

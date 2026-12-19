@@ -22,6 +22,7 @@ import { stepNumber } from '../../practice/lessonArranger'
 import { reachedNow, songListenEnd, heardThrough, heardShare, useListenThrough, takePlayOnOpen } from '../../practice/listenThrough'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { strip, stripLabel, stripText, btnSmall, btnPlain, btnLit } from './cardStyles'
+import { DragGrip } from '../DragGrip'
 
 /** One cell holding every word it may show, kept at the widest: the word
  *  changing never moves what's beside it */
@@ -75,6 +76,7 @@ export default function ListenBar({ onFix }: { onFix: (track: number) => void })
   const chev: React.CSSProperties = { ...btnPlain, padding: '4px 6px' }
   return (
     <div className="app-no-drag orfeo-modal-glow" onMouseDown={onMouseDown} style={{ ...strip, left: pos.x, top: pos.y }}>
+      <DragGrip />
       <span style={stripLabel}>{t`${stepNumber(flow, 2)} · The hands`}</span>
       <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
         <button data-no-drag="true" style={chev} disabled={n < 2} title={t`The place before`} onClick={() => go(i - 1)}><ChevronLeft size={15} /></button>
@@ -146,6 +148,7 @@ export function ListenThroughBar() {
   }
   return (
     <div className="app-no-drag orfeo-modal-glow" onMouseDown={onMouseDown} style={{ ...strip, left: pos.x, top: pos.y }}>
+      <DragGrip />
       <span style={stripLabel}>{t`${stepNumber(flow, 3)} · Listen`}</span>
       <button data-no-drag="true" style={{ ...btnSmall, fontWeight: 600 }} onClick={() => (playing ? pause() : void play())}><Cell show={playing ? t`Pause` : t`▶ Play`} all={[t`Pause`, t`▶ Play`]} /></button>
       <span title={checked ? t`You've checked every place Orfeo wasn't sure of` : t`How much of the song you've heard or scrolled through`} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>

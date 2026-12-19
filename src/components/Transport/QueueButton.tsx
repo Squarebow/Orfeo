@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
 import { ListOrdered, ChevronUp, ChevronDown, X, Settings2, Sparkles, GraduationCap } from 'lucide-react'
-import { featValue, barIcon } from '../Practice/practiceBar'
+import { featValue, barIcon, popTitle, useDragAnywhere } from '../Practice/practiceBar'
+import { DragGrip } from '../DragGrip'
 import { useStore } from '../../store'
 import { t } from '../../utils/i18n'
 import { stepInView, nextInView, inView, type QueueView } from '../../utils/queueView'
@@ -321,6 +322,8 @@ function QueuePanel({ panelRef, x, y, onOpenSong }: { panelRef: React.RefObject<
   const queue = useStore(s => s.queue)
   const openPath = useStore(s => (s.midi as any)?._filePath as string | undefined)
   const songFirst = useStore(s => s.librarySongFirst)
+  const practising = usePractice(s => s.active)
+  const { off, dragProps } = useDragAnywhere('playlist')
   const [dragFrom, setDragFrom] = useState<number | null>(null)
   const [dropAt, setDropAt] = useState<number | null>(null)
   const [libraryOver, setLibraryOver] = useState(false)
@@ -372,16 +375,17 @@ function QueuePanel({ panelRef, x, y, onOpenSong }: { panelRef: React.RefObject<
       onDragLeave={e => { if (!e.currentTarget.contains(e.relatedTarget as Node)) { setLibraryOver(false); setDropAt(null) } }}
       onDrop={e => { e.preventDefault(); dropOn(queue.paths.length) }}
       style={{
-        position: 'fixed', left: x, top: y, width: PANEL_W, zIndex: 1000,
+        position: 'fixed', left: x + off.x, top: y + off.y, width: PANEL_W, zIndex: 1000,
         background: 'var(--bg-modal)', border: `1px solid ${libraryOver ? 'var(--text-amber)' : 'var(--accent-amber-strong)'}`,
         borderRadius: 'var(--radius-md)', overflow: 'hidden',
         '--_modal-shadow': 'var(--elevation-popover)',
       } as React.CSSProperties}>
       {/* Header: name, count, previous / next song */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '6px 10px', minHeight: 30, boxSizing: 'border-box',
+      <div {...dragProps} style={{ cursor: 'grab', display: 'flex', alignItems: 'center', gap: 6, padding: '6px 10px', minHeight: 30, boxSizing: 'border-box',
         background: 'var(--bg-row)', borderBottom: '1px solid var(--bg-tile)' }}>
-        <ListOrdered size={12} style={{ color: 'var(--text-bright)', flexShrink: 0 }} />
-        <span style={{ flex: 1, fontFamily: 'var(--font-ui)', ...nameStyle }}>{t`Your practice queue playlist`}</span>
+        <DragGrip />
+        {!practising && <ListOrdered size={14} style={{ color: 'var(--text-amber)', flexShrink: 0 }} />}
+        <span style={{ flex: 1, fontFamily: 'var(--font-ui)', ...nameStyle, ...popTitle }}>{t`Your practice queue playlist`}</span>
         <Tooltip title={t`Previous song (Alt+↑)`} oneLine>
           <button aria-label={t`Previous song`} disabled={!hasPrev} style={iconBtn(hasPrev)} onClick={() => queueStep(-1)}><ChevronUp size={13} /></button>
         </Tooltip>

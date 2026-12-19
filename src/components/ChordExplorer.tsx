@@ -10,6 +10,7 @@ import type { NoteNaming } from '../types'
 import { useFocusTrap } from '../hooks/useFocusTrap'
 import SpeedControl from './SpeedControl'
 import OrfeoMark from './OrfeoMark'
+import { DragGrip } from './DragGrip'
 import Tooltip from './Tooltip'
 import { getPianoRollCenterX, getKeyboardHeaderTop } from '../utils/modalAnchors'
 import { useKeepBottomOnScreen } from '../hooks/useKeepBottomOnScreen'
@@ -745,6 +746,7 @@ export default function ChordExplorer() {
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
+          <DragGrip />
           {/* Easter egg — the logo is a hidden link to the Rite of Spring chord.
               Out of the Tab order: the focus trap would otherwise land on it
               when the window opens (outline + Space/Enter opening the card). */}

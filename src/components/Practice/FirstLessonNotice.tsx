@@ -1,5 +1,6 @@
 import { originalPlaces } from '../../practice/arrangedMark'
-import { X, GripHorizontal, TriangleAlert } from 'lucide-react'
+import { X, TriangleAlert } from 'lucide-react'
+import { DragGrip } from '../DragGrip'
 import { UNDER_HEADER, useDragAnywhere, AMBER } from './practiceBar'
 import { useStore } from '../../store'
 import { t } from '../../utils/i18n'
@@ -39,7 +40,7 @@ export default function FirstLessonNotice() {
     } as React.CSSProperties}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
         <span style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 10, fontWeight: 600, letterSpacing: '0.1em', textTransform: 'uppercase', color: AMBER }}>
-          <GripHorizontal size={12} color="var(--text-muted)" /><TriangleAlert size={12} />{t`A lesson Orfeo arranged`}
+          <DragGrip /><TriangleAlert size={12} />{t`A lesson Orfeo arranged`}
         </span>
         <button onClick={done} aria-label={t`Close`} style={{ background: 'none', border: 'none', padding: 2, cursor: 'pointer', color: 'var(--text-muted)', display: 'flex' }}><X size={14} /></button>
       </div>

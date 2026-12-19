@@ -1,6 +1,8 @@
 import { useState, useRef, useLayoutEffect, useEffect, useCallback } from 'react'
 import { Eye, GripVertical } from 'lucide-react'
 import { useStore } from '../../store'
+import { trackColorAsDrawn } from '../../utils/handColors'
+import { handHex } from '../../utils/handPalette'
 import { t } from '../../utils/i18n'
 import { trackLabel } from '../../utils/trackLabel'
 import { useDevicePixelRatio } from '../../hooks/useDevicePixelRatio'
@@ -168,7 +170,11 @@ export default function ChannelStrip({ trackIndex, locked, isDragging, onDragSta
   // fillStyle below, and Canvas 2D can't resolve a var() string, so fallbackColorRef
   // resolves var(--track-color-fallback) from index.css once on mount (see below);
   // '#808080' here only covers the sliver of first render before that effect runs.
-  const trackColor  = (track as any)?.color   ?? (parsedTrack as any)?.color   ?? fallbackColorRef.current
+  const ownColor    = (track as any)?.color   ?? (parsedTrack as any)?.color   ?? fallbackColorRef.current
+  // a hand's own track in its hand's colour, as on the piano roll (the meter's canvas needs the plain hex)
+  const trackColor  = trackColorAsDrawn(ownColor, parsedTrack?.notes)
+  const { lh, rh }  = handHex()
+  const meterColor  = trackColorAsDrawn(ownColor, parsedTrack?.notes, { lh, rh })
   // MIDI channel from the file (0-based) — NOT the same as trackIndex
   const midiChannel = (parsedTrack as any)?.channel ?? 0
 
@@ -194,11 +200,11 @@ export default function ChannelStrip({ trackIndex, locked, isDragging, onDragSta
   // ── VU meter — refs avoid re-renders in the rAF loop ─────────────────────
   const vuRef    = useRef<HTMLCanvasElement>(null)
   const vuLevel  = useRef(0)
-  const colorRef = useRef(trackColor)
+  const colorRef = useRef(meterColor)
   const rafRef   = useRef(0)
 
   // ── Keep colorRef current so rAF closure always sees the latest track color ─
-  useEffect(() => { colorRef.current = trackColor }, [trackColor])
+  useEffect(() => { colorRef.current = meterColor }, [meterColor])
 
   // ── VU+Fader section height — measured via ResizeObserver ─────────────────
   const sectionRef = useRef<HTMLDivElement>(null)

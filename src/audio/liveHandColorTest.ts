@@ -1,6 +1,6 @@
 import { useStore } from '../store'
 import { liveHandColor } from './liveHandColor'
-import { HAND_LH_CSS, HAND_RH_CSS, practicePartHand } from '../utils/handColors'
+import { HAND_LH_CSS, HAND_RH_CSS, practicePartHand, trackColorAsDrawn } from '../utils/handColors'
 
 // The piano you'd play shows its hands by itself (handColouredTracks.ts); every
 // other keyboard keeps its own colour. No switch since 25. 11.
@@ -20,6 +20,8 @@ export function runLiveHandColorTest(): number {
   })
   check(liveHandColor({ hand: 'L', trackIndex: 0 }, base, false) === HAND_LH_CSS, 'the piano: left hand colour')
   check(liveHandColor({ hand: 'R', trackIndex: 0 }, base, false) === HAND_RH_CSS, 'the piano: right hand colour')
+  check(trackColorAsDrawn('#f5d000', [{ hand: 'R' }, { hand: 'R' }]) === HAND_RH_CSS && trackColorAsDrawn('#cb636c', [{ hand: 'L' }]) === HAND_LH_CSS, 'the track list shows a hand track in its hand colour')
+  check(trackColorAsDrawn('#f5d000', [{ hand: 'R' }, { hand: 'L' }]) === '#f5d000' && trackColorAsDrawn('#f5d000', [{}]) === '#f5d000' && trackColorAsDrawn('#f5d000', undefined) === '#f5d000', 'any other track keeps its own colour')
   check(liveHandColor({ hand: 'L', trackIndex: 1 }, base, false) === base, 'an organ beside it: its own colour')
   check(liveHandColor({ hand: 'L', trackIndex: 1 }, base, true) === HAND_LH_CSS, 'a one-hand track keeps its hand colour anywhere')
   check(liveHandColor({ trackIndex: 0 }, base, false) === base, 'a note with no hand keeps the track colour')

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
 import { useStore } from '../store'
 import { getKeyboardHeaderTop } from '../utils/modalAnchors'
 import { explorerFitScale, explorerCornerScale } from '../utils/explorerScale'
+import { ResizeGrip } from '../components/DragGrip'
 
 // ── How big an Explorer is drawn (rules in utils/explorerScale.ts), shared by
 // the Chord and Scales Explorers. `frameRef` is the Explorer's outer box, the
@@ -76,10 +77,7 @@ export function useExplorerScale(which: 'chord' | 'scale', frameRef: RefObject<H
 export function ExplorerResizeCorner({ onMouseDown, onDoubleClick }: { onMouseDown: (e: React.MouseEvent) => void; onDoubleClick: () => void }) {
   return (
     <>
-      <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden
-        style={{ position: 'absolute', right: 5, bottom: 5, pointerEvents: 'none', color: 'var(--text-dimmest)' }}>
-        <path d="M9 3 3 9M9 7 7 9" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
-      </svg>
+      <ResizeGrip />
       <div onMouseDown={onMouseDown} onDoubleClick={onDoubleClick} aria-hidden
         style={{ position: 'absolute', right: -8, bottom: -8, width: 16, height: 16, cursor: 'nwse-resize' }} />
     </>

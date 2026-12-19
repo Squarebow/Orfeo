@@ -7,6 +7,7 @@ import { createPortal } from 'react-dom'
 import { subscribeConfirm, type ConfirmState } from '../utils/confirmController'
 import { useFocusTrap } from '../hooks/useFocusTrap'
 import { t } from '../utils/i18n'
+import { DragGrip } from './DragGrip'
 
 // ── ConfirmDialogHost ─────────────────────────────────────────────────────────
 // Always-mounted; renders a modal only when a confirmDialog() call is pending.
@@ -92,18 +93,20 @@ export function ConfirmDialogHost() {
         } as CSSProperties}
         onMouseDown={startDrag}
       >
-        {state.title && (
-          <div style={{
-            fontFamily: 'var(--font-mono)',
-            fontSize: 'var(--text-sm)',
-            color: 'var(--text-amber)',
-            letterSpacing: '0.08em',
-            textTransform: 'uppercase',
-            marginBottom: 10,
-          }}>
-            {state.title}
-          </div>
-        )}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 7, marginBottom: 10 }}>
+          <DragGrip />
+          {state.title && (
+            <div style={{
+              fontFamily: 'var(--font-mono)',
+              fontSize: 'var(--text-sm)',
+              color: 'var(--text-amber)',
+              letterSpacing: '0.08em',
+              textTransform: 'uppercase',
+            }}>
+              {state.title}
+            </div>
+          )}
+        </div>
         <div style={{ color: 'var(--text-default)', fontSize: 'var(--text-base)', lineHeight: 1.5 }}>
           {state.message}
         </div>

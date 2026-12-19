@@ -8,6 +8,8 @@ import { buildKeyLayoutRatios } from '../utils/keyLayout'
 import { isBlackKey } from '../utils/midiParser'
 import { getNoteLabel } from '../utils/noteNames'
 import { t } from '../utils/i18n'
+import { DragGrip } from './DragGrip'
+import { useDragAnywhere } from './Practice/practiceBar'
 
 // ── "Press the lowest key, then the highest" — once per USB keyboard ────────
 // Opens by itself the first time a keyboard Orfeo doesn't know is connected
@@ -55,6 +57,7 @@ export function KeyboardRangePrompt() {
   }, [prompt])
 
   const layout = useMemo(() => buildKeyLayoutRatios(LOW, HIGH), [])
+  const { off, dragProps } = useDragAnywhere('key-range')
   if (!prompt) return null
 
   const names = naming === 'hidden' ? 'english' : naming
@@ -63,13 +66,14 @@ export function KeyboardRangePrompt() {
     : state.step === 'done' ? n >= state.range.low && n <= state.range.high : false
 
   return (
-    <div role="dialog" aria-label={t`Your keyboard's keys`}
+    <div {...dragProps} role="dialog" aria-label={t`Your keyboard's keys`}
       style={{
-        position: 'fixed', left: '50%', top: '28%', transform: 'translateX(-50%)', zIndex: 11000, width: 420, maxWidth: 'calc(100vw - 32px)',
+        position: 'fixed', left: `calc(50% + ${off.x}px)`, top: `calc(28% + ${off.y}px)`, transform: 'translateX(-50%)', zIndex: 11000, width: 420, maxWidth: 'calc(100vw - 32px)',
         background: 'var(--bg-modal)', border: '1px solid var(--border2)', borderRadius: 'var(--radius-lg)', padding: '16px 18px',
-        boxShadow: '0 8px 28px rgba(0,0,0,0.55)', fontFamily: 'var(--font-ui)',
+        boxShadow: '0 8px 28px rgba(0,0,0,0.55)', fontFamily: 'var(--font-ui)', cursor: 'grab',
       }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 7, color: 'var(--text-amber)', fontSize: 'var(--text-sm)', fontWeight: 600, marginBottom: 4 }}>
+        <DragGrip />
         {state.step === 'done' ? <Check size={14} strokeWidth={2} /> : <Piano size={14} strokeWidth={1.5} />}
         {state.step === 'done' ? t`Thank you, done!` : t`Let Orfeo get to know your keyboard`}
       </div>

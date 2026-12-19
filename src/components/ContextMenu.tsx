@@ -14,6 +14,8 @@ export interface ContextMenuProps {
   minWidth?: number
   ariaLabel: string
   children: ReactNode
+  /** The menu's foot at y instead of its top: opens upwards (a bar at the bottom) */
+  up?: boolean
   /** Extra class on the menu's own (fixed-position) box — e.g. "app-no-drag"
    * when the caller sits inside an Electron `app-drag-region`. Applied here
    * rather than via a wrapping element so the menu, which is `position:
@@ -43,15 +45,15 @@ export function placeMenuIn(x: number, y: number, w: number, h: number, area: { 
 }
 
 export const ContextMenu = forwardRef<HTMLDivElement, ContextMenuProps>(function ContextMenu(
-  { x, y, minWidth = 160, ariaLabel, children, className }, ref,
+  { x, y, minWidth = 160, ariaLabel, children, className, up }, ref,
 ) {
   // measured before it's painted: a menu near the bottom of the window opens upwards
   const own = useRef<HTMLDivElement | null>(null)
   const [pos, setPos] = useState({ left: x, top: y })
   useLayoutEffect(() => {
     const el = own.current
-    if (el) setPos(placeMenu(x, y, el.offsetWidth, el.offsetHeight, window.innerWidth, window.innerHeight))
-  }, [x, y])
+    if (el) setPos(placeMenu(x, up ? y - el.offsetHeight : y, el.offsetWidth, el.offsetHeight, window.innerWidth, window.innerHeight))
+  }, [x, y, up])
   const setRef = (el: HTMLDivElement | null) => {
     own.current = el
     if (typeof ref === 'function') ref(el)
