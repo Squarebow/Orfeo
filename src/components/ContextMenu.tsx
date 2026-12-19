@@ -153,7 +153,7 @@ export function ContextMenuDivider() {
 
 export function ContextMenuLabel({ children }: { children: ReactNode }) {
   return (
-    <div style={{ padding: '6px 14px 2px', fontSize: 9, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+    <div style={{ padding: '6px 14px 2px', fontSize: 9, fontWeight: 600, color: 'var(--accent-amber-icon-dim)', textTransform: 'uppercase', letterSpacing: '0.08em' }}>
       {children}
     </div>
   )

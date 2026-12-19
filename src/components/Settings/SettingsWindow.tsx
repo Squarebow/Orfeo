@@ -7,8 +7,8 @@ import Tooltip from '../Tooltip'
 import OrfeoMark from '../OrfeoMark'
 import { DragGrip, ResizeGrip } from '../DragGrip'
 import LicensesLink from '../LicensesLink'
-import { GROUPS, SETTINGS, type SettingId } from './catalog'
-import { searchSettings, CARD_GAP } from './search'
+import { GROUPS, SETTINGS, type GroupInfo, type SettingId } from './catalog'
+import { searchSettings, MIN_CARD_WIDTH, CARD_GAP } from './search'
 import { SettingCard } from './SettingCard'
 import { UpdateButton, RateButton, DevModeBadge } from './controls'
 import { GROUP_ICONS } from './groupIcons'
@@ -40,6 +40,22 @@ const inOrder = (ids: SettingId[], stack?: SettingId[][]) => {
   if (!stack) return ids
   const flat = stack.flat()
   return [...flat, ...ids.filter(id => !flat.includes(id))]
+}
+// An untabbed group: cards side by side when they fit, stacked when narrow;
+// the group's `wide` cards sit under them at full width.
+function GroupCards({ g }: { g: GroupInfo }) {
+  const ids = SETTINGS.filter(s => s.group === g.id).map(s => s.id)
+  if (!g.wide?.length) return <CardStack ids={inOrder(ids, g.stack)} />
+  const wide = new Set(g.wide)
+  const rest = inOrder(ids.filter(id => !wide.has(id)), g.stack)
+  return (
+    <div style={{ display: 'grid', gap: CARD_GAP }}>
+      <div style={{ display: 'grid', gridTemplateColumns: `repeat(auto-fit, minmax(min(100%, ${MIN_CARD_WIDTH}px), 1fr))`, gap: CARD_GAP, alignItems: 'stretch' }}>
+        {rest.map(id => <SettingCard key={id} id={id} />)}
+      </div>
+      {g.wide.filter(id => ids.includes(id)).map(id => <SettingCard key={id} id={id} />)}
+    </div>
+  )
 }
 
 export default function SettingsWindow() {
@@ -216,7 +232,7 @@ export default function SettingsWindow() {
                     // one tab left to show: its cards, no tab bar
                     <CardStack ids={[...inOrder(tabs[0].ids, tabs[0].stack), ...(tabs[0].wide ?? [])]} />
                   ) : (
-                    <CardStack ids={inOrder(SETTINGS.filter(s => s.group === g.id).map(s => s.id), g.stack)} />
+                    <GroupCards g={g} />
                   ) })()}
                 </>
               ) : results.length === 0 ? (

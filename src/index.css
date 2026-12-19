@@ -733,3 +733,9 @@ textarea:focus-visible,
 @keyframes orfeo-soft-pulse { 0%, 100% { opacity: 1 } 50% { opacity: 0.35 } }
 .orfeo-soft-pulse { animation: orfeo-soft-pulse 2.4s ease-in-out infinite }
 @media (prefers-reduced-motion: reduce) { .orfeo-soft-pulse { animation: none } }
+/* the Library's folder box slides out over the piano roll (LibraryFolderBox) */
+@keyframes orfeo-folder-in { from { transform: translateX(-100%) } to { transform: none } }
+@keyframes orfeo-folder-out { from { transform: none } to { transform: translateX(-100%) } }
+.orfeo-folder-in { animation: orfeo-folder-in 0.18s ease-out }
+.orfeo-folder-out { animation: orfeo-folder-out 0.18s ease-in forwards }
+@media (prefers-reduced-motion: reduce) { .orfeo-folder-in, .orfeo-folder-out { animation: none } }

@@ -383,6 +383,6 @@ export interface TapSession {
 export type SettingsGroupId =
   // 'playback-editing' is the Playback group (its id kept so saved choices still apply)
   | 'audio' | 'midi-files-library' | 'playback-editing' | 'practice' | 'editing'
-  | 'notation' | 'keyboard' | 'piano-roll' | 'appearance' | 'midi' | 'language' | 'reset'
+  | 'notation' | 'keyboard' | 'piano-roll' | 'appearance' | 'midi' | 'language' | 'community' | 'reset'
   // dev mode only (simAvailable): every test tool
   | 'devtools'

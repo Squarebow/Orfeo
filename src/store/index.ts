@@ -1371,6 +1371,7 @@ export const useStore = create<OrfeoStore>((set, get) => ({
     'piano-roll': false,
     appearance: false,
     midi: false,
+    community: false,
   },
   setSettingsGroupCollapsed: (id, collapsed) => set((s) => ({
     settingsGroupsCollapsed: { ...s.settingsGroupsCollapsed, [id]: collapsed },

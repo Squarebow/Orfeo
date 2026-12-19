@@ -7,6 +7,7 @@ import { GROUPS, QUICK_LAYOUT } from './catalog'
 import { GROUP_ICONS } from './groupIcons'
 import { CollapsibleSection } from './controls'
 import { QuickRow } from './QuickRow'
+import { PRACTICE_VISIBLE } from '../../practice/practiceMode'
 
 // ── Quick Settings — the drawer's Settings tab: the everyday switches only,
 // grouped as in the Settings window; the gear on each group opens that
@@ -18,12 +19,13 @@ export default function QuickSettings() {
     <>
       {GROUPS.filter(g => QUICK_LAYOUT[g.id].length > 0).map(g => {
         const Icon = GROUP_ICONS[g.id]
+        const name = g.id === 'practice' && PRACTICE_VISIBLE ? t`Practice mode & tools` : g.name
         return (
-          <CollapsibleSection key={g.id} icon={<Icon size={11} />} label={g.name}
+          <CollapsibleSection key={g.id} icon={<Icon size={11} />} label={name}
             collapsed={collapsed[g.id]} onToggle={() => setCollapsed(g.id, !collapsed[g.id])}
             action={
               <Tooltip title={t`Open in Settings`} oneLine placement="left">
-                <button onClick={() => useStore.getState().openSettingsWindow(g.id)} aria-label={t`Open ${g.name} in Settings`}
+                <button onClick={() => useStore.getState().openSettingsWindow(g.id)} aria-label={t`Open ${name} in Settings`}
                   style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 2, display: 'flex', color: 'var(--text-muted)' }}
                   onMouseEnter={e => e.currentTarget.style.color = 'var(--text-amber)'}
                   onMouseLeave={e => e.currentTarget.style.color = 'var(--text-muted)'}>

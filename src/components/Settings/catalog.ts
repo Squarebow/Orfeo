@@ -20,7 +20,8 @@ export interface GroupTab {
 }
 // `stack`: explicit columns for an untabbed group (top to bottom); every column ends at the same line
 // `looseFirst`: with `stack`, the first column grows on its own when its card opens up
-export interface GroupInfo { id: SettingsGroupId; name: string; intro: string; manualUrl: string; tabs?: GroupTab[]; stack?: SettingId[][]; looseFirst?: boolean }
+// `wide`: full-width cards under the others (as on a tab)
+export interface GroupInfo { id: SettingsGroupId; name: string; intro: string; manualUrl: string; tabs?: GroupTab[]; stack?: SettingId[][]; looseFirst?: boolean; wide?: SettingId[] }
 
 export type SettingId =
   | 'soundEngine' | 'soundFonts' | 'autoLevel' | 'exportAudio'
@@ -33,6 +34,7 @@ export type SettingId =
   | 'rollZoom' | 'barNumbers' | 'playbar' | 'visualEffects'
   | 'theme' | 'handColors' | 'appZoom' | 'fitToWindow' | 'tooltips' | 'tours' | 'supportNote' | 'starmap'
   | 'showLanguageSwitcher' | 'followSystemLanguage' | 'menuLanguages' | 'translations' | 'translationUpdates'
+  | 'helpTranslate' | 'joinCommunity'
   | 'midiKeyboards' | 'midiReconnect' | 'liveResponse' | 'latencyOffset' | 'gmOutput' | 'touchResponse' | 'duplicateFilter'
   | 'pedalsControls' | 'delayCheck' | 'midiTools'
   | 'resetSettings' | 'devReset' | 'devFreshWindow'
@@ -63,10 +65,10 @@ export const GROUPS: GroupInfo[] = [
   { id: 'practice', name: t`Practice`, intro: t`Tools for practising`, manualUrl: 'https://orfeo.cc/docs/practicing-with-midi-files',
     // practice mode and its score: dev mode and test builds until 2.0
     tabs: [
-      { key: 'practice-mode', name: t`Practice mode`, ids: ['practiceMode', 'practiceSummary', 'practicePlaybar', 'toPlayShows', 'handsApart', 'octaveIn', 'shareHands'], devOnly: true },
+      { key: 'practice-mode', name: t`Practice mode`, ids: ['practiceMode', 'practiceSummary', 'practicePlaybar', 'toPlayShows', 'handsApart', 'octaveIn'], devOnly: true },
+      { key: 'tools', name: t`Practice tools`, ids: ['stepThrough', 'chordPrompter', 'closePanels', 'handTags', 'maxFingers', 'reflectPianoRoll', 'starmap'] },
       { key: 'score', name: t`Score`, ids: ['scoreWriting', 'scoreChords', 'scoreTriplets', 'scoreSwing', 'scoreVoices', 'scorePedal'], devOnly: true },
       { key: 'fingering', name: t`Fingering`, ids: ['fingerHints', 'handSize', 'practiceFingering', 'scoreFingering'], devOnly: true },
-      { key: 'tools', name: t`Practice tools`, ids: ['stepThrough', 'chordPrompter', 'closePanels', 'handTags', 'maxFingers', 'reflectPianoRoll', 'starmap'] },
     ] },
   { id: 'editing', name: t`Editing`, intro: t`Edit your songs`, manualUrl: 'https://orfeo.cc/docs/editing-midi-files',
     stack: [['saveTrackChanges'], ['noteEditor'], ['trackVu', 'unsavedWarning']], looseFirst: true },
@@ -78,6 +80,8 @@ export const GROUPS: GroupInfo[] = [
     stack: [['handColors', 'tooltips', 'tours', 'appZoom', 'fitToWindow', 'theme']] },
   { id: 'language', name: t`Language`, intro: t`Choose your language`, manualUrl: 'https://orfeo.cc/docs/settings/language',
     stack: [['showLanguageSwitcher', 'followSystemLanguage', 'menuLanguages', 'translations', 'translationUpdates']] },
+  { id: 'community', name: t`Community`, intro: t`Help, share and join in`, manualUrl: 'https://orfeo.cc/docs',
+    stack: [['helpTranslate'], ['shareHands']], wide: ['joinCommunity'] },
   { id: 'reset', name: t`Reset`, intro: t`Start over`, manualUrl: 'https://orfeo.cc/docs' },
   // Dev mode only (simAvailable) — its words are plain strings, kept out of the translations
   { id: 'devtools', name: 'Dev Tools', intro: 'Test tools, dev mode only', manualUrl: 'https://orfeo.cc/docs',
@@ -154,14 +158,12 @@ export const SETTINGS: SettingInfo[] = [
     keywords: 'focus mute tracks keys bass drums' },
   // ── Practice
   { id: 'practiceMode', group: 'practice', name: t`Practice mode`, summary: t`Practise a song's piano part with your USB keyboard.`,
-    description: t`Turn on to practise the piano part of a song with your USB keyboard, on a screen with nothing else in the way. Open it from the practice icon in the Tracks panel.`,
-    keywords: 'practice practise lesson learn keyboard piano wait play along performance' },
+    description: t`Turn on to practise the piano part of a song with your USB keyboard, on a screen with nothing else in the way. Open it from the practice icon in the Tracks panel.
+Speed up, in practice mode under Mode, makes the song faster each time you play it cleanly: nothing missed, at most one stray key, and the song never kept waiting. Switched off, you're back at the speed you had.`,
+    keywords: 'practice practise lesson learn keyboard piano wait play along performance spotlight speed up' },
   { id: 'practiceSummary', group: 'practice', name: t`How it went`, summary: t`A few words on how it went, after playing in practice mode.`,
     description: t`Turn on to see a few words on how it went each time you stop in practice mode: what went well, and the bars worth another go. Your practice numbers are kept either way.`,
     keywords: 'practice summary how it went report feedback progress numbers csv' },
-  { id: 'shareHands', group: 'practice', name: t`Share my hands for research`, summary: t`Help Orfeo read the hands better: save your songs' hands as numbers to share.`,
-    description: t`Saves one file with the piano notes of every song in your Library whose piano comes as two hands (two staves, a track for each hand, or a song you prepared in Orfeo), and the hand of each note. Only numbers: no song names, no words, no other instruments. Attach the file where you were asked to share it.`,
-    keywords: 'share hands research data improve hand reading model left right export' },
   // ── Practice mode's score
   { id: 'scoreWriting', group: 'practice', name: t`How it's written`, summary: t`Every note as written, or rounded to read easily.`,
     description: t`As written puts every note where it falls, to the sixteenth, with triplets where the music moves in three. Simplified rounds the timing to eighths, easier to read for a song played in by hand. Orfeo chooses picks one for each song.`,
@@ -187,9 +189,9 @@ export const SETTINGS: SettingInfo[] = [
   { id: 'toPlayShows', group: 'practice', name: t`To play`, summary: t`The chord to play next: the song's chords, or every note.`,
     description: t`What TO PLAY shows in practice mode. Chords: the song's chord where your next notes are, as the chord display reads it, steady even in fast passages. Every note: the exact notes of your part, a chord's name or a single note's, changing with every note.`,
     keywords: 'practice to play chord next notes footer' },
-  { id: 'handsApart', group: 'practice', name: t`Hands apart`, summary: t`In a rebuilt version, notes where the hands meet move an octave apart.`,
-    description: t`Turn on to move the hands apart where they meet in a version Orfeo rebuilt (Make it easier).
-Where both hands play the same key at once, the right hand plays it an octave higher; where the left hand reaches over the right, the left hand plays it an octave lower. Only while you practise: the song itself, its other versions and anything you save keep the notes as written. Songs as they came are always played as they came. Also in practice mode, under Hands.`,
+  { id: 'handsApart', group: 'practice', name: t`Hands apart`, summary: t`In a rebuilt version, the hands never bump into each other.`,
+    description: t`Turn on to keep your hands out of each other's way in a version Orfeo rebuilt (Make it easier). Where they would meet on the same keys, one of them plays an octave away.
+Only while you practise: the song itself, its other versions and anything you save stay as they are. The same switch is in practice mode, under Hands.`,
     keywords: 'practice hands apart meet same key octave overlap collide easier rebuilt' },
   { id: 'octaveIn', group: 'practice', name: t`Notes beyond your keyboard`, summary: t`Play them an octave in, where your keys reach.`,
     description: t`Turn on to play the notes your keyboard doesn't have an octave higher or lower, where your keys reach.
@@ -361,6 +363,18 @@ with octave buttons to move them. Notes beyond their edges show fainter on the k
     description: t`Choose when new translations reach you: as soon as they are made, or with the next version of Orfeo.`,
     keywords: 'language languages translate translation translations weblate update download wait new version' },
 
+  // ── Community
+  { id: 'helpTranslate', group: 'community', name: t`Help translate`, summary: t`Put Orfeo in your language, or improve it.`,
+    description: t`Orfeo is translated by the people who use it, on Weblate, a free website: pick your language, read a text in English and type it in yours. No installing, no programming. What you translate reaches everyone who uses Orfeo in that language.`,
+    keywords: 'weblate translation language volunteer' },
+  { id: 'shareHands', group: 'community', name: t`Share my hands for research`, summary: t`Help Orfeo read the hands better with the songs you already have.`,
+    description: t`Orfeo works out by itself which hand plays each note of a piano part, and it still gets some wrong. Songs whose hands are already known teach it to do better.
+This finds them in your Library (two staves, a track for each hand, or a song you prepared in Orfeo) and saves one file: the piano notes and the hand of each note, as numbers. No song names, no words, no other instruments. Nothing is sent by itself: you attach the file where you were asked to share it.`,
+    keywords: 'share hands research data improve hand reading model left right export' },
+  { id: 'joinCommunity', group: 'community', name: t`Join the community`, summary: t`Talk to other players, follow the work, read the manual.`,
+    description: t`Ask, show what you play, report what doesn't work, or just look around.`,
+    keywords: 'reddit github forum help manual docs community' },
+
   // ── Dev Tools (dev mode only): plain strings, kept out of the translations
   { id: 'devKeyboard', group: 'devtools', name: 'Simulated keyboards', summary: 'Plug in a pretend keyboard and play it.',
     description: 'Plug a simulated USB keyboard in and out, and play chords, runs, pedals, wheels and the awkward cases (a double key, unplugging mid-note) through the same path as a real one.',
@@ -444,13 +458,14 @@ export const QUICK_LAYOUT: Record<SettingsGroupId, QuickItem[]> = {
   'audio': ['soundEngine'],
   'midi-files-library': ['showDemo'],
   'playback-editing': ['focusMode', 'tapTempo', 'skipEmptyBars'],
-  'practice': ['stepThrough', 'chordPrompter'],
+  'practice': ['practiceMode', 'stepThrough', 'chordPrompter'],
   'editing': [],
-  'notation': ['displaySystem', 'accidentals', 'chordTracking'],
+  'notation': ['displaySystem', 'accidentals'],
   'keyboard': ['keyRange', 'showOctaves', 'showNoteNames'],
   'piano-roll': ['rollZoom', 'barNumbers', 'playbar'],
   'appearance': ['appZoom', 'tooltips'],
   'language': [],
+  'community': [],
   'reset': [],
   // Settings window only for now
   'midi': [],

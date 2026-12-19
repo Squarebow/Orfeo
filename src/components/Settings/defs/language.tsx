@@ -12,7 +12,7 @@ import bundledTranslations from '../../../i18n/translations.json'
 import { Switch } from '../controls'
 import type { SettingDef } from '../types'
 
-const WEBLATE = 'https://hosted.weblate.org/projects/orfeo/app/'
+export const WEBLATE = 'https://hosted.weblate.org/projects/orfeo/app/'
 
 // ── The newest check of the Weblate numbers, shared by the cards on this page.
 // Until one finishes (or if none can), the numbers read at start-up are used. ──
@@ -224,11 +224,11 @@ function TranslationsControl() {
           <div title={statusText(r.status)} style={{ fontSize: 'var(--text-xs)', color: 'var(--text-faint)', fontFamily: 'var(--font-ui)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{statusText(r.status)}</div>
         </div>
       ))}
-      <div style={{ marginTop: 10, fontSize: 'var(--text-xs)', color: 'var(--text-faint)', fontFamily: 'var(--font-ui)', lineHeight: 1.5 }}>
-        {t`Your language isn't listed?`}{' '}
-        <button onClick={() => open(WEBLATE)} style={linkBtn}>{t`Start it on Weblate ↗`}</button>
-        {note && <> · {note}</>}
-      </div>
+      {note && (
+        <div style={{ marginTop: 10, fontSize: 'var(--text-xs)', color: 'var(--text-faint)', fontFamily: 'var(--font-ui)', lineHeight: 1.5 }}>
+          {note}
+        </div>
+      )}
     </div>
   )
 }
