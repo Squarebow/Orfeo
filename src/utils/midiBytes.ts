@@ -7,12 +7,15 @@
 // keyFromBroken() reads the key back from a file saved before the fix.
 import { parseMidi, writeMidi } from 'midi-file'
 import { Midi } from '@tonejs/midi'
+import { withoutFolder } from '../practice/arrangedMark'
 
 /** The key list the library uses: 7 flats … 7 sharps */
 const KEYS = ['Cb', 'Gb', 'Db', 'Ab', 'Eb', 'Bb', 'F', 'C', 'G', 'D', 'A', 'E', 'B', 'F#', 'C#']
 
-/** `midi.toArray()` with every key signature written as the file format wants it */
-export function midiBytes(midi: { toArray(): Uint8Array }): Uint8Array {
+/** `midi.toArray()` with every key signature written as the file format wants
+ *  it, and no folder of yours in the text a file carries (arrangedMark.ts) */
+export function midiBytes(midi: { toArray(): Uint8Array; header?: unknown }): Uint8Array {
+  for (const m of ((midi.header as any)?.meta ?? []) as { text?: string }[]) if (typeof m.text === 'string') m.text = withoutFolder(m.text)
   return fixWrittenKeys(midi.toArray())
 }
 

@@ -20,7 +20,7 @@ import { buildHandExportHint, withHandSuffix, nameHandFromSuffix, parseHandMapMe
 import { getGMGroup } from '../src/utils/gmInstruments'
 import { exportsDir, nextFreeName, safeExportBaseName } from './exportName'
 import { scanMidiFolder, listFolderNames } from './libraryScan'
-import { arrangedIn, originalCandidates } from '../src/practice/arrangedMark'
+import { arrangedIn, originalCandidates, originalPlaces } from '../src/practice/arrangedMark'
 import { midiBytes, readMidi } from '../src/utils/midiBytes'
 import { fileFromArgs } from './openWith'
 import { practiceStore } from './practiceHistory'
@@ -887,15 +887,15 @@ ipcMain.handle('dialog:openFolder', async () => {
 ipcMain.handle('fs:scanMidiFolder', (_e, folderPath: string) => scanMidiFolder(folderPath))
 
 // ── Lesson versions: the original a version came from, and removing a version.
-// The original: the path a rebuilt version keeps inside (practice/arrangedMark.ts),
+// The original: the name a rebuilt version keeps inside (practice/arrangedMark.ts),
 // else the same name without _ORFEO_vN beside the Orfeo folder. Only an
 // _ORFEO_vN file can be removed, and it goes to the bin, never deleted outright.
 function originalOfVersion(versionPath: string): string | null {
-  if (!isOrfeoVersionBase(basename(versionPath).replace(/\.midi?$/i, ''))) return null
   try {
     const kept = arrangedIn((new Midi(readFileSync(versionPath)).header as any).meta)
-    if (kept?.original && existsSync(kept.original) && resolve(kept.original) !== resolve(versionPath)) return kept.original
+    for (const p of kept ? originalPlaces(versionPath, kept.original) : []) if (existsSync(p) && resolve(p) !== resolve(versionPath)) return p
   } catch { /* unreadable: try the name */ }
+  if (!isOrfeoVersionBase(basename(versionPath).replace(/\.midi?$/i, ''))) return null
   for (const p of originalCandidates(versionPath)) if (existsSync(p)) return p
   return null
 }

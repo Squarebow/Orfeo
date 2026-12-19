@@ -1,3 +1,4 @@
+import { originalPlaces } from '../../practice/arrangedMark'
 import { X, GripHorizontal, TriangleAlert } from 'lucide-react'
 import { UNDER_HEADER, useDragAnywhere, AMBER } from './practiceBar'
 import { useStore } from '../../store'
@@ -14,7 +15,7 @@ import { usePractice } from '../../practice/practiceMode'
 export function lessonNoticeKey(midi: any): string | null {
   const a = midi?._arranged
   if (!a) return null
-  const from = String(a.original || midi._filePath || '').replace(/\\/g, '/').toLowerCase()
+  const from = String(originalPlaces(midi._filePath ?? '', a.original)[0] ?? midi._filePath ?? '').replace(/\\/g, '/').toLowerCase()
   return `${a.mode}|${from}`
 }
 

@@ -4,7 +4,7 @@
 // its place, the band kept. It opens marked "not checked yet": the hands are checked and
 // approved like any prepared song. A rebuild of a rebuild starts from the
 // original, so "easier" and "with the tune" are always made from the song as
-// written; the version keeps the original's path (arrangedMark.ts).
+// written; the version keeps the original's name (arrangedMark.ts).
 import { useStore } from '../store'
 import { arrangeBytes, type ArrangeChoices } from './arrangeSong'
 import type { Arrangement, ArrangeMode } from './arranger'
@@ -23,9 +23,10 @@ export async function rebuildAndSave(mode: ArrangeMode, choices: ArrangeChoices 
   // from the song as written: a rebuilt version goes back to its original
   let source: Uint8Array | null = null
   let original = openPath
-  if (open._arranged?.original) {
-    const r = await window.electronAPI.loadMidiFromPath(open._arranged.original).catch(() => null)
-    if (r?.base64) { source = fromBase64(r.base64); original = open._arranged.original }
+  const from = open._arranged ? await window.electronAPI.originalOf(openPath).catch(() => null) : null
+  if (from) {
+    const r = await window.electronAPI.loadMidiFromPath(from).catch(() => null)
+    if (r?.base64) { source = fromBase64(r.base64); original = from }
   }
   if (!source) {
     const raw = (open._unmovedRaw ?? open._raw) as ArrayBuffer | undefined
