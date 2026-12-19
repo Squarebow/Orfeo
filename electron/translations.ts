@@ -52,6 +52,8 @@ export const devDownloadDeps = (deps: TranslationsDeps, o: DevOverrides | null |
   hasDevOverrides(o) ? { ...deps, dir: join(tmpdir(), 'orfeo-i18n-test') } : deps
 
 export interface BootState {
+  // how many texts this Orfeo has to translate
+  texts: number
   seenReady: string[]
   downloaded: Record<string, { catalog: Record<string, string>; lastChange: string | null }>
   stats: LangStats[] | null
@@ -113,6 +115,7 @@ export function bootState(deps: TranslationsDeps, bundled: Snapshot, locale = ''
   }
   if (changed) { try { writeJson(dir, 'downloaded.json', record) } catch { /* ignore */ } }
   return {
+    texts: Object.keys(ENGLISH).length,
     seenReady: Array.isArray(seen) ? seen.filter(c => typeof c === 'string') : [],
     downloaded,
     stats: stats?.stats ?? null,

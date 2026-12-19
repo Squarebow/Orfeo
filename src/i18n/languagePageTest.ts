@@ -1,4 +1,4 @@
-import { shortTime, tickState } from './languagePage'
+import { shortTime, tickState, waitingForTranslator } from './languagePage'
 import type { LangRow } from './readiness'
 
 export function runLanguagePageTest(): number {
@@ -33,6 +33,13 @@ export function runLanguagePageTest(): number {
   check(!s.checked && s.disabled && s.percent === null, 'words on the way: name alone, greyed')
   s = tickState(row('ja', false, 10, 'needs'), ['ja'], 'en', has)
   check(!s.checked && s.disabled && s.percent === 10, 'ticked but no words on this computer: not in the menu, greyed')
+
+  // the note about new texts: only what shows in English here and still needs a translator
+  check(waitingForTranslator(2584, 2209, 375) === 375, 'a new Orfeo, nothing translated yet: all 375 new texts')
+  check(waitingForTranslator(2584, 2209, 120) === 120, 'some done on Weblate since: only the 120 left to do')
+  check(waitingForTranslator(2584, 2209, 0) === 0, 'all done on Weblate, not here yet: an update, no call for help')
+  check(waitingForTranslator(2209, 2209, 375) === 0, 'texts of a version still to come: nothing in English here, no note')
+  check(waitingForTranslator(0, 2209, 10) === 0, 'count not known: no note')
 
   // the time below the table follows the language in use, English stays British
   const ms = Date.UTC(2026, 10, 13, 9, 5)

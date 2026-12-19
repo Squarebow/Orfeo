@@ -1,13 +1,13 @@
 import { useEffect, useState, type CSSProperties } from 'react'
 import { Eye, Globe, ListChecks, Languages, CloudDownload } from 'lucide-react'
 import { useStore } from '../../../store'
-import { t } from '../../../utils/i18n'
+import { t, wordsFor } from '../../../utils/i18n'
 import { SYSTEM, changeLanguage, currentChoice, currentLanguage, saveChoice, startup } from '../../../utils/i18n'
 import { confirmDialog } from '../../../utils/confirmController'
 import { buildRows, READY_SHARE, type LangRow, type LangStatus, type ReadySources, type Snapshot } from '../../../i18n/readiness'
 import { checkTranslations, resetSavedThisSession, type CheckResult } from '../../../i18n/updates'
 import { languageName } from '../../../i18n/languageNames'
-import { shortTime, tickState } from '../../../i18n/languagePage'
+import { shortTime, tickState, waitingForTranslator } from '../../../i18n/languagePage'
 import bundledTranslations from '../../../i18n/translations.json'
 import { Switch } from '../controls'
 import type { SettingDef } from '../types'
@@ -71,6 +71,24 @@ function statusText(s: LangStatus): string {
     case 'arriving': return s.when === 'nextStart' ? t`Next start` : t`With the next Orfeo`
   }
 }
+
+// Dev Tools › Translations: the pretend numbers asked for. Kept while you go from the
+// panel to the Language page and back; closing Settings throws them away.
+interface Pretend { percents: Record<string, number>; offline: boolean; newer: boolean }
+const REAL: Pretend = { percents: {}, offline: false, newer: false }
+let pretend = REAL
+const i18nDev = (o: object) => (window.electronAPI as unknown as { i18nDev: (o: object) => Promise<void> }).i18nDev(o)
+async function pretendNumbers(next: Pretend): Promise<CheckResult> {
+  pretend = next
+  await i18nDev(next)
+  if (next === REAL) resetSavedThisSession()
+  const result = await checkTranslations({ force: next !== REAL })
+  setLatest({ result, failed: false })
+  return result
+}
+useStore.subscribe((s, before) => {
+  if (before.settingsWindowOpen && !s.settingsWindowOpen && pretend !== REAL) void pretendNumbers(REAL).catch(() => {})
+})
 
 const open = (url: string) => window.electronAPI.openExternal(url)
 
@@ -145,6 +163,43 @@ function MenuLanguagesControl() {
 const COLUMNS = 'minmax(110px, 22%) minmax(0, 1fr) 44px 140px'
 const headCell: CSSProperties = { fontSize: 9, fontWeight: 600, letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--text-muted)', fontFamily: 'var(--font-ui)' }
 
+// ── New texts nobody has translated yet (19. 12., the user): they show in English,
+// the language itself stays. In a translated Orfeo the note is about that language
+// only; in English it lists the finished languages that wait for a translator.
+// Counted live, gone when there are none, each link straight to the first text. ──
+const untranslated = (code: string) => `https://hosted.weblate.org/translate/orfeo/app/${code}/?q=state%3A%3Ctranslated`
+
+function NewTextsNote({ rows }: { rows: LangRow[] }) {
+  const inEnglish = currentLanguage === 'en'
+  const waiting = rows
+    .filter(r => (inEnglish ? r.ready : r.code === currentLanguage))
+    .map(r => ({
+      code: r.code,
+      count: inEnglish || r.code in pretend.percents ? r.missing
+        : waitingForTranslator(startup.boot?.texts ?? 0, Object.keys(wordsFor(r.code) ?? {}).length, r.missing),
+    }))
+    .filter(w => w.count > 0)
+  if (!waiting.length) return null
+  const { code, count } = waiting[0]
+  const title = inEnglish ? t`New texts are waiting for translators`
+    : count === 1 ? t`${languageName(code)}: 1 new text isn't translated yet` : t`${languageName(code)}: ${count} new texts aren't translated yet`
+  return (
+    <div style={{ marginBottom: 12, padding: '10px 12px', background: 'var(--bg-row)', border: '1px solid var(--accent-amber-strong)', borderRadius: 'var(--radius-lg)', fontFamily: 'var(--font-ui)', fontSize: 'var(--text-xs)', lineHeight: 1.5 }}>
+      <div style={{ fontWeight: 600, color: 'var(--text-default)' }}>{title}</div>
+      <div style={{ color: 'var(--text-faint)' }}>
+        {inEnglish
+          ? t`New texts show in English until someone translates them. If you speak one of these languages, you can help:`
+          : t`New texts show in English until someone translates them. You can help: what you translate reaches everyone who uses Orfeo in your language.`}
+      </div>
+      <div style={{ display: 'flex', flexWrap: 'wrap', columnGap: 16, rowGap: 2, marginTop: 4 }}>
+        {inEnglish
+          ? waiting.map(w => <button key={w.code} onClick={() => open(untranslated(w.code))} style={{ ...linkBtn, fontWeight: 600 }}>{languageName(w.code)} ({w.count}) ↗</button>)
+          : <button onClick={() => open(untranslated(code))} style={{ ...linkBtn, fontWeight: 600 }}>{t`Help translate ↗`}</button>}
+      </div>
+    </div>
+  )
+}
+
 function TranslationsControl() {
   useCheckOnOpen()
   const { rows, fetchedAt, offline } = useRows()
@@ -154,6 +209,7 @@ function TranslationsControl() {
     : when ? t`Numbers from Weblate, ${when}` : null
   return (
     <div>
+      <NewTextsNote rows={rows} />
       <div style={{ display: 'grid', gridTemplateColumns: COLUMNS, columnGap: 10, paddingBottom: 6 }}>
         <div style={headCell}>{t`Language`}</div><div style={headCell}>{t`Translated`}</div><div /><div style={headCell}>{t`Status`}</div>
       </div>
@@ -208,26 +264,20 @@ const devBtn: CSSProperties = {
 export function TranslationsTestPanel() {
   const l = useLatest()
   const stats = l.result?.stats ?? startup.boot?.stats ?? null
-  const [percents, setPercents] = useState<Record<string, number>>({})
-  const [offline, setOffline] = useState(false)
-  const [newer, setNewer] = useState(false)
+  const [percents, setPercents] = useState(pretend.percents)
+  const [offline, setOffline] = useState(pretend.offline)
+  const [newer, setNewer] = useState(pretend.newer)
   const [msg, setMsg] = useState('')
-  const dev = window.electronAPI as unknown as { i18nDev: (o: object) => Promise<void> }
-  // closing Settings throws the panel's choices away, so the pretend numbers go too
-  useEffect(() => () => { void dev.i18nDev({}); resetSavedThisSession() }, [])  // eslint-disable-line react-hooks/exhaustive-deps
   const apply = async () => {
     setMsg('Checking...')
     try {
-      await dev.i18nDev({ percents, offline, newer })
-      const r = await checkTranslations({ force: true })
-      setLatest({ result: r, failed: false })
-      setMsg(r.offline ? 'Done: Weblate counted as not reachable.' : 'Done: the Language page now shows these numbers.')
+      const r = await pretendNumbers({ percents, offline, newer })
+      setMsg(r.offline ? 'Done: Weblate counted as not reachable.' : 'Done: the Language page now shows these numbers, until you press Clear or close Settings.')
     } catch { setLatest({ result: latest.result, failed: true }); setMsg('The check failed.') }
   }
   const clear = async () => {
     setPercents({}); setOffline(false); setNewer(false)
-    await dev.i18nDev({}); resetSavedThisSession()
-    try { setLatest({ result: await checkTranslations({ force: true }), failed: false }); setMsg('Cleared: the real numbers are back.') } catch { setMsg('Cleared. The real check failed.') }
+    try { await pretendNumbers(REAL); setMsg('Cleared: the real numbers are back.') } catch { setMsg('Cleared. The real check failed.') }
   }
   const tick = (label: string, v: boolean, set: (b: boolean) => void) => <Tick checked={v} label={label} onClick={() => set(!v)} />
   return (

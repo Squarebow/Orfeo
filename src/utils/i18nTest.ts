@@ -49,7 +49,7 @@ export async function runI18nTest(): Promise<number> {
   await saveChoice('en', fakes)
 
   // Downloaded words go on top of the shipped ones: a text reworded since keeps its old translation
-  const bootWith = (d: Record<string, string>): BootState => ({ seenReady: [], downloaded: { de: { catalog: d, lastChange: null } }, stats: null, fetchedAt: null, remote: null, locale: '' })
+  const bootWith = (d: Record<string, string>): BootState => ({ texts: 0, seenReady: [], downloaded: { de: { catalog: d, lastChange: null } }, stats: null, fetchedAt: null, remote: null, locale: '' })
   const shipped = { de: { Old: 'Alt', Same: 'Gleich' } }
   const merged = wordsFor('de', bootWith({ Same: 'Gleich neu', New: 'Neu' }), shipped)
   check(merged?.Old === 'Alt' && merged?.Same === 'Gleich neu' && merged?.New === 'Neu', 'downloaded words win, shipped ones fill the gaps')

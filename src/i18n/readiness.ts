@@ -56,7 +56,9 @@ export type LangStatus =
   | { kind: 'upToDate' } | { kind: 'newTranslations' }
   | { kind: 'newWords'; count: number } | { kind: 'needs'; percent: number }
   | { kind: 'arriving'; when: 'nextStart' | 'nextVersion' }
-export interface LangRow { code: string; percent: number; ready: boolean; tickable: boolean; status: LangStatus }
+export interface LangRow { code: string; percent: number; ready: boolean; tickable: boolean; status: LangStatus
+  /** texts nobody has translated on Weblate yet */
+  missing: number }
 
 function codesOf(src: ReadySources): string[] {
   const live = liveOf(src)
@@ -68,15 +70,16 @@ export function buildRows(src: ReadySources, have: Record<string, string | null>
   const rows = codesOf(src).map((code): LangRow => {
     const c = chosen(code, src) ?? { total: 0, translated: 0, lastChange: null }
     const percent = percentOf(c)
+    const missing = Math.max(0, c.total - c.translated - drafts(c))
     const ready = isReady(code, src)
     const has = code in have
     const tickable = ready && has
     let status: LangStatus
     if (!ready) status = { kind: 'needs', percent: Math.round(READY_SHARE * 100) - percent }
     else if (!has) status = { kind: 'arriving', when: updates === 'download' ? 'nextStart' : 'nextVersion' }
-    else if (!isReadyNow(c)) status = { kind: 'newWords', count: c.total - c.translated - drafts(c) }
+    else if (!isReadyNow(c)) status = { kind: 'newWords', count: missing }
     else status = isNewer(c.lastChange, have[code]) ? { kind: 'newTranslations' } : { kind: 'upToDate' }
-    return { code, percent, ready, tickable, status }
+    return { code, percent, ready, tickable, status, missing }
   })
   return rows.sort((a, b) => b.percent - a.percent || (a.code < b.code ? -1 : a.code > b.code ? 1 : 0))
 }

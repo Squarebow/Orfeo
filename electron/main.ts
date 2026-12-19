@@ -2365,7 +2365,7 @@ ipcMain.handle('language:set', (_e, code: string) => { savePrefs({ language: cod
 const translationsDeps = () => ({ fetch, dir: join(app.getPath('userData'), 'translations'), now: Date.now })
 ipcMain.on('i18n:boot', (event) => {
   try { event.returnValue = bootState(translationsDeps(), bundledTranslations as Snapshot, app.getLocale()) }
-  catch (e) { console.error('i18n:boot failed', e); event.returnValue = { seenReady: [], downloaded: {}, stats: null, fetchedAt: null, remote: null, locale: app.getLocale() } }
+  catch (e) { console.error('i18n:boot failed', e); event.returnValue = { texts: 0, seenReady: [], downloaded: {}, stats: null, fetchedAt: null, remote: null, locale: app.getLocale() } }
 })
 // Dev Tools > Translations: pretend numbers, memory only; downloads go to a temporary folder while any are on
 let devTranslations: DevOverrides | null = null

@@ -70,6 +70,7 @@ export function runReadinessTest(): number {
   check(by('de').status.kind === 'upToDate' && by('de').tickable && by('de').ready, 'equal lastChange is upToDate')
   check(by('it').status.kind === 'newTranslations', 'newer live is newTranslations')
   const es = by('es').status
+  check(by('es').missing === 52, 'missing: the texts still to translate')
   check(es.kind === 'newWords' && es.count === 52 && by('es').ready && by('es').tickable, 'newWords 52, still ready and tickable')
   const fr = by('fr')
   check(fr.status.kind === 'needs' && fr.status.percent === 38 && !fr.tickable && !fr.ready, 'needs 38, not tickable')

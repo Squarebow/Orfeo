@@ -18,6 +18,14 @@ export function tickState(r: LangRow, ticked: readonly string[], inUse: string, 
   }
 }
 
+// How many texts show in English here and still wait for a translator: the note on the
+// Translations card. The smaller of two counts: texts this Orfeo has no words for, and texts
+// untranslated on Weblate. Words already made but not here yet are an update, not a call for
+// help; texts of a version still to come are missing on Weblate, but nobody sees them here.
+export function waitingForTranslator(texts: number, words: number, missing: number): number {
+  return Math.max(0, Math.min(texts - words, missing))
+}
+
 // Date and time in the language in use; English, and anything the computer can't write, as British English
 export function shortTime(ms: number, locale: string): string {
   const d = new Date(ms)
