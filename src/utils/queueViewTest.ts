@@ -8,6 +8,7 @@ export function runQueueViewTest(): number {
 
   // which songs each view shows
   check(inView('all', 'cant') && inView('all', undefined), 'All shows every song')
+  check(inView('songs', 'prepare') && inView('songs', 'cant') && inView('songs', undefined) && !inView('songs', 'lesson'), 'Songs: everything that is no lesson yet')
   check(inView('lessons', 'lesson') && !inView('lessons', 'prepare') && !inView('lessons', undefined), 'Lessons: only songs ready to practise')
   check(inView('prepare', 'prepare') && inView('prepare', undefined) && !inView('prepare', 'lesson') && !inView('prepare', 'cant'),
     'To prepare: songs that can become lessons, and songs not read yet; never lessons or songs with no piano')
@@ -18,6 +19,7 @@ export function runQueueViewTest(): number {
   const lessons = viewIndexes(paths, 'lessons', kindOf)
   check(eq(lessons, [0, 2, 4]), `lessons in playlist order, got ${lessons}`)
   check(eq(viewIndexes(paths, 'prepare', kindOf), [1]), 'to prepare')
+  check(eq(viewIndexes(paths, 'songs', kindOf), [1, 3]), 'songs: the rest, so every song is in one tab')
   check(eq(viewIndexes(paths, 'all', kindOf), [0, 1, 2, 3, 4]), 'all')
 
   // the arrows: through the shown songs, going round
@@ -37,8 +39,8 @@ export function runQueueViewTest(): number {
 
   // kept between starts
   check(eq(restoreQueueViews({ playback: 'lessons', practice: 'prepare' }), { playback: 'lessons', practice: 'prepare' }), 'kept views come back')
-  check(eq(restoreQueueViews(undefined), { playback: 'all', practice: 'lessons' }), 'nothing kept: All in playback, Lessons in practice')
-  check(eq(restoreQueueViews({ playback: 'prepare', practice: 'all' }), { playback: 'all', practice: 'lessons' }), 'a view that does not belong to the mode: its default')
+  check(eq(restoreQueueViews(undefined), { playback: 'songs', practice: 'lessons' }), 'nothing kept: Songs in playback, Lessons in practice')
+  check(eq(restoreQueueViews({ playback: 'prepare', practice: 'all' }), { playback: 'songs', practice: 'lessons' }), 'a view that does not belong to the mode: its default')
 
   console.log(`${pass} passed, ${fail} failed`)
   console.groupEnd()

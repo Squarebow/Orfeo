@@ -548,12 +548,12 @@ export default function NoteEditorToolbar() {
       </div>
 
       {/* only where there's a second section to tell it from (Fix notes has just the notes) */}
-      {!fixing && <div style={{ padding: '4px 8px 0', fontSize: 10, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--text-muted)', borderTop: '1px solid var(--state-hover-bg)' }}>{t`MIDI note editor`}</div>}
+      {!fixing && <div style={{ padding: '6px 8px 0', fontSize: 10, lineHeight: 'normal', fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', color: isLesson ? 'var(--text-amber)' : 'var(--text-dim)', borderTop: '1px solid var(--border2)' }}>{t`Note editor`}</div>}
 
       {/* ── Row 2: TOOLS + MODES — one row, two groups with breathing room
           between them, instead of stacked rows that fought the panel for
           height and made the tooltip row below feel cramped. ─────────────── */}
-      <div style={{ display: 'flex', alignItems: 'center', height: 40, padding: '4px 8px', gap: 10, borderTop: '1px solid var(--state-hover-bg)' }}>
+      <div style={{ display: 'flex', alignItems: 'center', height: 40, padding: '4px 8px', gap: 10, borderTop: fixing ? '1px solid var(--state-hover-bg)' : 'none' }}>
         <span style={rowLabelStyle}>{t`TOOLS`}</span>
         <ToolBtn active={activeTool === 'marquee'} onClick={() => setTool('marquee')} onHint={setIconHint} hint={t`Marquee — drag a box over a cluster to select it`}>
           <SquareDashed size={13} />

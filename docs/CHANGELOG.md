@@ -20,6 +20,8 @@
 
 ### Fixed
 - **Delete in the Note Editor skipped selected notes that had scrolled out of view.** It now deletes the whole selection.
+- **The Note Editor's right-click menu ran off the bottom of the window** when you clicked low on the piano roll. It now
+  always opens whole, above the keyboard.
 - **Turning Focus on while the Playback Editor was open counted as an edit**: the tracks Focus hides for the moment were
   then saved as muted and hidden. Focus no longer changes what is saved.
 - **The piano roll left an empty strip at the top**: notes coming up appeared a moment late, below the top edge. They now

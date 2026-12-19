@@ -35,6 +35,13 @@ export function placeMenu(x: number, y: number, w: number, h: number, vw: number
   }
 }
 
+/** The same inside one part of the window, e.g. the piano roll: every entry stays
+ *  over it, never over the keyboard below (19. 12.: Join notes fell off the screen) */
+export function placeMenuIn(x: number, y: number, w: number, h: number, area: { left: number; top: number; right: number; bottom: number }, margin = 6): { left: number; top: number } {
+  const p = placeMenu(x - area.left, y - area.top, w, h, area.right - area.left, area.bottom - area.top, margin)
+  return { left: p.left + area.left, top: p.top + area.top }
+}
+
 export const ContextMenu = forwardRef<HTMLDivElement, ContextMenuProps>(function ContextMenu(
   { x, y, minWidth = 160, ariaLabel, children, className }, ref,
 ) {

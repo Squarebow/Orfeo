@@ -4,20 +4,23 @@ import type { QueueState } from './practiceQueue'
 // the mode"). The playlist is one list of songs; a filter at its top decides
 // which of them you see, and the arrows, the end of a song and the Pick a song
 // card follow what you see:
-//   playback mode: All (default) | Lessons
+//   playback mode: Songs (default) | Lessons
 //   practice mode: Lessons (default) | To prepare
 // A lesson is a song ready to practise. To prepare: a song that can become a
 // lesson but isn't one yet (a song Orfeo hasn't read yet counts here too, so
 // it never goes missing). A song with no piano part, or notes no lesson can
-// be made of, shows only under All. ───────────────────────────────────────
+// be made of, shows only under Songs. Songs holds what isn't a lesson yet (19.
+// 12., the user: "we don't need to show the ready made lessons in the all tab"),
+// so each song is in one tab. 'all' is the playlist without tabs, as in 1.8. ───────────────────────────────────────
 
-export type QueueView = 'all' | 'lessons' | 'prepare'
+export type QueueView = 'all' | 'songs' | 'lessons' | 'prepare'
 export type SongKind = 'lesson' | 'prepare' | 'cant'
-export interface QueueViews { playback: 'all' | 'lessons'; practice: 'lessons' | 'prepare' }
-export const DEFAULT_QUEUE_VIEWS: QueueViews = { playback: 'all', practice: 'lessons' }
+export interface QueueViews { playback: 'songs' | 'lessons'; practice: 'lessons' | 'prepare' }
+export const DEFAULT_QUEUE_VIEWS: QueueViews = { playback: 'songs', practice: 'lessons' }
 
 export function inView(view: QueueView, kind: SongKind | undefined): boolean {
   if (view === 'all') return true
+  if (view === 'songs') return kind !== 'lesson'
   if (view === 'lessons') return kind === 'lesson'
   return kind !== 'lesson' && kind !== 'cant'
 }
@@ -56,7 +59,7 @@ export function nextInView(q: QueueState, shown: number[], dir: 1 | -1): number 
 export function restoreQueueViews(saved: unknown): QueueViews {
   const v = (saved && typeof saved === 'object' ? saved : {}) as Partial<Record<keyof QueueViews, unknown>>
   return {
-    playback: v.playback === 'lessons' ? 'lessons' : 'all',
+    playback: v.playback === 'lessons' ? 'lessons' : 'songs',
     practice: v.practice === 'prepare' ? 'prepare' : 'lessons',
   }
 }

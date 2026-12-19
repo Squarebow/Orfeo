@@ -26,6 +26,8 @@ import { useReview } from '../../practice/reviewState'
 import { reviewMarks, REVIEW_COLORS } from '../../practice/review'
 import { t } from '../../utils/i18n'
 import { PLAYHEAD_RATIO, hitLineY, rollGeometry, yAtTime, timeAtY, shownTimes, soundsUntil, firstSounding } from '../../utils/rollGeometry'
+import { placeMenuIn } from '../ContextMenu'
+import { getPianoRollAreaRect, getKeyboardHeaderTop } from '../../utils/modalAnchors'
 
 const NOTE_RADIUS      = 3
 const MIN_NOTE_H       = 4
@@ -186,6 +188,20 @@ export interface ContextMenuState {
   x: number
   y: number
   options: ContextMenuOption[]
+}
+
+// ── The note menu opens whole, over the roll: upwards when there's no room
+// below the click, and in a very low roll it scrolls. Placed before it's drawn.
+function placeNoteMenu(el: HTMLDivElement | null): void {
+  const roll = el && getPianoRollAreaRect()
+  if (!el || !roll) return
+  const area = { left: roll.left, top: roll.top, right: roll.right, bottom: Math.min(roll.bottom, getKeyboardHeaderTop()) }
+  el.style.maxHeight = `${Math.max(80, area.bottom - area.top - 12)}px`
+  el.style.boxSizing = 'border-box'
+  el.style.overflowY = 'auto'
+  const at = placeMenuIn(parseFloat(el.style.left), parseFloat(el.style.top), el.offsetWidth, el.offsetHeight, area)
+  el.style.left = `${at.left}px`
+  el.style.top = `${at.top}px`
 }
 
 // ── xToMidi — screen X → MIDI pitch via key layout ───────────────────────────
@@ -2426,6 +2442,8 @@ export default function PianoRoll() {
 
       {contextMenu && (
         <div
+          ref={placeNoteMenu}
+          key={`${contextMenu.x},${contextMenu.y}`}
           role="menu"
           aria-label={t`Note actions`}
           onMouseDown={e => e.stopPropagation()}
@@ -2438,6 +2456,7 @@ export default function PianoRoll() {
             borderRadius: 'var(--radius-sm)',
             padding: '4px 0',
             minWidth: 160,
+            whiteSpace: 'nowrap',
             boxShadow: '0 4px 16px rgba(0,0,0,0.55)',
             fontFamily: 'var(--font-ui)',
             fontSize: 12,

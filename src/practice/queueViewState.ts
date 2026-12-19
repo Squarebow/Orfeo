@@ -44,5 +44,5 @@ export function useShownQueue(view: QueueView): number[] {
 export function setCurrentQueueView(view: QueueView): void {
   const s = useStore.getState()
   if (usePractice.getState().active) { if (view === 'lessons' || view === 'prepare') s.setQueueView('practice', view) }
-  else if (view === 'all' || view === 'lessons') s.setQueueView('playback', view)
+  else if (view === 'songs' || view === 'lessons') s.setQueueView('playback', view)
 }

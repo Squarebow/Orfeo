@@ -414,6 +414,7 @@ function PianoPartStep(p: ArrangerProps & Chopped & { why: 'pianos' | 'no-piano'
   const sources = tracks.filter(tr => !tr.isDrum && !leaveOut.includes(tr.index) && (midi?.tracks.find(x => x.index === tr.index)?.notes.length ?? 0) > 0)
 
 
+  const narrow = wrong.length > 0 || keysToPiano.length > 0   // two columns: the sounds to fix, then the tracks
   const intro = merging
     ? t`Orfeo reads these ${pianos.length} tracks as one piano part. Next merges them into one piano (notes two tracks play together become one) and splits it into your two hands. Leave out any track that isn't part of it.`
     : leaveOuts.length
@@ -423,8 +424,8 @@ function PianoPartStep(p: ArrangerProps & Chopped & { why: 'pianos' | 'no-piano'
   return (
     <>
       <Body>
-        <div style={{ display: 'grid', gridTemplateColumns: wrong.length || keysToPiano.length ? 'minmax(0,1fr) minmax(0,1fr)' : 'minmax(0,1fr)', gap: 20 }}>
-          {(wrong.length > 0 || keysToPiano.length > 0) && (
+        <div style={{ display: 'grid', gridTemplateColumns: narrow ? 'minmax(0,1fr) minmax(0,1fr)' : 'minmax(0,1fr)', gap: 20 }}>
+          {narrow && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
               <div style={cardTitle}>{wrong.length + keysToPiano.length === 1 ? t`1 track plays the wrong sound` : t`${wrong.length + keysToPiano.length} tracks play the wrong sound`}</div>
               {/* why, for each kind there is (17. 12.: a harpsichord was said to have "no instrument of its own") */}
@@ -450,7 +451,7 @@ function PianoPartStep(p: ArrangerProps & Chopped & { why: 'pianos' | 'no-piano'
             </div>
           )}
 
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 10, ...(wrong.length || keysToPiano.length ? { borderLeft: '1px solid var(--border)', paddingLeft: 20 } : {}) }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 10, minWidth: 0, ...(narrow ? { borderLeft: '1px solid var(--border)', paddingLeft: 20 } : {}) }}>
             {noPiano ? (
               <>
                 {(wrong.length > 0) && <div style={cardText}>{t`With those fixed, this song has no piano part.`}</div>}
@@ -512,9 +513,10 @@ function PianoPartStep(p: ArrangerProps & Chopped & { why: 'pianos' | 'no-piano'
                   const why = leaveOuts.find(s => s.track === tr.index)
                   return (
                     <div key={tr.index} style={{ ...tile, display: 'flex', flexDirection: 'column', gap: 5 }}>
-                      <div style={{ display: 'grid', gridTemplateColumns: `minmax(0,1fr) ${NOTE_LINES_W}px auto`, gap: 14, alignItems: 'center' }}>
+                      {/* beside the sounds to fix there's half the window: the picture goes under the name */}
+                      <div style={{ display: 'grid', gridTemplateColumns: narrow ? 'minmax(0,1fr) auto' : `minmax(0,1fr) ${NOTE_LINES_W}px auto`, columnGap: 14, rowGap: 6, alignItems: 'center' }}>
                         <TrackName index={tr.index} />
-                        <WhereItPlays index={tr.index} />
+                        <div style={narrow ? { gridColumn: '1 / -1', gridRow: 2, minWidth: 0, overflow: 'hidden' } : undefined}><WhereItPlays index={tr.index} /></div>
                         <span style={{ display: 'flex', gap: 5 }}>
                           {(['piano', 'out'] as const).map(r => (
                             <button key={r} data-no-drag="true" onClick={() => setRole(tr.index, r)}
