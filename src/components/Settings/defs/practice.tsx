@@ -483,7 +483,7 @@ export function LessonArrangerPanel() {
       <div>Step 3 · Listen, and the notice the first time you practise a lesson Orfeo arranged:</div>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
         <OptionBtn active={false} onClick={() => { const k = useStore.getState().songKey; if (k) useListenThrough.setState(s => ({ reached: { ...s.reached, [k]: songListenEnd() } })) }}>Pretend it was heard to the end</OptionBtn>
-        <OptionBtn active={false} onClick={forgetListening}>Start the listening over</OptionBtn>
+        <OptionBtn active={false} onClick={() => forgetListening()}>Start the listening over</OptionBtn>
         <OptionBtn active={false} onClick={() => { const s = useStore.getState(); const k = lessonNoticeKey(s.midi); s.setLessonNoticeSeen(s.lessonNoticeSeen.filter(x => x !== k)) }}>Show the first-lesson notice again</OptionBtn>
       </div>
     </div>

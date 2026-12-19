@@ -38,7 +38,13 @@ export function goToPassage(track: number, index: number): void {
   const ps = passagesOf(track)
   if (ps.length === 0) { endHandCheck(); return }
   const i = Math.max(0, Math.min(ps.length - 1, index))
-  const p = ps[i]
+  loopPlace(track, ps[i], i)
+  markPassageSeen(keyOf(track), ps[i].start)
+}
+
+/** One place looped on the roll, paused at its start (the Lesson arranger gives
+ *  its own places, which may be no passage any more: practice/handPlaces.ts) */
+export function loopPlace(track: number, p: { start: number; end: number }, index: number): void {
   const s = useStore.getState()
   if (!savedLoop) savedLoop = { loopStart: s.loopStart, loopEnd: s.loopEnd, loopRegionActive: s.loopRegionActive }
   const start = Math.max(0, p.start - PAD_SEC)
@@ -46,9 +52,8 @@ export function goToPassage(track: number, index: number): void {
     loopStart: start, loopEnd: Math.min(p.end + PAD_SEC, s.midi?.duration || Infinity), loopRegionActive: true,
     currentTime: start,
     ...(s.playbackState === 'playing' ? { playbackState: 'paused' as const } : {}),
-    handCheck: { track, index: i, panel: true },
+    handCheck: { track, index, panel: true },
   })
-  markPassageSeen(keyOf(track), p.start)
 }
 
 /** Play the passage on a loop, or pause it */

@@ -9,6 +9,8 @@ import { songKey } from '../utils/songIdentity'
 import { carryCorrection } from '../utils/tempoCorrection'
 import { detectKeyFromTracks, parseKeySignature } from '../utils/keyDetection'
 import { keepUnsavedAround } from '../utils/sessionSave'
+import { NES } from '../utils/noteEditorState'
+import { placesFor, setPlaces } from './handPlaces'
 import { PRACTICE_PREP_VISIBLE } from '../utils/practiceReadiness'
 import { pianoSet, guessAcrossPiano, guessHands, reshapePianoToHands } from './pianoSet'
 import { isChopped, joinChopped } from '../utils/choppedNotes'
@@ -103,12 +105,40 @@ export async function saveEditedCopy({ editMidi, piano, changesMusic, approve = 
     // keep the song's tap-tempo correction on the saved version (timing unchanged)
     const moved = carryCorrection(useStore.getState().tempoCorrections, useStore.getState().songKey, songKey(arr.buffer), 1 / (tempoKey?.bpmRatio ?? 1))
     if (moved) useStore.setState({ tempoCorrections: moved })
+    // the places checked in the Lesson arranger go along too, as long as it's
+    // the same two hands at the same speed (practice/handPlaces.ts)
+    if (!reshaped && !tempoKey) carryPlaces(useStore.getState().songKey, songKey(arr.buffer))
     useStore.getState().setMidi(parsed)
+    if (reshaped) freshEditCopy()
     const raw = parsed as any
     if (raw._keySignature != null) useStore.getState().setDetectedKey(parseKeySignature(raw._keySignature.key, raw._keySignature.scale))
     else useStore.getState().setDetectedKey(detectKeyFromTracks(parsed.tracks))
   }
   return true
+}
+
+/** The places checked so far, and those still to check, follow the song to the version just saved */
+function carryPlaces(from: string | null, to: string): void {
+  if (!from || from === to) return
+  const list = placesFor(from)
+  if (list) setPlaces(to, list)
+  const s = useStore.getState()
+  if (s.handsHeard[from]?.length) s.setHandsHeard(to, s.handsHeard[from])
+}
+
+/** The Note Editor stays open on a song whose piano was just split: its copy is
+ *  read again from the saved song, with the two new hand tracks as they are
+ *  there. Undo starts over, as after Reset. */
+function freshEditCopy(): void {
+  const s = useStore.getState()
+  const raw = ((s.midi as any)?._unmovedRaw ?? (s.midi as any)?._raw) as ArrayBuffer | undefined
+  if (!s.noteEditorActive || !NES.editMidi || !raw) return
+  NES.editMidi = midiToEditableCopy(raw)
+  copyHandTagsOntoEditBuffer(s.midi, NES.editMidi)
+  NES.history.clear()
+  NES.newNotes.clear()
+  NES.editedNotes.clear()
+  NES.needsFlatRebuild = true
 }
 
 /** Prepare for practice, step one: the piano (one track with both hands, or

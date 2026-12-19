@@ -5,56 +5,88 @@
 // another song, until Approve makes the song a lesson.
 import { create } from 'zustand'
 import { useStore } from '../store'
-import { goToPassage, markPassageCorrect, passagesOf, startPracticePrep, endHandCheck } from '../utils/handCheck'
+import { loopPlace, passagesOf, startPracticePrep, endHandCheck } from '../utils/handCheck'
 import { isLowConfidence } from '../utils/handPreview'
 import { pianoSet, rescorePiano } from './pianoSet'
 import { approveHands } from './handsSave'
+import { forgetListening } from './listenThrough'
+import { mergePlaces, nextPlace, placesFor, setPlaces, useHandPlaces, type HandPlace, type PlaceList } from './handPlaces'
 
 const heardOf = (): number[] => { const s = useStore.getState(); return s.songKey ? s.handsHeard[s.songKey] ?? [] : [] }
-
-/** Read the hands afresh, take back the places already said to be right, and
- *  start on the first place left. Returns how many places there were in all. */
-export function startHandsCheck(left: number, right: number): { total: number; left: number } {
-  rescorePiano([left, right])
-  const heard = new Set(heardOf())
-  const notes = [left, right].flatMap(i => useStore.getState().midi?.tracks.find(t => t.index === i)?.notes ?? [])
-  // a piano part Orfeo arranged put every note in its hand on purpose: nothing
-  // to be unsure of, only to listen through once and approve
-  if ((useStore.getState().midi as any)?._arranged) for (const n of notes) if (isLowConfidence(n)) n.handConfidence = 1
-  let taken = 0
-  for (const p of passagesOf(left)) {
-    if (!heard.has(Math.round(p.start * 1000))) continue
-    taken++
-    for (const n of notes) if (isLowConfidence(n) && n.time >= p.start - 1e-6 && n.time <= p.end + 1e-6) n.handConfidence = 1
-  }
-  startPracticePrep(left)
-  const remaining = passagesOf(left).length
-  useStore.setState(st => ({ handCheckRev: st.handCheckRev + 1 }))
-  // the places said right count as done whether taken back just now or still
-  // right from earlier in this session (their notes already sure)
-  return { total: remaining + Math.max(taken, heard.size), left: remaining }
+const notesOf = (tracks: number[]) => tracks.flatMap(i => useStore.getState().midi?.tracks.find(t => t.index === i)?.notes ?? [])
+/** The place's notes count as sure: you said so */
+const settle = (tracks: number[], p: HandPlace) => {
+  for (const n of notesOf(tracks)) if (isLowConfidence(n) && n.time >= p.start - 1e-6 && n.time <= p.end + 1e-6) n.handConfidence = 1
 }
 
-/** Loop place `i` of the ones left (paused, ready to play) */
-export function showPlace(left: number, i: number): void { if (passagesOf(left).length) goToPassage(left, i) }
-
-/** "The hands are right": kept for this song, then on to the next place */
-export function confirmPlace(): void {
+/** Read the hands afresh and join what's found onto the song's list of places
+ *  (practice/handPlaces.ts), the ones already said right ticked. */
+export function startHandsCheck(left: number, right: number): PlaceList {
+  rescorePiano([left, right])
   const s = useStore.getState()
-  const hc = s.handCheck
-  if (!hc) return
-  const p = passagesOf(hc.track)[hc.index]
-  if (p && s.songKey) s.setHandsHeard(s.songKey, [...new Set([...heardOf(), Math.round(p.start * 1000)])])
-  markPassageCorrect()
+  // a piano part Orfeo arranged put every note in its hand on purpose: nothing
+  // to be unsure of, only to listen through once and approve
+  if ((s.midi as any)?._arranged) for (const n of notesOf([left, right])) if (isLowConfidence(n)) n.handConfidence = 1
+  const was = placesFor(s.songKey)
+  const places = mergePlaces(was?.places ?? [], passagesOf(left), heardOf())
+  for (const p of places) if (p.done) settle([left, right], p)
+  // where you were, or the first place still to check
+  const list: PlaceList = { places, at: was && was.at < places.length ? was.at : Math.max(0, places.findIndex(p => !p.done)) }
+  if (s.songKey) setPlaces(s.songKey, list)
+  startPracticePrep(left)
+  useStore.setState(st => ({ handCheckRev: st.handCheckRev + 1 }))
+  return list
+}
+
+/** The open song's places (undefined: not read yet) */
+export function useSongPlaces(): PlaceList | undefined {
+  const key = useStore(s => s.songKey)
+  return useHandPlaces(s => (key ? s.lists[key] : undefined))
+}
+
+/** Loop place `i` of the list (paused, ready to play) */
+export function showPlace(left: number, i: number): void {
+  const key = useStore.getState().songKey
+  const list = placesFor(key)
+  const p = list?.places[i]
+  if (!key || !list || !p) return
+  if (list.at !== i) setPlaces(key, { ...list, at: i })
+  loopPlace(left, p, i)
+}
+
+/** "The hands are right": ticked and kept for this song, then on to the next
+ *  place still to check. After the last one the strip goes on to Listen. */
+export function confirmPlace(left: number, right: number): void {
+  const s = useStore.getState()
+  const list = placesFor(s.songKey)
+  if (!s.songKey || !list?.places[list.at]) return
+  const places = list.places.map((p, i) => (i === list.at ? { ...p, done: true } : p))
+  settle([left, right], places[list.at])
+  s.setHandsHeard(s.songKey, places.filter(p => p.done).map(p => Math.round(p.start * 1000)))
+  const next = nextPlace(places, list.at)
+  setPlaces(s.songKey, { places, at: next < 0 ? list.at : next })
+  useStore.setState(st => ({ handCheckRev: st.handCheckRev + 1 }))
+  if (next < 0) endHandCheck()
+  else showPlace(left, next)
 }
 
 /** Approve: the same version, a lesson now; the kept places are no longer needed */
 export async function approveArrangerHands(left: number, right: number): Promise<boolean> {
-  const key = useStore.getState().songKey
+  const before = useStore.getState().songKey
   endHandCheck()
   const ok = await approveHands(left, right)
-  if (ok && key) useStore.getState().setHandsHeard(key, [])
+  // the saved song has a key of its own, and the list went along with it
+  if (ok) for (const key of [before, useStore.getState().songKey]) if (key) { useStore.getState().setHandsHeard(key, []); setPlaces(key, null) }
   return ok
+}
+
+/** "Check the hands again" on a lesson: the Listen strip, always from the
+ *  start of the song and paused (19. 12.: it started playing by itself, and
+ *  from wherever it had stopped) */
+export function checkHandsAgain(): void {
+  forgetListening(useStore.getState().songKey)
+  useStore.setState(s => ({ currentTime: 0, ...(s.playbackState === 'playing' ? { playbackState: 'paused' as const } : {}) }))
+  useStore.getState().setLessonArranger({ listening: true, folded: false })
 }
 
 /** The piano tracks being checked together */
@@ -77,8 +109,12 @@ export function openLessonArranger(from: 'practice' | 'editor' | 'library', o: {
 useStore.subscribe((s, prev) => {
   if (!prev.noteEditorActive || s.noteEditorActive || !s.lessonArranger.back) return
   const from = s.lessonArranger.from
-  s.setLessonArranger({ back: false })
-  setTimeout(() => openLessonArranger(from, { keepFlow: true, folded: true }), 0)
+  // `back` is taken down as the strip opens, in one go: to everything that
+  // follows the arranger (Focus, arrangerFocus.ts) it was never closed
+  setTimeout(() => {
+    if (useStore.getState().midi) openLessonArranger(from, { keepFlow: true, folded: true })
+    useStore.getState().setLessonArranger({ back: false })
+  }, 0)
 })
 
 /** The Library's right-click: open the song (if it isn't open) and the arranger on it */

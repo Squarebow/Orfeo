@@ -11,7 +11,7 @@ import { t, tName } from '../../utils/i18n'
 import { n } from '../../i18n/mark'
 import { trackLabel, trackHandWords } from '../../utils/trackLabel'
 import { createPortal } from 'react-dom'
-import { Check, X, Save, FolderOpen, AlertCircle, ChevronDown, ChevronRight, Search, Merge, Split, Undo2, RotateCcw, Piano, Bell, Church, Guitar, Music2, AudioWaveform, Users, Megaphone, Wind, Feather, Cpu, Globe, Drum, Radio, Waves, Sparkles, SwatchBook, Eye, EyeOff, ThumbsUp, ToggleLeft, ToggleRight, AudioLines } from 'lucide-react'
+import { Check, X, Save, FolderOpen, AlertCircle, ChevronDown, ChevronRight, Search, Merge, Split, Undo2, RotateCcw, Piano, Bell, Church, Guitar, Music2, AudioWaveform, Users, Megaphone, Wind, Feather, Cpu, Globe, Drum, Radio, Waves, Sparkles, SwatchBook, Eye, EyeOff, ThumbsUp, ToggleLeft, ToggleRight, AudioLines, ArrowUp } from 'lucide-react'
 import { confirmDialog } from '../../utils/confirmController'
 import { setPlaybackEditorCheck } from '../../utils/unsavedChanges'
 import { PENCIL_CURSOR } from '../../utils/cursors'
@@ -40,6 +40,7 @@ import type { Staged } from '../../practice/lessonArranger'
 import { awayFromPractice, backToPractice } from '../../practice/editRoundTrip'
 import { rebuildAndSave } from '../../practice/rebuildSave'
 import type { ArrangeMode } from '../../practice/arranger'
+import '../../practice/arrangerFocus'   // Focus on while the Lesson arranger is open
 import { pianoSet, guessAcrossPiano, rescorePiano } from '../../practice/pianoSet'
 import { splitPianoNow } from '../../practice/handsSave'
 import { withHandSuffix } from '../../utils/handMetadata'
@@ -1017,15 +1018,18 @@ export default function MidiEditor() {
   }, [(midi as any)?._raw])
 
   // ── Mute, eye and keyboard changed in the Tracks panel while the editor is
-  // open reach their row at once; rows are otherwise only built on open. ──────
+  // open reach their row at once; rows are otherwise only built on open. Your
+  // own only: what Focus hides and mutes for the moment is no edit (19. 12.: a
+  // row muted or hidden here is saved that way) ──────────────────────────
   const flagsBeforeRef = useRef<TrackFlags[]>([])
   useEffect(() => {
     const before = flagsBeforeRef.current
-    flagsBeforeRef.current = tracks
+    const now = tracks.map(t => ({ index: t.index, showOnKeyboard: t.showOnKeyboard, ...playerTrackFlags(t) }))
+    flagsBeforeRef.current = now
     if (!midiEditorOpen) return
     setState(s => {
       if (!s) return s
-      const rows = followTrackFlags(s.rows, before, tracks)
+      const rows = followTrackFlags(s.rows, before, now)
       return rows === s.rows ? s : { ...s, rows }
     })
   }, [tracks])
@@ -1849,10 +1853,10 @@ export default function MidiEditor() {
           over the Lesson check and Make it easier boxes) */}
       {PRACTICE_PREP_VISIBLE && notLessonWhy && (
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '7px 14px', borderBottom: '1px solid var(--bg-tile)', background: 'var(--bg-modal-header)', flexShrink: 0, fontSize: 12 }}>
-          <span style={{ flex: 1, minWidth: 0, color: 'var(--text-default)' }}>{t`Not a lesson yet: ${notLessonWhy}.`}</span>
+          <span style={{ minWidth: 0, color: 'var(--text-default)' }}>{t`Not a lesson yet: ${notLessonWhy}.`}</span>
           <button data-no-drag="true" onClick={() => void switchArranger(true)}
-            style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', fontFamily: 'var(--font-ui)', fontSize: 12, color: 'var(--text-amber)', whiteSpace: 'nowrap' }}>
-            {t`Open the Lesson arranger →`}
+            style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', fontFamily: 'var(--font-ui)', fontSize: 12, color: 'var(--text-amber)', whiteSpace: 'nowrap', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+            {t`Open the Lesson arranger`}<ArrowUp size={13} />
           </button>
         </div>
       )}
@@ -1913,6 +1917,11 @@ export default function MidiEditor() {
         // Prepare for practice, on every piano track that plays
         const practiceEl = track.group === 'piano' && !track.isDrum && track.included ? practiceFor(track.index) : null
         const practiceLine = !PRACTICE_PREP_VISIBLE && !!practiceEl && !hasInfoStrip && pendingSplitIndex !== track.index
+        // 2.0: the hands along the song, under every piano and organ that has them
+        // (a marimba isn't played with two hands on keys)
+        const handNotes = PRACTICE_PREP_VISIBLE && HAND_ASSIGN_GROUPS.has(track.group) && !track.isDrum && !track.isMerged
+          ? midi?.tracks.find(x => x.index === track.index)?.notes ?? [] : []
+        const handRow = handNotes.some(n => n.hand)
         return (
         <div key={track.index}>
           <TrackRow track={track}
@@ -1952,7 +1961,7 @@ export default function MidiEditor() {
               useStore.getState().updateTrack(track.index, { trackName: newName })
             }}
             onPickColor={openColorPopover}
-            showBottomBorder={!hasInfoStrip && pendingSplitIndex !== track.index && !practiceLine}
+            showBottomBorder={!hasInfoStrip && pendingSplitIndex !== track.index && !practiceLine && !handRow}
           />
           {practiceLine && (
             <div style={{ display: 'grid', gridTemplateColumns: ROW_COLS, gap: 6, padding: '3px 14px 5px 14px', borderBottom: '1px solid var(--border-row)' }}>
@@ -1960,15 +1969,27 @@ export default function MidiEditor() {
               <div style={{ gridColumn: '2 / -1', minWidth: 0, display: 'flex', alignItems: 'center' }}>{practiceEl}</div>
             </div>
           )}
-          {/* 2.0: the hands at a glance under every keyboard track, left hand
-              blue below, right hand pink above (17. 12., the user: bring the
-              lines back; only a picture, the hands are checked in the Lesson arranger) */}
-          {PRACTICE_PREP_VISIBLE && KEYBOARD_GROUPS.has(track.group) && !track.isDrum && !track.isMerged && (() => {
-            const ns = midi?.tracks.find(x => x.index === track.index)?.notes ?? []
-            if (!ns.some(n => n.hand)) return null
+          {/* 2.0: the hands at a glance under every keyboard track, opened with
+              the triangle as before. The picture is one size for every track:
+              from the track's own coloured line to the end of the Keyboard
+              column, the whole song long (19. 12., the user's 3rd test). Only a
+              picture: the hands are checked in the Lesson arranger. */}
+          {handRow && (() => {
+            const open = expandedInfoRows.has(track.index)
             return (
-              <div style={{ padding: '5px 14px 8px', background: 'var(--bg-modal)', borderBottom: '1px solid var(--border-row)' }}>
-                <HandLines notes={ns} duration={midi?.duration ?? 0} height={20} legend={false} />
+              <div style={{ display: 'grid', gridTemplateColumns: ROW_COLS, gap: 6, padding: '3px 14px 6px', borderBottom: '1px solid var(--border-row)' }}>
+                <div style={{ gridColumn: '2 / 7', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
+                  <button data-no-drag="true" aria-expanded={open}
+                    onClick={() => setExpandedInfoRows(prev => {
+                      const next = new Set(prev)
+                      if (next.has(track.index)) next.delete(track.index); else next.add(track.index)
+                      return next
+                    })}
+                    style={{ background: 'none', border: 'none', padding: 0, display: 'flex', alignItems: 'center', gap: 5, color: 'var(--text-inactive)', cursor: 'pointer', fontSize: 11, fontFamily: 'var(--font-ui)', alignSelf: 'flex-start' }}>
+                    {open ? <ChevronDown size={12} /> : <ChevronRight size={12} />}{t`The hands along the song`}
+                  </button>
+                  {open && <HandLines notes={handNotes} duration={midi?.duration ?? 0} height={30} legend={false} />}
+                </div>
               </div>
             )
           })()}

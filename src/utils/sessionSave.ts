@@ -128,7 +128,7 @@ export async function keepUnsavedAround(save: () => Promise<boolean>, saves: Set
   const s = useStore.getState()
   const base = s.mixerBaseline
   const handTrack = s.noteEditorSoloTrackIndex
-  const handBefore = s.preSoloTrackVisibility
+  let handBefore = s.preSoloTrackVisibility
   const was = new Map(s.tracks.map(tr => [tr.index, { ...tr, ...playerTrackFlags(tr) }]))
   const ratio = s.originalBpm > 0 ? s.bpm / s.originalBpm : 1
   const transpose = s.detectedKey?.transpose ?? 0
@@ -156,6 +156,13 @@ export async function keepUnsavedAround(save: () => Promise<boolean>, saves: Set
     const after = useStore.getState()
     if (ratio !== 1) useStore.setState({ bpm: after.originalBpm * ratio })
     if (transpose !== 0 && after.detectedKey) useStore.setState({ detectedKey: { ...after.detectedKey, transpose } })
+  }
+  // Opened with Focus on, the Note Editor's hand view remembers what Focus
+  // showed. The reload ended Focus, so it's your own eyes it goes back to now
+  // (19. 12.: the tracks Focus hid counted as hidden by you, and stayed so).
+  if (s.focusActive && handBefore && now.preSoloTrackVisibility === handBefore) {
+    handBefore = now.tracks.map(tr => was.get(tr.index)?.visible ?? tr.visible)
+    useStore.setState({ preSoloTrackVisibility: handBefore })
   }
   // The Note Editor's hand view: the reload showed every track again. Put it
   // back after the player's eyes above, so leaving the view later returns to

@@ -29,6 +29,8 @@ export const btnMain: CSSProperties = {
   border: '1px solid var(--accent-amber-strong)', background: 'var(--accent-amber-active-bg)', color: 'var(--text-amber)',
   display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 7,
 }
+/** laid over a button: the one thing to do next, solid amber with dark words (Approve the hands, Start practising) */
+export const btnLit: CSSProperties = { fontWeight: 700, background: 'var(--text-amber)', color: 'var(--text-near-black)', border: '1px solid var(--text-amber)', boxShadow: '0 0 10px var(--accent-amber-strong)' }
 /** a second button, beside the main one: the same size, quieter */
 export const btnSecond: CSSProperties = { ...btnMain, background: 'var(--accent-amber-subtle)', fontWeight: 600 }
 /** a small button in a row or a strip */

@@ -2,7 +2,7 @@ import { create } from 'zustand'
 import { useStore } from '../store'
 import { parseMidiBuffer } from '../utils/midiParser'
 import { songPracticeState } from '../utils/practiceReadiness'
-import { prescanReady, prescanFingerprint, prescanReadyPaths } from './handPrescan'
+import { prescanReady, prescanFingerprint, prescanReadyPaths, prescanLibrary, forgetSong, useHandPrescan } from './handPrescan'
 import { sameSong, titleWords, pianoFingerprint, preferOrder, type SongId } from './sameSong'
 
 // ── Scan for practice-ready songs ────────────────────────────────────────────
@@ -17,12 +17,13 @@ import { sameSong, titleWords, pianoFingerprint, preferOrder, type SongId } from
 
 interface ScanState {
   running: boolean
+  rescanning: boolean       // the Library folder is being listed and read again
   done: number
   total: number
   added: number | null      // after a scan: how many songs went into the queue
   versions: number          // ... and how many other versions of those songs were left out
 }
-export const useReadyScan = create<ScanState>(() => ({ running: false, done: 0, total: 0, added: null, versions: 0 }))
+export const useReadyScan = create<ScanState>(() => ({ running: false, rescanning: false, done: 0, total: 0, added: null, versions: 0 }))
 
 let stopRequested = false
 export function stopReadyScan(): void { stopRequested = true }
@@ -56,11 +57,13 @@ export function oneOfEachSong(found: SongId[], queue: SongId[]): { add: string[]
 }
 const idOf = (path: string, fp?: string): SongId => ({ path, words: titleWords(path), fp: fp ?? prescanFingerprint(path) })
 
-/** What *Add practice-ready songs* would add now, from the background reading alone */
+/** What *Add practice-ready songs* would add now, from the background reading
+ *  alone. Only songs in the Library as it is now: one read earlier, in another
+ *  folder or deleted since, was counted but could never be added (19. 12.) */
 export function readyToAdd(queuePaths: string[]): { add: string[]; versions: number } {
   const inQueue = new Set(queuePaths.map(norm))
   const lib = new Map(useStore.getState().libraryFiles.map(f => [norm(f.path), f.path]))
-  const found = prescanReadyPaths().filter(p => !inQueue.has(p)).map(p => idOf(lib.get(p) ?? p))
+  const found = prescanReadyPaths().filter(p => !inQueue.has(p) && lib.has(p)).map(p => idOf(lib.get(p)!))
   return oneOfEachSong(found, queuePaths.map(p => idOf(p)))
 }
 
@@ -93,7 +96,34 @@ export async function scanForPracticeReady(): Promise<void> {
     useReadyScan.setState({ done: i + 1 })
     await new Promise(res => setTimeout(res, 0))
   }
-  const { add, versions } = oneOfEachSong(found, useStore.getState().queue.paths.map(p => idOf(p)))
+  // a file deleted since it was read isn't a lesson any more: left out, and
+  // another version of the song may take its place
+  const there: SongId[] = []
+  for (const s of found) {
+    const r = await window.electronAPI.loadMidiFromPath(s.path).catch(() => null)
+    if (r?.base64) there.push(s); else forgetSong(s.path)
+  }
+  const { add, versions } = oneOfEachSong(there, useStore.getState().queue.paths.map(p => idOf(p)))
   if (add.length) useStore.getState().queueAdd(add)
   useReadyScan.setState({ running: false, added: add.length, versions })
+}
+
+/** "Rescan the Library": the folder is listed again from disk (songs deleted,
+ *  added or changed outside Orfeo), then what's new in it is read for lessons.
+ *  Songs read before aren't read again, so it's quick after the first time. */
+export async function rescanForLessons(): Promise<void> {
+  if (useReadyScan.getState().running || useReadyScan.getState().rescanning) return
+  useReadyScan.setState({ rescanning: true, added: null, versions: 0 })
+  try {
+    const { libraryFolder, libraryFiles: before } = useStore.getState()
+    if (libraryFolder) {
+      const files = await window.electronAPI.scanMidiFolder(libraryFolder)
+      const now = new Set(files.map(f => norm(f.path)))
+      for (const f of before) if (!now.has(norm(f.path))) forgetSong(f.path)
+      useStore.setState({ libraryFiles: files, libraryNeedsRefresh: false })
+    }
+    // a new list starts the reading by itself (startHandPrescan); this covers the rest
+    if (!useHandPrescan.getState().running) await prescanLibrary()
+  } catch { /* the folder can't be read now: the list stays as it was */ }
+  useReadyScan.setState({ rescanning: false })
 }

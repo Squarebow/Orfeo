@@ -60,6 +60,10 @@ export const prescanKind = (path: string): SongKind | undefined => readyByPath.g
 export const prescanFingerprint = (path: string): string | undefined => readyByPath.get(norm(path))?.fp
 /** Every Library song found ready so far (lower case, forward slashes) */
 export const prescanReadyPaths = (): string[] => [...readyByPath].filter(([, r]) => r.ready).map(([p]) => p)
+/** A song whose file is gone: no lesson, and not counted as one */
+export function forgetSong(path: string): void {
+  if (readyByPath.delete(norm(path))) useHandPrescan.setState(s => ({ kinds: s.kinds + 1 }))
+}
 let loaded = false
 let pending: { readings: StoredReadings; done: string[] } = { readings: [], done: [] }
 let again = false
@@ -130,6 +134,7 @@ export async function songBytes(path: string): Promise<{ bytes: Uint8Array; file
 export async function prescanLibrary(): Promise<void> {
   if (!handModelOn()) return
   if (useHandPrescan.getState().running) { again = true; return }
+  useHandPrescan.setState({ running: true, done: 0, total: 0 })   // before the first wait, so two calls at once never read side by side
   await load()
   const files = useStore.getState().libraryFiles.filter(f => /\.(mid|midi|kar)$/i.test(f.path))
   // songs in the practice queue first: they are the ones about to be opened
@@ -144,6 +149,7 @@ export async function prescanLibrary(): Promise<void> {
     const f = files[i]
     try {
       const r = await songBytes(f.path)
+      if (!r) forgetSong(f.path)   // the file is gone
       if (r) {
         const { bytes } = r
         const s = useStore.getState()

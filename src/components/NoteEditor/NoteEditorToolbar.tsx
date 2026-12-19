@@ -547,7 +547,8 @@ export default function NoteEditorToolbar() {
         </div>
       </div>
 
-      <div style={{ padding: '4px 8px 0', fontSize: 10, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--text-muted)', borderTop: '1px solid var(--state-hover-bg)' }}>{t`MIDI note editor`}</div>
+      {/* only where there's a second section to tell it from (Fix notes has just the notes) */}
+      {!fixing && <div style={{ padding: '4px 8px 0', fontSize: 10, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--text-muted)', borderTop: '1px solid var(--state-hover-bg)' }}>{t`MIDI note editor`}</div>}
 
       {/* ── Row 2: TOOLS + MODES — one row, two groups with breathing room
           between them, instead of stacked rows that fought the panel for

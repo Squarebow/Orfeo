@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
-import { ListOrdered, ChevronUp, ChevronDown, X, ListX, Settings2, Sparkles, GraduationCap } from 'lucide-react'
+import { ListOrdered, ChevronUp, ChevronDown, X, ListX, Settings2, Sparkles, GraduationCap, RefreshCw } from 'lucide-react'
 import { featValue, barIcon } from '../Practice/practiceBar'
 import { useStore } from '../../store'
 import { t } from '../../utils/i18n'
@@ -14,7 +14,7 @@ import { LibrarySongName } from '../SettingsPanel/LibrarySongName'
 import Tooltip from '../Tooltip'
 import { nameStyle } from '../Settings/QuickRow'  // same look as a setting's name in Setup
 import { PRACTICE_PREP_VISIBLE } from '../../utils/practiceReadiness'
-import { useReadyScan, scanForPracticeReady, stopReadyScan, readyToAdd } from '../../practice/scanReady'
+import { useReadyScan, scanForPracticeReady, stopReadyScan, readyToAdd, rescanForLessons } from '../../practice/scanReady'
 import { useHandPrescan, prescanLibrary } from '../../practice/handPrescan'
 
 // ── Scan for practice-ready songs (practice/scanReady.ts): the last row of the
@@ -22,16 +22,21 @@ import { useHandPrescan, prescanLibrary } from '../../practice/handPrescan'
 // row of its own (Clear on its right); what it found goes underneath.
 // Dev mode only until 2.0.
 function ScanReadyRow({ onClear, clearLabel }: { onClear?: (() => void) | null; clearLabel: string }) {
-  const { running, done, total, added, versions } = useReadyScan()
+  const { running, rescanning, done, total, added, versions } = useReadyScan()
   // the background reading has looked at the whole Library: the answer is known, adding is instant
   const bgDone = useHandPrescan(s => !s.running && s.finished !== null)
+  const reading = useHandPrescan(s => s.running)
+  const readDone = useHandPrescan(s => s.done)
+  const readTotal = useHandPrescan(s => s.total)
+  const library = useStore(s => s.libraryFiles)
+  const busy = rescanning || reading
   const kinds = useHandPrescan(s => s.kinds)
   const queued = useStore(s => s.queue.paths)
   // how many of them aren't in the queue yet
   const bg = useMemo(() => {
     if (!bgDone) return null
     return readyToAdd(queued).add.length
-  }, [bgDone, queued, added, kinds])
+  }, [bgDone, queued, added, kinds, library])
   const row: React.CSSProperties = {
     width: '100%', padding: '7px 10px', border: 'none', borderTop: '1px solid var(--bg-tile)', background: 'none', textAlign: 'left',
     display: 'flex', alignItems: 'center', gap: 6, fontSize: 10, fontFamily: 'var(--font-ui)', boxSizing: 'border-box',
@@ -65,7 +70,16 @@ function ScanReadyRow({ onClear, clearLabel }: { onClear?: (() => void) | null; 
         </Tooltip>
         {onClear && <ClearQueueButton label={clearLabel} onClick={onClear} style={{ marginLeft: 'auto', width: 'auto', padding: 0, borderTop: 'none' }} />}
       </div>
-      {added !== null && (
+      {/* the folder read again from disk; its words change, its place doesn't */}
+      <Tooltip title={t`Rescan the Library`} description={t`Looks through your Library folder again for lessons: songs added, changed or deleted since.`}>
+        <button onClick={() => void rescanForLessons()} disabled={busy}
+          style={{ alignSelf: 'flex-start', display: 'inline-flex', alignItems: 'center', gap: 6, padding: 0, border: 'none', background: 'none', cursor: busy ? 'default' : 'pointer',
+            color: busy ? 'var(--text-muted)' : 'var(--text-amber)', fontSize: 'var(--text-xs)', fontFamily: 'var(--font-ui)', whiteSpace: 'nowrap' }}>
+          <RefreshCw size={11} style={{ animation: busy ? 'spin 1s linear infinite' : 'none', flexShrink: 0 }} />
+          {busy ? (readTotal > 0 ? t`Looking through the Library… ${readDone} of ${readTotal}` : t`Looking through the Library…`) : t`Rescan the Library for lessons`}
+        </button>
+      </Tooltip>
+      {added !== null && !busy && (
         <span style={{ color: 'var(--text-dim)', fontSize: 10, lineHeight: 1.4 }}>
           {added === 0 ? t`No new songs found.` : added === 1 ? t`1 song added.` : t`${added} songs added.`}
           {versions > 0 && (versions === 1 ? t` 1 other version of a song was left out.` : t` ${versions} other versions of songs were left out.`)}

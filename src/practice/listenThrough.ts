@@ -41,8 +41,10 @@ export function reachedNow(): number {
   const k = keyNow()
   return k ? useListenThrough.getState().reached[k] ?? 0 : 0
 }
-/** Dev Tools: start the listening over */
-export function forgetListening(): void { useListenThrough.setState({ reached: {} }) }
+/** Start the listening over: one song's, or every song's (Dev Tools) */
+export function forgetListening(key?: string | null): void {
+  useListenThrough.setState(s => ({ reached: key ? { ...s.reached, [key]: 0 } : {} }))
+}
 
 // while the strip is out, every moment the song reaches (played, or scrolled
 // to) counts

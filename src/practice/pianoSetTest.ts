@@ -36,6 +36,7 @@ export function runPianoSetTest(): number {
   check(lh.notes.length === 4 && lh.notes.every(n => n.midi < 60) && rh.notes.length === 4 && rh.notes.every(n => n.midi >= 72), 'every note on its hand\'s track')
   check(rh.channel === 0 && rh.instrument.number === 0 && (rh.controlChanges[64]?.length ?? 0) === 1, 'the right hand plays like before: channel, sound, pedal')
   check(m.tracks[1].notes.length === 1, 'the bass untouched')
+  check((lh as any).index === 0 && (rh as any).index === 2, 'the new right hand has a track number of its own, after the others')
 
   // ── a fix after that: a note moved between the two hand tracks ──
   ;(lh.notes[3] as any).hand = 'R'

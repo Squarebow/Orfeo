@@ -20,6 +20,8 @@
 
 ### Fixed
 - **Delete in the Note Editor skipped selected notes that had scrolled out of view.** It now deletes the whole selection.
+- **Turning Focus on while the Playback Editor was open counted as an edit**: the tracks Focus hides for the moment were
+  then saved as muted and hidden. Focus no longer changes what is saved.
 - **The piano roll left an empty strip at the top**: notes coming up appeared a moment late, below the top edge. They now
   fall in from the very top ([#61](https://github.com/Squarebow/Orfeo/issues/61)).
 - **Notes held for a long time disappeared from the piano roll** while they were still sounding. They now stay until they

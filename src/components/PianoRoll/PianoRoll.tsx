@@ -346,7 +346,10 @@ function LoopOverlay() {
   // so a passage that is wrong for longer than Orfeo marked can be widened
   // (or narrowed) by dragging, as in playback.
   if (noteEditorActive) {
-    if (!checkingHands || !hasSelection || heightPct <= 0) return null
+    // the box itself always stays: its height is measured on it, and once it was
+    // gone the loop never came back after the editor closed (19. 12.: the region
+    // vanished after Fix notes while the sound still looped)
+    if (!checkingHands || !hasSelection || heightPct <= 0) return <div ref={overlayRef} style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }} />
     const edge = (which: 'start' | 'end', pct: number) => (
       <div
         onMouseDown={e => { e.preventDefault(); e.stopPropagation(); draggingRef.current = which }}

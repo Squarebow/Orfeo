@@ -9,6 +9,28 @@ import { t } from '../../utils/i18n'
 interface Note { time: number; hand?: 'L' | 'R' }
 interface Place { start: number; end: number }
 
+/** One track's notes along the song, the same thin lines in one colour: where
+ *  it plays, and how busily (the arranger's "Which tracks are the piano?") */
+export function NoteLines({ notes, duration, height = 22 }: { notes: Note[]; duration: number; height?: number }) {
+  // one line every 2 pixels at most, so lines never run together into a bar;
+  // the more notes in a spot, the brighter its line
+  const lines = useMemo(() => {
+    const n = new Array<number>(W / 2).fill(0)
+    if (duration > 0) for (const x of notes) n[Math.min(W / 2 - 1, Math.floor((x.time / duration) * (W / 2)))]++
+    const most = Math.max(1, ...n)
+    return n.map((c, i) => ({ x: i * 2, c: c / most })).filter(l => l.c > 0)
+  }, [notes, duration])
+  return (
+    <svg viewBox={`0 0 ${W} ${height}`} preserveAspectRatio="none" shapeRendering="crispEdges" style={{ ...box, width: W, height }}>
+      {lines.map(l => <rect key={l.x} x={l.x} y={3} width={1} height={height - 6} fill="var(--text-default)" opacity={0.4 + 0.6 * l.c} />)}
+    </svg>
+  )
+}
+/** its fixed width, the same for every track */
+export const NOTE_LINES_W = 280
+const W = NOTE_LINES_W
+const box: React.CSSProperties = { width: '100%', borderRadius: 4, background: 'var(--bg-deep)', boxShadow: 'inset 0 0 0 1px var(--border)', display: 'block' }
+
 export default function HandLines({ notes, duration, places = [], current = -1, height = 40, legend = true }: {
   notes: Note[]
   duration: number
@@ -24,7 +46,8 @@ export default function HandLines({ notes, duration, places = [], current = -1, 
     const out: { x: number; hand?: 'L' | 'R' }[] = []
     if (duration <= 0) return out
     for (const n of notes) {
-      const x = Math.round((n.time / duration) * 1000 * 2) / 2
+      // never past the picture's right edge
+      const x = Math.min(998.5, Math.round((n.time / duration) * 1000 * 2) / 2)
       const k = `${x}${n.hand ?? ''}`
       if (seen.has(k)) continue
       seen.add(k)
@@ -36,9 +59,9 @@ export default function HandLines({ notes, duration, places = [], current = -1, 
   const half = height / 2
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-      <svg viewBox={`0 0 1000 ${height}`} preserveAspectRatio="none" style={{ width: '100%', height, borderRadius: 4, background: 'var(--bg-deep)', display: 'block' }}>
+      <svg viewBox={`0 0 1000 ${height}`} preserveAspectRatio="none" style={{ ...box, height }}>
         {places.map((p, i) => (
-          <rect key={`p${i}`} x={(p.start / duration) * 1000} y={0} width={Math.max(3, ((p.end - p.start) / duration) * 1000)} height={height}
+          <rect key={`p${i}`} x={Math.min(997, (p.start / duration) * 1000)} y={0} width={Math.max(3, ((p.end - p.start) / duration) * 1000)} height={height}
             fill="var(--status-low-confidence)" opacity={i === current ? 0.55 : 0.28} />
         ))}
         {lines.map((l, i) => (

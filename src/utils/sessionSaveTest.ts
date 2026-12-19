@@ -75,6 +75,14 @@ export async function runSessionSaveTest(): Promise<number> {
   check(await saveTrackFlags(), 'saving tracks during the hand view succeeds')
   check(sent?.includedTracks?.[1]?.visible === true, 'track 2 is saved as shown, not hidden by the hand view')
   useStore.getState().unsoloTrackForEdit()
+  // ... also when Focus was on as the hand view opened (the Lesson arranger's Fix notes)
+  useStore.getState().setTrackMuteFilter(true)
+  useStore.getState().updateTrack(1, { visible: false })
+  useStore.getState().soloTrackForEdit(0, { keepPlayhead: true })
+  useStore.getState().updateTrack(0, { showOnKeyboard: !useStore.getState().tracks[0].showOnKeyboard })
+  check(await saveTrackFlags(), 'saving during the hand view with Focus on succeeds')
+  useStore.getState().unsoloTrackForEdit()
+  check(useStore.getState().tracks[1].visible === true && trackFlagChanges().shown === 0, 'afterwards the track Focus hid is shown again, and nothing counts as hidden by you')
 
   // A save that merged, split or deleted tracks: tempo & key still come back,
   // per-track changes can't be matched up (the Playback Editor saves them along)

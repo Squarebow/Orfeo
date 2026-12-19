@@ -105,6 +105,10 @@ export function reshapePianoToHands(editMidi: Midi, pianoIndexes: number[]): boo
     // the right hand's own track, a twin of the piano: same channel, sound and
     // pedal / volume / expression, so it plays exactly as before
     rh = editMidi.addTrack()
+    // numbered like every other track (midiToEditableCopy): without it nothing
+    // that looks a track up by its number finds the right hand's notes (19. 12.:
+    // Join notes greyed out on the right hand after a split in the Note Editor)
+    ;(rh as any).index = 1 + Math.max(-1, ...editMidi.tracks.map(t => (t as any).index ?? -1))
     rh.channel = lh.channel
     rh.instrument.number = lh.instrument.number
     const cc = lh.controlChanges as Record<number, any[]>

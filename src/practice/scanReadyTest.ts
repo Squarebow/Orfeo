@@ -1,5 +1,6 @@
 import { Midi } from '@tonejs/midi'
-import { isPracticeReady } from './scanReady'
+import { isPracticeReady, readyToAdd } from './scanReady'
+import { useStore } from '../store'
 
 const bytes = (m: Midi): ArrayBuffer => { const a = m.toArray(); return a.buffer.slice(a.byteOffset, a.byteOffset + a.byteLength) as ArrayBuffer }
 
@@ -29,6 +30,10 @@ export function runScanReadyTest(): number {
   check(!isPracticeReady(song('hands'), 'a.mid', 'C:/a.mid'), 'a downloaded file named for the hands, never approved: not ready yet')
   check(!isPracticeReady(song('tune'), 'c.mid', 'C:/c.mid'), 'a piano all in one hand: not added, it needs preparing first')
   check(!isPracticeReady(song('mixed'), 'b.mid', 'C:/b.mid'), 'one piano track with both hands: not ready yet (Prepare for practice)')
+  // what the button offers is only what's in the Library now (19. 12.: a deleted
+  // song was still counted, and clicking added nothing)
+  useStore.setState({ libraryFiles: [], queue: { ...useStore.getState().queue, paths: [] } })
+  check(readyToAdd([]).add.length === 0, 'an empty Library offers nothing')
   console.log(`${pass} passed, ${fail} failed`)
   console.groupEnd()
   return fail
