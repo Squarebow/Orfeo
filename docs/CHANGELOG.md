@@ -10,15 +10,33 @@
 ### New
 - **Install with winget.** On Windows you can now install Orfeo with `winget install SquareBow.Orfeo` and keep it current with `winget upgrade SquareBow.Orfeo`. Each new version reaches winget on its own, usually within a day. See [Install with winget](https://github.com/Squarebow/Orfeo/blob/main/docs/INSTALLATION.md#install-with-winget).
 - **Join notes in the Note Editor.** Some files arrive with a long note chopped into many short ones. Select them, right-click and choose **Join notes**: notes on the same key that follow straight on become one held note ([#65](https://github.com/Squarebow/Orfeo/issues/65)).
+- **Settings › Community.** Everything about taking part in one place: help translate Orfeo, and join the others on
+  Reddit, GitHub or the website's manual.
 - **Orfeo tells you when new texts need a translator.** After an update, new texts show in English until someone
   translates them. Settings › Language now says how many there are in your language, with a link to translate them.
 
 ### Changed
+- **A folder in the Library opens beside it.** Its songs slide out over the piano roll, in a box of their own that
+  scrolls, instead of opening downwards and pushing the rest of your songs out of sight. Close it with ×, Esc, a click on
+  the piano roll or on the folder again.
+- **Search, filters, tags and folders stand together in one block** at the top of the Library, and folders stay there
+  while you search. Library and Setup are no longer underlined.
+- **The right-click menu on a song has headings**: Files, Practice and Move to folder. Export to audio moved up to the
+  files.
+- **File info is wider than tall**, with two details to a line.
+- **Everything you can move shows it**: a grip in the top left corner of every window and floating bar, and one in the
+  bottom right corner of the windows you can resize.
+- **Tooltips break into lines of about the same length**, in a box no wider than its text.
+- **Setup no longer lists Chord tracking**; it stays in Settings › Chords & Notation.
 - **Settings › Language › Translations: "New translations" is now "Update available"**: the language has newer words than
   the ones your Orfeo is using. It no longer appears when only new English texts were added and there is nothing new to
   download.
 
 ### Fixed
+- **Track colours in the Tracks panel and the Mixer match the piano roll.** Piano tracks played by the left and right hand
+  showed a colour of their own there; they now show the hands' colours.
+- **Showing a chord's inversions lit other keys too**, in the colours of the tracks, when the song was paused with *Reflect
+  piano roll on keyboard* on. Only the chord you look at is lit now.
 - **Delete in the Note Editor skipped selected notes that had scrolled out of view.** It now deletes the whole selection.
 - **The Note Editor's right-click menu ran off the bottom of the window** when you clicked low on the piano roll. It now
   always opens whole, above the keyboard.

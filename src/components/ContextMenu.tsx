@@ -67,7 +67,7 @@ export const ContextMenu = forwardRef<HTMLDivElement, ContextMenuProps>(function
       className={className ? `orfeo-modal-glow ${className}` : 'orfeo-modal-glow'}
       style={{
         position: 'fixed', top: pos.top, left: pos.left,
-        background: 'var(--bg-tooltip)', border: '1px solid var(--accent-amber-strong)',
+        background: 'linear-gradient(var(--bg-tooltip), var(--bg-tooltip)) var(--bg-modal)', border: '1px solid var(--accent-amber-strong)',
         borderRadius: 'var(--radius-md)',
         zIndex: 9500, minWidth, overflow: 'hidden', padding: '4px 0',
         '--_modal-shadow': 'var(--elevation-popover)',

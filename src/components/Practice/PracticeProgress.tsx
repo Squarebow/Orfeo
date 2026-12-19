@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState, type CSSProperties } from 'react'
-import { UNDER_HEADER, useDragAnywhere } from './practiceBar'
 import { create } from 'zustand'
-import { X } from 'lucide-react'
+import { useStore } from '../../store'
 import { t, currentLanguage } from '../../utils/i18n'
 import { usePractice } from '../../practice/practiceMode'
 import { currentSession, useSession, leaveLogFor, backToLog } from '../../practice/session'
@@ -14,8 +13,8 @@ import type { TakeRecord } from '../../practice/take'
 // ── Progress over days and weeks (practice stage 6) ─────────────────────────
 // One point a day you practised, for one kind of practice at a time (the same
 // way of playing, hand and level: like with like), and a few plain sentences
-// on what's improving. In practice mode from the How it went card or the
-// review; a short version in File info.
+// on what's improving. The Progress page of the practice log; a short version in
+// File info.
 
 export const useProgress = create<{ open: boolean; kind: string | null; sample: TakeRecord[] | null }>(() => ({ open: false, kind: null, sample: null }))
 export function openProgress(sample: TakeRecord[] | null = null) {
@@ -23,12 +22,14 @@ export function openProgress(sample: TakeRecord[] | null = null) {
   leaveLogFor()
   useProgress.setState({ open: true, kind: null, sample })
 }
-/** Closed by its × (or Esc): back to the card, if it came from there */
 export const closeProgress = (back = true) => {
   const was = useProgress.getState().open
+  if (!was) return
   useProgress.setState({ open: false, sample: null })
-  if (was && back) backToLog()
+  if (back) backToLog()
 }
+// playing again: out of the way, like the log
+useStore.subscribe((s, prev) => { if (s.playbackState === 'playing' && prev.playbackState !== 'playing') closeProgress(false) })
 usePractice.subscribe((p, prev) => { if (!p.active && prev.active) closeProgress(false) })
 useReview.subscribe((r, prev) => { if (r.open && !prev.open) closeProgress(false) })
 useSession.subscribe((s, prev) => { if (s.card && !prev.card && useProgress.getState().open && !s.returnToLog) closeProgress(false) })
@@ -40,7 +41,7 @@ const fmtDay = (at: number, long = false) => new Date(at).toLocaleDateString(cur
 // one baseline, hairline grid at 50 and 100, the latest day's value on its cap,
 // every day's numbers on hover.
 export function ProgressChart({ days, measure, compact = false, onHover }: { days: Day[]; measure: 'right' | 'pace' | 'speed'; compact?: boolean; onHover?: (d: Day | null) => void }) {
-  const W = compact ? 240 : 520, H = compact ? 44 : 128
+  const W = compact ? 240 : 612, H = compact ? 44 : 128
   const left = compact ? 0 : 34, top = compact ? 4 : 14, bottom = compact ? 0 : 18
   const plotH = H - top - bottom, plotW = W - left
   const n = Math.max(days.length, 1), slot = plotW / n
@@ -105,15 +106,12 @@ const seg = (active: boolean): CSSProperties => ({
 })
 const capTitle: CSSProperties = { fontSize: 10, fontWeight: 600, letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--text-muted)' }
 
-export default function PracticeProgress() {
-  const { open, kind, sample } = useProgress()
-  const active = usePractice(s => s.active)
+export function ProgressTab() {
+  const { kind, sample } = useProgress()
   const songTakes = useSongTakes()
   const takes = sample ?? songTakes
   const kinds = useMemo(() => kindsOf(takes), [takes])
   const [hoverDay, setHoverDay] = useState<Day | null>(null)
-  const { off, dragProps } = useDragAnywhere('progress')
-  if (!open || !active) return null
   const g = kinds.find(k => kindKey(k.kind) === kind) ?? kinds[0]
   const days = g ? daysOf(g.takes) : []
   const m = g ? measureOf(g.kind) : 'right'
@@ -121,16 +119,7 @@ export default function PracticeProgress() {
   const words = progressWords(days)
 
   return (
-    <div {...dragProps} className="app-no-drag" role="region" aria-label={t`Progress`} style={{
-      position: 'fixed', top: UNDER_HEADER + off.y, left: `calc(50% + ${off.x}px)`, transform: 'translateX(-50%)', zIndex: 950, cursor: 'grab',
-      width: 'min(580px, calc(100vw - 32px))', boxSizing: 'border-box', padding: '12px 14px 14px 16px', borderRadius: 8,
-      background: 'var(--bg-modal)', border: '1px solid var(--border2)', boxShadow: '0 8px 28px rgba(0,0,0,.35)',
-      fontFamily: 'var(--font-ui)', color: 'var(--text-default)', display: 'grid', rowGap: 10,
-    }}>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-        <span style={{ ...capTitle, color: 'var(--text-amber)' }}>{t`Progress`}{sample ? ' · made up (Dev Tools)' : ''}</span>
-        <button onClick={() => closeProgress()} aria-label={t`Close`} style={{ background: 'none', border: 'none', padding: 2, cursor: 'pointer', color: 'var(--text-muted)', display: 'flex' }}><X size={14} /></button>
-      </div>
+    <div role="region" aria-label={t`Progress`} style={{ display: 'grid', rowGap: 10 }}>
       {!g ? <div style={{ fontSize: 13 }}>{t`Nothing played on this song in practice mode yet.`}</div> : (
         <>
           {kinds.length > 1 && (
@@ -173,8 +162,10 @@ export function PracticeProgressSummary({ path }: { path: string }) {
       <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--accent-amber-icon-dim)', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 6 }}>
         {t`Practice`} · {kindName(g.kind)}
       </div>
-      <ProgressChart days={days} measure={measureOf(g.kind)} compact />
-      <div style={{ marginTop: 6, fontSize: 11, lineHeight: 1.4, color: 'var(--text-default)' }}>{words.slice(0, 2).join(' ')}</div>
+      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 240px) minmax(0, 1fr)', columnGap: 20, alignItems: 'center' }}>
+        <ProgressChart days={days} measure={measureOf(g.kind)} compact />
+        <div style={{ fontSize: 11, lineHeight: 1.4, color: 'var(--text-default)' }}>{words.slice(0, 2).join(' ')}</div>
+      </div>
     </div>
   )
 }

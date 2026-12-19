@@ -1,15 +1,13 @@
 import { useEffect, type CSSProperties } from 'react'
-import { UNDER_HEADER, useDragAnywhere } from './practiceBar'
-import { ChevronLeft, ChevronRight, Play, Square, X } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Play, Square } from 'lucide-react'
 import { useStore } from '../../store'
 import { t, currentLanguage } from '../../utils/i18n'
 import Tooltip from '../Tooltip'
 import { useReview, type ReviewUnit, type ReviewHear } from '../../practice/reviewState'
-import { closeReview, stepPassage, setUnit, hearAs, togglePassage, showTake, reviewMarks, countMarks, REVIEW_COLORS, type MarkKind } from '../../practice/review'
+import { stepPassage, setUnit, hearAs, togglePassage, showTake, reviewMarks, countMarks, REVIEW_COLORS, type MarkKind } from '../../practice/review'
 import type { TakeRecord } from '../../practice/take'
-import { openProgress } from './PracticeProgress'
 
-// ── The practice review (stage 5): the bar over the piano roll ───────────────
+// ── The practice review (stage 5): the Review page of the practice log ──────────
 // Which bars you're looking at and how they went (a mark of its own shape per
 // kind, with how many), moving on a bar or a screenful at a time, the passage
 // going round with your notes, the part as written or both, and which take.
@@ -22,7 +20,6 @@ const seg = (active: boolean): CSSProperties => ({
   background: active ? 'var(--bg-panel2)' : 'transparent', color: active ? 'var(--text-amber)' : 'var(--text-dim)',
 })
 const iconBtn: CSSProperties = { background: 'none', border: 'none', padding: 3, cursor: 'pointer', color: 'var(--text-default)', display: 'flex', borderRadius: 4 }
-const cap: CSSProperties = { fontFamily: 'var(--font-ui)', fontSize: 10, fontWeight: 600, letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--text-muted)' }
 
 // The same shapes as on the piano roll
 function Glyph({ kind }: { kind: MarkKind }) {
@@ -48,9 +45,8 @@ function takeLabel(k: TakeRecord): string {
   return `${when} · ${way} · ${hand} · ${k.speed} %`
 }
 
-export default function PracticeReview() {
+export function ReviewTab({ onClose }: { onClose: () => void }) {
   const { open, takes, idx, unit, from, to, hear, playing } = useReview()
-  const { off, dragProps } = useDragAnywhere('review')
   useStore(s => s.barStarts)
 
   useEffect(() => {
@@ -59,14 +55,14 @@ export default function PracticeReview() {
       const el = e.target as HTMLElement | null
       if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable)) return
       const act = e.key === 'ArrowLeft' ? () => stepPassage(-1) : e.key === 'ArrowRight' ? () => stepPassage(1)
-        : e.key === ' ' ? togglePassage : e.key === 'Escape' ? closeReview : null
+        : e.key === ' ' ? togglePassage : e.key === 'Escape' ? onClose : null
       if (!act) return
       e.preventDefault(); e.stopImmediatePropagation()
       act()
     }
     window.addEventListener('keydown', onKey, true)
     return () => window.removeEventListener('keydown', onKey, true)
-  }, [open])
+  }, [open, onClose])
 
   if (!open) return null
   const take = takes[idx]
@@ -84,14 +80,8 @@ export default function PracticeReview() {
   const atStart = take && from <= take.fromBar, atEnd = take && to >= take.toBar
 
   return (
-    <div {...dragProps} className="app-no-drag" role="region" aria-label={t`Review`} style={{
-      position: 'fixed', top: UNDER_HEADER + off.y, left: `calc(50% + ${off.x}px)`, transform: 'translateX(-50%)', zIndex: 950, cursor: 'grab',
-      width: 'min(640px, calc(100vw - 32px))', boxSizing: 'border-box', padding: '10px 12px', borderRadius: 8,
-      background: 'var(--bg-modal)', border: '1px solid var(--border2)', boxShadow: '0 8px 28px rgba(0,0,0,.35)',
-      fontFamily: 'var(--font-ui)', color: 'var(--text-default)', display: 'grid', rowGap: 8,
-    }}>
+    <div role="region" aria-label={t`Review`} style={{ display: 'grid', rowGap: 8 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0, flexWrap: 'wrap' }}>
-        <span style={{ ...cap, color: 'var(--text-amber)' }}>{t`Review`}</span>
         <div style={{ display: 'flex', alignItems: 'center', gap: 2 }}>
           <Tooltip title={t`Back`} description={t`The bars before (←).`} oneLine>
             <button style={{ ...iconBtn, opacity: atStart ? 0.35 : 1 }} disabled={!!atStart} onClick={() => stepPassage(-1)} aria-label={t`Back`}><ChevronLeft size={16} /></button>
@@ -113,10 +103,6 @@ export default function PracticeReview() {
         <div style={segWrap}>
           {hears.map(([h, label, tip]) => <Tooltip key={h} title={label} description={tip}><button style={seg(hear === h)} onClick={() => hearAs(h)}>{label}</button></Tooltip>)}
         </div>
-        <Tooltip title={t`Progress`} description={t`How this song has come along, day by day.`}>
-          <button onClick={() => openProgress()} style={{ ...seg(false), marginLeft: 'auto', background: 'var(--bg-tile)' }}>{t`Progress`}</button>
-        </Tooltip>
-        <button onClick={closeReview} aria-label={t`Close`} style={{ ...iconBtn, color: 'var(--text-muted)' }}><X size={14} /></button>
       </div>
 
       <div style={{ display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap', fontSize: 12 }}>

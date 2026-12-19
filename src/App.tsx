@@ -3,12 +3,10 @@ import TopBar from './components/Transport/TopBar'
 import PracticeTopBar from './components/Practice/PracticeTopBar'
 import PracticeStrip from './components/Practice/PracticeStrip'
 import ListenPanel from './components/Practice/ListenPanel'
-import PracticeSummaryCard from './components/Practice/PracticeSummaryCard'
+import PracticeLog from './components/Practice/PracticeLog'
 import PracticePickSong from './components/Practice/PracticePickSong'
 import PracticeTrialCard from './components/Practice/PracticeTrialCard'
 import FirstLessonNotice from './components/Practice/FirstLessonNotice'
-import PracticeReview from './components/Practice/PracticeReview'
-import PracticeProgress from './components/Practice/PracticeProgress'
 import ScoreView from './components/Practice/ScoreView'
 import './practice/listen'      // Orfeo listens in practice mode
 import { useMovedSongs } from './hooks/useMovedSongs'
@@ -566,7 +564,7 @@ export default function App() {
       <FirstLessonNotice />
       {practicing ? (
         // ── Practice mode: its own narrow top bar, nothing else around the roll ──
-        <><PracticeTopBar /><PracticePickSong /><ListenPanel /><PracticeSummaryCard /><PracticeTrialCard /><PracticeReview /><PracticeProgress /></>
+        <><PracticeTopBar /><PracticePickSong /><ListenPanel /><PracticeLog /><PracticeTrialCard /></>
       ) : presentationMode ? (
         <>
           {/* Hover zone — 8px strip at top edge that reveals the header ────── */}

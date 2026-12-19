@@ -19,6 +19,7 @@ import { QueueButton } from '../Transport/QueueButton'
 import { TBtn, BpmValue, TempoDisplayMenu, MetronomeMenu, METRO_MENU_WIDTH } from '../Transport/TopBar'
 import { AMBER, barIcon, featLabel, featValue, popTitle, toolBtn, BarPop, PopDivider, HandMarks, Reserve, ResetMark } from './practiceBar'
 import { useSession, toggleCard } from '../../practice/session'
+import { useLogOpen, togglePracticeLog } from './PracticeLog'
 import { tickPath } from '../../practice/songTicks'
 import { songTitle, versionWords } from '../../utils/songTitle'
 import LoopBars from './LoopBars'
@@ -83,7 +84,7 @@ export default function PracticeTopBar() {
   const trial = usePractice(s => s.trial)
   const card = useSession(s => s.card)
   const cardNew = useSession(s => s.cardNew)
-  const cardOpen = useSession(s => s.cardOpen)
+  const logOpen = useLogOpen()
   // dimmed only while the song has nothing in its log yet (never played)
   const hasLog = useSession(s => s.hasLog)
   usePractice(s => s.hand)   // the hand rows follow your choice
@@ -334,8 +335,8 @@ export default function PracticeTopBar() {
               {/* how it went, when you want it (it never pops up by itself); the icon
                   pulses gently while there are words not read yet */}
               <Tooltip title={t`Practice log`} placement="bottom"
-                description={card ? t`A few words on how it went since you last pressed Play.` : t`After you've played, a few words on how it went.`}>
-                <button data-tour="practice-log" onClick={() => toggleCard()} disabled={!card && !hasLog} aria-pressed={cardOpen} aria-label={t`Practice log`}
+                description={card ? t`A few words on how it went since you last pressed Play, the review and your progress.` : t`After you've played, a few words on how it went.`}>
+                <button data-tour="practice-log" onClick={togglePracticeLog} disabled={!card && !hasLog} aria-pressed={logOpen} aria-label={t`Practice log`}
                   style={{ ...toolBtn(!card), marginLeft: 18, gap: 6, height: 26 }}>
                   <UserRoundStar {...barIcon} size={16} className={cardNew ? 'orfeo-soft-pulse' : undefined} />
                   <span style={{ ...featValue, fontSize: 11 }}>{t`Practice log`}</span>
