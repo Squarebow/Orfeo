@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type PointerEvent as ReactPointerEvent } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type DependencyList, type ReactNode, type PointerEvent as ReactPointerEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { RotateCcw } from 'lucide-react'
 import { useMenuDismiss } from '../ContextMenu'
@@ -70,6 +70,37 @@ export function Reserve({ options, children, align = 'start' }: { options: React
       <span style={{ gridArea: '1 / 1', whiteSpace: 'nowrap' }}>{children}</span>
     </span>
   )
+}
+
+// A side of a practice bar keeps to its own room: where its words don't fit
+// (a narrow window, Speed up's count on), the labels go and the icons and
+// values stay; each still names itself on hover. 0: everything; each step up
+// to `max` is shorter. In the footer: 1 no labels, 2 the rest short too.
+export function useCompact(deps: DependencyList, max = 2) {
+  const ref = useRef<HTMLDivElement>(null)
+  const [compact, setCompact] = useState(0)
+  const [, remeasure] = useState(0)
+  // something changed what's there, or the room for it: the words first, again
+  // (before the measuring below, so the measuring has the last word)
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useLayoutEffect(() => { setCompact(0) }, deps)
+  useLayoutEffect(() => {
+    const el = ref.current
+    if (!el || compact >= max) return
+    // the children's own widths: a right-aligned row overflows to the left, where scrollWidth doesn't see it
+    // (getBoundingClientRect: the ORFEO drawing has no offsetWidth)
+    const kids = [...el.children]
+    const need = kids.reduce((w, k) => w + k.getBoundingClientRect().width, 0) + Math.max(0, kids.length - 1) * (parseFloat(getComputedStyle(el).columnGap) || 0)
+    if (need > el.clientWidth + 1) setCompact(c => Math.min(max, c + 1))
+  })
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const ro = new ResizeObserver(() => { setCompact(0); remeasure(n => n + 1) })   // also when it's 0 already
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [])
+  return [ref, compact] as const
 }
 
 /** A small reset button that keeps its room when there's nothing to reset */

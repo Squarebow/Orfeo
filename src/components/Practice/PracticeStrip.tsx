@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type DependencyList, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Piano, Spotlight, Hand, History, FoldVertical, Hourglass, Ear, EarOff, Check, Layers, Columns3, SixteenthNotes, SquareAxisHorizontal, Numbers, type LucideIcon } from 'lucide-react'
 import { useStore } from '../../store'
 import { useMidiSettings } from '../../store/midiSettings'
@@ -17,7 +17,7 @@ import { useSession } from '../../practice/session'
 import { RAMP_ROUNDS, RAMP_START, RAMP_STEP } from '../../practice/take'
 import { useListen } from '../../practice/listen'
 import { useSongVersions, hasVersionSwitch, switchVersion, VERSION_KINDS, type VersionKind } from '../../practice/songVersions'
-import { AMBER, barIcon, featLabel, featValue, toolBtn, BarPop, PopItem, popHeading, PopDivider, HandMarks, Reserve } from './practiceBar'
+import { AMBER, barIcon, featLabel, featValue, toolBtn, BarPop, PopItem, popHeading, PopDivider, HandMarks, Reserve, useCompact } from './practiceBar'
 
 // ── Practice mode's footer, between the piano roll and the keyboard ──────────
 // Left: how you play (MODE), which hands, and the waiting. Centre: the chord
@@ -124,35 +124,6 @@ function ChordMenu({ x, y, chord, which, playing, onClose }: { x: number; y: num
   )
 }
 
-// A side of the footer keeps to its third of the bar: where its words don't fit
-// (a narrow window, Speed up's count on), the labels go and the icons and
-// values stay; each still names itself on hover.
-// 0: everything; 1: no labels; 2: the rest short too
-function useCompact(deps: DependencyList) {
-  const ref = useRef<HTMLDivElement>(null)
-  const [compact, setCompact] = useState<0 | 1 | 2>(0)
-  const [, remeasure] = useState(0)
-  // something changed what's there, or the room for it: the words first, again
-  // (before the measuring below, so the measuring has the last word)
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  useLayoutEffect(() => { setCompact(0) }, deps)
-  useLayoutEffect(() => {
-    const el = ref.current
-    if (!el || compact === 2) return
-    // the children's own widths: a right-aligned row overflows to the left, where scrollWidth doesn't see it
-    const kids = [...el.children] as HTMLElement[]
-    const need = kids.reduce((w, k) => w + k.offsetWidth, 0) + Math.max(0, kids.length - 1) * (parseFloat(getComputedStyle(el).columnGap) || 0)
-    if (need > el.clientWidth + 1) setCompact(c => (c < 2 ? (c + 1) as 1 | 2 : c))
-  })
-  useEffect(() => {
-    const el = ref.current
-    if (!el) return
-    const ro = new ResizeObserver(() => { setCompact(0); remeasure(n => n + 1) })   // also when it's 0 already
-    ro.observe(el)
-    return () => ro.disconnect()
-  }, [])
-  return [ref, compact] as const
-}
 
 // "Show {123} on keyboard": the finger-number icon where the marker sits
 function showNumbers(text: string) {

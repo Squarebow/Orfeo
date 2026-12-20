@@ -177,7 +177,8 @@ const iconBtn = (enabled: boolean): CSSProperties => ({
 const norm = (p: string | undefined) => (p ?? '').replace(/\\/g, '/').toLowerCase()
 
 // `practice`: practice mode's header look (icon + PLAYLIST), same list
-export function QueueButton({ practice = false }: { practice?: boolean } = {}) {
+/** `short`: practice mode in a narrow window, the icon and the number only */
+export function QueueButton({ practice = false, short = false }: { practice?: boolean; short?: boolean } = {}) {
   // practice mode: the songs its tab shows; in the top bar the whole playlist,
   // so a song added to the other tab still counts
   const shownCount = useShownQueue(useQueueView()).length
@@ -254,7 +255,7 @@ Click to edit.`} placement="bottom" disabled={!!open || queued}>
           {practice ? (
             <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
               <ListOrdered {...barIcon} />
-              <span style={featValue}>{t`Playlist`}</span>
+              {!short && <span style={featValue}>{t`Playlist`}</span>}
               <span style={{ ...featValue, color: count ? 'var(--text-amber)' : 'var(--text-muted)', fontFamily: 'var(--font-mono)' }}>{count}</span>
             </span>
           ) : <>

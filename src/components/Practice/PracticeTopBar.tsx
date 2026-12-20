@@ -17,7 +17,7 @@ import OrfeoLogo from '../OrfeoLogo'
 import VolumeKnob from '../VolumeKnob'
 import { QueueButton } from '../Transport/QueueButton'
 import { TBtn, BpmValue, TempoDisplayMenu, MetronomeMenu, METRO_MENU_WIDTH } from '../Transport/TopBar'
-import { AMBER, barIcon, featLabel, featValue, popTitle, toolBtn, BarPop, PopDivider, HandMarks, Reserve, ResetMark } from './practiceBar'
+import { AMBER, barIcon, featLabel, featValue, popTitle, toolBtn, BarPop, PopDivider, HandMarks, Reserve, ResetMark, useCompact } from './practiceBar'
 import { useSession, toggleCard } from '../../practice/session'
 import { useSessionOpen, toggleSession } from './SessionPanel'
 import { tickPath } from '../../practice/songTicks'
@@ -36,8 +36,8 @@ import {
 // plays, as a web page's header does once you scroll.
 const TITLE_H = 40          // the window's buttons' row
 const ROW_H = 74
-// the transport's sides, from Play outwards, and the room the left half leaves for Back
-const CENTRE_SIDE = 300, CENTRE_LEFT = 64
+// the transport's sides, from Play outwards, and the room the left half leaves for Back and Stop
+const CENTRE_SIDE = 300, CENTRE_LEFT = 96
 
 const bigValue: CSSProperties = { color: 'var(--text-active)', fontFamily: 'var(--font-mono)', fontSize: 20, fontWeight: 700, lineHeight: 1, whiteSpace: 'nowrap' }
 /** The small "70 % of the song" / "92 BPM" note beside the tempo */
@@ -164,6 +164,9 @@ export default function PracticeTopBar() {
     setTimeout(() => { seek(to); if (useSession.getState().card !== before) { useSession.setState({ lastTab: 'overview' }); toggleCard(true) } }, 260)
   }
 
+  // a narrow window: first the note beside the tempo goes, then the labels, then PLAYLIST's word
+  const [leftRef, compact] = useCompact([midi, preset, asPercent], 3)
+
   return (
     <div className="app-drag-region" style={{ flexShrink: 0, position: 'relative', zIndex: 20, background: 'var(--bg-deep)', borderBottom: '1px solid var(--state-hover-bg)' }}>
       {/* ── The top line, beside the window's own buttons ── */}
@@ -179,9 +182,9 @@ export default function PracticeTopBar() {
         padding: '0 20px', boxSizing: 'border-box', position: 'relative',
       }}>
         {/* ── Left: ORFEO, playlist, what you hear, key, tempo ── */}
-        <div className="topbar-scroll" style={{ display: 'flex', alignItems: 'center', gap: 14, minWidth: 0, overflowX: 'auto', overflowY: 'hidden', marginRight: CENTRE_LEFT }}>
-          <OrfeoLogo scale={1.45} />
-          <div className="app-no-drag"><QueueButton practice /></div>
+        <div ref={leftRef} className="topbar-scroll" style={{ display: 'flex', alignItems: 'center', gap: compact > 1 ? 8 : compact ? 10 : 14, minWidth: 0, overflowX: 'auto', overflowY: 'hidden', marginRight: CENTRE_LEFT }}>
+          <OrfeoLogo scale={compact > 1 ? 1.2 : 1.45} />
+          <div className="app-no-drag"><QueueButton practice short={compact > 2} /></div>
 
           <Tooltip title={t`What you hear`} description={t`The piano alone, Focus (the bass and drums too), or the whole band. Click to choose, or mute any track.`} placement="bottom" disabled={open === 'tracks'}>
             <button ref={tracksBtn} data-tour="practice-band" className="app-no-drag" onClick={() => setOpen(o => (o === 'tracks' ? '' : 'tracks'))} style={toolBtn()} aria-label={t`What you hear`} aria-expanded={open === 'tracks'}>
@@ -249,7 +252,7 @@ export default function PracticeTopBar() {
             <Tooltip title={t`Key: `} titleValue={`${displayKey}${transpose !== 0 ? t` (semitones: ${transpose > 0 ? '+' : ''}${transpose})` : ''}`}
               description={t`The song's key. The arrows move it up or down a semitone.`} placement="bottom">
               <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <span style={featLabel}>{t`Key`}</span>
+                {compact < 2 && <span style={featLabel}>{t`Key`}</span>}
                 <Reserve options={keyNames.map((k, i) => <span key={i} style={bigValue}>{k}</span>)}>
                   <span style={{ ...bigValue, color: transpose ? AMBER : 'var(--text-active)' }}>{displayKey}</span>
                 </Reserve>
@@ -264,10 +267,10 @@ export default function PracticeTopBar() {
           </div>
 
           <div data-tour="practice-tempo" className="app-no-drag" style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
-            <Tooltip title={asPercent ? t`Speed: ${pct} %` : t`Tempo: ${liveBpm} BPM`} description={levelRule} placement="bottom" disabled={!!tempoMenu}>
+            <Tooltip title={compact && pct !== 100 ? t`Tempo: ${liveBpm} BPM, ${pct} % of the song` : asPercent ? t`Speed: ${pct} %` : t`Tempo: ${liveBpm} BPM`} description={levelRule} placement="bottom" disabled={!!tempoMenu}>
               <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}
                 onContextMenu={e => { e.preventDefault(); const r = e.currentTarget.getBoundingClientRect(); setTempoMenu({ x: r.left, y: r.bottom + 6 }) }}>
-                <span style={featLabel}>{t`Tempo`}</span>
+                {compact < 2 && <span style={featLabel}>{t`Tempo`}</span>}
                 <span style={{ display: 'flex', alignItems: 'flex-end', gap: 4 }}>
                   <BpmValue shown={String(asPercent ? pct : liveBpm)} label={asPercent ? t`Speed in percent` : t`Tempo in BPM`}
                     changed={pct !== 100} disabled={fixedTempo}
@@ -280,13 +283,6 @@ export default function PracticeTopBar() {
                   <Reserve options={['%', t`BPM`].map((x, i) => <span key={i} style={{ ...featValue, fontSize: 11 }}>{x}</span>)}>
                     <span style={{ ...featValue, fontSize: 11, display: 'inline-block', marginBottom: 2 }}>{asPercent ? '%' : t`BPM`}</span>
                   </Reserve>
-                  {/* the other way of saying it, once you've changed it: "70 % of the song" (5. 12. review) */}
-                  {/* room for both ways of saying it, so BPM ↔ % never moves what's beside it */}
-                  {pct !== 100 && (
-                    <Reserve options={[t`${liveBpm} BPM`, t`${pct} % of the song`].map((x, i) => <span key={i} style={songShare}>{x}</span>)}>
-                      <span style={songShare}>{asPercent ? t`${liveBpm} BPM` : t`${pct} % of the song`}</span>
-                    </Reserve>
-                  )}
                 </span>
               </span>
             </Tooltip>
@@ -296,6 +292,16 @@ export default function PracticeTopBar() {
                 up={() => stepTempo(1)} down={() => stepTempo(-1)} />
             </span>
             <ResetMark shown={!fixedTempo && pct !== 100} title={t`Back to the song's own tempo`} onClick={() => setSpeedPercent(100)} />
+            {/* the other way of saying it, once you've changed it: "70 % of the song" (5. 12. review).
+                Last in the row, its room always kept, so changing the tempo moves nothing;
+                in a narrow window it's in the tempo's tooltip instead */}
+            {!compact && (
+              <span style={{ visibility: pct !== 100 ? 'visible' : 'hidden', display: 'flex' }}>
+                <Reserve options={[t`${liveBpm} BPM`, t`${100} % of the song`].map((x, i) => <span key={i} style={songShare}>{x}</span>)}>
+                  <span style={songShare}>{asPercent ? t`${liveBpm} BPM` : t`${pct} % of the song`}</span>
+                </Reserve>
+              </span>
+            )}
             {tempoMenu && <TempoDisplayMenu x={tempoMenu.x} y={tempoMenu.y} onClose={() => setTempoMenu(null)} />}
           </div>
         </div>
