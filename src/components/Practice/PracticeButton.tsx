@@ -3,7 +3,7 @@ import { useStore } from '../../store'
 import { useMidiSettings } from '../../store/midiSettings'
 import { t } from '../../utils/i18n'
 import Tooltip from '../Tooltip'
-import { PRACTICE_VISIBLE, practiceGate, canEnterPractice, enterPractice, tryInPractice, trialHands, type GateReason } from '../../practice/practiceMode'
+import { practiceGate, canEnterPractice, enterPractice, tryInPractice, trialHands, type GateReason } from '../../practice/practiceMode'
 
 // ── The way into practice mode, on the Tracks panel's icon rail ──────────────
 // Alive when Practice mode is on in Settings, a USB keyboard is plugged in and
@@ -30,16 +30,6 @@ export default function PracticeButton({ size, strokeWidth, wrapperStyle }: { si
   useStore(s => s.noteEditorActive); useStore(s => s.handCheckRev)
   useMidiSettings(s => s.devices); useStore(s => s.queue.paths.length)
 
-  if (!PRACTICE_VISIBLE) {
-    // the placeholder players see until 2.0
-    return (
-      <Tooltip title={t`Practice mode - coming soon`} oneLine wrapperStyle={wrapperStyle}>
-        <div style={{ color: 'var(--state-disabled)', padding: 3, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'default', opacity: 0.55, borderRadius: 4 }}>
-          <Piano size={size} strokeWidth={strokeWidth} />
-        </div>
-      </Tooltip>
-    )
-  }
   const can = canEnterPractice()
   const gate = practiceGate()
   // a song that isn't a lesson yet: practice mode opens to try it as it is

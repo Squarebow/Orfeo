@@ -22,8 +22,6 @@ import { fitFrame, defaultFrame, resizeFrame, frameZoom, type Frame, type Edge }
 
 // Dev Tools is listed (and searched) only in dev mode
 const SHOWN_GROUPS = GROUPS.filter(g => g.id !== 'devtools' || simAvailable)
-// a group's tabs as shown: practice mode's only in dev mode and test builds (until 2.0)
-const shownTabs = (g: (typeof GROUPS)[number]) => g.tabs?.filter(tb => !tb.devOnly || simAvailable)
 
 const displayVersion = (v: string) => v.replace(/\.0$/, '')
 
@@ -66,7 +64,7 @@ export default function SettingsWindow() {
   const [tab, setTab] = useState(0)
   const wantTab = useStore(s => s.settingsWindowTab)
   useEffect(() => {
-    const tabs = shownTabs(SHOWN_GROUPS.find(x => x.id === group) ?? SHOWN_GROUPS[0]) ?? []
+    const tabs = (SHOWN_GROUPS.find(x => x.id === group) ?? SHOWN_GROUPS[0]).tabs ?? []
     setTab(Math.max(0, tabs.findIndex(tb => tb.key && tb.key === wantTab)))
   }, [group, open, wantTab])
   const contentRef = useRef<HTMLDivElement>(null)
@@ -200,7 +198,7 @@ export default function SettingsWindow() {
               {results === null ? (
                 <>
                   <p style={{ margin: '0 0 10px', fontSize: 'var(--text-lg)', color: 'var(--text-default)', lineHeight: 1.45, fontFamily: 'var(--font-ui)' }}>{g.intro}</p>
-                  {(() => { const tabs = shownTabs(g); return tabs && tabs.length > 1 ? (
+                  {(() => { const tabs = g.tabs; return tabs && tabs.length > 1 ? (
                     <>
                       <div role="tablist" aria-label={g.name} style={{ display: 'flex', alignItems: 'center', gap: 4, marginBottom: 10, borderBottom: '1px solid var(--border2)' }}>
                         {tabs.map((tb, i) => {

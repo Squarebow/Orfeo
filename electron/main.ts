@@ -4,6 +4,7 @@ import { autoUpdater } from 'electron-updater'
 import { join, basename, dirname, extname, resolve } from 'path'
 import { execFile, spawn } from 'child_process'
 import { tmpdir } from 'os'
+import { createHash } from 'crypto'
 import { readFileSync, writeFileSync, existsSync, readdirSync, createWriteStream, statSync } from 'fs'
 import { readPrefsFile, writePrefsFile } from './prefsFile'
 import { mkdir, access, copyFile, readdir, rename, rmdir, writeFile, readFile, stat, rm, cp } from 'fs/promises'
@@ -104,6 +105,19 @@ ipcMain.on('app:close-heard', () => {
   closeQuestion?.abort()   // it answered after all: the usual close goes on
 })
 
+// ── Demo songs that came with Orfeo before 2.0 and are lessons since: an old
+// copy nobody has touched (the very same bytes) is replaced by the lesson. A
+// file changed in any way is left alone. ─────────────────────────────────────
+const OLD_DEMOS: Record<string, string> = {
+  'Mozart - Rondo Alla Turca.mid': 'c14299cbdd34c8b2081da84dc06519ef8a52a0d589ee53c758d28b8e3d727d1c',
+  'Scott Joplin - The Entertainer.mid': '33e4e81ee64ffb2edf90d1c6a1ddee7276507296bfb915c2bb775231a467f066',
+}
+async function isOldDemo(name: string, path: string): Promise<boolean> {
+  if (!OLD_DEMOS[name]) return false
+  const bytes = await readFile(path).catch(() => null)
+  return !!bytes && createHash('sha256').update(bytes).digest('hex') === OLD_DEMOS[name]
+}
+
 // ── Recursively copies MIDI/notation files from `srcDir` into `destDir`,
 // preserving subfolder structure (so e.g. public/demo/musicxml/ lands at
 // Demo/musicxml/). Per-file idempotent — skips anything already present at
@@ -122,7 +136,7 @@ async function copyDemoFilesRecursive(srcDir: string, destDir: string): Promise<
     } else if (/\.(mid|midi|kar|musicxml|xml|mxl|gp|gp3|gp4|gp5|gpx|cap)$/i.test(entry.name)) {
       const destPath = join(destDir, entry.name)
       const exists = await access(destPath).then(() => true).catch(() => false)
-      if (!exists) await copyFile(srcPath, destPath)
+      if (!exists || await isOldDemo(entry.name, destPath)) await copyFile(srcPath, destPath)
     }
   }
 }

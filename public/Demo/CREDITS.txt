@@ -1,7 +1,9 @@
 Demo songs in Orfeo
 
-All three come from the Mutopia Project (https://www.mutopiaproject.org), unmodified
-apart from the file names.
+All three come from the Mutopia Project (https://www.mutopiaproject.org). The Vivaldi
+is unmodified apart from the file name. In the Mozart and the Joplin, the two piano
+tracks are also named for the hands and marked as a lesson for Orfeo's practice mode;
+every note is as it was.
 
 Mozart - Rondo Alla Turca.mid
   Sonate Opus KV 331 - Rondo Alla Turca, by W. A. Mozart

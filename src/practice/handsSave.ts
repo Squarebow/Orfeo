@@ -11,7 +11,6 @@ import { detectKeyFromTracks, parseKeySignature } from '../utils/keyDetection'
 import { keepUnsavedAround } from '../utils/sessionSave'
 import { NES } from '../utils/noteEditorState'
 import { placesFor, setPlaces } from './handPlaces'
-import { PRACTICE_PREP_VISIBLE } from '../utils/practiceReadiness'
 import { pianoSet, guessAcrossPiano, guessHands, reshapePianoToHands } from './pianoSet'
 import { isChopped, joinChopped } from '../utils/choppedNotes'
 
@@ -53,7 +52,7 @@ export async function saveEditedCopy({ editMidi, piano, changesMusic, approve = 
   // The piano saved as two tracks, Left Hand and Right Hand, every note on
   // its hand's track. The first time this splits a track or turns two parts
   // into the hands, it's a new version, and Orfeo's hands wait for approval.
-  const reshaped = piano.length > 0 && PRACTICE_PREP_VISIBLE ? reshapePianoToHands(editMidi, piano) : false
+  const reshaped = piano.length > 0 ? reshapePianoToHands(editMidi, piano) : false
   let meta: any[] = ((editMidi.header as any).meta ?? []).filter(
     (m: any) => !(typeof m.text === 'string' && m.text.startsWith('ORFEO_HAND_MAP:')) && !isFingerMeta(m.text)
   )
@@ -172,27 +171,6 @@ export async function splitPianoNow(track: number, o: { keepVersion?: boolean; a
     }
     return saveEditedCopy({ editMidi: edit, piano, changesMusic: true, keepVersion: o.keepVersion, summary: 'Split the piano into a left-hand and a right-hand track' })
   }, new Set(['notes']))
-}
-
-// Approve: the next save takes the "not checked yet" mark out. Set by the
-// Note Editor's Approve button just before it saves.
-let approving = false
-export function approveOnNextSave(): void { approving = true }
-export function takeApproval(): boolean { const a = approving; approving = false; return a }
-
-/** After a save that split the piano in the Note Editor: go straight on to
- *  checking the two new hand tracks (no trip back to the Playback Editor) */
-export function continueToCheck(): void {
-  setTimeout(async () => {
-    const [{ currentSongPractice }, { startPracticePrep, passagesOf, goToPassage }, { rescorePiano }] =
-      await Promise.all([import('./practiceMode'), import('../utils/handCheck'), import('./pianoSet')])
-    const st = currentSongPractice()
-    if (st?.state !== 'check' || !useStore.getState().noteEditorActive) return
-    rescorePiano([st.left, st.right])
-    startPracticePrep(st.left)
-    if (passagesOf(st.left).length === 0) useStore.setState({ handCheckDone: true })
-    else goToPassage(st.left, 0)
-  }, 50)
 }
 
 /** The Lesson arranger's Approve: the two hand tracks as they are now (with

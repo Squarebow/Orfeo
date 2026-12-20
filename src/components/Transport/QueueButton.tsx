@@ -15,7 +15,6 @@ import { LibrarySongName } from '../SettingsPanel/LibrarySongName'
 import Tooltip from '../Tooltip'
 import { holdWindowDrag } from '../ContextMenu'
 import { nameStyle } from '../Settings/QuickRow'  // same look as a setting's name in Setup
-import { PRACTICE_PREP_VISIBLE } from '../../utils/practiceReadiness'
 import { useReadyScan, scanForPracticeReady, stopReadyScan, readyToAdd, rescanForLessons, checkOffered } from '../../practice/scanReady'
 import { useHandPrescan, prescanLibrary } from '../../practice/handPrescan'
 
@@ -340,7 +339,7 @@ function QueuePanel({ panelRef, x, y, onOpenSong }: { panelRef: React.RefObject<
   const hasNext = stepInView(queue, shown, 1) !== null
   // opening the playlist looks at the Library again: a song approved or
   // changed since shows where it belongs at once
-  useEffect(() => { if (PRACTICE_PREP_VISIBLE) void prescanLibrary() }, [])
+  useEffect(() => { void prescanLibrary() }, [])
   const clearShown = () => {
     const s = useStore.getState()
     if (view === 'all') s.queueClear()
@@ -397,7 +396,7 @@ function QueuePanel({ panelRef, x, y, onOpenSong }: { panelRef: React.RefObject<
         </Tooltip>
         <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--text-bright)', fontFamily: 'var(--font-mono)', flexShrink: 0, minWidth: 14, textAlign: 'right' }}>{shown.length}</span>
       </div>
-      {PRACTICE_PREP_VISIBLE && <ViewChips view={view} />}
+      <ViewChips view={view} />
 
       <div className="amber-scroll" style={{ maxHeight: ROW_HEIGHT * VISIBLE_ROWS, overflowY: 'auto' }}>
         {shown.length === 0 ? (

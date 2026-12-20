@@ -5,7 +5,7 @@
 // another song, until Approve makes the song a lesson.
 import { create } from 'zustand'
 import { useStore } from '../store'
-import { loopPlace, passagesOf, startPracticePrep, endHandCheck } from '../utils/handCheck'
+import { loopPlace, passagesOf, endHandCheck } from '../utils/handCheck'
 import { isLowConfidence } from '../utils/handPreview'
 import { pianoSet, rescorePiano } from './pianoSet'
 import { approveHands } from './handsSave'
@@ -33,7 +33,6 @@ export function startHandsCheck(left: number, right: number): PlaceList {
   // where you were, or the first place still to check
   const list: PlaceList = { places, at: was && was.at < places.length ? was.at : Math.max(0, places.findIndex(p => !p.done)) }
   if (s.songKey) setPlaces(s.songKey, list)
-  startPracticePrep(left)
   useStore.setState(st => ({ handCheckRev: st.handCheckRev + 1 }))
   return list
 }

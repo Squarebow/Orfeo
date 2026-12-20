@@ -13,6 +13,7 @@ import Tooltip from '../Tooltip'
 import MidiIcon from '../MidiIcon'
 import { ContextMenu, ContextMenuItem, ContextMenuDivider, useMenuDismiss } from '../ContextMenu'
 import { usePractice, setHearMine, fixHandsFromPractice, type PracticeWay, type PracticeHand, type PracticeView } from '../../practice/practiceMode'
+import { levelName, levelMood, levelTip } from '../../practice/levelNames'
 import { useSession } from '../../practice/session'
 import { RAMP_ROUNDS, RAMP_START, RAMP_STEP } from '../../practice/take'
 import { useListen } from '../../practice/listen'
@@ -162,14 +163,10 @@ export default function PracticeStrip() {
   const ways: Record<PracticeWay, { name: string; icon: LucideIcon; tip: ReactNode }> = {
     practise: { name: t`Play along`, icon: Piano, tip: <>{t`Play with the song, one hand or both, at any tempo, with or without the metronome. Turn on`} {waitWord} {t`and the song waits for your notes, so you learn at your own pace.`}</> },
     wait: { name: t`Wait for me`, icon: Piano, tip: t`Both hands. The song waits for every note at its own tempo, so you can learn it at your own pace.` },
-    perform: { name: t`Spotlight`, icon: Spotlight, tip: t`Both hands. The song keeps going, as on stage. Three levels, from any tempo with a metronome to the song's own tempo with nothing else.` },
+    perform: { name: t`Spotlight`, icon: Spotlight, tip: t`Both hands. The song keeps going, as on stage. Three levels: Apprentice, Maestro and Virtuoso, from any tempo with a metronome to the song's own tempo with nothing else.` },
   }
   const WayIcon = ways[way].icon
-  const levels: [1 | 2 | 3, string][] = [
-    [1, t`Metronome and any tempo`],
-    [2, t`No metronome, at most 20 % slower`],
-    [3, t`The song's own tempo, nothing else`],
-  ]
+  const spotlightValue = (n: number) => `${t`Spotlight`} · ${levelName(n)}`
   // ── Hands: in Play along only; the other two ways are both hands ──
   const handName: Record<PracticeHand, string> = { L: t`Left`, R: t`Right`, B: t`Both` }
   const shownHand: PracticeHand = onlyHand ?? (way === 'practise' ? hand : 'B')
@@ -244,13 +241,13 @@ export default function PracticeStrip() {
           <button ref={refs.mode} data-tour="practice-mode" onClick={() => toggle('mode')} style={toolBtn()} aria-label={t`Mode`} aria-expanded={open === 'mode'}>
             <WayIcon {...barIcon} />
             {!compact && <span style={featLabel}>{t`Mode:`}</span>}
-            <Reserve options={[ways.practise.name, t`Spotlight ${3}`].map((x, i) => <span key={i} style={featValue}>{x}</span>)}>
-              <span style={featValue}>{way === 'perform' ? t`Spotlight ${level}` : ways[way].name}</span>
+            <Reserve options={[ways.practise.name, ...[1, 2, 3].map(spotlightValue)].map((x, i) => <span key={i} style={featValue}>{x}</span>)}>
+              <span style={featValue}>{way === 'perform' ? spotlightValue(level) : ways[way].name}</span>
             </Reserve>
           </button>
         </Tooltip>
         {open === 'mode' && (
-          <BarPop anchor={refs.mode.current} up width={320} onClose={close} label={t`Mode`}>
+          <BarPop anchor={refs.mode.current} up width={340} onClose={close} label={t`Mode`}>
             <div style={popHeading}>{t`How you play`}</div>
             {/* two ways: Play along (with Wait, it's what Wait for me was) and Spotlight (its id stays 'perform') */}
             {(['practise', 'perform'] as PracticeWay[]).map(id => {
@@ -264,9 +261,7 @@ export default function PracticeStrip() {
               <>
                 <PopDivider />
                 <div style={popHeading}>{t`Level`}</div>
-                {levels.map(([n, tip]) => (
-                  <PopItem key={n} on={level === n} onClick={() => { set({ level: n }); close() }} hint={tip}>{t`Level ${n}`}</PopItem>
-                ))}
+                <LevelRow level={level} onPick={n => { set({ level: n }); close() }} />
               </>
             )}
             {way === 'practise' && (
@@ -488,6 +483,45 @@ export default function PracticeStrip() {
         )}
       </div>
     </div>
+  )
+}
+
+// The three Spotlight levels in one row, with the mood under each name and
+// one fixed description area below, so nothing moves while you choose.
+function LevelRow({ level, onPick }: { level: 1 | 2 | 3; onPick: (n: 1 | 2 | 3) => void }) {
+  const [hovered, setHovered] = useState<number | null>(null)
+  const levels = [1, 2, 3] as const
+  return (
+    <>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 6, padding: '4px 14px 0' }}>
+        {levels.map(n => {
+          const active = level === n
+          const hover = hovered === n
+          return (
+            <button key={n} role="menuitemradio" aria-checked={active}
+              onClick={() => onPick(n)}
+              onMouseEnter={() => setHovered(n)} onMouseLeave={() => setHovered(null)}
+              onFocus={() => setHovered(n)} onBlur={() => setHovered(null)}
+              style={{
+                display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2,
+                padding: '7px 4px', borderRadius: 6, cursor: 'pointer', fontFamily: 'var(--font-ui)', fontSize: 12,
+                border: `1px solid ${active ? 'var(--accent-amber-active-border)' : 'var(--state-hover-bg)'}`,
+                background: active || hover ? 'var(--bg-tile)' : 'none',
+              }}>
+              <span style={{ fontSize: 12, fontWeight: active ? 600 : 400, whiteSpace: 'nowrap',
+                color: active || hover ? AMBER : 'var(--text-default)' }}>{levelName(n)}</span>
+              <span style={{ fontSize: 10, color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>{levelMood(n)}</span>
+            </button>
+          )
+        })}
+      </div>
+      <div style={{
+        padding: '8px 14px 10px', fontSize: 11, lineHeight: 1.45, color: 'var(--text-muted)', display: 'grid',
+      }}>
+        {/* all three in one place, kept at the longest one's height in every language */}
+        {levels.map(n => <span key={n} aria-hidden={n !== (hovered ?? level)} style={{ gridArea: '1 / 1', minHeight: '2.9em', visibility: n === (hovered ?? level) ? 'visible' : 'hidden' }}>{levelTip(n)}</span>)}
+      </div>
+    </>
   )
 }
 

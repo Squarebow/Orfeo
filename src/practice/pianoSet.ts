@@ -2,7 +2,7 @@ import type { Midi } from '@tonejs/midi'
 import type { ParsedNote } from '../types'
 import { assignHands, type HandAssignOptions } from '../utils/handAssignment'
 import { stripHandSuffix, withHandSuffix } from '../utils/handMetadata'
-import { isPracticePiano, trackHand, MAX_PRACTICE_PIANOS, PRACTICE_PREP_VISIBLE, pianoNotes, rescoreForCheck } from '../utils/practiceReadiness'
+import { isPracticePiano, trackHand, MAX_PRACTICE_PIANOS, pianoNotes, rescoreForCheck } from '../utils/practiceReadiness'
 import { useStore } from '../store'
 import { NES } from '../utils/noteEditorState'
 import { copyHandTagsOntoEditBuffer } from '../utils/noteEditorCommands'
@@ -22,7 +22,6 @@ type TrackLike = { index: number; group?: string; isDrum?: boolean }
 /** The tracks the Note Editor edits together with `index`: the song's piano
  *  tracks when `index` is one of one or two of them, otherwise just itself */
 export function pianoSet(tracks: TrackLike[], index: number): number[] {
-  if (!PRACTICE_PREP_VISIBLE) return [index]
   const pianos = tracks.filter(isPracticePiano).map(t => t.index)
   if (!pianos.includes(index) || pianos.length > MAX_PRACTICE_PIANOS) return [index]
   return pianos

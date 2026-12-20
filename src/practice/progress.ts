@@ -1,4 +1,5 @@
 import { t, currentLanguage } from '../utils/i18n'
+import { levelName } from './levelNames'
 import { rightShare, type TakeRecord } from './take'
 import type { SessionRecord } from './history'
 
@@ -21,7 +22,7 @@ export const kindKey = (k: Kind) => `${k.way}|${k.hand}|${k.level}|${k.wait ? 1 
 
 export function kindName(k: Kind): string {
   if (k.way === 'wait') return t`Wait for me`
-  if (k.way === 'perform') return t`Spotlight, level ${k.level}`
+  if (k.way === 'perform') return t`Spotlight, ${levelName(k.level)}`
   const hand = k.hand === 'L' ? t`left hand` : k.hand === 'R' ? t`right hand` : t`both hands`
   return k.wait ? t`Play along, ${hand}, waiting` : t`Play along, ${hand}`
 }

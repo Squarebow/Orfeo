@@ -11,12 +11,11 @@ import { t, tName } from '../../utils/i18n'
 import { n } from '../../i18n/mark'
 import { trackLabel, trackHandWords } from '../../utils/trackLabel'
 import { createPortal } from 'react-dom'
-import { Check, X, Save, FolderOpen, AlertCircle, ChevronDown, ChevronRight, Search, Merge, Split, Undo2, RotateCcw, Piano, Bell, Church, Guitar, Music2, AudioWaveform, Users, Megaphone, Wind, Feather, Cpu, Globe, Drum, Radio, Waves, Sparkles, SwatchBook, Eye, EyeOff, ThumbsUp, ToggleLeft, ToggleRight, AudioLines, ArrowUp } from 'lucide-react'
+import { Check, X, Save, FolderOpen, AlertCircle, ChevronDown, ChevronRight, Search, Merge, Undo2, RotateCcw, Piano, Bell, Church, Guitar, Music2, AudioWaveform, Users, Megaphone, Wind, Feather, Cpu, Globe, Drum, Radio, Waves, Sparkles, SwatchBook, Eye, EyeOff, ThumbsUp, ToggleLeft, ToggleRight, ArrowUp } from 'lucide-react'
 import { confirmDialog } from '../../utils/confirmController'
 import { setPlaybackEditorCheck } from '../../utils/unsavedChanges'
 import { PENCIL_CURSOR } from '../../utils/cursors'
 import { TRACK_COLOR_PALETTE, pianoFamilyColor, distinctTrackColor } from '../../utils/colors'
-import { handHex } from '../../utils/handPalette'
 import { modalCloseButtonStyle, modalCloseButtonHoverColor, modalCloseButtonIdleColor } from '../../utils/modalCloseButtonStyle'
 import OrfeoMark from '../OrfeoMark'
 import { DragGrip } from '../DragGrip'
@@ -27,13 +26,8 @@ import { bringToFront, MODAL_BASE_Z } from '../../utils/modalFocus'
 import { KEYBOARD_GROUPS, HAND_ASSIGN_GROUPS } from '../../utils/keyboardGroups'
 import { NES } from '../../utils/noteEditorState'
 import { nextOrfeoBaseName, isOrfeoVersionBase } from '../../utils/orfeoVersioning'
-import { getHandPreviewStats, getLowConfidencePassages, estimateHandAccuracy, passageKey, isPassageSeen } from '../../utils/handPreview'
-import { goToPassage, startPracticePrep, passagesOf } from '../../utils/handCheck'
-import { PRACTICE_PREP_VISIBLE, handsFromOwnTracks } from '../../utils/practiceReadiness'
 import { currentSongPractice, currentSongCheck, applyMeterFix, tryInPractice } from '../../practice/practiceMode'
 import type { Suggestion } from '../../practice/songCheck'
-import LessonCheck from './LessonCheck'
-import RebuildOffer from './RebuildOffer'
 import LessonArranger from '../LessonArranger/LessonArranger'
 import ListenBar, { ListenThroughBar } from '../LessonArranger/ListenBar'
 import HandLines from '../LessonArranger/HandLines'
@@ -42,9 +36,7 @@ import { awayFromPractice, backToPractice } from '../../practice/editRoundTrip'
 import { rebuildAndSave } from '../../practice/rebuildSave'
 import type { ArrangeMode } from '../../practice/arranger'
 import '../../practice/arrangerFocus'   // Focus on while the Lesson arranger is open
-import { pianoSet, guessAcrossPiano, rescorePiano } from '../../practice/pianoSet'
-import { splitPianoNow } from '../../practice/handsSave'
-import { withHandSuffix } from '../../utils/handMetadata'
+import { pianoSet } from '../../practice/pianoSet'
 import { getGMName, getGMGroup } from '../../utils/gmInstruments'
 import { computeTempoKeyPayload } from '../../utils/tempoKeySave'
 import { keepUnsavedAround, type UnsavedKind } from '../../utils/sessionSave'
@@ -575,15 +567,14 @@ function ColorPopover({ trackIndex, trackColor, anchor, onApplyColor, onClose }:
 // Include | Track | Merge | Split | Color | Piano roll | Keyboard | Assign Instrument
 // 2.0: no Split column: splitting into hands happens in the Lesson arranger,
 // always followed by listening to them (7. 12.)
-const ROW_COLS = PRACTICE_PREP_VISIBLE ? '68px 1fr 44px 44px 92px 92px 190px' : '68px 1fr 44px 44px 44px 92px 92px 190px'
+const ROW_COLS = '68px 1fr 44px 44px 92px 92px 190px'
 
-function TrackRow({ track, onToggleIncluded, onToggleMerge, onChangeProgram, onUnmerge, onSplit, onRename, onPickColor, onToggleVisible, onToggleKeyboard, showBottomBorder = true }: {
+function TrackRow({ track, onToggleIncluded, onToggleMerge, onChangeProgram, onUnmerge, onRename, onPickColor, onToggleVisible, onToggleKeyboard, showBottomBorder = true }: {
   track: EditorTrack
   onToggleIncluded: () => void
   onToggleMerge: () => void
   onChangeProgram: (p: number) => void
   onUnmerge?: () => void
-  onSplit?: () => void
   onRename: (name: string) => void
   onPickColor: (trackIndex: number, anchorRect: DOMRect) => void
   onToggleVisible: () => void
@@ -760,30 +751,7 @@ function TrackRow({ track, onToggleIncluded, onToggleMerge, onChangeProgram, onU
         </Tooltip>
       )}
 
-      {/* ── Col 4: Split — only for splittable tracks (none in 2.0) ──────────── */}
-      {PRACTICE_PREP_VISIBLE ? null : onSplit && !track.isMerged ? (
-        <Tooltip title={t`Split into Left/Right Hand tracks`} oneLine wrapperStyle={{ justifySelf: 'start' }}>
-        <button
-          onClick={onSplit}
-          disabled={rowDisabled}
-          style={{
-            width: 24, height: 24, borderRadius: 4,
-            border: '1.5px solid var(--border2)', background: 'transparent',
-            color: 'var(--text-dim-control)',
-            display: 'flex', alignItems: 'center', justifyContent: 'center',
-            cursor: rowDisabled ? 'default' : 'pointer', flexShrink: 0, transition: 'all 0.12s',
-          }}
-          onMouseEnter={e => { if (rowDisabled) return; e.currentTarget.style.color = 'var(--text-amber)'; e.currentTarget.style.borderColor = 'var(--accent-amber-strong)' }}
-          onMouseLeave={e => { e.currentTarget.style.color = 'var(--text-dim-control)'; e.currentTarget.style.borderColor = 'var(--border2)' }}
-        >
-          <Split size={11} />
-        </button>
-        </Tooltip>
-      ) : (
-        <div style={{ justifySelf: 'start' }} />
-      )}
-
-      {/* ── Col 5: Color picker trigger ──────────────────────────────────────── */}
+      {/* ── Col 4: Color picker trigger ──────────────────────────────────────── */}
       <Tooltip title={t`Open color picker`} oneLine wrapperStyle={{ justifySelf: 'start' }}>
       <button
         onClick={e => onPickColor(track.index, e.currentTarget.getBoundingClientRect())}
@@ -893,18 +861,9 @@ export default function MidiEditor() {
   const [state, setState] = useState<EditorState | null>(null)
   const [saving, setSaving] = useState(false)
   const [saveResult, setSaveResult] = useState<{ ok: boolean; msg: string; filePath?: string } | null>(null)
-  const [splitResult, setSplitResult] = useState<{ ok: boolean; msg: string } | null>(null)
-  const [preparingSplit, setPreparingSplit] = useState(false)
-  const [pendingSplitIndex, setPendingSplitIndex] = useState<number | null>(null)
   // ── Which tracks' hand-split info row is expanded to show the preview
   // graphic — collapsed by default, per-track, info only (no actions). ──────
   const [expandedInfoRows, setExpandedInfoRows] = useState<Set<number>>(new Set())
-  // ── One-slot undo for a STAGED split only — snapshots state.rows immediately
-  // before staging replaces one row with two. Nothing has hit disk yet at that
-  // point, so undoing is a pure local revert, not a file reload. Once Save &
-  // Reload actually commits, the session is done — no post-save "undo the
-  // file" affordance (see performSave). ─────────────────────────────────────
-  const [preSplitRows, setPreSplitRows] = useState<EditorTrack[] | null>(null)
   // ── Snapshot of each row's color/name/roll/keyboard as of the last time
   // rows were freshly loaded (open, or post-save resync) — buildSaveSummary
   // diffs against this to report only what actually changed this session.
@@ -982,9 +941,6 @@ export default function MidiEditor() {
     snapshotRows(rows)
     setState({ fileName: midi.fileName, filePath, rows, outputPath: orfeoName(filePath) })
     setSaveResult(null)
-    setSplitResult(null)
-    setPendingSplitIndex(null)
-    setPreSplitRows(null)
 
     // Centre the modal on first open — horizontally centered on the whole
     // screen (not the piano roll — explicit correction), fixed 120px down
@@ -1129,7 +1085,7 @@ export default function MidiEditor() {
   const trackKinds = tracks.map(t => `${t.index}:${t.group}:${t.isDrum}:${t.trackName}`).join('|')
   // the song's beat as set (Tap Tempo, the meter fix): the check reads it too
   const beatSet = useStore(s => (s.songKey ? s.tempoCorrections[s.songKey] : undefined))
-  const lessonCheck = useMemo(() => (PRACTICE_PREP_VISIBLE && midiEditorOpen ? currentSongCheck() : null),
+  const lessonCheck = useMemo(() => (midiEditorOpen ? currentSongCheck() : null),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [(midi as any)?._raw, trackKinds, midiEditorOpen, beatSet])
   // the song's timing, for the same check (practice/timingCheck.ts)
@@ -1457,8 +1413,6 @@ export default function MidiEditor() {
         })
         setSaveResult({ ok: result.ok, msg: result.message, filePath: result.filePath })
         if (!(result.ok && result.base64 && result.fileName && result.filePath)) return false
-        setPendingSplitIndex(null)
-        setPreSplitRows(null)
         reloadFile(result.base64, result.fileName, result.filePath, 1 / (tempoKeyPayload?.bpmRatio ?? 1))
         useStore.getState().notifyLibrarySaved(result.filePath)
         window.electronAPI.logFileEvent(result.filePath, 'save', saveSummary)
@@ -1474,7 +1428,7 @@ export default function MidiEditor() {
   const handleSave = () => performSave()
 
   // ── Has anything changed since the rows were loaded? Plain functions,
-  // for the reason given at handleOpenInNoteEditor below. ─────────────────────
+  // for the reason given at settleStaged below. ─────────────────────
   const hasStagedEdits = () => state.rows.some(r => {
     if (r.isMerged || r.splitHand) return true
     const orig = originalRowsRef.current.get(r.index)
@@ -1547,22 +1501,10 @@ export default function MidiEditor() {
     return true
   }
 
-  // Prepare for practice, step one (3. 12.): the piano split into a Left
-  // Hand and a Right Hand track at once, Orfeo's guess, saved as a new
-  // version. The row then says how many places need checking.
   // Preparing a song and checking its hands happen in the Note Editor: these
   // turn it on themselves rather than wait behind its Settings switch
   // (5. 12.: off by default, Prepare looked dead to a newcomer)
   const ensureNoteEditor = () => { if (!useStore.getState().noteEditorEnabled) useStore.getState().setNoteEditorEnabled(true) }
-
-  const handlePrepareSplit = async (trackIndex: number) => {
-    if (preparingSplit || !(await settleStaged(false))) return
-    ensureNoteEditor()
-    setPreparingSplit(true)
-    const ok = await splitPianoNow(trackIndex).catch(() => false)
-    setPreparingSplit(false)
-    setSplitResult(ok ? { ok: true, msg: t`Split into Left Hand and Right Hand. Now check the hands and approve them.` } : { ok: false, msg: t`Could not find two hands in the piano` })
-  }
 
   // ── Make it easier: the piano part rebuilt, saved as a new version (practice/rebuildSave.ts)
   const handleRebuild = async (mode: ArrangeMode): Promise<string | null> => {
@@ -1572,181 +1514,6 @@ export default function MidiEditor() {
     return r.why === 'no-notes' ? t`Nothing to build from: Orfeo found no tune, chords or bass in this song that it can turn into a piano part.`
       : r.why === 'no-song' ? t`Save the song first, then rebuild it.` : t`Could not save the rebuilt version.`
   }
-
-  const handleOpenInNoteEditor = async (trackIndex: number, check = false, prepare = false) => {
-    if (!(await settleStaged(true))) return
-    if (check || prepare) ensureNoteEditor()
-    // the piano as one instrument: its one or two tracks together (practice/pianoSet.ts)
-    const set = pianoSet(useStore.getState().tracks, trackIndex)
-    useStore.getState().soloTrackForEdit(trackIndex, { also: set })
-    // This icon only ever appears on a hand-split-eligible keyboard track
-    // (see splitEligible below), so opening from here should land the
-    // editor ready to correct hand tags immediately — not require a
-    // separate manual click on the toolbar's Hand icon first. Guarded on
-    // HAND_ASSIGN_GROUPS (not the broader KEYBOARD_GROUPS splitEligible
-    // uses) since reassign mode itself only ever targets piano/organ.
-    const row = state.rows.find(r => r.index === trackIndex)
-    if (row && HAND_ASSIGN_GROUPS.has(row.group) && !row.isDrum) {
-      NES.reassignHandsMode = true
-      NES.onReassignHandsModeChange?.()
-    }
-    if (prepare) {
-      // after any save above, so it reads the song as it is now: how sure
-      // Orfeo is of each saved hand (across both hands), and its guess
-      // across two piano parts
-      rescorePiano(set)
-      guessAcrossPiano(set)
-      startPracticePrep(trackIndex)
-    }
-    useStore.getState().setNoteEditorActive(true)
-    if (check || prepare) {
-      // nothing unsure: straight to "listen through, then Split & Save"
-      if (prepare && passagesOf(trackIndex).length === 0) useStore.setState({ handCheckDone: true })
-      else goToPassage(trackIndex, 0)
-    }
-    setMidiEditorOpen(false)
-  }
-
-  // ── Ready for practice? (utils/practiceReadiness.ts) — the rule: the piano
-  // as two tracks, Left Hand and Right Hand (or one hand throughout, for
-  // one-hand practice). On each piano track: ready, or Prepare for practice
-  // (the Note Editor shows the piano as one; saving makes the hand tracks),
-  // or why it can't be practised. Read from the song as saved, so it hides
-  // while track changes are staged here. ──────────────────────────────────
-  const stagedLayout = state.rows.some(r => r.isMerged || r.splitHand || !r.included || r.newProgram !== r.program)
-  const songPractice = PRACTICE_PREP_VISIBLE && !stagedLayout ? currentSongPractice() : null
-  const practiceFor = (trackIndex: number) => {
-    const st = songPractice
-    if (!st) return null
-    const base: CSSProperties = { fontSize: 10, fontFamily: 'var(--font-ui)', whiteSpace: 'nowrap', display: 'inline-flex', alignItems: 'center', gap: 4, flexShrink: 0, lineHeight: '12px' }
-    const btn = (enabled: boolean): CSSProperties => ({
-      ...base, padding: '2px 8px', borderRadius: 4, border: '1px solid var(--accent-amber-strong)',
-      background: 'var(--accent-amber-subtle)', color: 'var(--text-amber)',
-      cursor: enabled ? 'pointer' : 'default', opacity: enabled ? 1 : 0.5,
-    })
-    const link: CSSProperties = { background: 'none', border: 'none', padding: 0, cursor: 'pointer', color: 'var(--text-amber)', fontSize: 10, fontFamily: 'var(--font-ui)', textDecoration: 'underline', textUnderlineOffset: 2 }
-    if (st.state === 'cant') {
-      if (st.reason === 'no-piano') return null
-      return (
-        <Tooltip title={t`Not ready to practise`} description={t`Practice mode needs one piano, as a left-hand and a right-hand track. This song has ${st.pianos}: merge them, or give the extra ones another instrument.`}>
-          <span style={{ ...base, color: 'var(--text-inactive)' }}><AlertCircle size={11} /> {t`${st.pianos} piano tracks, too many to practise`}</span>
-        </Tooltip>
-      )
-    }
-    if (st.state === 'ready') {
-      return (
-        <Tooltip title={t`Ready to practise`} description={t`One track for each hand.`}>
-          <span style={{ ...base, color: 'var(--text-dim)' }}><Check size={11} style={{ color: 'var(--status-success)' }} /> {t`Ready to practise`}</span>
-        </Tooltip>
-      )
-    }
-    if (st.state === 'one-hand') {
-      return (
-        <span style={{ ...base, color: 'var(--text-dim)' }}>
-          <Tooltip title={t`Ready to practise, one hand`} description={t`The piano part is one hand throughout, so it's practised with that hand.`}>
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><Check size={11} style={{ color: 'var(--status-success)' }} /> {st.hand === 'L' ? t`Ready · left hand only` : t`Ready · right hand only`}</span>
-          </Tooltip>
-          <Tooltip title={t`Two hands?`} description={t`If some notes are clearly for the other hand, check the hands in the Note Editor; saving then gives each hand its own track.`}>
-            <button onClick={() => { handleOpenInNoteEditor(st.track, false, true) }} style={link}>{t`Two hands? Edit`}</button>
-          </Tooltip>
-        </span>
-      )
-    }
-    // check: Orfeo split the piano into its hands; nobody has approved them yet
-    if (st.state === 'check') {
-      if (trackIndex !== st.left && trackIndex !== st.right) return null
-      const label = st.passages === 0 ? t`Needs checking · Check hands`
-        : st.passages === 1 ? t`Needs checking · 1 place` : t`Needs checking · ${st.passages} places`
-      return (
-        <Tooltip title={t`Check the hands`}
-          description={!st.split
-            ? t`The piano comes as two tracks, one for each hand, but nobody has listened to them here yet. Opens both hands in the Note Editor: listen through, fix any note in the wrong hand, then Approve. The song is saved as its lesson version, with the tracks named Left Hand and Right Hand, and is ready to practise.`
-            : st.passages === 0
-              ? t`Orfeo split the piano into its two hands and is sure of every note, but nobody has listened yet. Opens both hands in the Note Editor: listen through, then Approve, and the song is ready to practise.`
-              : t`Orfeo split the piano into its two hands. Opens both hands in the Note Editor, at the places Orfeo isn't sure of: keep or fix each one, listen through, then Approve, and the song is ready to practise.`}>
-          <button onClick={() => { handleOpenInNoteEditor(st.left, st.passages > 0, true) }} style={btn(true)}>
-            <PianoKeysIcon width={11} height={11} /> {label}
-          </button>
-        </Tooltip>
-      )
-    }
-    // prepare: one track with both hands, or two parts that aren't the hands
-    return (
-      <Tooltip title={t`Prepare for practice`}
-        description={t`Splits the piano into a Left Hand and a Right Hand track, Orfeo's guess at each note's hand, saved as a new version. Then you check the places Orfeo isn't sure of and approve the hands.`}>
-        <button onClick={() => { void handlePrepareSplit(st.tracks[0]) }} disabled={preparingSplit} style={btn(!preparingSplit)}>
-          <PianoKeysIcon width={11} height={11} /> {preparingSplit ? t`Splitting…` : t`Prepare for practice`}
-        </button>
-      </Tooltip>
-    )
-  }
-
-  // ── Split — two-step: first click arms the preview, second STAGES the split
-  // locally (no disk write, no IPC). The source row is replaced with two new
-  // rows carrying the already-known hand tags from the loaded file's notes —
-  // same source the preview panel already reads for its stats. The actual
-  // note-splitting happens once, inside Save & Reload's single write. ────────
-  const handleSplitRequest = (trackIndex: number) => {
-    setPendingSplitIndex(trackIndex)
-    setSplitResult(null)
-  }
-
-  // ── Undo a STAGED split — restores state.rows from right before staging.
-  // Belongs here, not after a save: once Save & Reload actually commits,
-  // there's nothing left in this modal to undo (see performSave). ──────────
-  const handleUndoSplit = () => {
-    if (!preSplitRows) return
-    setState(s => s ? { ...s, rows: preSplitRows } : s)
-    setPreSplitRows(null)
-    setSplitResult(null)
-  }
-
-  const handleSplitConfirm = () => {
-    if (pendingSplitIndex === null) return
-    if (stageSplit(pendingSplitIndex)) setSplitResult({ ok: true, msg: t`Staged — apply with Save & Reload` })
-  }
-
-  // Stage the split of one track into a left-hand and a right-hand track
-  // (nothing on disk until the save). False when it hasn't got two hands.
-  const stageSplit = (trackIndex: number): boolean => {
-    const parsedTrack = midi?.tracks.find(t => t.index === trackIndex)
-    const notes = parsedTrack?.notes ?? []
-    const lhCount = notes.filter(n => n.hand === 'L').length
-    const rhCount = notes.filter(n => n.hand === 'R').length
-    setPendingSplitIndex(null)
-    if (lhCount === 0 || rhCount === 0) {
-      setSplitResult({ ok: false, msg: t`Could not find two independent hands in this track` })
-      return false
-    }
-    setPreSplitRows(state.rows)
-    setState(s => {
-      if (!s) return s
-      const idx = s.rows.findIndex(r => r.index === trackIndex)
-      if (idx === -1) return s
-      const orig = s.rows[idx]
-      // ── "Piano" fallback matches the pre-refactor server-side split: a
-      // trackName that's still the default GM name means the file never had
-      // a real track-name meta event, so prefix with "Piano" instead of the
-      // full GM instrument name ("Acoustic Grand Piano LH" reads worse). A
-      // genuinely custom name is kept as-is. ─────────────────────────────
-      const baseLabel = orig.trackName && orig.trackName !== orig.gmName ? orig.trackName : 'Piano'
-      const lhName = withHandSuffix(baseLabel, 'L')
-      const rhName = withHandSuffix(baseLabel, 'R')
-      // ── Fixed LH/RH colors (same tokens as the piano roll/keyboard split
-      // rendering, src/utils/handColors.ts) — not inherited from the source
-      // track, which would make both halves look identical. ───────────────
-      // The user's hand colours as literal hex (not the CSS var): the colour
-      // travels into ORFEO_TRACK_COLOR meta on save, which only accepts hex
-      // (see midiParser.ts's restore regex)
-      const lhRow: EditorTrack = { ...orig, name: 'Left Hand', trackName: lhName, noteCount: lhCount, splitHand: 'L', splitOriginIndex: trackIndex, mergeSelected: false, color: handHex().lh, colorSource: 'custom' }
-      const rhRow: EditorTrack = { ...orig, index: _mergeIdCounter++, name: 'Right Hand', trackName: rhName, noteCount: rhCount, splitHand: 'R', splitOriginIndex: trackIndex, mergeSelected: false, color: handHex().rh, colorSource: 'custom' }
-      const rows = [...s.rows]
-      rows.splice(idx, 1, lhRow, rhRow)
-      return { ...s, rows, outputPath: orfeoName(s.filePath) }
-    })
-    return true
-  }
-
 
   // ── Render ────────────────────────────────────────────────────────────────────
 
@@ -1798,20 +1565,14 @@ export default function MidiEditor() {
             <DragGrip />
             <OrfeoMark height={22} />
           </div>
-          {PRACTICE_PREP_VISIBLE ? (
-            <span style={{ display: 'flex', gap: 4 }}>
-              {([[false, t`Tracks`], [true, t`Lesson arranger`]] as const).map(([on, label]) => (
-                <button key={label} data-no-drag="true" onClick={() => void switchArranger(on)}
-                  style={{ fontFamily: 'inherit', fontSize: 11, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', padding: '4px 10px', borderRadius: 3, cursor: 'pointer', whiteSpace: 'nowrap',
-                    background: arranger.open === on ? 'var(--accent-amber-subtle)' : 'transparent', color: arranger.open === on ? 'var(--text-amber)' : 'var(--text-muted)',
-                    border: `1px solid ${arranger.open === on ? 'var(--accent-amber-strong)' : 'var(--border2)'}` }}>{label}</button>
-              ))}
-            </span>
-          ) : (
-            <span style={{ color: 'var(--text-amber)', fontSize: 14, fontWeight: 700, letterSpacing: '0.14em', textTransform: 'uppercase', whiteSpace: 'nowrap' }}>
-              {t`MIDI PLAYBACK EDITOR`}
-            </span>
-          )}
+          <span style={{ display: 'flex', gap: 4 }}>
+            {([[false, t`Tracks`], [true, t`Lesson arranger`]] as const).map(([on, label]) => (
+              <button key={label} data-no-drag="true" onClick={() => void switchArranger(on)}
+                style={{ fontFamily: 'inherit', fontSize: 11, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', padding: '4px 10px', borderRadius: 3, cursor: 'pointer', whiteSpace: 'nowrap',
+                  background: arranger.open === on ? 'var(--accent-amber-subtle)' : 'transparent', color: arranger.open === on ? 'var(--text-amber)' : 'var(--text-muted)',
+                  border: `1px solid ${arranger.open === on ? 'var(--accent-amber-strong)' : 'var(--border2)'}` }}>{label}</button>
+            ))}
+          </span>
         </div>
         <div
           ref={fileNameWrapRef}
@@ -1853,7 +1614,7 @@ export default function MidiEditor() {
       ) : (<>
       {/* not a lesson yet: one quiet line to the Lesson arranger (7. 12.: it took
           over the Lesson check and Make it easier boxes) */}
-      {PRACTICE_PREP_VISIBLE && notLessonWhy && (
+      {notLessonWhy && (
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '7px 14px', borderBottom: '1px solid var(--bg-tile)', background: 'var(--bg-modal-header)', flexShrink: 0, fontSize: 12 }}>
           <span style={{ minWidth: 0, color: 'var(--text-default)' }}>{t`Not a lesson yet: ${notLessonWhy}.`}</span>
           <button data-no-drag="true" onClick={() => void switchArranger(true)}
@@ -1869,7 +1630,6 @@ export default function MidiEditor() {
           { label: t`Include`, title: t`Include or exclude track in saved file` },
           { label: t`Track`, title: t`Track name — double-click to rename` },
           { label: t`Merge`, title: t`Select two or more tracks to merge them into one unified track` },
-          ...(PRACTICE_PREP_VISIBLE ? [] : [{ label: t`Split`, title: t`Split a keyboard track into separate Left Hand / Right Hand tracks` }]),
           { label: t`Color`, title: t`Change the track color in the piano roll and on the keyboard` },
           { label: t`Piano roll`, title: t`Show or hide this track in the piano roll — saves with the file` },
           { label: t`Keyboard`, title: t`Light this track's notes on the keyboard — saves with the file` },
@@ -1902,26 +1662,9 @@ export default function MidiEditor() {
           computing the same 1fr width at all times. ───────────────────────── */}
       <div style={{ flex: 1, overflowY: 'auto', scrollbarGutter: 'stable' }}>
         {state.rows.map(track => {
-        // ── Always-on hand-split info strip — separate from the click-
-        // triggered preview below (pendingSplitIndex), which has real
-        // Split/Cancel actions. This one is pure passive info: shown for
-        // every qualifying track all the time, no button required, pointing
-        // at the Note Editor as the way to make it exactly right. Same
-        // eligibility as the Split button itself — a single mixed-hand
-        // keyboard track, not already a split half. ─────────────────────────
-        const splitEligible = !track.isMerged && !track.splitHand && KEYBOARD_GROUPS.has(track.group) && track.name !== 'Left Hand' && track.name !== 'Right Hand'
-        const infoNotes = splitEligible && pendingSplitIndex !== track.index
-          ? midi?.tracks.find(t => t.index === track.index)?.notes ?? []
-          : []
-        const infoStats = infoNotes.length > 0 ? getHandPreviewStats(infoNotes) : null
-        // 2.0: the hands are listened to in the Lesson arranger, not from here
-        const hasInfoStrip = !PRACTICE_PREP_VISIBLE && !!(infoStats && infoStats.taggedNotes > 0)
-        // Prepare for practice, on every piano track that plays
-        const practiceEl = track.group === 'piano' && !track.isDrum && track.included ? practiceFor(track.index) : null
-        const practiceLine = !PRACTICE_PREP_VISIBLE && !!practiceEl && !hasInfoStrip && pendingSplitIndex !== track.index
         // 2.0: the hands along the song, under every piano and organ that has them
         // (a marimba isn't played with two hands on keys)
-        const handNotes = PRACTICE_PREP_VISIBLE && HAND_ASSIGN_GROUPS.has(track.group) && !track.isDrum && !track.isMerged
+        const handNotes = HAND_ASSIGN_GROUPS.has(track.group) && !track.isDrum && !track.isMerged
           ? midi?.tracks.find(x => x.index === track.index)?.notes ?? [] : []
         const handRow = handNotes.some(n => n.hand)
         return (
@@ -1957,20 +1700,13 @@ export default function MidiEditor() {
             onUnmerge={track.isMerged ? () => handleUnmerge() : undefined}
             onToggleVisible={() => update(track.index, { visible: !track.visible })}
             onToggleKeyboard={() => update(track.index, { showOnKeyboard: !track.showOnKeyboard })}
-            onSplit={!track.isMerged && !track.splitHand && KEYBOARD_GROUPS.has(track.group) && track.name !== 'Left Hand' && track.name !== 'Right Hand' ? () => handleSplitRequest(track.index) : undefined}
             onRename={newName => {
               update(track.index, { trackName: newName })
               useStore.getState().updateTrack(track.index, { trackName: newName })
             }}
             onPickColor={openColorPopover}
-            showBottomBorder={!hasInfoStrip && pendingSplitIndex !== track.index && !practiceLine && !handRow}
+            showBottomBorder={!handRow}
           />
-          {practiceLine && (
-            <div style={{ display: 'grid', gridTemplateColumns: ROW_COLS, gap: 6, padding: '3px 14px 5px 14px', borderBottom: '1px solid var(--border-row)' }}>
-              <div />
-              <div style={{ gridColumn: '2 / -1', minWidth: 0, display: 'flex', alignItems: 'center' }}>{practiceEl}</div>
-            </div>
-          )}
           {/* 2.0: the hands at a glance under every keyboard track, opened with
               the triangle as before. The picture is one size for every track:
               from the track's own coloured line to the end of the Keyboard
@@ -1991,268 +1727,6 @@ export default function MidiEditor() {
                     {open ? <ChevronDown size={12} /> : <ChevronRight size={12} />}{t`The hands along the song`}
                   </button>
                   {open && <HandLines notes={handNotes} duration={midi?.duration ?? 0} height={30} legend={false} />}
-                </div>
-              </div>
-            )
-          })()}
-          {hasInfoStrip && infoStats && (() => {
-            const expanded = expandedInfoRows.has(track.index)
-            const passages = getLowConfidencePassages(infoNotes)
-            const duration = midi?.duration ?? 0
-            // one of the song's own two hand tracks (or a score's two staves):
-            // its hand is written, not guessed. Not Orfeo's own split while
-            // it's still to be checked (handsFromOwnTracks)
-            const fromScore = handsFromOwnTracks(midi as any, track.index)
-            const estimate = fromScore ? null : estimateHandAccuracy(infoNotes)
-            const pKey = passageKey((midi as any)?._filePath, track.index)
-            const checkPassages = () => { if (passages.length) handleOpenInNoteEditor(track.index, true) }
-            const passagesLabel = passages.length === 1 ? t`1 passage worth a look` : t`${passages.length} passages worth a look`
-            const SLATE = 'var(--hand-lh)'
-            const AMBER = 'var(--hand-rh)'
-            const LOW_CONF = 'var(--status-low-confidence)'
-            return (
-              <>
-                {/* ── Toggle line — grid-aligned to the track row's own columns
-                    (ROW_COLS), so it starts exactly under the Track column
-                    instead of a hardcoded left-pad guess. Carries the row's
-                    bottom border itself when collapsed (TrackRow's own border
-                    is suppressed via showBottomBorder — see the map below) so
-                    this line visually groups with ITS track, not the next
-                    one's. ── */}
-                <div style={{
-                  display: 'grid', gridTemplateColumns: ROW_COLS, gap: 6,
-                  padding: '3px 14px 5px 14px',
-                  borderBottom: expanded ? 'none' : '1px solid var(--border-row)',
-                }}>
-                  <div />{/* empty Col-1 cell — keeps Col-2 content aligned under Track column */}
-                  <div style={{ gridColumn: '2 / -1', minWidth: 0, display: 'flex', alignItems: 'center', gap: 6, fontSize: 10, color: 'var(--text-inactive)', fontFamily: 'var(--font-mono)' }}>
-                    <Tooltip
-                      title={t`Hand-split timeline preview`}
-                      oneLine
-                    >
-                    <button
-                      onClick={() => setExpandedInfoRows(prev => {
-                        const next = new Set(prev)
-                        if (next.has(track.index)) next.delete(track.index); else next.add(track.index)
-                        return next
-                      })}
-                      style={{ background: 'none', border: 'none', padding: 0, display: 'flex', color: 'var(--text-inactive)', cursor: 'pointer', flexShrink: 0 }}
-                    >
-                      {expanded ? <ChevronDown size={11} /> : <ChevronRight size={11} />}
-                    </button>
-                    </Tooltip>
-                    <span style={{ lineHeight: '11px' }}>
-                      {/* About how many notes are likely right (a rounded guess,
-                          see estimateHandAccuracy), then the passages worth a
-                          look — encouraging, never an alarm. */}
-                      {fromScore ? (
-                        t`One track for each hand.`
-                      ) : infoStats.confidenceUnknown || estimate === null ? (
-                        t`Every note has a hand — fine-tune them in the Note Editor`
-                      ) : passages.length > 0 ? (
-                        <>{t`Orfeo is sure of about ${estimate}% of the hands`} · <button onClick={checkPassages} style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', color: 'var(--text-amber)', fontSize: 10, fontFamily: 'var(--font-ui)', textDecoration: 'underline', textUnderlineOffset: 2 }}>{passagesLabel}</button></>
-                      ) : (
-                        t`Orfeo is sure of about ${estimate}% of the hands — fine-tune them in the Note Editor`
-                      )}
-                    </span>
-                    <Tooltip
-                      title={noteEditorEnabled ? t`Open in Note Editor` : t`Note Editor disabled`}
-                      description={noteEditorEnabled
-                        ? t`Opens this track in the Note Editor, solo'd and editable.`
-                        : t`Turn on MIDI Note Editor in Settings`}
-                    >
-                      <button
-                        onClick={() => { if (noteEditorEnabled) handleOpenInNoteEditor(track.index) }}
-                        disabled={!noteEditorEnabled}
-                        style={{
-                          background: 'none', border: 'none', padding: 0, display: 'flex',
-                          color: noteEditorEnabled ? 'var(--text-amber)' : 'var(--text-inactive)',
-                          opacity: noteEditorEnabled ? 1 : 0.4,
-                          cursor: noteEditorEnabled ? 'pointer' : 'default',
-                          flexShrink: 0,
-                        }}
-                      >
-                        <AudioLines size={11} />
-                      </button>
-                    </Tooltip>
-                    {practiceEl && <span style={{ marginLeft: 'auto', display: 'flex', flexShrink: 0 }}>{practiceEl}</span>}
-                  </div>
-                </div>
-
-                {/* ── Expanded preview — info only, no buttons/actions. Same
-                    styling/logic as the click-triggered Split preview below
-                    (timeline + legend), just without the button row — opens
-                    inline, pushing content below it down, not an overlay. ── */}
-                {expanded && (
-                  <div style={{ padding: '10px 14px', background: 'var(--bg-modal)', borderTop: '1px solid var(--border2)', borderBottom: '1px solid var(--border-row)', display: 'flex', flexDirection: 'column', gap: 8 }}>
-                    {duration > 0 && infoNotes.length > 0 && (
-                      <svg viewBox="0 0 1000 40" preserveAspectRatio="none" style={{ width: '100%', height: 40, borderRadius: 4, background: 'var(--bg-deep)' }}>
-                        {passages.map((p, i) => (
-                          <rect key={`p${i}`}
-                            x={(p.start / duration) * 1000} y={0}
-                            width={Math.max(2, ((p.end - p.start) / duration) * 1000)} height={40}
-                            fill={LOW_CONF} opacity={isPassageSeen(pKey, p.start) ? 0.1 : 0.28}
-                          />
-                        ))}
-                        {infoNotes.map((n, i) => (
-                          <rect key={i}
-                            x={(n.time / duration) * 1000} y={n.hand === 'L' ? 21 : 2}
-                            width={1.4} height={17}
-                            fill={n.hand === 'L' ? SLATE : n.hand === 'R' ? AMBER : 'var(--hand-note-neutral)'}
-                          />
-                        ))}
-                      </svg>
-                    )}
-                    <div style={{ display: 'flex', gap: 6, fontSize: 10, lineHeight: '10px', color: 'var(--text-inactive)', fontFamily: 'var(--font-mono)' }}>
-                      <span style={{ display: 'flex', alignItems: 'center', gap: 3 }}><span style={{ width: 8, height: 8, borderRadius: 2, background: SLATE, display: 'inline-block' }} />{t`Left hand`}</span>
-                      <span style={{ display: 'flex', alignItems: 'center', gap: 3 }}><span style={{ width: 8, height: 8, borderRadius: 2, background: AMBER, display: 'inline-block' }} />{t`Right hand`}</span>
-                      {passages.length > 0 && !fromScore && (
-                        <span style={{ display: 'flex', alignItems: 'center', gap: 3 }}><span style={{ width: 8, height: 8, borderRadius: 2, background: LOW_CONF, opacity: 0.6, display: 'inline-block' }} />{t`Worth a look`}</span>
-                      )}
-                    </div>
-                    {/* ── Same tech-info + disclaimer pair as the Split preview
-                        below. With passages to check, the button sits at the
-                        right of the text, which wraps before it (a grid: the
-                        text column takes what's left, so nothing shifts). ── */}
-                    {(() => { const showCheck = !fromScore && passages.length > 0; return (
-                    <div style={{ display: 'grid', gridTemplateColumns: showCheck ? 'minmax(0, 1fr) auto' : 'minmax(0, 1fr)', columnGap: 16, alignItems: 'center' }}>
-                    <div style={{ fontSize: 10, lineHeight: '11px', color: 'var(--text-inactive)', fontFamily: 'var(--font-mono)' }}>
-                      {t`Notes tagged: ${infoStats.taggedNotes} (left hand: ${infoStats.leftCount}, right hand: ${infoStats.rightCount}).`}{' '}
-                      {fromScore
-                        ? t`Each hand has its own track.`
-                        : infoStats.confidenceUnknown || estimate === null
-                          ? t`How sure Orfeo is of these hands isn't known.`
-                          : passages.length > 0
-                            ? t`Orfeo is sure of about ${estimate}% of the hands. The marked passages are where it was least sure — check those first.`
-                            : t`Orfeo is sure of about ${estimate}% of the hands, with nothing marked to check.`}
-                    </div>
-                    {showCheck && (
-                        <button onClick={checkPassages}
-                          style={{ padding: '5px 12px', borderRadius: 4, border: '1px solid var(--accent-amber-strong)', background: 'var(--accent-amber-subtle)', color: 'var(--text-amber)', fontSize: 'var(--text-xs)', fontFamily: 'var(--font-ui)', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 5, whiteSpace: 'nowrap' }}>
-                          <AudioLines size={11} /> {t`Check the passages in the Note Editor`}
-                        </button>
-                    )}
-                    </div>
-                    ) })()}
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 10, color: 'var(--text-inactive)', fontFamily: 'var(--font-ui)', lineHeight: '12.6px' }}>
-                      <AlertCircle size={11} style={{ flexShrink: 0, color: 'var(--text-inactive)' }} />
-                      <span>{fromScore ? t`Each track is played by its own hand.` : t`Hands are Orfeo's assessment — a guide, not a transcription. Your ear decides, especially in the marked passages.`}</span>
-                    </div>
-                  </div>
-                )}
-              </>
-            )
-          })()}
-
-          {/* ── Hand-split preview — non-destructive review before choosing an
-              output mode. Opens directly in this track's own row, not at the
-              bottom of the whole panel. ── */}
-          {pendingSplitIndex === track.index && (() => {
-            const trackName = track.trackName
-            const parsedTrack = midi?.tracks.find(t => t.index === track.index)
-            const notes = parsedTrack?.notes ?? []
-            const stats = getHandPreviewStats(notes)
-            const passages = getLowConfidencePassages(notes)
-            const duration = midi?.duration ?? 0
-            const estimate = estimateHandAccuracy(notes)
-            const pKey = passageKey((midi as any)?._filePath, track.index)
-            const passagesLabel = passages.length === 1 ? t`1 passage worth a look` : t`${passages.length} passages worth a look`
-
-            const SLATE = 'var(--hand-lh)'
-            const AMBER = 'var(--hand-rh)'
-            // Was var(--flag-red), then amber — both read too close to one
-            // of the two hand colors. A dark, deeply-muted red (same family
-            // as the right-hand pink, much lower contrast/brightness) reads
-            // as clearly its own thing instead.
-            const LOW_CONF = 'var(--status-low-confidence)'
-
-            return (
-              <div style={{ padding: '10px 14px', background: 'var(--bg-modal)', borderTop: '1px solid var(--border2)', borderBottom: '1px solid var(--border2)', display: 'flex', flexDirection: 'column', gap: 8, flexShrink: 0 }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                  <Split size={13} style={{ color: 'var(--text-amber)', flexShrink: 0 }} />
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ fontSize: 10, color: 'var(--text-dim)' }}>{t`Hand-split preview`} — <span style={{ color: track.color }}>"{trackName}"</span></div>
-                    <div style={{ fontSize: 9, color: 'var(--text-inactive)', fontFamily: 'var(--font-mono)', marginTop: 2 }}>
-                      {t`Notes: ${stats.taggedNotes} · left hand: ${stats.leftCount} · right hand: ${stats.rightCount}`}
-                      {stats.confidenceUnknown || estimate === null ? (
-                        <span style={{ color: 'var(--text-inactive)' }}> · {t`how sure Orfeo is of these hands isn't known`}</span>
-                      ) : (
-                        <span style={{ color: 'var(--text-inactive)' }}> · {t`Orfeo is sure of about ${estimate}% of the hands`} · {passages.length > 0 ? passagesLabel : t`nothing marked to check`}</span>
-                      )}
-                    </div>
-                  </div>
-                </div>
-
-                {/* ── Timeline: each note as a colored tick, low-confidence passages flagged with an amber band ── */}
-                {duration > 0 && notes.length > 0 && (
-                  <svg viewBox="0 0 1000 40" preserveAspectRatio="none" style={{ width: '100%', height: 40, borderRadius: 4, background: 'var(--bg-deep)' }}>
-                    {passages.map((p, i) => (
-                      <rect key={`p${i}`}
-                        x={(p.start / duration) * 1000} y={0}
-                        width={Math.max(2, ((p.end - p.start) / duration) * 1000)} height={40}
-                        fill={LOW_CONF} opacity={isPassageSeen(pKey, p.start) ? 0.1 : 0.28}
-                      />
-                    ))}
-                    {notes.map((n, i) => (
-                      <rect key={i}
-                        x={(n.time / duration) * 1000} y={n.hand === 'L' ? 21 : 2}
-                        width={1.4} height={17}
-                        fill={n.hand === 'L' ? SLATE : n.hand === 'R' ? AMBER : 'var(--hand-note-neutral)'}
-                      />
-                    ))}
-                  </svg>
-                )}
-                <div style={{ display: 'flex', gap: 6, fontSize: 10, lineHeight: '10px', color: 'var(--text-inactive)', fontFamily: 'var(--font-mono)' }}>
-                  <span style={{ display: 'flex', alignItems: 'center', gap: 3 }}><span style={{ width: 8, height: 8, borderRadius: 2, background: SLATE, display: 'inline-block' }} />{t`Left hand`}</span>
-                  <span style={{ display: 'flex', alignItems: 'center', gap: 3 }}><span style={{ width: 8, height: 8, borderRadius: 2, background: AMBER, display: 'inline-block' }} />{t`Right hand`}</span>
-                  {passages.length > 0 && (
-                    <span style={{ display: 'flex', alignItems: 'center', gap: 3 }}><span style={{ width: 8, height: 8, borderRadius: 2, background: LOW_CONF, opacity: 0.6, display: 'inline-block' }} />{t`Worth a look`}</span>
-                  )}
-                </div>
-
-                {/* ── Description (⅔) + actions (⅓), horizontally aligned. The
-                    "Don't split" button moved down here from the header row.
-                    "Keep one track, hand-colored" removed entirely — not needed
-                    under the new logic. ─────────────────────────────────────── */}
-                <div style={{ display: 'flex', gap: 12 }}>
-                  <div style={{ flex: 2, fontSize: 10, lineHeight: '11px', color: 'var(--text-inactive)', fontFamily: 'var(--font-mono)' }}>
-                    {t`Notes tagged: ${stats.taggedNotes} (left hand: ${stats.leftCount}, right hand: ${stats.rightCount}).`}{' '}
-                    {stats.confidenceUnknown || estimate === null
-                      ? t`How sure Orfeo is of these hands isn't known.`
-                      : passages.length > 0
-                        ? t`Orfeo is sure of about ${estimate}% of the hands. The marked passages are where it was least sure — check those first.`
-                        : t`Orfeo is sure of about ${estimate}% of the hands, with nothing marked to check.`}
-                  </div>
-                  <div style={{ flex: 1, display: 'flex', gap: 6 }}>
-                    <button
-                      onClick={() => setPendingSplitIndex(null)}
-                      style={{ flex: 1, padding: '6px 10px', borderRadius: 4, border: '1px solid var(--text-inactive)', background: 'transparent', color: 'var(--text-default)', fontSize: 'var(--text-xs)', cursor: 'pointer', fontWeight: 600, transition: 'color 0.12s, border-color 0.12s' }}
-                      onMouseEnter={e => { e.currentTarget.style.color = 'var(--text-amber)'; e.currentTarget.style.borderColor = 'var(--accent-amber-strong)' }}
-                      onMouseLeave={e => { e.currentTarget.style.color = 'var(--text-default)'; e.currentTarget.style.borderColor = 'var(--text-inactive)' }}
-                    >
-                      {t`Don't split`}
-                    </button>
-                    <Tooltip
-                      title={t`Stages left-hand notes to one track and right-hand notes to another — applies with Save & Reload below, doesn't touch disk yet.`}
-                      oneLine
-                      wrapperStyle={{ flex: 1 }}
-                    >
-                    <button
-                      onClick={handleSplitConfirm}
-                      style={{ flex: 1, padding: '6px 10px', borderRadius: 4, border: '1px solid var(--accent-amber-strong)', background: 'var(--accent-amber-medium)', color: 'var(--text-amber)', fontSize: 'var(--text-xs)', cursor: 'pointer', fontWeight: 600, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4 }}
-                    >
-                      <Split size={11} /> {t`Split into two tracks`}
-                    </button>
-                    </Tooltip>
-                  </div>
-                </div>
-
-                {/* ── Standing disclaimer, restored — always shown regardless of
-                    whether anything got flagged; hand assignment is automated
-                    heuristics, never ground truth. ── */}
-                <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 10, color: 'var(--text-inactive)', fontFamily: 'var(--font-ui)', lineHeight: '12.6px' }}>
-                  <AlertCircle size={11} style={{ flexShrink: 0, color: 'var(--text-inactive)' }} />
-                  <span>{t`Hands are Orfeo's assessment — a guide, not a transcription. Your ear decides, especially in the marked passages.`}</span>
                 </div>
               </div>
             )
@@ -2370,18 +1844,6 @@ export default function MidiEditor() {
             </button>
           )}
         </div>
-        {splitResult && (
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '5px 8px', borderRadius: 4, marginBottom: 8, background: splitResult.ok ? 'var(--status-success-bg)' : 'var(--status-error-banner-bg)', border: `1px solid ${splitResult.ok ? 'var(--status-success-border)' : 'var(--status-error-banner-border)'}` }}>
-            <span style={{ flex: 1, fontSize: 10, color: splitResult.ok ? 'var(--status-success-text)' : 'var(--status-error-banner-text)', fontFamily: 'var(--font-mono)' }}>
-              {splitResult.ok ? '✓ ' : '✗ '}{splitResult.msg}
-            </span>
-            {splitResult.ok && preSplitRows && (
-              <button onClick={handleUndoSplit} style={{ padding: '3px 10px', borderRadius: 4, border: '1px solid var(--border2)', background: 'transparent', color: 'var(--text-amber)', fontSize: 10, cursor: 'pointer', fontWeight: 600, display: 'flex', alignItems: 'center', gap: 4, flexShrink: 0 }}>
-                <Undo2 size={10} /> {t`Undo split`}
-              </button>
-            )}
-          </div>
-        )}
         {/* Error only — a successful save is now shown by the green path field
             above instead of a second banner repeating the same information. */}
         {saveResult && !saveResult.ok && (

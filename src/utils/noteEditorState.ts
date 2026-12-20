@@ -113,11 +113,11 @@ export const NES = {
  *  which hand plays the notes (saved into the same edit file)? */
 export function noteEditsChangeMusic(descriptions: string[]): boolean {
   // hands and fingering are about how you play it, not the music: no new version
-  return descriptions.some(d => !/^(Assign (left|right) hand|Confirm hands|Set finger|Clear fingering)/i.test(d))
+  return descriptions.some(d => !/^(Assign (left|right) hand|Set finger|Clear fingering)/i.test(d))
 }
 
 export function buildNoteEditSummary(descriptions: string[]): string {
-  let added = 0, removed = 0, joinedNotes = 0, joinedInto = 0, moved = 0, repitched = 0, resized = 0, velocityChanged = 0, reassigned = 0, confirmed = 0
+  let added = 0, removed = 0, joinedNotes = 0, joinedInto = 0, moved = 0, repitched = 0, resized = 0, velocityChanged = 0, reassigned = 0
   for (const d of descriptions) {
     const batchRemove = d.match(/^Remove (\d+) notes?$/)
     const batchJoin = d.match(/^Join (\d+) notes into (\d+)$/)
@@ -147,8 +147,6 @@ export function buildNoteEditSummary(descriptions: string[]): string {
     else if (d.startsWith('Velocity note')) velocityChanged++
     else if (batchAssign) reassigned += parseInt(batchAssign[1], 10)
     else if (d.startsWith('Assign left hand') || d.startsWith('Assign right hand')) reassigned++
-    // "The hands are right" in the passage check (utils/handCheck.ts)
-    else if (d.startsWith('Confirm hands in a passage')) confirmed++
   }
   const s = (n: number) => n === 1 ? '' : 's'
   const parts: string[] = []
@@ -160,7 +158,6 @@ export function buildNoteEditSummary(descriptions: string[]): string {
   if (resized > 0) parts.push(`resized ${resized} note${s(resized)}`)
   if (velocityChanged > 0) parts.push(`changed velocity on ${velocityChanged} note${s(velocityChanged)}`)
   if (reassigned > 0) parts.push(`reassigned hand on ${reassigned} note${s(reassigned)}`)
-  if (confirmed > 0) parts.push(`confirmed the hands in ${confirmed} passage${s(confirmed)}`)
   return parts.length > 0 ? parts.join(', ') : 'Saved'
 }
 

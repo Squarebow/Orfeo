@@ -22,7 +22,7 @@ import { useFocusTrap } from '../hooks/useFocusTrap'
 import { fileHasLyrics } from '../utils/lyricsCheck'
 import { TagPill } from './SettingsPanel/LibraryTags'
 import { PracticeProgressSummary } from './Practice/PracticeProgress'
-import { PRACTICE_VISIBLE, trySongInPractice, keyboardConnected } from '../practice/practiceMode'
+import { trySongInPractice, keyboardConnected } from '../practice/practiceMode'
 import { Midi } from '@tonejs/midi'
 import { arrangedIn } from '../practice/arrangedMark'
 import { isOrfeoVersionBase } from '../utils/orfeoVersioning'
@@ -598,7 +598,7 @@ export default function FileInfoModal({ filePath, fileName, onClose, onRenamed, 
               </button>
             </Tooltip>
             </div>
-            {PRACTICE_VISIBLE && practiceOn && (
+            {practiceOn && (
               <Tooltip
                 title={t`Try it in practice mode`}
                 description={keyboardConnected() ? t`Opens the song in practice mode: a lesson as usual, any other song as it is, with Orfeo's guess at the hands.` : t`Connect a keyboard to practise.`}
@@ -660,7 +660,7 @@ export default function FileInfoModal({ filePath, fileName, onClose, onRenamed, 
         )}
 
         {/* ── Practice mode (2.0, dev mode until then): how the song has come along ── */}
-        {meta && PRACTICE_VISIBLE && <PracticeProgressSummary path={currentPath} />}
+        {meta && <PracticeProgressSummary path={currentPath} />}
         {/* ── Orfeo History — real edits (Playback Editor, Note Editor, tempo/
             key, mixer saves) are embedded directly in the .mid file as
             ORFEO_HISTORY text meta-events, so they travel with the file

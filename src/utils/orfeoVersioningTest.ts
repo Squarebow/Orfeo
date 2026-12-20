@@ -18,7 +18,7 @@ export function runOrfeoVersioningTest(): number {
   check(!isOrfeoVersionBase('Song') && !isOrfeoVersionBase('Song_ORFEO_MERGED') && !isOrfeoVersionBase('My_ORFEO_v2 live'), 'not an original, an old suffix or a lookalike')
 
   // which Note Editor edits change the music
-  check(!noteEditsChangeMusic(['Assign left hand', 'Assign right hand to 4 notes', 'Confirm hands in a passage (3 notes)']), 'hands alone: the same file')
+  check(!noteEditsChangeMusic(['Assign left hand', 'Assign right hand to 4 notes']), 'hands alone: the same file')
   check(noteEditsChangeMusic(['Assign left hand', 'Move note midi=60: tick 0 → 120']), 'a moved note: a new version')
   check(noteEditsChangeMusic(['Velocity note midi=60: 0.50 → 0.70']), 'louder or softer: a new version')
   check(noteEditsChangeMusic(['Add note midi=60 at tick=0']) && noteEditsChangeMusic(['Remove 3 notes']) && noteEditsChangeMusic(['Repitch note: midi 60 → 62']), 'added, removed, repitched: a new version')

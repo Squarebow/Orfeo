@@ -2,15 +2,13 @@
 // Practice mode edits nothing; fixing a hand or preparing the song happens in
 // the Note Editor. Going there remembers where you were (the bar, and the
 // looped bars), and coming back puts you there again, in practice mode: the
-// Note Editor's own buttons say *Back to practice* instead of Save & Reload,
-// and Split & Save at the end of preparing goes back by itself. Bars, not
-// seconds: a save reloads the song, and the bar is what you were practising.
+// Note Editor's own buttons say *Back to practice* instead of Save & Reload.
+// Bars, not seconds: a save reloads the song, and the bar is what you were
+// practising.
 import { create } from 'zustand'
 import { useStore } from '../store'
 import { NES } from '../utils/noteEditorState'
-import { endHandCheck, goToPassage, passagesOf, startPracticePrep } from '../utils/handCheck'
-import { pianoSet, guessAcrossPiano, rescorePiano } from './pianoSet'
-import { HAND_ASSIGN_GROUPS } from '../utils/keyboardGroups'
+import { endHandCheck } from '../utils/handCheck'
 
 export interface Away {
   /** the bar you were at (0 = the first) */
@@ -48,23 +46,6 @@ export function rememberPracticePlace(why: Away['why']): void {
 
 /** Are we in the Note Editor on the way back to practice mode? */
 export const awayFromPractice = (): boolean => usePracticeAway.getState().away !== null
-
-/** Open the song's piano in the Note Editor for Prepare for practice (the
- *  same steps as the Playback Editor's button: hands in colour, Orfeo's
- *  guess across the piano, the first unsure passage looped) */
-export function openPrepare(track: number): void {
-  const s = useStore.getState()
-  const set = pianoSet(s.tracks, track)
-  s.soloTrackForEdit(track, { also: set })
-  const t = s.tracks.find(x => x.index === track)
-  if (t && HAND_ASSIGN_GROUPS.has(t.group) && !t.isDrum) { NES.reassignHandsMode = true; NES.onReassignHandsModeChange?.() }
-  rescorePiano(set)
-  guessAcrossPiano(set)
-  startPracticePrep(track)
-  useStore.getState().setNoteEditorActive(true)
-  if (passagesOf(track).length === 0) useStore.setState({ handCheckDone: true })
-  else goToPassage(track, 0)
-}
 
 /** Close the Note Editor and go back into practice mode, at the bar (and the
  *  loop) you left from. Edits are saved or discarded before this. */

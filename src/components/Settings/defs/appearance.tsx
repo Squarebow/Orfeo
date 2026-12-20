@@ -10,7 +10,7 @@ import { previewNewVersion } from '../../../hooks/useUpdateCheck'
 import { previewSupportNote } from '../../../hooks/useSupportNote'
 import type { SettingDef } from '../types'
 import type { TourId } from '../../../utils/tours'
-import { PRACTICE_VISIBLE, usePractice } from '../../../practice/practiceMode'
+import { usePractice } from '../../../practice/practiceMode'
 
 function ThemeControl() {
   const appTheme = useStore(s => s.appTheme)
@@ -44,7 +44,7 @@ function ToursControl() {
     <ButtonRow gap={6}>
       {btn(t`First launch`, () => start('firstLaunch'))}
       {btn(t`First song`, () => start('firstSong'), songOpen, songOpen ? undefined : t`Open a song first`)}
-      {PRACTICE_VISIBLE && btn(t`Practice mode`, () => start('practice'), practising, practising ? undefined : t`Open practice mode first`)}
+      {btn(t`Practice mode`, () => start('practice'), practising, practising ? undefined : t`Open practice mode first`)}
     </ButtonRow>
   )
 }

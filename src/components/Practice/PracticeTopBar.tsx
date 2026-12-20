@@ -8,6 +8,7 @@ import { stepDisplayedBpm, typedBpm, typedSpeed } from '../../utils/bpmStep'
 import { isCountingIn, cancelCountIn } from '../../utils/countInRunner'
 import { t } from '../../utils/i18n'
 import { useWaiting } from '../../practice/listen'
+import { levelName } from '../../practice/levelNames'
 import { endHold } from '../../practice/waiting'
 import { reviewing } from '../../practice/reviewState'
 import { togglePassage } from '../../practice/review'
@@ -126,8 +127,8 @@ export default function PracticeTopBar() {
   }
   const levelRule = way === 'wait'
     ? t`Wait for me always plays at the song's own tempo: the waiting takes care of your pace.`
-    : way === 'perform' && level === 3 ? t`Level 3 plays at the song's own tempo.`
-    : way === 'perform' && level === 2 ? t`Level 2: at most 20 % slower than the song.`
+    : way === 'perform' && level === 3 ? t`${levelName(3)} plays at the song's own tempo.`
+    : way === 'perform' && level === 2 ? t`${levelName(2)}: at most 20 % slower than the song.`
     : t`Any tempo you like. Right-click to show it in BPM or as a speed in percent.`
 
   const transpose = detectedKey?.transpose ?? 0

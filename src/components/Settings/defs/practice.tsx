@@ -7,7 +7,6 @@ import { useDevPractice, pluggedSim, type PianistStyle } from '../../../practice
 import { useMidiSettings } from '../../../store/midiSettings'
 import type { SettingDef } from '../types'
 import { t } from '../../../utils/i18n'
-import { PRACTICE_VISIBLE } from '../../../practice/practiceMode'
 import { currentSession, showCardFor, useSession } from '../../../practice/session'
 import { loadHistory, forgetHistory, allTakes, type SongHistory } from '../../../practice/history'
 import type { TakeRecord } from '../../../practice/take'
@@ -274,7 +273,7 @@ export function HandReadingPanel() {
 export const PRACTICE_DEFS: SettingDef[] = [
   {
     // dev mode and test builds only until 2.0
-    id: 'practiceMode', icon: Piano, kind: 'switch', useVisible: () => PRACTICE_VISIBLE,
+    id: 'practiceMode', icon: Piano, kind: 'switch',
     Control: () => { const v = useStore(s => s.practiceModeEnabled); return <Switch value={v} onChange={on => {
       const st = useStore.getState()
       st.setPracticeModeEnabled(on)
@@ -283,7 +282,7 @@ export const PRACTICE_DEFS: SettingDef[] = [
     }} label={t`Practice mode`} /> },
   },
   {
-    id: 'toPlayShows', icon: Music, kind: 'choice', useVisible: () => PRACTICE_VISIBLE,
+    id: 'toPlayShows', icon: Music, kind: 'choice',
     Control: () => {
       const v = useStore(s => s.toPlayShows)
       return (
@@ -296,25 +295,25 @@ export const PRACTICE_DEFS: SettingDef[] = [
     },
   },
   {
-    id: 'practicePlaybar', icon: Minus, kind: 'switch', useVisible: () => PRACTICE_VISIBLE,
+    id: 'practicePlaybar', icon: Minus, kind: 'switch',
     Control: () => { const v = useStore(s => s.practicePlaybar); return <Switch value={v} onChange={useStore.getState().setPracticePlaybar} label={t`Playbar in practice mode`} /> },
   },
   {
     // the same switch as practice mode › Hands (practice/handsApart.ts)
-    id: 'handsApart', icon: HandMetal, kind: 'switch', useVisible: () => PRACTICE_VISIBLE,
+    id: 'handsApart', icon: HandMetal, kind: 'switch',
     Control: () => { const v = useStore(s => s.handsApart); return <Switch value={v} onChange={useStore.getState().setHandsApart} label={t`Hands apart`} /> },
   },
   {
     // the same switch as practice mode › Hands (practice/listen.ts)
-    id: 'octaveIn', icon: HandMetal, kind: 'switch', useVisible: () => PRACTICE_VISIBLE,
+    id: 'octaveIn', icon: HandMetal, kind: 'switch',
     Control: () => { const v = useStore(s => s.octaveIn); return <Switch value={v} onChange={useStore.getState().setOctaveIn} label={t`Notes beyond your keyboard`} /> },
   },
   {
-    id: 'fingerHints', icon: HandMetal, kind: 'switch', useVisible: () => PRACTICE_VISIBLE,
+    id: 'fingerHints', icon: HandMetal, kind: 'switch',
     Control: () => { const v = useStore(s => s.fingerHints); return <Switch value={v} onChange={useStore.getState().setFingerHints} label={t`Suggested fingering`} /> },
   },
   {
-    id: 'handSize', icon: Hand, kind: 'choice', useVisible: () => PRACTICE_VISIBLE,
+    id: 'handSize', icon: Hand, kind: 'choice',
     Control: () => {
       const v = useStore(s => s.handSize)
       return (
@@ -327,12 +326,12 @@ export const PRACTICE_DEFS: SettingDef[] = [
     },
   },
   {
-    id: 'practiceFingering', icon: Numbers, kind: 'switch', useVisible: () => PRACTICE_VISIBLE,
+    id: 'practiceFingering', icon: Numbers, kind: 'switch',
     Control: () => { const v = useStore(s => s.practiceFingering); return <Switch value={v} onChange={useStore.getState().setPracticeFingering} label={t`Finger numbers on the keyboard`} /> },
   },
 
   {
-    id: 'practiceSummary', icon: MessageSquareText, kind: 'switch', useVisible: () => PRACTICE_VISIBLE,
+    id: 'practiceSummary', icon: MessageSquareText, kind: 'switch',
     Control: () => { const v = useStore(s => s.practiceSummaryEnabled); return <Switch value={v} onChange={useStore.getState().setPracticeSummaryEnabled} label={t`Session overview`} /> },
   },
   {

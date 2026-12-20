@@ -329,13 +329,11 @@ interface OrfeoStore {
   setTempoDisplay: (v: 'bpm' | 'percent') => void
   noteEditorSoloTrackIndex: number | null
   preSoloTrackVisibility: boolean[] | null
-  // Checking the hands passage by passage (utils/handCheck.ts): which track,
-  // which passage, and whether its panel is showing. Session only.
-  handCheck: { track: number; index: number; panel: boolean } | null
+  // Checking the hands place by place in the Lesson arranger (utils/handCheck.ts):
+  // which track and which place. Session only.
+  handCheck: { track: number; index: number } | null
   // bumped when "The hands are right" changes the passages
   handCheckRev: number
-  // Prepare for practice walked every passage: "save, and it's ready" shows
-  handCheckDone: boolean
   // `also`: tracks edited together with it (the song's two piano tracks, practice/pianoSet.ts)
   soloTrackForEdit: (index: number, opts?: { keepPlayhead?: boolean; also?: number[] }) => void
   // every track the Note Editor is editing (index first, then `also`); null when none
@@ -1155,7 +1153,6 @@ export const useStore = create<OrfeoStore>((set, get) => ({
   preSoloTrackVisibility: null,
   handCheck: null,
   handCheckRev: 0,
-  handCheckDone: false,
   soloTrackForEdit: (index, opts) => {
     const s = get()
     if (s.noteEditorSoloTrackIndex === index) {

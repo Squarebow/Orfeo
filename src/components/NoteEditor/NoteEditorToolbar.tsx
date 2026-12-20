@@ -1,5 +1,5 @@
 import { useEffect, useState, useReducer, useRef, useCallback, useMemo } from 'react'
-import { PenLine, SquareDashed, CircleDashed, Hand, WholeWord, Numbers, Music4, Save, Magnet, Play, Pause, Check, Split, Undo2 } from 'lucide-react'
+import { PenLine, SquareDashed, CircleDashed, Hand, WholeWord, Numbers, Music4, Save, Magnet, Undo2 } from 'lucide-react'
 import { usePracticeAway, awayFromPractice, backToPractice } from '../../practice/editRoundTrip'
 import { useStore } from '../../store'
 import { NES, buildNoteEditSummary, noteEditsChangeMusic, type NETool } from '../../utils/noteEditorState'
@@ -11,15 +11,12 @@ import OrfeoMark from '../OrfeoMark'
 import { DragGrip } from '../DragGrip'
 import { t } from '../../utils/i18n'
 import { keepUnsavedAround } from '../../utils/sessionSave'
-import { getLowConfidencePassages, estimateHandAccuracy } from '../../utils/handPreview'
-import { goToPassage, togglePassagePlay, markPassageCorrect, fixPassageByHand } from '../../utils/handCheck'
 import { pianoSet, guessAcrossPiano } from '../../practice/pianoSet'
 import { currentSongPractice } from '../../practice/practiceMode'
-import { handsFromOwnTracks } from '../../utils/practiceReadiness'
 import { useLessonEdit, lessonTempoKey, lessonChanged, cancelLessonEdit } from '../../practice/lessonEdit'
 import { openLessonArranger } from '../../practice/arrangerHands'
 import LessonEditSection from './LessonEditSection'
-import { saveEditedCopy, pianoIndexes, takeApproval, approveOnNextSave, continueToCheck } from '../../practice/handsSave'
+import { saveEditedCopy, pianoIndexes } from '../../practice/handsSave'
 
 // ── Toolbar SVG icons ─────────────────────────────────────────────────────────
 const IconVelocity = () => (
@@ -143,11 +140,10 @@ export default function NoteEditorToolbar() {
   // editing a lesson saves its tempo and key too, so those aren't put back on top
   const handleSave = useCallback((): Promise<boolean> => keepUnsavedAround(saveNoteEdits, new Set(useLessonEdit.getState().on ? ['notes', 'tempoKey'] : ['notes'])), [])
   const saveNoteEdits = async (): Promise<boolean> => {
-    // taken first, so an approval never waits for some later save
     // Edit the lesson: saved as a lesson, with the song's tempo and key (practice/lessonEdit.ts)
     const lesson = useLessonEdit.getState().on
     const tempoKey = lesson ? lessonTempoKey() : null
-    const approve = takeApproval() || lesson
+    const approve = lesson
     const sourcePath = (useStore.getState().midi as any)?._filePath as string | undefined
     if (!sourcePath || !NES.editMidi) return false
     // The piano saved as two tracks, Left Hand and Right Hand (practice/
@@ -658,9 +654,6 @@ export default function NoteEditorToolbar() {
         </div>
       </div>
 
-      {/* ── Hands: step through the passages worth a look (Hand mode only) ── */}
-      {reassignHands && !fixing && <HandPassagesRow onHint={(h, amber) => { setIconHint(h); setIconHintAmber(!!h && !!amber) }} />}
-
       {/* ── Row 3: dynamic tooltip (left, ~2/3) + Reset/Save (right, ~1/3) ──
           Both columns are fixed-fraction (flex-basis on a fixed-width
           parent), never resizing the panel itself. The tooltip column is a
@@ -840,167 +833,4 @@ function ToolBtn({ active, onClick, hint, onHint, children, wide }: {
       {children}
     </button>
   )
-}
-
-// ── Passages worth a look ─────────────────────────────────────────────────────
-// The soloed piano's passages where Orfeo was least sure of the hands (the
-// same ones the Playback Editor marks). ‹ › loop the previous / next one; while
-// one is looped, a line under the row says what to do and three buttons sit at
-// the right below it (Play, The hands are right, Fix by hand: utils/handCheck.ts).
-// Hidden when nothing is marked or the hands are simply the song's own two
-// hand tracks (not Orfeo's split still to be checked: handsFromOwnTracks).
-function HandPassagesRow({ onHint }: { onHint: (h: string | null, amber?: boolean) => void }) {
-  const midi = useStore(s => s.midi)
-  const solo = useStore(s => s.noteEditorSoloTrackIndex)
-  const hc = useStore(s => s.handCheck)
-  const rev = useStore(s => s.handCheckRev)
-  const playing = useStore(s => s.playbackState === 'playing')
-  const barStarts = useStore(s => s.barStarts)
-  const soloSet = useStore(s => s.noteEditorSoloTracks)
-  // the whole piano: its one or two tracks, in time order
-  const notes = useMemo(() => {
-    const ids = soloSet ?? (solo !== null ? [solo] : [])
-    return ids.flatMap(i => midi?.tracks.find(tr => tr.index === i)?.notes ?? []).sort((a, b) => a.time - b.time)
-  }, [midi, solo, soloSet, rev])
-  const passages = useMemo(() => getLowConfidencePassages(notes), [notes, rev])
-  const estimate = useMemo(() => estimateHandAccuracy(notes), [notes, rev])
-  const fromScore = handsFromOwnTracks(midi as any, solo)
-  // Prepare for practice walked every passage: one step left, saving
-  const prepared = useStore(s => s.handCheckDone)
-  // the piano is two hand tracks already, Orfeo's split or the file's own two
-  // parts whose hands Orfeo worked out: the last step is Approve
-  const toApprove = useMemo(() => {
-    const st = midi ? currentSongPractice() : null
-    return st?.state === 'check' && !!soloSet?.includes(st.left) && soloSet.includes(st.right)
-  }, [midi, soloSet])
-  if (solo !== null && prepared && passages.length === 0 && toApprove) {
-    // Approve: saved without the "not checked yet" mark, and the song is
-    // ready (practice/handsSave.ts); from practice mode, back there at once
-    const approve = async () => {
-      approveOnNextSave()
-      let ok: boolean | undefined
-      try { ok = await NES.onSaveRequest?.() } finally { takeApproval() }
-      if (ok && awayFromPractice()) void backToPractice()
-    }
-    return (
-      <div style={{ borderTop: '1px solid var(--state-hover-bg)', display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto', columnGap: 16, padding: '8px 8px' }}>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 6, minWidth: 0 }}>
-          <span style={{ ...rowLabelStyle, lineHeight: '26px' }}>{t`HANDS`}</span>
-          <p style={{ margin: 0, fontSize: 11, color: 'var(--text-amber)', lineHeight: 1.45 }}>
-            {awayFromPractice()
-              ? t`Nothing left that Orfeo is unsure of. Listen right through (each hand alone too), fix any note still in the wrong hand, then Approve: the song is ready to practise, and you're back in practice mode.`
-              : t`Nothing left that Orfeo is unsure of. Listen right through (each hand alone too), fix any note still in the wrong hand, then Approve: the song is ready to practise.`}
-          </p>
-        </div>
-        <div style={{ display: 'flex', alignItems: 'flex-end' }}>
-          <button onClick={approve}
-            onMouseEnter={() => onHint(t`Approve the hands: the song is ready to practise`, true)} onMouseLeave={() => onHint(null)}
-            style={{ ...btnBase, gap: 5, fontWeight: 600, background: 'var(--text-amber)', border: '1px solid var(--text-amber)', color: 'var(--bg-modal-header)' }}>
-            <Check size={12} /> {t`Approve`}
-          </button>
-        </div>
-      </div>
-    )
-  }
-  if (solo !== null && prepared && passages.length === 0) {
-    // Save: the piano becomes a Left Hand and a Right Hand track (practice/pianoSet.ts),
-    // Orfeo's split, still to be approved
-    const splitAndSave = async () => { if (await NES.onSaveRequest?.()) continueToCheck() }
-    return (
-      <div style={{ borderTop: '1px solid var(--state-hover-bg)', display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto', columnGap: 16, padding: '8px 8px' }}>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 6, minWidth: 0 }}>
-          <span style={{ ...rowLabelStyle, lineHeight: '26px' }}>{t`HANDS`}</span>
-          <p style={{ margin: 0, fontSize: 11, color: 'var(--text-amber)', lineHeight: 1.45 }}>
-            {awayFromPractice()
-              ? t`Every passage checked. Listen right through (each hand alone too), then Split & Save: each hand gets its own track. Then a last listen and Approve, and you're back in practice mode.`
-              : t`Every passage checked. Listen right through (each hand alone too), then Split & Save: each hand gets its own track. Then a last listen and Approve, and the song is ready to practise.`}
-          </p>
-        </div>
-        <div style={{ display: 'flex', alignItems: 'flex-end' }}>
-          <button onClick={splitAndSave}
-            onMouseEnter={() => onHint(t`Save the piano as a Left Hand and a Right Hand track`, true)} onMouseLeave={() => onHint(null)}
-            style={{ ...btnBase, gap: 5, fontWeight: 600, background: 'var(--text-amber)', border: '1px solid var(--text-amber)', color: 'var(--bg-modal-header)' }}>
-            <Split size={12} /> {t`Split & Save`}
-          </button>
-        </div>
-      </div>
-    )
-  }
-  if (solo === null || fromScore || passages.length === 0) return null
-
-  const checking = hc && hc.track === solo ? hc : null
-  const at = checking ? checking.index : -1
-  const p = checking ? passages[at] : undefined
-  const barOf = (time: number) => { let b = 0; for (let i = 0; i < barStarts.length; i++) if (barStarts[i] <= time + 1e-6) b = i; return b + 1 }
-  const bars = p ? (barOf(p.start) === barOf(p.end) ? t`bar ${barOf(p.start)}` : t`bars ${barOf(p.start)}–${barOf(p.end)}`) : ''
-  const choice = (primary: boolean): React.CSSProperties => ({
-    ...btnBase, gap: 5, fontWeight: 600,
-    ...(primary
-      ? { background: 'var(--text-amber)', border: '1px solid var(--text-amber)', color: 'var(--bg-modal-header)' }
-      : { color: 'var(--text-amber)', borderColor: 'var(--accent-amber-active-border)' }),
-  })
-  return (
-    // Two columns: on the left the HANDS label with the words under it; on the
-    // right the passage controls at the top and, while checking, the three
-    // choices at the bottom right
-    <div style={{ borderTop: '1px solid var(--state-hover-bg)', display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto',
-      columnGap: 16, padding: '8px 8px' }}>
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 6, minWidth: 0 }}>
-      <span style={{ ...rowLabelStyle, lineHeight: '26px' }}>{t`HANDS`}</span>
-      {/* one paragraph: how sure Orfeo is, then (while checking) what to do */}
-      <p style={{ margin: 0, fontSize: 11, color: 'var(--text-muted)', lineHeight: 1.45 }}>
-        {estimate !== null
-          ? (passages.length === 1
-            ? t`The hands are about ${estimate}% likely right, with 1 passage worth a look.`
-            : t`The hands are about ${estimate}% likely right, with ${passages.length} passages worth a look.`)
-          : (passages.length === 1 ? t`1 passage is worth a look.` : t`${passages.length} passages are worth a look.`)}
-        {checking && ' '}
-        {checking && (checking.panel
-          ? t`Orfeo isn't sure about the hands in this one: listen to the loop, then keep them or fix them.`
-          : t`Fix the hands on the piano roll: select notes, right-click and choose Assign to Left Hand or Right Hand, then go on with ›.`)}
-      </p>
-    </div>
-    <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', alignItems: 'flex-end', gap: 10 }}>
-    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-      {checking ? (
-        <>
-          <span style={{ fontSize: 11, fontFamily: 'var(--font-mono)', color: 'var(--text-amber)', whiteSpace: 'nowrap' }}>
-            {t`Passage ${at + 1} of ${passages.length}`} · {bars}
-          </span>
-          <button onClick={() => goToPassage(solo, at - 1)} disabled={at <= 0}
-            onMouseEnter={() => onHint(t`Previous passage — loop the passage before this one`)} onMouseLeave={() => onHint(null)}
-            style={iconBtnStyle(at <= 0)}>‹</button>
-          <button onClick={() => goToPassage(solo, at + 1)} disabled={at >= passages.length - 1}
-            onMouseEnter={() => onHint(t`Next passage — loop the next passage worth a look`)} onMouseLeave={() => onHint(null)}
-            style={iconBtnStyle(at >= passages.length - 1)}>›</button>
-        </>
-      ) : (
-        <button onClick={() => goToPassage(solo, 0)}
-          onMouseEnter={() => onHint(t`Check the passages — loop each one and decide: keep the hands or fix them`)} onMouseLeave={() => onHint(null)}
-          style={{ ...btnBase, color: 'var(--text-amber)', borderColor: 'var(--accent-amber-active-border)' }}>{t`Check the passages`}</button>
-      )}
-    </div>
-    {checking && (
-        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 6 }}>
-          <button onClick={togglePassagePlay} style={choice(false)}
-            onMouseEnter={() => onHint(t`Play the passage on a loop, or pause it`, true)} onMouseLeave={() => onHint(null)}>
-            {playing ? <Pause size={12} /> : <Play size={12} />} {playing ? t`Pause` : t`Play`}
-          </button>
-          <button onClick={markPassageCorrect} style={choice(true)}
-            onMouseEnter={() => onHint(t`Keep the hands as they are and go to the next passage`, true)} onMouseLeave={() => onHint(null)}>
-            <Check size={12} /> {t`The hands are right`}
-          </button>
-          <button onClick={fixPassageByHand} style={choice(false)}
-            onMouseEnter={() => onHint(t`Stop the loop and fix the hands on the piano roll yourself`, true)} onMouseLeave={() => onHint(null)}>
-            <PenLine size={12} /> {t`Fix by hand`}
-          </button>
-        </div>
-    )}
-    </div>
-    </div>
-  )
-}
-
-function VSep() {
-  return <div style={{ width: 1, height: 20, background: 'var(--state-hover-bg)', margin: '0 3px', flexShrink: 0 }} />
 }

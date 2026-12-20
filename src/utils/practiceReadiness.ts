@@ -2,23 +2,17 @@ import type { ParsedNote } from '../types'
 import { assignHands, type HandAssignOptions } from './handAssignment'
 import { RESTORED_CONFIDENCE } from './handMetadata'
 import { getLowConfidencePassages } from './handPreview'
-import { simAvailable } from './midiSimulator'
 import { heldNotes } from './choppedNotes'
 import { handsPlayable, tracksFaults, UNPLAYABLE_MAX, STACKED_MAX, TOO_FAST_MAX } from '../practice/songCheck'
 
 // ── Ready for practice? ──────────────────────────────────────────────────────
 // Practice mode (2.0) only opens a song whose hands are right: one or two
 // piano tracks, every place Orfeo was unsure about looked at by a person.
-// The Playback Editor shows each piano track as ready, or offers "Prepare for
-// practice", which walks the unsure passages in the Note Editor.
+// The Lesson arranger walks the unsure places and Approve makes it a lesson.
 //
 // No automatic method gets every note right, so "ready" means: hands from a
 // score's two staves, a track that is one hand throughout, or no passage left
 // where Orfeo was unsure and nobody confirmed or fixed it.
-
-// Shown in dev mode and test builds until practice mode itself ships: a
-// "Ready to practise" mark for a mode that doesn't exist yet would confuse.
-export const PRACTICE_PREP_VISIBLE = simAvailable
 
 export const MAX_PRACTICE_PIANOS = 2
 // A piano track with fewer notes than this is a touch of colour in the band,

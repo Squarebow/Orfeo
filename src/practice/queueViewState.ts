@@ -3,16 +3,12 @@ import { useStore } from '../store'
 import { usePractice } from './practiceMode'
 import { useHandPrescan, prescanKind } from './handPrescan'
 import { viewIndexes, type QueueView, type SongKind } from '../utils/queueView'
-import { PRACTICE_PREP_VISIBLE } from '../utils/practiceReadiness'
 
 // ── The playlist's view for the mode you're in (utils/queueView.ts): which of
-// its songs show, and which ones the arrows and the end of a song move to.
-// Until 2.0 the views come with the rest of practice (dev and test builds);
-// elsewhere the playlist shows all its songs, as in 1.8. ────────────────────
+// its songs show, and which ones the arrows and the end of a song move to. ──────────
 
 /** The view the playlist shows now */
 export function currentQueueView(): QueueView {
-  if (!PRACTICE_PREP_VISIBLE) return 'all'
   const v = useStore.getState().queueViews
   return usePractice.getState().active ? v.practice : v.playback
 }
@@ -29,7 +25,6 @@ export function shownQueueIndexes(view: QueueView = currentQueueView()): number[
 export function useQueueView(): QueueView {
   const active = usePractice(s => s.active)
   const views = useStore(s => s.queueViews)
-  if (!PRACTICE_PREP_VISIBLE) return 'all'
   return active ? views.practice : views.playback
 }
 

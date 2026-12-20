@@ -421,8 +421,9 @@ All six fonts are under the SIL Open Font License 1.1. The full text is in
 
 ## Demo songs
 
-From the [Mutopia Project](https://www.mutopiaproject.org), unmodified apart from the
-file names. These licenses apply to the demo files only, not to Orfeo's code. The same
+From the [Mutopia Project](https://www.mutopiaproject.org). The Vivaldi is unmodified
+apart from the file name; in the Mozart and the Joplin the two piano tracks are also
+named for the hands and marked as an Orfeo lesson, every note as it was. These licenses apply to the demo files only, not to Orfeo's code. The same
 credits ship with the app in `public/Demo/CREDITS.txt`.
 
 | File | Work | Prepared by | License |
@@ -567,7 +568,7 @@ OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 |---|---|---|
 | `earcut@3.2.3` | mapbox/earcut | Copyright (c) 2026, Mapbox |
 | `graceful-fs@4.2.11` | isaacs/node-graceful-fs | Copyright (c) 2011-2022 Isaac Z. Schlueter, Ben Noordhuis, and Contributors |
-| `lucide-react@1.79.0` | lucide-icons/lucide | Copyright (c) 2026 Lucide Icons and Contributors |
+| `lucide-react@1.93.0` | lucide-icons/lucide | Copyright (c) 2026 Lucide Icons and Contributors |
 | `semver@7.7.4` | npm/node-semver | Copyright (c) Isaac Z. Schlueter and Contributors |
 | `structured-clone-es@1.0.0` | antfu/structured-clone-es | Copyright (c) 2021, Andrea Giammarchi, @WebReflection |
 

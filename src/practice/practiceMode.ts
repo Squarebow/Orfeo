@@ -4,7 +4,7 @@ import { stagedTracks, type Staged } from './lessonArranger'
 import { openLessonArranger } from './arrangerHands'
 import { useStore } from '../store'
 import { useMidiSettings } from '../store/midiSettings'
-import { songPracticeState, isPracticePiano, PRACTICE_PREP_VISIBLE, type SongPractice } from '../utils/practiceReadiness'
+import { songPracticeState, isPracticePiano, type SongPractice } from '../utils/practiceReadiness'
 import type { KeyboardSize } from '../types'
 import type { DetectedKey } from '../utils/keyDetection'
 import { NES } from '../utils/noteEditorState'
@@ -14,7 +14,7 @@ import { songCheckOf } from './songCheckOf'
 import { openSongByPath } from '../utils/queueControl'
 import { HAND_ASSIGN_GROUPS } from '../utils/keyboardGroups'
 import { meterFromDrums, type MeterFix } from '../utils/meterCheck'
-import { rememberPracticePlace, openPrepare } from './editRoundTrip'
+import { rememberPracticePlace } from './editRoundTrip'
 import { sameSongSwap } from './handsApart'
 
 // ── Practice mode (Orfeo 2.0) ────────────────────────────────────────────────
@@ -29,9 +29,6 @@ export type PracticeWay = 'practise' | 'wait' | 'perform'
 export type PracticeHand = 'L' | 'B' | 'R'
 export type PracticeView = 'roll' | 'split' | 'score'
 export const PRACTICE_SIZES: KeyboardSize[] = [61, 73, 88]
-
-// Shown in dev mode and test builds until 2.0 ships
-export const PRACTICE_VISIBLE = PRACTICE_PREP_VISIBLE
 
 interface PracticeUi {
   active: boolean
@@ -135,7 +132,7 @@ export function applyMeterFix(fix: MeterFix): void {
 // hands: each piano track the player practises, and its hand (one or two tracks)
 export function practiceGate(): { ok: true; hands: Record<number, 'L' | 'R'>; onlyHand: 'L' | 'R' | null } | { ok: false; reason: GateReason; passages?: number; pianos?: number } {
   const s = useStore.getState()
-  if (!PRACTICE_VISIBLE || !s.practiceModeEnabled) return { ok: false, reason: 'off' }
+  if (!s.practiceModeEnabled) return { ok: false, reason: 'off' }
   if (!keyboardConnected()) return { ok: false, reason: 'no-keyboard' }
   if (!s.midi) return { ok: false, reason: 'no-song' }
   if (s.noteEditorActive) return { ok: false, reason: 'editing' }
@@ -160,7 +157,7 @@ let before: {
  *  (picked inside practice mode) */
 export function canEnterPractice(): { ok: true } | { ok: false; reason: GateReason | 'no-queue' } {
   const s = useStore.getState()
-  if (!PRACTICE_VISIBLE || !s.practiceModeEnabled) return { ok: false, reason: 'off' }
+  if (!s.practiceModeEnabled) return { ok: false, reason: 'off' }
   if (!keyboardConnected()) return { ok: false, reason: 'no-keyboard' }
   if (s.noteEditorActive) return { ok: false, reason: 'editing' }
   if (practiceGate().ok || s.queue.paths.length > 0) return { ok: true }
@@ -330,7 +327,7 @@ export function startTrial(): boolean {
 export function tryInPractice(): boolean {
   if (!usePractice.getState().active) {
     const s = useStore.getState()
-    if (!PRACTICE_VISIBLE || !s.practiceModeEnabled || !keyboardConnected() || s.noteEditorActive || !s.midi) return false
+    if (!s.practiceModeEnabled || !keyboardConnected() || s.noteEditorActive || !s.midi) return false
     if (!enterPractice(true)) return false
   }
   return usePractice.getState().songReady || startTrial()
