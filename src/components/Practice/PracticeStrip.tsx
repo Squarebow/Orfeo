@@ -149,7 +149,6 @@ export default function PracticeStrip() {
     perform: { name: t`Spotlight`, icon: Spotlight, tip: t`Both hands. The song keeps going, as on stage. Three levels: Apprentice, Maestro and Virtuoso, from any tempo with a metronome to the song's own tempo with nothing else.` },
   }
   const WayIcon = ways[way].icon
-  const spotlightValue = (n: number) => `${t`Spotlight`} · ${levelName(n)}`
   // ── Hands: in Play along only; the other two ways are both hands ──
   const handName: Record<PracticeHand, string> = { L: t`Left`, R: t`Right`, B: t`Both` }
   const shownHand: PracticeHand = onlyHand ?? (way === 'practise' ? hand : 'B')
@@ -220,12 +219,13 @@ export default function PracticeStrip() {
     }}>
       {/* ── Left: mode, hands, wait ── */}
       <div ref={leftRef} style={{ display: 'flex', alignItems: 'center', gap: compact === 2 ? 8 : compact ? 12 : 18, minWidth: 0 }}>
-        <Tooltip title={ways[way].name} body={ways[way].tip} placement="top" disabled={open === 'mode'}>
+        <Tooltip title={way === 'perform' ? `${ways[way].name} · ${levelName(level)}` : ways[way].name} body={ways[way].tip} placement="top" disabled={open === 'mode'}>
           <button ref={refs.mode} data-tour="practice-mode" onClick={() => toggle('mode')} style={toolBtn()} aria-label={t`Mode`} aria-expanded={open === 'mode'}>
             <WayIcon {...barIcon} />
             {!compact && <span style={featLabel}>{t`Mode:`}</span>}
-            <Reserve options={[ways.practise.name, ...[1, 2, 3].map(spotlightValue)].map((x, i) => <span key={i} style={featValue}>{x}</span>)}>
-              <span style={featValue}>{way === 'perform' ? spotlightValue(level) : ways[way].name}</span>
+            {/* in Spotlight its icon and the level's name: no wider than Play along, so nothing moves */}
+            <Reserve options={[ways.practise.name, ...[1, 2, 3].map(levelName)].map((x, i) => <span key={i} style={featValue}>{x}</span>)}>
+              <span style={featValue}>{way === 'perform' ? levelName(level) : ways[way].name}</span>
             </Reserve>
           </button>
         </Tooltip>
