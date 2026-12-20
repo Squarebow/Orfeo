@@ -148,13 +148,20 @@ export function holdWindowDrag(): () => void {
 // ── Dismissal for menus: a click outside (the header too), Esc, focus loss, and
 // shortly after the pointer leaves it. ─────────
 /** `onLeave`: also close shortly after the pointer leaves (right-click menus);
- *  panels you work in (practice mode's) stay until a click outside or Esc */
-export function useMenuDismiss(open: boolean, ref: RefObject<HTMLElement | null>, close: () => void, onLeave = true) {
+ *  panels you work in (practice mode's) stay until a click outside or Esc.
+ *  `anchor`: the button that opened it, which closes it by itself when clicked.
+ *  `close` may be a new function on every draw: the listening goes on without a
+ *  break. (It used to start over each time, and in a bar that follows the song
+ *  that's every frame: clicks slipped through while playing. 20. 12., the user) */
+export function useMenuDismiss(open: boolean, ref: RefObject<HTMLElement | null>, onClose: () => void, onLeave = true, anchor: HTMLElement | null = null) {
+  const latest = useRef(onClose)
+  latest.current = onClose
   useEffect(() => {
     if (!open) return
+    const close = () => latest.current()
     const letGo = holdWindowDrag()
     let leaveTimer: ReturnType<typeof setTimeout> | null = null
-    const onDown = (e: PointerEvent) => { if (!ref.current?.contains(e.target as Node)) close() }
+    const onDown = (e: PointerEvent) => { if (!ref.current?.contains(e.target as Node) && !anchor?.contains(e.target as Node)) close() }
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') close() }
     const onMove = (e: PointerEvent) => {
       if (ref.current?.contains(e.target as Node)) { if (leaveTimer) { clearTimeout(leaveTimer); leaveTimer = null } }
@@ -174,8 +181,7 @@ export function useMenuDismiss(open: boolean, ref: RefObject<HTMLElement | null>
       window.removeEventListener('keydown', onKey, true)
       window.removeEventListener('blur', close)
     }
-  // close is expected to be stable in intent; re-binding on identity is harmless
-  }, [open, ref, close, onLeave])
+  }, [open, ref, onLeave, anchor])
 }
 
 export function ContextMenuDivider() {

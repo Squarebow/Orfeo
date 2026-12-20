@@ -135,7 +135,7 @@ export function BarPop({ anchor, up = false, width = 260, align = 'left', onClos
   const ref = useRef<HTMLDivElement>(null)
   // a panel you work in (mute tracks, pick a mode): it stays open until you
   // click outside it or press Esc, never just because the mouse wandered off
-  useMenuDismiss(true, ref, onClose, false)
+  useMenuDismiss(true, ref, onClose, false, anchor)
   const [pos, setPos] = useState<CSSProperties>({ visibility: 'hidden' })
   useLayoutEffect(() => {
     const r = anchor?.getBoundingClientRect()
