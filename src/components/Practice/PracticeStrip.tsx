@@ -107,7 +107,7 @@ function ChordMenu({ x, y, chord, which, playing, onClose }: { x: number; y: num
   const ref = useRef<HTMLDivElement>(null)
   useMenuDismiss(true, ref, onClose)
   const item = (v: 'toPlay' | 'youPlay', label: string) => (
-    <ContextMenuItem onClick={() => { useStore.getState().setFooterChord(v); onClose() }}>
+    <ContextMenuItem on={which === v} onClick={() => { useStore.getState().setFooterChord(v); onClose() }}>
       <Check size={11} style={{ visibility: which === v ? 'visible' : 'hidden', flexShrink: 0 }} />
       {label}
     </ContextMenuItem>
@@ -118,7 +118,7 @@ function ChordMenu({ x, y, chord, which, playing, onClose }: { x: number; y: num
       {item('youPlay', t`You play`)}
       <ContextMenuDivider />
       <ContextMenuItem disabled={!chord || playing} onClick={() => { if (chord) lockChord(chord.notes, chord.name, chord.inversion); onClose() }}>
-        <Piano size={11} style={{ flexShrink: 0 }} />{t`Show on keyboard`}
+        <Piano size={11} style={{ flexShrink: 0 }} />{t`Show chord on the keyboard`}
       </ContextMenuItem>
     </ContextMenu>
   )
@@ -152,6 +152,23 @@ function useCompact(deps: DependencyList) {
     return () => ro.disconnect()
   }, [])
   return [ref, compact] as const
+}
+
+// "Show {123} on keyboard": the finger-number icon where the marker sits
+function showNumbers(text: string) {
+  const marker = '{123}'
+  const at = text.indexOf(marker)
+  const icon = <Numbers size={16} color={AMBER} style={{ flexShrink: 0 }} />
+  if (at < 0) return <><span>{text}</span>{icon}</>
+  const before = text.slice(0, at)
+  const after = text.slice(at + marker.length)
+  return (
+    <>
+      {before ? <span>{before}</span> : null}
+      {icon}
+      {after ? <span>{after}</span> : null}
+    </>
+  )
 }
 
 export default function PracticeStrip() {
@@ -295,7 +312,7 @@ export default function PracticeStrip() {
           </BarPop>
         )}
 
-        <Tooltip title={t`Hands`} placement="top" disabled={open === 'hands'}
+        <Tooltip title={t`Hands you play`} placement="top" disabled={open === 'hands'}
           description={(trial ? t`Not a lesson yet: both hands, with Orfeo's guess at which hand plays what. A lesson lets you play one hand alone.`
             : onlyHand ? t`The song's piano is for one hand only.`
             : handsChoice ? t`Which hand you play; Orfeo plays the other. Click to choose.`
@@ -311,8 +328,8 @@ export default function PracticeStrip() {
           </button>
         </Tooltip>
         {open === 'hands' && (
-          <BarPop anchor={refs.hands.current} up width={230} onClose={close} label={t`Hands`}>
-            <div style={popHeading}>{t`Hands`}</div>
+          <BarPop anchor={refs.hands.current} up width={230} onClose={close} label={t`Hands you play`}>
+            <div style={popHeading}>{t`Hands you play`}</div>
             {onlyHand ? (
               <>
                 <div style={{ padding: '4px 14px 8px', fontSize: 12, lineHeight: 1.4, color: 'var(--text-muted)' }}>
@@ -372,7 +389,7 @@ export default function PracticeStrip() {
             description={hearMine ? t`Orfeo plays your part quietly with you, as a guide.` : t`Only you play your part. Click to hear it quietly with you.`}>
             <button data-tour="practice-mine" onClick={() => setHearMine(!hearMine)} style={toolBtn()} aria-pressed={hearMine} aria-label={t`My part`}>
               {hearMine ? <Ear {...barIcon} /> : <EarOff {...barIcon} />}
-              {!compact && <span style={featValue}>{t`My part`}</span>}
+              <span style={featValue}>{t`My part`}</span>
             </button>
           </Tooltip>
         )}
@@ -420,8 +437,8 @@ export default function PracticeStrip() {
           </Tooltip>
         )}
         {open === 'version' && showVersions && (
-          <BarPop anchor={refs.version.current} up align="right" width={280} onClose={close} label={t`Version`}>
-            <div style={popHeading}>{t`Version`}</div>
+          <BarPop anchor={refs.version.current} up align="right" width={280} onClose={close} label={t`Version of the song`}>
+            <div style={popHeading}>{t`Version of the song`}</div>
             {VERSION_KINDS.map(k => {
               const f = versions.kinds[k]
               return (
@@ -454,12 +471,12 @@ export default function PracticeStrip() {
             })}
             {/* where the finger numbers show (Settings › Practice › Fingering has the same two) */}
             <PopDivider />
-            <div style={{ ...popHeading, display: 'flex', alignItems: 'center', gap: 8 }}><Numbers size={16} color={AMBER} />{t`Suggested fingering`}</div>
+            <div style={popHeading}>{t`Suggested fingering`}</div>
             <PopItem on={fingersOnKeys} onClick={() => { useStore.getState().setPracticeFingering(!fingersOnKeys); if (!fingersOnKeys) useStore.getState().setFingerHints(true) }}>
-              <span style={{ flex: 1 }}>{t`Show on keyboard`}</span><MiniSwitch on={fingersOnKeys} />
+              <span style={{ flex: 1, display: 'inline-flex', alignItems: 'center', gap: 6 }}>{showNumbers(t`Show {123} on keyboard`)}</span><MiniSwitch on={fingersOnKeys} />
             </PopItem>
             <PopItem on={fingersOnScore} onClick={() => { const s = useStore.getState(); s.setScoreOptions({ fingering: !fingersOnScore }); if (!fingersOnScore) s.setFingerHints(true) }}>
-              <span style={{ flex: 1 }}>{t`Show on notation`}</span><MiniSwitch on={fingersOnScore} />
+              <span style={{ flex: 1, display: 'inline-flex', alignItems: 'center', gap: 6 }}>{showNumbers(t`Show {123} on notation`)}</span><MiniSwitch on={fingersOnScore} />
             </PopItem>
             <div style={{ padding: '4px 14px 8px', fontFamily: 'var(--font-ui)', fontSize: 11, letterSpacing: 'normal', lineHeight: 1.4, color: 'var(--text-muted)' }}>
               {t`Orfeo's finger numbers where you haven't set your own. A suggestion, not the only right way.`}

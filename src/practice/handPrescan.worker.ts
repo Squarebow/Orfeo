@@ -4,7 +4,7 @@
 // on, and sends back every model reading it made (handReadCache.ts). The song
 // itself is thrown away: only the readings matter. handPrescan.ts drives it.
 // A 'share' job also sends back the song's hands as anonymous numbers
-// (handShareRecord.ts, Share my hands for research: shareHands.ts).
+// (handShareRecord.ts, Share my hands for improving Orfeo: shareHands.ts).
 import { installHandModel } from '../utils/handModelReader'
 import { takeFreshReadings } from '../utils/handReadCache'
 import { parseMidiBuffer } from '../utils/midiParser'

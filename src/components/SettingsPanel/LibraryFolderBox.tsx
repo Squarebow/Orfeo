@@ -1,16 +1,81 @@
-import { useEffect, useLayoutEffect, useState, type DragEvent, type ReactNode } from 'react'
+import { useLayoutEffect, useEffect, useState, type DragEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { FolderOpen, X } from 'lucide-react'
 import { t } from '../../utils/i18n'
 import { getKeyboardHeaderTop, getPianoRollAreaRect } from '../../utils/modalAnchors'
 import { modalCloseButtonStyle, modalCloseButtonHoverColor, modalCloseButtonIdleColor } from '../../utils/modalCloseButtonStyle'
 
-// ── A library folder's songs (19. 12., the user): they slide out to the right of the
+// ── A library folder's songs (19. 12., the user): they stand in a bubble beside the
 // Library, over the piano roll, instead of opening downwards and pushing the rest
 // of the list away. Closes with ×, Esc, a click on the piano roll or on the folder
 // again. The rows are the Library's own, drawn by LibraryPanel. ──
 const WIDTH = 360
 export const FOLDER_SLIDE_MS = 180
+const OFFSET_X = 14
+const OFFSET_Y = 12
+const POINTER_DEPTH = 9
+const POINTER_HALF = 8
+const CORNER_RADIUS = 8
+const POINTER_ROUND = 2
+
+type Box = { left: number; top: number; width: number; height: number; pointerY: number }
+
+function findFolderRow(folder: string): HTMLElement | null {
+  const rows = document.querySelectorAll<HTMLElement>('[data-library-folder]')
+  for (const row of rows) if (row.dataset.libraryFolder === folder) return row
+  return null
+}
+
+function scrollParent(el: HTMLElement): HTMLElement | null {
+  let p = el.parentElement
+  while (p) {
+    const oy = getComputedStyle(p).overflowY
+    if (oy === 'auto' || oy === 'scroll' || oy === 'overlay') return p
+    p = p.parentElement
+  }
+  return null
+}
+
+// One continuous outline: rounded box plus the pointer on its left
+function boxPath(w: number, h: number, pY: number): string {
+  const r = CORNER_RADIUS
+  const x0 = POINTER_DEPTH
+  const x1 = POINTER_DEPTH + w
+  const half = POINTER_HALF
+  const pr = POINTER_ROUND
+  const diag = Math.hypot(POINTER_DEPTH, half)
+  const ux = POINTER_DEPTH / diag
+  const uy = half / diag
+  const lowBase = pY + half
+  const upBase = pY - half
+  const lowInY = lowBase + pr
+  const outLowX = x0 - ux * pr
+  const outLowY = lowBase - uy * pr
+  const tipX = ux * pr
+  const tipLowY = pY + uy * pr
+  const tipHighY = pY - uy * pr
+  const upInX = x0 - ux * pr
+  const upInY = upBase + uy * pr
+  const upOutY = upBase - pr
+  return [
+    `M ${x0 + r} 0`,
+    `L ${x1 - r} 0`,
+    `A ${r} ${r} 0 0 1 ${x1} ${r}`,
+    `L ${x1} ${h - r}`,
+    `A ${r} ${r} 0 0 1 ${x1 - r} ${h}`,
+    `L ${x0 + r} ${h}`,
+    `A ${r} ${r} 0 0 1 ${x0} ${h - r}`,
+    `L ${x0} ${lowInY}`,
+    `Q ${x0} ${lowBase} ${outLowX} ${outLowY}`,
+    `L ${tipX} ${tipLowY}`,
+    `Q 0 ${pY} ${tipX} ${tipHighY}`,
+    `L ${upInX} ${upInY}`,
+    `Q ${x0} ${upBase} ${x0} ${upOutY}`,
+    `L ${x0} ${r}`,
+    `A ${r} ${r} 0 0 1 ${x0 + r} 0`,
+    'Z',
+  ].join(' ')
+}
 
 export default function LibraryFolderBox({ folder, count, closing, dropTarget, onClose, onScroll, onDragOver, onDragLeave, onDrop, children }: {
   folder: string
@@ -26,19 +91,47 @@ export default function LibraryFolderBox({ folder, count, closing, dropTarget, o
   children: ReactNode
 }) {
   // stays on the piano roll while the window, the Library or the keyboard changes size
-  const [area, setArea] = useState<{ left: number; top: number; width: number; height: number } | null>(null)
+  const [box, setBox] = useState<Box | null>(null)
   useLayoutEffect(() => {
     const roll = document.querySelector('[data-piano-roll-area]')
     const place = () => {
       const r = getPianoRollAreaRect()
-      if (r) setArea({ left: r.left, top: r.top, width: Math.min(WIDTH, r.width), height: Math.min(r.bottom, getKeyboardHeaderTop()) - r.top })
+      if (!r) return
+      const left = r.left + OFFSET_X
+      const top = r.top + OFFSET_Y
+      const width = Math.max(0, Math.min(WIDTH, r.width - OFFSET_X))
+      const height = Math.max(0, Math.min(r.bottom, getKeyboardHeaderTop()) - OFFSET_Y - top)
+      let mid = top + height / 2
+      const row = findFolderRow(folder)
+      if (row) {
+        const rr = row.getBoundingClientRect()
+        mid = rr.top + rr.height / 2
+        const scroller = scrollParent(row)
+        if (scroller) {
+          const sr = scroller.getBoundingClientRect()
+          mid = Math.max(sr.top, Math.min(mid, sr.bottom))
+        } else {
+          mid = Math.max(0, Math.min(mid, window.innerHeight))
+        }
+      }
+      const minY = CORNER_RADIUS + 10
+      const maxY = height - CORNER_RADIUS - 10
+      const pointerY = maxY < minY ? height / 2 : Math.max(minY, Math.min(maxY, mid - top))
+      setBox(prev => prev && prev.left === left && prev.top === top && prev.width === width && prev.height === height && prev.pointerY === pointerY
+        ? prev
+        : { left, top, width, height, pointerY })
     }
     place()
     const ro = new ResizeObserver(place)
     if (roll) ro.observe(roll)
     window.addEventListener('resize', place)
-    return () => { ro.disconnect(); window.removeEventListener('resize', place) }
-  }, [])
+    window.addEventListener('scroll', place, true)
+    return () => {
+      ro.disconnect()
+      window.removeEventListener('resize', place)
+      window.removeEventListener('scroll', place, true)
+    }
+  }, [folder])
 
   useEffect(() => {
     const onDown = (e: PointerEvent) => { if ((e.target as HTMLElement).closest?.('[data-piano-roll-area]')) onClose() }
@@ -52,35 +145,53 @@ export default function LibraryFolderBox({ folder, count, closing, dropTarget, o
     return () => { window.removeEventListener('pointerdown', onDown, true); window.removeEventListener('keydown', onKey, true) }
   }, [onClose])
 
-  if (!area) return null
+  if (!box) return null
   return createPortal(
-    // the outer box only cuts the slide off at the Library's edge
-    <div style={{ position: 'fixed', ...area, overflow: 'hidden', zIndex: 19, pointerEvents: 'none' }}>
+    <div style={{ position: 'fixed', left: box.left, top: box.top, width: box.width, height: box.height, overflow: 'visible', zIndex: 19, pointerEvents: 'none' }}>
       <div
-        role="region" aria-label={folder} data-library-folder-box
+        role="region" aria-label={t`Files in ${folder}`} data-library-folder-box
         className={closing ? 'orfeo-folder-out' : 'orfeo-folder-in'}
         onDragOver={onDragOver} onDragLeave={onDragLeave} onDrop={onDrop}
-        style={{
-          width: '100%', height: '100%', boxSizing: 'border-box', pointerEvents: 'auto',
-          display: 'flex', flexDirection: 'column',
-          background: 'var(--bg-modal)', border: `1px solid ${dropTarget ? 'var(--text-amber)' : 'var(--accent-amber-strong)'}`, borderLeft: 'none',
-          borderRadius: '0 var(--radius-md) var(--radius-md) 0',
-        }}
+        style={{ position: 'relative', width: '100%', height: '100%', pointerEvents: 'auto' }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '6px 8px 6px 12px', flexShrink: 0, borderBottom: '1px solid var(--border2)' }}>
-          <FolderOpen size={12} style={{ color: 'var(--text-amber)', flexShrink: 0 }} />
-          <span style={{ flex: 1, minWidth: 0, fontSize: 'var(--text-sm)', fontWeight: 600, color: 'var(--text-amber)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{folder}</span>
-          <span style={{ fontSize: 10, color: 'var(--text-muted)', fontFamily: 'var(--font-mono)' }}>{count}</span>
-          <button onClick={onClose} aria-label={t`Close`} style={modalCloseButtonStyle}
-            onMouseEnter={e => e.currentTarget.style.color = modalCloseButtonHoverColor}
-            onMouseLeave={e => e.currentTarget.style.color = modalCloseButtonIdleColor}>
-            <X size={14} />
-          </button>
-        </div>
-        <div onScroll={onScroll} style={{ flex: 1, minHeight: 0, overflowY: 'auto' }}>
-          {count === 0
-            ? <div style={{ padding: '16px 14px', fontSize: 'var(--text-xs)', color: 'var(--text-muted)', textAlign: 'center' }}>{t`Nothing in this folder yet. Drag songs here from the Library.`}</div>
-            : children}
+        <svg
+          aria-hidden
+          width={box.width + POINTER_DEPTH}
+          height={box.height}
+          viewBox={`0 0 ${box.width + POINTER_DEPTH} ${box.height}`}
+          style={{
+            position: 'absolute', left: -POINTER_DEPTH, top: 0, zIndex: 0,
+            overflow: 'visible', pointerEvents: 'none',
+            filter: 'drop-shadow(0 0 3px var(--accent-amber-strong)) drop-shadow(0 0 9px var(--accent-amber-medium)) drop-shadow(0 8px 24px rgba(0,0,0,0.5))',
+          }}
+        >
+          <path
+            d={boxPath(box.width, box.height, box.pointerY)}
+            strokeWidth={1}
+            strokeLinejoin="round"
+            style={{ fill: 'var(--bg-modal)', stroke: dropTarget ? 'var(--text-amber)' : 'var(--accent-amber-strong)' }}
+          />
+        </svg>
+        <div style={{
+          position: 'relative', zIndex: 1, width: '100%', height: '100%', boxSizing: 'border-box',
+          display: 'flex', flexDirection: 'column',
+          borderRadius: 'var(--radius-lg)', overflow: 'hidden',
+        }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '6px 8px 6px 12px', flexShrink: 0, borderBottom: '1px solid var(--border2)' }}>
+            <FolderOpen size={12} style={{ color: 'var(--text-amber)', flexShrink: 0 }} />
+            <span style={{ flex: 1, minWidth: 0, fontSize: 'var(--text-sm)', fontWeight: 600, color: 'var(--text-amber)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t`Files in ${folder}`}</span>
+            <span style={{ fontSize: 10, color: 'var(--text-muted)', fontFamily: 'var(--font-mono)' }}>{count}</span>
+            <button onClick={onClose} aria-label={t`Close`} style={modalCloseButtonStyle}
+              onMouseEnter={e => e.currentTarget.style.color = modalCloseButtonHoverColor}
+              onMouseLeave={e => e.currentTarget.style.color = modalCloseButtonIdleColor}>
+              <X size={14} />
+            </button>
+          </div>
+          <div onScroll={onScroll} style={{ flex: 1, minHeight: 0, overflowY: 'auto' }}>
+            {count === 0
+              ? <div style={{ padding: '16px 14px', fontSize: 'var(--text-xs)', color: 'var(--text-muted)', textAlign: 'center' }}>{t`Nothing in this folder yet. Drag songs here from the Library.`}</div>
+              : children}
+          </div>
         </div>
       </div>
     </div>,

@@ -3,6 +3,7 @@ import { useStore } from '../store'
 import { FINGER_VERSION } from '../utils/fingering'
 import { suggestFingering } from './suggestFingering'
 import { currentSongPractice } from './practiceMode'
+import { isHomogeneousHandTrack, practicePartHand } from '../utils/handColors'
 
 // ── Suggested fingering on the song (Settings › Practice › Fingering) ───────
 // Off by default. When on, each hand of the practice part gets a suggested
@@ -13,7 +14,7 @@ import { currentSongPractice } from './practiceMode'
 // you can tell it's one. Worked out again when the song, its hands, your own
 // fingering or the hand size change.
 
-type HNote = { midi: number; time: number; duration: number; finger?: number; fingerHint?: number }
+type HNote = { hand?: 'L' | 'R'; midi: number; time: number; duration: number; finger?: number; fingerHint?: number }
 
 /** Bumped when the suggestions change, so whatever shows them redraws */
 export const useFingerHints = create<{ v: number }>(() => ({ v: 0 }))
@@ -25,7 +26,22 @@ export function shownFinger(n: { finger?: number; fingerHint?: number }, hintsOn
   return null
 }
 
+/** The suggestions for one track, hand by hand: a track holding both hands (a
+ *  song tried as it is) has each hand fingered on its own, never all of it as one */
+export function hintsFor<N extends { hand?: 'L' | 'R' }>(notes: N[], partHand: 'L' | 'R', finger: (part: N[], hand: 'L' | 'R') => (number | undefined)[]): (number | undefined)[] {
+  const out: (number | undefined)[] = notes.map(() => undefined)
+  const oneHand = isHomogeneousHandTrack(notes)
+  for (const hand of ['L', 'R'] as const) {
+    const at = notes.map((_, i) => i).filter(i => practicePartHand(partHand, notes[i], oneHand) === hand)
+    if (at.length) finger(at.map(i => notes[i]), hand).forEach((f, k) => { out[at[k]] = f })
+  }
+  return out
+}
+
 let lastKey = ''
+// the notes the numbers were put on: the same song opened again brings new ones,
+// still without numbers (20. 12., the user: none showed after opening a song twice)
+let lastNotes: unknown[] = []
 function update() {
   const s = useStore.getState()
   // the practice part's hands; outside practice mode, the hand tracks of a song
@@ -42,11 +58,12 @@ function update() {
   const songKey = s.detectedKey ? { tonic: (((s.detectedKey.semitone + shift) % 12) + 12) % 12, minor: s.detectedKey.isMinor } : undefined   // for the scale tables
   const key = [s.fingerHints, s.handSize, FINGER_VERSION.n, songKey ? `${songKey.tonic}${songKey.minor}` : '', shift, s.midi ? (s.midi as any)._filePath ?? s.midi.fileName : '',
     ...tracks.map(x => `${x.ts.index}${x.ts.practiceHand}${x.notes.length}`)].join('|')
-  if (key === lastKey) return
+  if (key === lastKey && tracks.every((x, i) => x.notes === lastNotes[i])) return
   lastKey = key
+  lastNotes = tracks.map(x => x.notes)
   for (const { ts, notes } of tracks) {
     if (!s.fingerHints) { for (const n of notes) delete n.fingerHint; continue }
-    const hint = suggestFingering(notes.map(n => ({ midi: n.midi + shift, time: n.time, dur: n.duration, finger: n.finger })), ts.practiceHand!, s.handSize, songKey)
+    const hint = hintsFor(notes, ts.practiceHand!, (part, hand) => suggestFingering(part.map(n => ({ midi: n.midi + shift, time: n.time, dur: n.duration, finger: n.finger })), hand, s.handSize, songKey))
     notes.forEach((n, i) => { if (!n.finger && hint[i]) n.fingerHint = hint[i]; else delete n.fingerHint })
   }
   useFingerHints.setState(h => ({ v: h.v + 1 }))

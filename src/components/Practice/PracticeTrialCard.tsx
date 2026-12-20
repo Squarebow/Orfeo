@@ -11,7 +11,7 @@ import { cardCaps, cardText, cardNote, cardSection, btnMain, btnLink } from '../
 // ── Why it isn't a lesson yet (the header's NOT A LESSON tag) ───────────────
 // Opened when you stop after trying a song as it is, and from the header's
 // "Why not a lesson?": what the song is as a lesson sees it, what that holds
-// back (one hand alone, the score, the practice log), what the Lesson check
+// back (one hand alone, the score, the Session panel), what the Lesson check
 // found, and the next step with its button. Dragged anywhere but its buttons.
 
 export default function PracticeTrialCard() {

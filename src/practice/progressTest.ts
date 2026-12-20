@@ -1,4 +1,4 @@
-import { daysOf, kindsOf, kindName, progressWords, kindOf } from './progress'
+import { daysOf, kindsOf, kindName, progressWords, kindOf, totalsOf, recentSessions, practisedMost, needAttention, timeText } from './progress'
 import type { TakeRecord } from './take'
 
 const DAY = 86400000
@@ -48,6 +48,22 @@ export function runProgressTest(): number {
   check(flat.some(l => l.includes('holding steady')) && !flat.some(l => /worse|down|less/.test(l)), 'no better, no worse: encouragement, never a step back')
   const pace = progressWords(daysOf([take(0, { way: 'wait', hand: 'B', wait: true, realSec: 32 }), take(5, { way: 'wait', hand: 'B', wait: true, realSec: 20 })]))
   check(pace.includes('It flows much closer to the tempo now: from 50 % of it to 80 %.'), 'Wait for me: closer to the tempo')
+
+  // ── the song as a whole ──
+  const ses = [{ id: 1, notes: 32, takes: [take(0), take(0.01)] }, { id: 2, notes: 32, takes: [take(2, { toBar: 4, counts: { hit: 8, missed: 2, extra: 0 } })] }, { id: 3, notes: 32, takes: [] }]
+  const tot = totalsOf(ses)
+  check(tot.seconds === 48 && tot.sessions === 2 && tot.bars === 4, 'time played, sessions (an empty one is none), different bars')
+  const rec = recentSessions(ses)
+  check(rec.length === 2 && rec[0].right === 80 && rec[0].to === 4 && rec[1].right === 94, 'the latest session first, with its bars and accuracy')
+  check(recentSessions([{ id: 1, notes: 1, takes: [take(0, { wait: true })] }])[0].right === null, 'the song waited: no accuracy to show')
+  check(timeText(20) === '1 min' && timeText(3700) === '1 h 2 min', 'time in words')
+  const bar = (b: number, missed = 0) => [b, 4 - missed, missed, 0, 0, 0] as TakeRecord['bars'][number]
+  const through = Array.from({ length: 3 }, (_, i) => take(i, { bars: [1, 2, 3, 4, 5, 6, 7, 8].map(b => bar(b)) }))
+  check(practisedMost(through).length === 0, 'only ever played straight through: no favourite bars')
+  const loops = [...through, ...Array.from({ length: 6 }, (_, i) => take(3 + i / 100, { bars: [bar(5), bar(6)] }))]
+  check(JSON.stringify(practisedMost(loops)) === '[{"from":5,"to":6}]', 'the bars looped again and again')
+  const hard = [take(0, { bars: [bar(1, 3), bar(2), bar(7, 2)] }), take(1, { bars: [bar(1), bar(2), bar(7, 2)] }), take(2, { bars: [bar(1), bar(2), bar(7, 3)] })]
+  check(JSON.stringify(needAttention(hard)) === '[{"from":7,"to":7}]', 'what still gives trouble lately, not what is settled')
 
   console.log(`${pass} passed, ${fail} failed`)
   console.groupEnd()

@@ -1,9 +1,10 @@
-// ── One song's hands, as anonymous numbers (Share my hands for research) ────
+// ── One song's hands, as numbers (Share my hands for improving Orfeo) ────────
 // What a player shares to improve Orfeo's hand reading: for each song whose
 // piano part comes as two hands (the file's two staves, two tracks named for
 // the hands, or a part prepared and saved in Orfeo), the piano notes as bare
 // numbers (key, start, length) and the hand of each, plus which hands the
-// player set or confirmed themselves. Nothing else: no file name, no track
+// player set or confirmed themselves. Beside them the file's name, without its folder
+// (shareHands.ts), so versions of the same song can be compared. Nothing else: no track
 // names, no words, no other instruments, no tempo marks. A fingerprint of the
 // notes lets copies of the same song from different players be counted once.
 import type { ParsedNote } from '../types'
@@ -12,6 +13,8 @@ import { songPracticeState } from '../utils/practiceReadiness'
 import type { HandAssignOptions } from '../utils/handAssignment'
 
 export interface SharedSong {
+  /** the file's name, without its folder and ending: usually the artist and title */
+  name?: string
   /** a fingerprint of the notes (the same song from two players: one id) */
   id: string
   /** where the hands come from: the file's two staves, tracks named for the
@@ -31,6 +34,9 @@ export interface SharedSong {
 }
 
 const MIN_NOTES = 50
+
+/** Only the name of a file: never the folders it's in */
+export const songName = (file: string): string => file.replace(/\\/g, '/').split('/').pop()!.replace(/\.[^.]+$/, '')
 
 export function sharedSong(midi: { tracks: { index: number; group?: string; isDrum?: boolean; name?: string; notes: ParsedNote[] }[]; _stavePairs?: [number, number][]; _handsUnchecked?: boolean; _handsApproved?: boolean }, options: HandAssignOptions): SharedSong | null {
   const pairs = midi._stavePairs ?? []

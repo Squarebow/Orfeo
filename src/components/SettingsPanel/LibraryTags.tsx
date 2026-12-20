@@ -75,7 +75,7 @@ export function TagsRow({ active, onToggle, onClear, onOpenPicker }: {
 
   return (
     // padded above and below so the tags read as their own strip under All / ★
-    <div style={{ padding: 'var(--space-2) 0' }}>
+    <div style={{ padding: 'var(--space-2) 0 0' }}>
     {/* the ▾ always sits at the far right, in line with the buttons above; ✕ appears left of it */}
     <div style={{ display: 'grid', gridTemplateColumns: active.length > 0 ? 'minmax(0, 1fr) auto auto' : 'minmax(0, 1fr) auto', alignItems: 'center', gap: 2 }}>
       <div
@@ -110,8 +110,8 @@ export function TagsRow({ active, onToggle, onClear, onOpenPicker }: {
           </button>
         </Tooltip>
       )}
-      <Tooltip title={t`Choose which tags show here`} oneLine>
-        <button aria-label={t`Choose which tags show here`} style={iconBtn}
+      <Tooltip title={t`Choose your tags`} oneLine>
+        <button aria-label={t`Choose your tags`} style={iconBtn}
           onClick={e => { const r = e.currentTarget.getBoundingClientRect(); onOpenPicker(r.left, r.bottom + 4) }}
           onMouseEnter={e => { e.currentTarget.style.color = 'var(--text-amber)' }}
           onMouseLeave={e => { e.currentTarget.style.color = 'var(--text-inactive)' }}>
@@ -119,7 +119,7 @@ export function TagsRow({ active, onToggle, onClear, onOpenPicker }: {
         </button>
       </Tooltip>
     </div>
-    <div style={{ marginTop: 2, fontSize: 9, color: 'var(--text-muted)', fontFamily: 'var(--font-ui)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+    <div style={{ marginTop: 8, fontSize: 9, color: 'var(--text-muted)', fontFamily: 'var(--font-ui)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
       {t`Right-click any song to tag it, click a tag to filter`}
     </div>
     </div>
@@ -177,13 +177,13 @@ export function TagPicker({ x, y, mode, paths, onClose, onManage }: {
   return (
     <ContextMenu ref={ref} x={x} y={y} minWidth={190} ariaLabel={mode === 'pin' ? t`Tags to show` : t`Tags`}>
       {mode === 'pin' ? (
-        <div style={{ padding: '6px 14px 2px', fontSize: 9, color: 'var(--text-amber)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+        <div style={{ padding: '6px 14px 2px', fontSize: 9, color: 'var(--text-active)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
           {t`Click a tag to show it`}
         </div>
       ) : (
         <ContextMenuLabel>{songs.length > 1 ? t`Tags for ${songs.length} songs` : t`Tags`}</ContextMenuLabel>
       )}
-      <div style={{ maxHeight: 260, overflowY: 'auto' }} className="amber-scroll">
+      <div style={{ maxHeight: 260, overflowY: 'auto' }}>
         {tags.length === 0 && <div style={{ padding: '6px 14px', fontSize: 'var(--text-xs)', color: 'var(--text-muted)' }}>{t`No tags yet`}</div>}
         {tags.map(tag => {
           const st = state(tag)

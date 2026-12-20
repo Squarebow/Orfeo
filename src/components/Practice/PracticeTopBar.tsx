@@ -19,7 +19,7 @@ import { QueueButton } from '../Transport/QueueButton'
 import { TBtn, BpmValue, TempoDisplayMenu, MetronomeMenu, METRO_MENU_WIDTH } from '../Transport/TopBar'
 import { AMBER, barIcon, featLabel, featValue, popTitle, toolBtn, BarPop, PopDivider, HandMarks, Reserve, ResetMark } from './practiceBar'
 import { useSession, toggleCard } from '../../practice/session'
-import { useLogOpen, togglePracticeLog } from './PracticeLog'
+import { useSessionOpen, toggleSession } from './SessionPanel'
 import { tickPath } from '../../practice/songTicks'
 import { songTitle, versionWords } from '../../utils/songTitle'
 import LoopBars from './LoopBars'
@@ -84,7 +84,7 @@ export default function PracticeTopBar() {
   const trial = usePractice(s => s.trial)
   const card = useSession(s => s.card)
   const cardNew = useSession(s => s.cardNew)
-  const logOpen = useLogOpen()
+  const logOpen = useSessionOpen()
   // dimmed only while the song has nothing in its log yet (never played)
   const hasLog = useSession(s => s.hasLog)
   usePractice(s => s.hand)   // the hand rows follow your choice
@@ -161,7 +161,7 @@ export default function PracticeTopBar() {
     // the run's words are written a moment after it stops (practice/session.ts);
     // opened only when this stop wrote some (never an old card instead)
     const before = useSession.getState().card
-    setTimeout(() => { seek(to); if (useSession.getState().card !== before) toggleCard(true) }, 260)
+    setTimeout(() => { seek(to); if (useSession.getState().card !== before) { useSession.setState({ lastTab: 'overview' }); toggleCard(true) } }, 260)
   }
 
   return (
@@ -334,12 +334,12 @@ export default function PracticeTopBar() {
               </span>
               {/* how it went, when you want it (it never pops up by itself); the icon
                   pulses gently while there are words not read yet */}
-              <Tooltip title={t`Practice log`} placement="bottom"
-                description={card ? t`A few words on how it went since you last pressed Play, the review and your progress.` : t`After you've played, a few words on how it went.`}>
-                <button data-tour="practice-log" onClick={togglePracticeLog} disabled={!card && !hasLog} aria-pressed={logOpen} aria-label={t`Practice log`}
+              <Tooltip title={t`Session`} placement="bottom"
+                description={card || hasLog ? t`How it went, what to do next, a review note by note, and your progress.` : t`After you've played: how it went, and what to do next.`}>
+                <button data-tour="practice-session" onClick={toggleSession} disabled={!card && !hasLog} aria-pressed={logOpen} aria-label={t`Session`}
                   style={{ ...toolBtn(!card), marginLeft: 18, gap: 6, height: 26 }}>
                   <UserRoundStar {...barIcon} size={16} className={cardNew ? 'orfeo-soft-pulse' : undefined} />
-                  <span style={{ ...featValue, fontSize: 11 }}>{t`Practice log`}</span>
+                  <span style={{ ...featValue, fontSize: 11 }}>{t`Session`}</span>
                 </button>
               </Tooltip>
             </div>

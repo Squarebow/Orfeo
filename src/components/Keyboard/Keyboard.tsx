@@ -146,7 +146,7 @@ export default function Keyboard() {
   // the moment a file opens. Cached by a cheap signature (file + rounded
   // time + which tracks + transpose) so the actual note scan only reruns
   // when one of those genuinely changes. ─────────────────────────────────
-  const reflectCacheRef = useRef<{ key: string; result: SoundingNote[] } | null>(null)
+  const reflectCacheRef = useRef<{ key: string; midi: unknown; result: SoundingNote[] } | null>(null)
   const reflectSounding = useStore((s) => {
     if (!s.reflectPianoRollOnKeyboard || s.playbackState === 'playing' || !s.midi) return EMPTY_SOUNDING
     // An Explorer on screen owns the keyboard: the song's notes at the
@@ -167,10 +167,10 @@ export default function Keyboard() {
     if (litIndices.size === 0) return EMPTY_SOUNDING
     const key = `${s.midi.fileName}|${s.currentTime.toFixed(4)}|${[...litIndices].join(',')}|${s.detectedKey?.transpose ?? 0}`
     const cached = reflectCacheRef.current
-    if (cached && cached.key === key) return cached.result
+    if (cached && cached.key === key && cached.midi === s.midi) return cached.result   // the song itself too: two versions can share a file name
     const litTracks = s.midi.tracks.filter(t => litIndices.has(t.index))
     const result = notesSoundingAt(litTracks, s.currentTime, s.detectedKey?.transpose ?? 0)
-    reflectCacheRef.current = { key, result }
+    reflectCacheRef.current = { key, midi: s.midi, result }
     return result
   })
   const reflectKeys = useMemo(() => new Set(reflectSounding.map(s => s.midi)), [reflectSounding])

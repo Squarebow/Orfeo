@@ -1,5 +1,6 @@
 import { t, currentLanguage } from '../utils/i18n'
-import type { TakeRecord } from './take'
+import { rightShare, type TakeRecord } from './take'
+import type { SessionRecord } from './history'
 
 // ── Progress over days and weeks (practice stage 6) ─────────────────────────
 // Read from the numbers already kept (practice/history.ts), nothing new saved.
@@ -92,12 +93,98 @@ function stretch(bars: number[], score: (b: number) => number, min: number): { f
   return best && { from: best.from, to: best.to }
 }
 
-export function progressWords(days: Day[]): string[] {
+// ── The song as a whole (the Session panel's Progress, 20. 12.) ───────────────
+const clock = (at: number) => new Date(at).toLocaleTimeString(currentLanguage, { hour: '2-digit', minute: '2-digit' })
+/** "Today, 01:13 PM" or "18 Dec, 01:13 PM" */
+export function whenText(at: number): string {
+  if (dayOf(at) === dayOf(Date.now())) return t`Today, ${clock(at)}`
+  return `${new Date(at).toLocaleDateString(currentLanguage, { day: 'numeric', month: 'short' })}, ${clock(at)}`
+}
+export function timeText(sec: number): string {
+  const m = Math.max(1, Math.round(sec / 60))
+  return m < 60 ? t`${m} min` : t`${Math.floor(m / 60)} h ${m % 60} min`
+}
+
+export interface SongTotals { seconds: number; sessions: number; bars: number }
+export function totalsOf(sessions: SessionRecord[]): SongTotals {
+  const takes = sessions.flatMap(s => s.takes)
+  return {
+    seconds: takes.reduce((a, k) => a + k.realSec, 0),
+    sessions: sessions.filter(s => s.takes.length).length,
+    bars: new Set(takes.flatMap(k => k.bars.map(b => b[0]))).size,
+  }
+}
+
+export interface SessionLine { at: number; seconds: number; from: number; to: number; right: number | null }
+/** The last few sessions, newest first; right only where the song kept going */
+export function recentSessions(sessions: SessionRecord[], n = 4): SessionLine[] {
+  return sessions.filter(s => s.takes.length).map(s => {
+    const kept = s.takes.filter(k => !waited(k))
+    const sum = kept.reduce((a, k) => ({ hit: a.hit + k.counts.hit, missed: a.missed + k.counts.missed, extra: 0 }), { hit: 0, missed: 0, extra: 0 })
+    return {
+      at: Math.max(...s.takes.map(k => k.at)), seconds: s.takes.reduce((a, k) => a + k.realSec, 0),
+      from: Math.min(...s.takes.map(k => k.fromBar)), to: Math.max(...s.takes.map(k => k.toBar)),
+      right: sum.hit + sum.missed ? Math.round(rightShare(sum) * 100) : null,
+    }
+  }).sort((a, b) => b.at - a.at).slice(0, n)
+}
+
+export interface Section { from: number; to: number }
+/** Up to `n` stretches of four bars at most, the strongest first, none overlapping */
+function sections(bars: number[], score: (b: number) => number, n: number): Section[] {
+  const left = new Set(bars.filter(b => score(b) > 0)), out: Section[] = []
+  while (left.size && out.length < n) {
+    let best: Section & { s: number } | null = null
+    for (const a of left) {
+      let s = 0, last = a
+      for (let b = a; b < a + 4 && left.has(b); b++) { s += score(b); last = b }
+      if (!best || s > best.s + 1e-9) best = { from: a, to: last, s }
+    }
+    if (!best) break
+    out.push({ from: best.from, to: best.to })
+    for (let b = best.from; b <= best.to; b++) left.delete(b)
+  }
+  return out
+}
+
+/** Where you spent the most rounds: bars played clearly more often than the rest
+ *  (nothing to say for a song only ever played straight through) */
+export function practisedMost(takes: TakeRecord[], n = 3): Section[] {
+  const times = new Map<number, number>()
+  for (const k of takes) for (const [b] of k.bars) times.set(b, (times.get(b) ?? 0) + 1)
+  const all = [...times.values()].sort((a, b) => a - b)
+  if (!all.length) return []
+  const least = all[0], most = all[all.length - 1]
+  if (most < 3 || most < least * 1.5) return []
+  const over = Math.max(3, most * 0.6)
+  return sections([...times.keys()].sort((a, b) => a - b), b => (times.get(b)! >= over ? times.get(b)! : 0), n)
+}
+
+/** Bars that gave trouble on the last days you played them */
+export function needAttention(takes: TakeRecord[], n = 3): Section[] {
+  const byBar = new Map<number, Map<string, { notes: number; trouble: number }>>()
+  for (const k of [...takes].sort((a, b) => b.at - a.at)) for (const [b, h, m, x, w] of k.bars) {
+    const days = byBar.get(b) ?? new Map(), d = dayOf(k.at)
+    if (!days.has(d) && days.size >= 2) continue   // the two latest days of each bar
+    const v = days.get(d) ?? { notes: 0, trouble: 0 }
+    v.notes += h + m; v.trouble += m + x + w
+    days.set(d, v); byBar.set(b, days)
+  }
+  const rate = (b: number) => {
+    const v = [...byBar.get(b)!.values()].reduce((a, x) => ({ notes: a.notes + x.notes, trouble: a.trouble + x.trouble }), { notes: 0, trouble: 0 })
+    const r = v.notes >= 2 ? v.trouble / v.notes : 0
+    return r >= 0.2 ? r : 0
+  }
+  return sections([...byBar.keys()].sort((a, b) => a - b), rate, n)
+}
+
+/** `short`: without the days and the bars, for a page that shows those itself */
+export function progressWords(days: Day[], short = false): string[] {
   if (!days.length) return []
   if (days.length < 2) return [t`Play it again on another day to see how it's coming along.`]
   const first = days[0], last = days[days.length - 1]
   const since = new Date(first.at).toLocaleDateString(currentLanguage, { day: 'numeric', month: 'long' })
-  const lines = [t`Practised on ${days.length} days since ${since}.`]
+  const lines = short ? [] : [t`Practised on ${days.length} days since ${since}.`]
   let good = 0
   const firstOf = <K extends 'right' | 'pace' | 'speed' | 'spread'>(key: K) => days.find(d => d[key] !== null)?.[key] ?? null
   const r0 = firstOf('right'), p0 = firstOf('pace'), s0 = firstOf('speed'), t0 = firstOf('spread')
@@ -108,6 +195,8 @@ export function progressWords(days: Day[]): string[] {
   if (p0 !== null && last.pace !== null && last.pace - p0 >= 5) { lines.push(t`It flows much closer to the tempo now: from ${p0} % of it to ${last.pace} %.`); good++ }
   if (s0 !== null && last.speed !== null && last.speed > s0) { lines.push(t`You practise it at ${last.speed} % of the tempo now, up from ${s0} %.`); good++ }
   if (t0 !== null && last.spread !== null && t0 >= 30 && last.spread <= t0 * 0.8) { lines.push(t`Your timing is steadier than when you started.`); good++ }
+
+  if (short) return lines.length ? lines : [t`It's holding steady: keep going, it settles with time.`]
 
   // bars: compare the earlier days with the latest
   const earlier = days.slice(0, -1)

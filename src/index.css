@@ -664,6 +664,7 @@ body {
 /* Electron window drag regions */
 .app-drag-region { -webkit-app-region: drag; }
 .app-no-drag     { -webkit-app-region: no-drag; }
+body[data-header-clicks] .app-drag-region { -webkit-app-region: no-drag; }   /* a list is open: holdWindowDrag, ContextMenu.tsx */
 /* Anything floating can end up over the top bar (a tall window on a short
    screen, or dragged up). Windows and Linux still treat the top bar beneath
    as "move the window", even under a popup, so clicks there get swallowed.
@@ -733,9 +734,9 @@ textarea:focus-visible,
 @keyframes orfeo-soft-pulse { 0%, 100% { opacity: 1 } 50% { opacity: 0.35 } }
 .orfeo-soft-pulse { animation: orfeo-soft-pulse 2.4s ease-in-out infinite }
 @media (prefers-reduced-motion: reduce) { .orfeo-soft-pulse { animation: none } }
-/* the Library's folder box slides out over the piano roll (LibraryFolderBox) */
-@keyframes orfeo-folder-in { from { transform: translateX(-100%) } to { transform: none } }
-@keyframes orfeo-folder-out { from { transform: none } to { transform: translateX(-100%) } }
+/* the Library's folder box fades in over the piano roll (LibraryFolderBox) */
+@keyframes orfeo-folder-in { from { transform: translateX(-10px); opacity: 0 } to { transform: none; opacity: 1 } }
+@keyframes orfeo-folder-out { from { transform: none; opacity: 1 } to { transform: translateX(-10px); opacity: 0 } }
 .orfeo-folder-in { animation: orfeo-folder-in 0.18s ease-out }
 .orfeo-folder-out { animation: orfeo-folder-out 0.18s ease-in forwards }
 @media (prefers-reduced-motion: reduce) { .orfeo-folder-in, .orfeo-folder-out { animation: none } }

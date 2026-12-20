@@ -9,6 +9,7 @@ import { Matcher, type Expected, type Outcome, type Summary } from './matcher'
 import type { TakeEnd } from './take'
 import { reviewing } from './reviewState'
 import { shownFinger, useFingerHints } from './fingerHints'
+import { isHomogeneousHandTrack, practicePartHand } from '../utils/handColors'
 import { beyondReach, foldToKeyboard, type Reach } from './keyboardReach'
 
 // ── Orfeo listens (practice stage 2) ─────────────────────────────────────────
@@ -46,9 +47,10 @@ export function expectedNotes(song = useStore.getState().midi): Expected[] {
     if (!ts.practicePart || !ts.practiceHand) continue
     if (hand !== 'B' && ts.practiceHand !== hand) continue
     const tr = song.tracks.find(t => t.index === ts.index)
+    const oneHand = isHomogeneousHandTrack(tr?.notes ?? [])
     for (const n of tr?.notes ?? []) {
       const f = shownFinger(n as { finger?: number; fingerHint?: number })   // your fingering, or a suggestion when they're on (the key lights)
-      out.push({ midi: n.midi + shift, time: n.time, hand: ts.practiceHand, bar: barOf(n.time, s.barStarts) ?? 1, dur: n.duration, track: ts.index, noteHand: n.hand, ...(f ? { finger: f.finger } : {}) })
+      out.push({ midi: n.midi + shift, time: n.time, hand: ts.practiceHand, bar: barOf(n.time, s.barStarts) ?? 1, dur: n.duration, track: ts.index, noteHand: practicePartHand(ts.practiceHand, n, oneHand), ...(f ? { finger: f.finger } : {}) })
     }
   }
   return out

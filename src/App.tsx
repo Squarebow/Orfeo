@@ -3,7 +3,7 @@ import TopBar from './components/Transport/TopBar'
 import PracticeTopBar from './components/Practice/PracticeTopBar'
 import PracticeStrip from './components/Practice/PracticeStrip'
 import ListenPanel from './components/Practice/ListenPanel'
-import PracticeLog from './components/Practice/PracticeLog'
+import SessionPanel from './components/Practice/SessionPanel'
 import PracticePickSong from './components/Practice/PracticePickSong'
 import PracticeTrialCard from './components/Practice/PracticeTrialCard'
 import FirstLessonNotice from './components/Practice/FirstLessonNotice'
@@ -564,7 +564,7 @@ export default function App() {
       <FirstLessonNotice />
       {practicing ? (
         // ── Practice mode: its own narrow top bar, nothing else around the roll ──
-        <><PracticeTopBar /><PracticePickSong /><ListenPanel /><PracticeLog /><PracticeTrialCard /></>
+        <><PracticeTopBar /><PracticePickSong /><ListenPanel /><SessionPanel /><PracticeTrialCard /></>
       ) : presentationMode ? (
         <>
           {/* Hover zone — 8px strip at top edge that reveals the header ────── */}

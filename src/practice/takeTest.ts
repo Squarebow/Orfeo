@@ -63,38 +63,46 @@ export async function runTakeTest(): Promise<number> {
   // ── the words ──
   {
     const good = howItWent(take())
-    check(good.lines[0].startsWith('Lovely') && !good.focus, 'all right: lovely, nothing to go over')
+    check(good.situation === 'excellent' && good.headline === 'Nicely done. Your timing and accuracy are coming together.' && !good.focus, 'all right: nicely done, nothing to go over')
+    check(good.next === 'Put both hands together.', 'one hand all right: both hands next')
     check(good.lines.some(l => l.includes('steady')), 'steady timing said')
 
     const rough = take({ bars: [[1, 4, 0, 0, 0, 0], [2, 4, 0, 0, 0, 0], [3, 1, 3, 2, 0, 0], [4, 2, 2, 0, 0, 0], [5, 4, 0, 0, 0, 0], [6, 4, 0, 0, 0, 0]] })
     const w = howItWent(rough)
     check(w.focus?.from === 3 && w.focus?.to === 4, 'bars 3–4 are the ones to go over')
-    check(w.lines.some(l => l === 'Bars 3–4 are worth another go.'), 'and it says so')
-    check(!w.lines.some(l => /wrong|bad|fail|poor/i.test(l)), 'never a harsh word')
+    check(w.next === 'Bars 3–4 are worth another attempt. Focus on getting those notes in place before moving on.', 'and next up says so')
+    check(w.situation === 'first' && w.headline === 'A good first attempt. Keep building on it.', 'nothing played before: a first attempt')
+    const at3 = (n: number) => ({ ...rough, at: n })
+    check(howItWent(rough, { earlier: [at3(1)] }).situation === 'missed', 'notes missed, not the first time: revisit this section')
+    check(howItWent(rough, { earlier: [at3(1), at3(2)] }).situation === 'repeated', 'the same bars three times over: a little more attention')
+    const off = howItWent(take({ timing: { mean: -40, spread: 30, n: 16 } }), { earlier: [take()] })
+    check(off.situation === 'timing' && off.next === 'Play it again a little slower, then bring the speed back up.', 'the notes are there, the timing is not yet')
+    for (const x of [w, off, howItWent(rough, { earlier: [at3(1), at3(2)] })]) check(![x.headline, ...x.lines, x.next ?? ''].some(l => /wrong|bad|fail|poor|!/i.test(l)), 'never a harsh word, no cheering')
 
     const hands = take({ hand: 'B', counts: { hit: 15, missed: 5, extra: 0 }, L: { hit: 5, missed: 5, extra: 0 }, R: { hit: 10, missed: 0, extra: 0 } })
     const hw = howItWent(hands)
-    check(hw.lines[0] === 'Most of the right hand was spot on.' && hw.lines[1].includes('left hand'), 'the steady hand first, then the one to give time')
+    check(hw.lines[0] === 'Most of the right hand was in place. The left hand needs a little more time.', 'the steady hand first, then the one to give time')
 
     check(howItWent(take({ timing: { mean: -40, spread: 30, n: 16 } })).lines.some(l => l.includes('ahead')), 'ahead of the beat')
-    check(howItWent(take({ timing: { mean: 0, spread: 100, n: 16 } }), { metronome: true }).lines.some(l => l.includes('metronome')), 'wandering timing: the metronome can help')
+    check(howItWent(take({ timing: { mean: 0, spread: 100, n: 16 } }), { metronome: true }).next?.includes('metronome') === true, 'wandering timing: the metronome can help')
 
     const waiting = take({ way: 'wait', hand: 'B', wait: true, realSec: 12, overTempo: 1.5, bars: [[1, 4, 0, 0, 0, 0], [2, 4, 0, 0, 2, 3], [3, 4, 0, 0, 0, 0], [4, 4, 0, 0, 0, 0]] })
     const ww = howItWent(waiting)
     check(ww.lines[0] === 'The song only had to wait for you a few times.', 'waiting: how often it waited')
     check(ww.lines.some(l => l === "It took about 50 % longer than the song's own tempo."), 'time over tempo in words')
-    check(ww.lines.some(l => l.startsWith('The song waited longest in bar 2')), 'where it waited longest')
+    check(ww.next?.startsWith('The song waited longest in bar 2') === true, 'where it waited longest')
     check(!ww.lines.some(l => l.includes('beat')), 'no timing talk when the song waited')
 
     const before = take({ at: 0, bars: [[1, 2, 2, 0, 0, 0], [2, 2, 2, 0, 0, 0], [3, 4, 0, 0, 0, 0], [4, 4, 0, 0, 0, 0]] })
-    check(howItWent(take(), { earlier: [before] }).lines.some(l => l.includes('than last time')), 'better than last time: said')
+    const up = howItWent(take({ counts: { hit: 14, missed: 2, extra: 0 } }), { earlier: [{ ...before, counts: { hit: 12, missed: 4, extra: 0 } }] })
+    check(up.lines.some(l => l.includes('than last time')) && up.situation === 'improving', 'better than last time: said')
     check(!howItWent(before, { earlier: [take()] }).lines.some(l => l.includes('last time')), 'worse than last time: not said')
     check(!howItWent(take(), { earlier: [take({ way: 'perform' })] }).lines.some(l => l.includes('last time')), 'compared only with the same way of playing')
 
     const round = (clean: boolean) => take({ end: 'loop', from: 2, bars: [[2, 4, clean ? 0 : 1, 0, 0, 0]] })
     const rw = howItWent(round(true), { session: [round(false), round(true), round(true)], rampedTo: 70 })
     check(rw.lines.includes('3 times round the loop, the last 2 without a slip.') && rw.lines.includes('The speed is up to 70 % now.'), 'rounds and speed said')
-    check(howItWent(take(), { rampedTo: 100 }).lines.some(l => l.includes("song's own tempo now")), 'reaching the song\'s tempo is celebrated')
+    check(howItWent(take(), { rampedTo: 100 }).lines.some(l => l.includes("song's own tempo now")), 'reaching the song\'s tempo is said')
     check(troubleBars(take()) === null, 'no trouble, no bars')
   }
 

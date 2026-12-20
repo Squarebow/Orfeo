@@ -52,8 +52,21 @@ export const ContextMenu = forwardRef<HTMLDivElement, ContextMenuProps>(function
   const [pos, setPos] = useState({ left: x, top: y })
   useLayoutEffect(() => {
     const el = own.current
-    if (el) setPos(placeMenu(x, up ? y - el.offsetHeight : y, el.offsetWidth, el.offsetHeight, window.innerWidth, window.innerHeight))
+    if (!el) return
+    const place = () => {
+      const next = placeMenu(x, up ? y - el.offsetHeight : y, el.offsetWidth, el.offsetHeight, window.innerWidth, window.innerHeight)
+      setPos(prev => prev.left === next.left && prev.top === next.top ? prev : next)
+    }
+    place()
+    // grown while open (Move to folder): it stays where it is, moved up only as far as it needs
+    const ro = new ResizeObserver(() => setPos(prev => {
+      const left = Math.max(8, Math.min(prev.left, window.innerWidth - 8 - el.offsetWidth)), top = Math.max(8, Math.min(prev.top, window.innerHeight - 8 - el.offsetHeight))
+      return prev.left === left && prev.top === top ? prev : { left, top }
+    }))
+    ro.observe(el)
+    return () => ro.disconnect()
   }, [x, y, up])
+  useEffect(() => holdWindowDrag(), [])   // a click in the header closes it too
   const setRef = (el: HTMLDivElement | null) => {
     own.current = el
     if (typeof ref === 'function') ref(el)
@@ -83,26 +96,32 @@ export const ContextMenu = forwardRef<HTMLDivElement, ContextMenuProps>(function
 // mutated DOM style directly, identically, per item). Hover is real React
 // state here instead, and `danger` swaps the hover color to the same red
 // Delete already used, without every caller needing to know that token. ────
-export function ContextMenuItem({ onClick, disabled, danger, children }: {
+export function ContextMenuItem({ onClick, disabled, danger, on, height, children }: {
   onClick: () => void
   disabled?: boolean
   danger?: boolean
+  on?: boolean
+  height?: number
   children: ReactNode
 }) {
   const [hover, setHover] = useState(false)
   const active = hover && !disabled
+  const radio = on !== undefined
   return (
     <button
-      role="menuitem"
+      role={radio ? 'menuitemradio' : 'menuitem'}
+      aria-checked={radio ? !!on : undefined}
       onClick={onClick}
       disabled={disabled}
       onMouseEnter={() => setHover(true)}
       onMouseLeave={() => setHover(false)}
       style={{
         width: '100%', padding: '8px 14px',
+        ...(height !== undefined ? { height } : {}),
         background: active ? 'var(--bg-tile)' : 'none',
         border: 'none',
-        color: active ? (danger ? 'var(--status-protected)' : 'var(--text-amber)') : 'var(--text-default)',
+        color: active ? (danger ? 'var(--status-protected)' : 'var(--text-amber)') : on ? 'var(--text-amber)' : 'var(--text-default)',
+        fontWeight: on ? 600 : 400,
         fontSize: 'var(--text-xs)',
         textAlign: 'left', cursor: disabled ? 'default' : 'pointer',
         display: 'flex', alignItems: 'center', gap: 8,
@@ -115,14 +134,25 @@ export function ContextMenuItem({ onClick, disabled, danger, children }: {
   )
 }
 
-// ── Dismissal for menus that live in the top bar — clicks on its window-drag
-// area never reach the page at all, so besides outside-click / Esc / focus
-// loss the menu also closes shortly after the pointer leaves it. ─────────
+// ── The header moves the window when dragged, so Windows keeps every press there for
+// itself and the page never hears of it: an open list didn't close from a click in
+// the header (20. 12., the user). While one is open the header takes clicks instead. ──
+let held = 0
+export function holdWindowDrag(): () => void {
+  held++
+  document.body.dataset.headerClicks = ''
+  let done = false
+  return () => { if (done) return; done = true; if (--held === 0) delete document.body.dataset.headerClicks }
+}
+
+// ── Dismissal for menus: a click outside (the header too), Esc, focus loss, and
+// shortly after the pointer leaves it. ─────────
 /** `onLeave`: also close shortly after the pointer leaves (right-click menus);
  *  panels you work in (practice mode's) stay until a click outside or Esc */
 export function useMenuDismiss(open: boolean, ref: RefObject<HTMLElement | null>, close: () => void, onLeave = true) {
   useEffect(() => {
     if (!open) return
+    const letGo = holdWindowDrag()
     let leaveTimer: ReturnType<typeof setTimeout> | null = null
     const onDown = (e: PointerEvent) => { if (!ref.current?.contains(e.target as Node)) close() }
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') close() }
@@ -137,6 +167,7 @@ export function useMenuDismiss(open: boolean, ref: RefObject<HTMLElement | null>
       window.addEventListener('blur', close)
     }, 0)
     return () => {
+      letGo()
       clearTimeout(id); if (leaveTimer) clearTimeout(leaveTimer)
       window.removeEventListener('pointerdown', onDown, true)
       window.removeEventListener('pointermove', onMove, true)

@@ -1174,7 +1174,7 @@ export default function PianoRoll() {
 
         // ── Practice review (stage 5): how each note went, on the music itself.
         // The passage under review stands out (the rest dimmed); each note gets
-        // a mark of its own shape: ● fine, ○ a little early or late (a line to
+        // a mark of its own shape: ● on time, ○ early or late (a line to
         // where the note is), × missed (its outline), ◆ an extra key. ───────
         const rv = useReview.getState()
         if (rv.open && !noteEditorActive) {

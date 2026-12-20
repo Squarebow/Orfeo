@@ -1,4 +1,6 @@
 import { suggestFingering, type FingerNote } from './suggestFingering'
+import { hintsFor } from './fingerHints'
+import { useStore } from '../store'
 
 // What method books teach, as the suggestion must give it
 export function runSuggestFingeringTest(): number {
@@ -93,6 +95,23 @@ export function runSuggestFingeringTest(): number {
     check(ll === l, `${name} harmonic, left hand ${l} … (${ll})`)
   }
   check(fk(one(69, MEL), 'R', k(9, true)) === '1 2 3 1 2 3 4 5', 'A melodic minor going up (F♯, G♯), right hand')
+
+  // one track with both hands (a song tried as it is): each hand on its own
+  const two = [48, 52, 55, 72, 76, 79].map((midi, i) => ({ midi, time: 0, dur: 0.9, hand: (i < 3 ? 'L' : 'R') as 'L' | 'R' }))
+  check(hintsFor(two, 'R', (p, h) => suggestFingering(p, h)).join(' ') === '5 3 1 1 3 5', 'both hands in one track: 5-3-1 and 1-3-5, not six notes for one hand')
+  check(hintsFor(two.slice(0, 3), 'R', (p, h) => suggestFingering(p, h)).join(' ') === '1 3 5', "a one-hand track: fingered for the hand it's for")
+  // the same song opened twice: the new notes get their numbers too
+  {
+    const before = useStore.getState()
+    const song = () => ({ fileName: 'a.mid', _filePath: 'C:/a.mid', tracks: [{ index: 0, notes: [60, 64, 67].map(midi => ({ midi, time: 0, duration: 1, hand: 'R' })) }] }) as any
+    const tracks = [{ index: 0, practicePart: true, practiceHand: 'R' }] as any
+    const numbers = () => useStore.getState().midi!.tracks[0].notes.map(n => (n as { fingerHint?: number }).fingerHint).join(' ')
+    useStore.setState({ fingerHints: true, detectedKey: null, midi: song(), tracks })
+    const first = numbers()
+    useStore.setState({ midi: song(), tracks })
+    check(first === '1 3 5' && numbers() === first, `the same song opened again keeps its finger numbers (${first} / ${numbers()})`)
+    useStore.setState({ fingerHints: before.fingerHints, detectedKey: before.detectedKey, midi: before.midi, tracks: before.tracks })
+  }
 
   // a hand can't play six notes at once: no suggestion, nothing broken
   check(suggestFingering(chord([48, 52, 55, 60, 64, 67]), 'R').every(x => x === undefined), 'six notes at once: left without numbers')

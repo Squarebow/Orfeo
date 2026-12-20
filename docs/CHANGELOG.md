@@ -16,13 +16,15 @@
   translates them. Settings › Language now says how many there are in your language, with a link to translate them.
 
 ### Changed
-- **A folder in the Library opens beside it.** Its songs slide out over the piano roll, in a box of their own that
-  scrolls, instead of opening downwards and pushing the rest of your songs out of sight. Close it with ×, Esc, a click on
-  the piano roll or on the folder again.
+- **A folder in the Library opens beside it.** Its songs show over the piano roll, in a bubble of their own that points
+  at the folder and scrolls, instead of opening downwards and pushing the rest of your songs out of sight. It closes when
+  you open a song from it, with ×, Esc, a click on the piano roll or on the folder again.
+- **The folder your song is in is highlighted** in the Library, and the song's name at the top of the list has the whole
+  line to itself.
 - **Search, filters, tags and folders stand together in one block** at the top of the Library, and folders stay there
   while you search. Library and Setup are no longer underlined.
-- **The right-click menu on a song has headings**: Files, Practice and Move to folder. Export to audio moved up to the
-  files.
+- **The right-click menu on a song has headings**: Files, Practice and Move to folder, which opens with a click. Export
+  to audio moved up to the files.
 - **File info is wider than tall**, with two details to a line.
 - **Everything you can move shows it**: a grip in the top left corner of every window and floating bar, and one in the
   bottom right corner of the windows you can resize.
@@ -37,6 +39,8 @@
   showed a colour of their own there; they now show the hands' colours.
 - **Lock-a-Chord lit other keys too when you picked an inversion**, in the colours of the tracks, if the song was paused with *Reflect
   piano roll on keyboard* on. Only the chord you look at is lit now.
+- **The practice queue's list stayed open when you clicked in the header.** Any open list or menu now closes from a click
+  there too.
 - **Delete in the Note Editor skipped selected notes that had scrolled out of view.** It now deletes the whole selection.
 - **The Note Editor's right-click menu ran off the bottom of the window** when you clicked low on the piano roll. It now
   always opens whole, above the keyboard.

@@ -10,6 +10,7 @@ import { WEBLATE } from './language'
 export const REDDIT_URL = 'https://www.reddit.com/r/Orfeo_Piano/'
 export const GITHUB_URL = 'https://github.com/Squarebow/Orfeo'
 export const MANUAL_URL = 'https://orfeo.cc/docs'
+export const WEBLATE_ENGAGE = 'https://hosted.weblate.org/engage/orfeo/'
 
 const actionBtn: CSSProperties = {
   padding: '5px 14px', borderRadius: 4, cursor: 'pointer', whiteSpace: 'nowrap',
@@ -27,7 +28,7 @@ function HelpTranslateControl() {
   const open = (url: string) => window.electronAPI.openExternal(url)
   return (
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 5 }}>
-      <button type="button" onClick={() => open(WEBLATE)} style={actionBtn}
+      <button type="button" onClick={() => open(WEBLATE_ENGAGE)} style={actionBtn}
         onMouseEnter={e => { e.currentTarget.style.borderColor = 'var(--accent-amber-strong)' }}
         onMouseLeave={e => { e.currentTarget.style.borderColor = 'var(--border2)' }}>
         {t`Translate on Weblate`}
@@ -72,7 +73,7 @@ function JoinCommunityControl() {
   )
 }
 
-// ── Share my hands for research: the button, what it found, where it went ──
+// ── Share my hands for improving Orfeo: the button, what it found, where it went ──
 function ShareHandsControl() {
   const s = useShareHands()
   const found = s.staves + s.named + s.orfeo

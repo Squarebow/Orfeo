@@ -6,7 +6,7 @@ import { useWaiting } from '../../practice/listen'
 import { usePractice } from '../../practice/practiceMode'
 import { buildScore, onTheGrid, fifthsOf, SUGGESTED_FINGER, type Score, type ScoreNote } from '../../notation/score'
 import { shownFinger, useFingerHints } from '../../practice/fingerHints'
-import { drawSystem, pageLayout, type PageLayout, type SystemLayout } from '../../notation/draw'
+import { drawSystem, fitPage, type PageLayout, type SystemLayout } from '../../notation/draw'
 import type { ScoreOptions } from '../../notation/scoreOptions'
 
 // ── The score, Full notation (practice stage 8) ──────────────────────────────
@@ -107,7 +107,7 @@ function Line({ score, from, to, width, scale, first, page, options, onLayout }:
 export default function ScoreView() {
   const { score, simple, options } = useSongScore()
   // three lines on a page of its own, two in Split (half the height)
-  const LINES = usePractice(s => s.view === 'split') ? 2 : 3
+  const wanted = usePractice(s => s.view === 'split') ? 2 : 3
   const currentTime = useStore(s => s.currentTime)
   const holdAt = useWaiting(s => (s.holding ? s.at : null))
   const box = useRef<HTMLDivElement>(null)
@@ -117,7 +117,7 @@ export default function ScoreView() {
     const ro = new ResizeObserver(([e]) => setSize({ w: e.contentRect.width, h: e.contentRect.height }))
     ro.observe(box.current)
     return () => ro.disconnect()
-  }, [])
+  }, [!score])   // the page is there once the song is
 
   // lines of bars that fit the width, all given the same room
   const perLine = Math.max(2, Math.min(6, Math.floor(size.w / 250)))
@@ -127,9 +127,16 @@ export default function ScoreView() {
     for (let i = 0; i < score.bars.length; i += perLine) out.push([i, Math.min(score.bars.length, i + perLine)])
     return out
   }, [score, perLine])
-  const page = useMemo(() => (score ? pageLayout(score, lines, { chords: options.chords !== 'off', pedal: options.pedal, fingering: options.fingering }) : null), [score, lines, options])
-  const sysH = page?.height ?? 240
-  const scale = Math.min(1.25, Math.max(0.45, (size.h - 8) / (LINES * sysH)))
+  // every line whole, whatever the height: nothing of the bass is ever cut off
+  // (in a low window one line fewer, rather than notes too small to read)
+  const { fit, LINES } = useMemo(() => {
+    if (!score || size.h <= 20) return { fit: null, LINES: wanted }
+    for (let n = wanted; ; n--) {
+      const p = fitPage(score, lines, { chords: options.chords !== 'off', pedal: options.pedal, fingering: options.fingering }, size.h - 8, n)
+      if (p.scale >= 0.3 || n === 1) return { fit: p, LINES: n }
+    }
+  }, [score, lines, options, size.h, wanted])
+  const scale = fit?.scale ?? 1
 
   // where the song is: the bar, and the line it's on
   const now = holdAt ?? currentTime
@@ -151,7 +158,7 @@ export default function ScoreView() {
   })
 
   // where each drawn line's notes sit (a fresh set for each new score or page)
-  const layouts = useMemo(() => ({ current: new Map<number, SystemLayout>() }), [score, page])
+  const layouts = useMemo(() => ({ current: new Map<number, SystemLayout>() }), [score, fit])
   const [, bump] = useState(0)
   // light the notes you're on (or that the song waits for)
   useEffect(() => {
@@ -165,7 +172,7 @@ export default function ScoreView() {
     }
   })
 
-  if (!score || !page) return null
+  if (!score) return null
   const colours = PAGE
   const lit = layouts.current.get(cur)?.bars.find(b => b.n === barIdx + 1)
   const litSlot = slots.indexOf(cur)
@@ -182,9 +189,11 @@ export default function ScoreView() {
         {score.swing && <span style={{ ...note, color: PAGE.ink }}>{t`Swing: the eighths are written straight and played long-short.`}</span>}
         {simple && <span style={note}>{t`Many notes here fall between the sixteenths (played in by hand), so the timing is rounded to eighths to read clearly: the score won't match every note exactly.`}</span>}
       </div>
-      <div ref={box} className="score-sheet" style={{ flex: 1, minHeight: 0, position: 'relative', overflow: 'hidden', borderTop: `1px solid ${PAGE.dim}55` }}>
-        {slots.map((j, k) => (
-          <div key={k} style={{ position: 'absolute', left: 6, right: 6, top: 4 + k * sysH * scale, height: sysH * scale, transition: 'opacity .25s', opacity: j === null ? 0 : 1 }}>
+      <div ref={box} className="score-sheet" data-score-sheet style={{ flex: 1, minHeight: 0, position: 'relative', overflow: 'hidden', borderTop: `1px solid ${PAGE.dim}55` }}>
+        {fit && slots.map((j, k) => {
+          const page = fit.lines[j ?? 0]
+          return (
+          <div key={k} data-score-line={j ?? ''} style={{ position: 'absolute', left: 6, right: 6, top: 4 + (fit.staffY[k] - page.upperTop) * scale, height: page.height * scale, transition: 'opacity .25s', opacity: j === null ? 0 : 1 }}>
             {k === litSlot && lit && (
               <div style={{ position: 'absolute', left: lit.x * scale, width: lit.w * scale, top: (page.upperTop - 14) * scale, height: (page.lowerTop + 54 - page.upperTop) * scale, background: colours.lit, borderRadius: 4 }} />
             )}
@@ -193,7 +202,8 @@ export default function ScoreView() {
                 onLayout={l => { layouts.current.set(j, l); bump(x => x + 1) }} />
             )}
           </div>
-        ))}
+          )
+        })}
       </div>
     </div>
   )

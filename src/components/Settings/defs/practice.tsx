@@ -153,8 +153,8 @@ function HistoryNumbers() {
 export function PracticeHistoryPanel() {
   return (
     <div style={devBox}>
-      <div style={devHead}>How it went · practice history</div>
-      <div>Every take's numbers are kept per song in Orfeo's data folder (practice/), never in the file. After you stop, a card says how it went. Try the words without playing (go into practice mode, then close Settings to see the card):</div>
+      <div style={devHead}>Session panel · practice history</div>
+      <div>Every take's numbers are kept per song in Orfeo's data folder (practice/), never in the file. After you stop, Session › Overview says how it went. Try the words without playing (go into practice mode, then close Settings to see the card):</div>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
         {[['good', 'All right'], ['rough', 'A rough go'], ['hands', 'One hand weaker'], ['wait', 'Wait for me'], ['rounds', 'Loop rounds + speed up']].map(([k, label]) => (
           <OptionBtn key={k} active={false} onClick={() => { const s = sample(k); showCardFor(s.take, s.opts) }}>{label}</OptionBtn>
@@ -333,7 +333,7 @@ export const PRACTICE_DEFS: SettingDef[] = [
 
   {
     id: 'practiceSummary', icon: MessageSquareText, kind: 'switch', useVisible: () => PRACTICE_VISIBLE,
-    Control: () => { const v = useStore(s => s.practiceSummaryEnabled); return <Switch value={v} onChange={useStore.getState().setPracticeSummaryEnabled} label={t`How it went`} /> },
+    Control: () => { const v = useStore(s => s.practiceSummaryEnabled); return <Switch value={v} onChange={useStore.getState().setPracticeSummaryEnabled} label={t`Session overview`} /> },
   },
   {
     id: 'stepThrough', icon: StepForward, kind: 'switch',

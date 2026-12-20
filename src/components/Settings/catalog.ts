@@ -161,8 +161,8 @@ export const SETTINGS: SettingInfo[] = [
     description: t`Turn on to practise the piano part of a song with your USB keyboard, on a screen with nothing else in the way. Open it from the practice icon in the Tracks panel.
 Speed up, in practice mode under Mode, makes the song faster each time you play it cleanly: nothing missed, at most one stray key, and the song kept waiting no more than a moment. Switched off, you're back at the speed you had.`,
     keywords: 'practice practise lesson learn keyboard piano wait play along performance spotlight speed up' },
-  { id: 'practiceSummary', group: 'practice', name: t`How it went`, summary: t`A few words on how it went, after playing in practice mode.`,
-    description: t`Turn on to see a few words on how it went each time you stop in practice mode: what went well, and the bars worth another go. Your practice numbers are kept either way.`,
+  { id: 'practiceSummary', group: 'practice', name: t`Session overview`, summary: t`A few words on how it went, after playing in practice mode.`,
+    description: t`Turn on to see how it went, and what to do next, each time you stop in practice mode. Your numbers are kept either way, for Review and Progress.`,
     keywords: 'practice summary how it went report feedback progress numbers csv' },
   // ── Practice mode's score
   { id: 'scoreWriting', group: 'practice', name: t`How it's written`, summary: t`Every note as written, or rounded to read easily.`,
@@ -367,9 +367,9 @@ with octave buttons to move them. Notes beyond their edges show fainter on the k
   { id: 'helpTranslate', group: 'community', name: t`Help translate`, summary: t`Put Orfeo in your language, or improve it.`,
     description: t`Orfeo is translated by the people who use it, on Weblate, a free website: pick your language, read a text in English and type it in yours. No installing, no programming. What you translate reaches everyone who uses Orfeo in that language.`,
     keywords: 'weblate translation language volunteer' },
-  { id: 'shareHands', group: 'community', name: t`Share my hands for research`, summary: t`Help Orfeo read the hands better with the songs you already have.`,
+  { id: 'shareHands', group: 'community', name: t`Share my hands for improving Orfeo`, summary: t`Help Orfeo read the hands better with the songs you already have.`,
     description: t`Orfeo works out by itself which hand plays each note of a piano part, and it still gets some wrong. Songs whose hands are already known teach it to do better.
-This finds them in your Library (two staves, a track for each hand, or a song you prepared in Orfeo) and saves one file: the piano notes and the hand of each note, as numbers. No song names, no words, no other instruments. Nothing is sent by itself: you attach the file where you were asked to share it.`,
+This finds them in your Library (two staves, a track for each hand, or a song you prepared in Orfeo) and saves one file: the piano notes of each song, the hand of each note, and the song's file name. No folders, words or other instruments. With the notes and the name, others can see and play back the piano parts. Nothing is sent by itself: you decide whether to share the file.`,
     keywords: 'share hands research data improve hand reading model left right export' },
   { id: 'joinCommunity', group: 'community', name: t`Join the community`, summary: t`Talk to other players, follow the work, read the manual.`,
     description: t`Ask, show what you play, report what doesn't work, or just look around.`,
@@ -394,7 +394,7 @@ This finds them in your Library (two staves, a track for each hand, or a song yo
   { id: 'devListen', group: 'devtools', name: 'Orfeo listens', summary: 'Show what Orfeo heard in practice mode.',
     description: 'A panel in practice mode lists right, missed and extra notes live, per hand, and how early or late, to check what Orfeo heard against what was played. Session only, nothing saved.',
     keywords: 'dev test practice listen match right missed extra' },
-  { id: 'devPracticeHistory', group: 'devtools', name: 'How it went', summary: 'The words after playing, and the practice numbers kept per song.',
+  { id: 'devPracticeHistory', group: 'devtools', name: 'Session panel', summary: 'The words after playing, and the practice numbers kept per song.',
     description: 'Shows the words for made-up takes without playing, the numbers kept for the open song, and forgets them. Saves nothing new.',
     keywords: 'dev test practice summary history words csv forget' },
   { id: 'devScore', group: 'devtools', name: 'The score', summary: 'How the practice score reads the song.',

@@ -1,13 +1,13 @@
-// ── Share my hands for research ──────────────────────────────────────────────
+// ── Share my hands for improving Orfeo ──────────────────────────────────────────────
 // Goes through the Library on the background reader (handPrescan.worker.ts),
 // takes every song whose piano comes as two hands, and saves them as one
-// compressed file of anonymous numbers (handShareRecord.ts) for the player to
-// attach to the GitHub issue. Songs are told apart only by a fingerprint of
-// their notes; the file holds no names, paths, words or other instruments.
+// compressed file (handShareRecord.ts) for the player to share themselves. Each
+// song has its file name (20. 12., the user: to compare versions of the same song),
+// never the folder it's in, and no words or other instruments.
 import { create } from 'zustand'
 import { useStore } from '../store'
 import { workerJob, songBytes } from './handPrescan'
-import type { SharedSong } from './handShareRecord'
+import { songName, type SharedSong } from './handShareRecord'
 
 interface ShareState {
   running: boolean
@@ -46,7 +46,7 @@ export async function shareMyHands(): Promise<void> {
         const out = await workerJob({ bytes: r.bytes.buffer as ArrayBuffer, name: r.fileName, path: files[i].path, options: { rhMaxFingers: s.rhMaxFingers, lhMaxFingers: s.lhMaxFingers }, share: true })
         const song = out.shared
         // a song prepared in Orfeo wins over another copy of it
-        if (song && (!songs.has(song.id) || song.kind === 'orfeo')) songs.set(song.id, song)
+        if (song && (!songs.has(song.id) || song.kind === 'orfeo')) songs.set(song.id, { name: songName(r.fileName), ...song })
       }
     } catch { /* a song Orfeo can't read: left out */ }
     for (const k of ['staves', 'named', 'orfeo'] as const) count[k] = [...songs.values()].filter(x => x.kind === k).length
@@ -54,9 +54,9 @@ export async function shareMyHands(): Promise<void> {
   }
   if (stop || !songs.size) { useShareHands.setState({ running: false, cancelled: stop }); return }
   const file = {
-    format: 'orfeo-hands', version: 1, app: __APP_VERSION__,
+    format: 'orfeo-hands', version: 2, app: __APP_VERSION__,
     made: new Date().toISOString().slice(0, 10),
-    about: 'Piano notes as numbers (key: MIDI note, middle C = 60; on: ms after the previous note; len: ms) and the hand of each. No names, words or other instruments.',
+    about: 'Piano notes as numbers (key: MIDI note, middle C = 60; on: ms after the previous note; len: ms) and the hand of each, with the file name of each song. No folders, words or other instruments.',
     songs: [...songs.values()],
   }
   const bytes = await gzip(JSON.stringify(file))

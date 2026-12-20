@@ -19,17 +19,19 @@ import { sameSongSwap } from './handsApart'
 // Settings › Practice mode. Speed up gradually raises the tempo after clean
 // rounds of the loop.
 
-export interface Card extends HowItWent { take: TakeRecord }
+export interface Card extends HowItWent { take: TakeRecord; when?: string }   // when: an earlier day's, not this session's
+export type SessionTab = 'overview' | 'review' | 'progress'
 interface SessionUi {
   card: Card | null
-  cardOpen: boolean        // the card is showing (opened from HOW IT WENT in the header; it never pops up by itself)
-  cardNew: boolean         // words not read yet: HOW IT WENT pulses
+  cardOpen: boolean        // Overview is showing (opened from SESSION in the header, or with Stop)
+  cardNew: boolean         // words not read yet: SESSION pulses
   ramp: { streak: number } // clean rounds in a row at this speed (Speed up gradually)
-  hasLog: boolean          // the song has takes kept (earlier days, or this session): PRACTICE LOG opens
+  hasLog: boolean          // the song has takes kept (earlier days, or this session): SESSION opens
+  lastTab: SessionTab      // the page you last looked at: the panel opens there again
   returnToLog: boolean     // Review or Progress was opened from the card: closing it brings the card back
 }
-export const useSession = create<SessionUi>(() => ({ card: null, cardOpen: false, cardNew: false, ramp: { streak: 0 }, hasLog: false, returnToLog: false }))
-/** PRACTICE LOG in the header: open or close the card (read: no more pulsing).
+export const useSession = create<SessionUi>(() => ({ card: null, cardOpen: false, cardNew: false, ramp: { streak: 0 }, hasLog: false, lastTab: 'overview', returnToLog: false }))
+/** Overview: open or close the card (read: no more pulsing).
  *  With nothing played yet this session, it opens on the last take kept. */
 export function toggleCard(open = !useSession.getState().cardOpen): void {
   if (open && !useSession.getState().card) lastTimeCard()
@@ -43,7 +45,7 @@ function lastTimeCard(): void {
   const last = sorted[0]
   const words = howItWent(last, { earlier: sorted.slice(1), session: [last], metronome: metronomeAllowed() })
   const when = new Date(last.at).toLocaleDateString(currentLanguage, { day: 'numeric', month: 'long' })
-  useSession.setState({ card: { ...words, lines: [t`Last time you played it (${when}):`, ...words.lines], take: last } })
+  useSession.setState({ card: { ...words, take: last, when: t`Last time you played it, ${when}` } })
 }
 /** Review or Progress takes the card's place: remember to come back to it */
 export function leaveLogFor(): void {
@@ -82,7 +84,7 @@ function startSession() {
   song = ((s.midi as any)?._filePath as string | undefined) ?? null
   session = { id: Date.now(), notes: currentMatcher()?.expected.length ?? 0, takes: [] }
   stretchFrom = 0; stretchOpen = false; rampedTo = null
-  useSession.setState({ card: null, cardOpen: false, cardNew: false, ramp: { streak: 0 }, hasLog: false, returnToLog: false })
+  useSession.setState({ card: null, cardOpen: false, cardNew: false, ramp: { streak: 0 }, hasLog: false, lastTab: 'overview', returnToLog: false })
   const forSong = song
   if (forSong) void loadHistory(forSong).then(h => { if (song === forSong && allTakes(h).length) useSession.setState({ hasLog: true }) })
 }
@@ -138,7 +140,7 @@ function stretchEnded() {
   if (!subject) return
   const earlier = [...allTakes(song ? cachedHistory(song) : null, session.id), ...session.takes.slice(0, stretchFrom)]
   const words = howItWent(subject, { earlier, session: session.takes.slice(stretchFrom), rampedTo, metronome: metronomeAllowed() })
-  if (words.lines.length) useSession.setState({ card: { ...words, take: subject }, cardNew: true })
+  useSession.setState({ card: { ...words, take: subject }, cardNew: true })
 }
 
 // ── Wiring ───────────────────────────────────────────────────────────────────
@@ -178,7 +180,7 @@ function activity() {
     if (!stretchOpen) {
       stretchOpen = true
       rampedTo = null
-      // playing again: the card closes (the last words stay under HOW IT WENT)
+      // playing again: the card closes (the last words stay under SESSION)
       if (useSession.getState().cardOpen) useSession.setState({ cardOpen: false })
       if (!open) freshTake()
       stretchFrom = session?.takes.length ?? 0

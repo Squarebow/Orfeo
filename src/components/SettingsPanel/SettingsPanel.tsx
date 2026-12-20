@@ -16,6 +16,7 @@ import { useLyricsScan } from '../../hooks/useLyricsScan'
 import { songHasAllTags } from '../../utils/libraryTags'
 import { TagsRow, TagPicker } from './LibraryTags'
 import LibraryFolderBox, { FOLDER_SLIDE_MS } from './LibraryFolderBox'
+import MoveToFolder from './MoveToFolder'
 import { LibrarySongName } from './LibrarySongName'
 import { setLibraryDragPaths } from '../../utils/libraryDrag'
 import { libraryPanelWidth, LIBRARY_MIN_WIDTH } from '../../utils/libraryWidth'
@@ -364,7 +365,8 @@ function LibraryPanel({ hidden = false }: { hidden?: boolean }) {
   // Whole "Folders" section (all folder rows, collapsed under one row) — starts expanded
   const [foldersSectionExpanded, setFoldersSectionExpanded] = useState(true)
   // ── Context menu state — file/multi-select menu (path+x+y) or folder menu (folder+x+y) ──
-  const [contextMenu, setContextMenu] = useState<{ path: string; x: number; y: number } | null>(null)
+  const [contextMenu, setContextMenu] = useState<{ path: string; x: number; y: number; seq: number } | null>(null)
+  const contextMenuSeq = useRef(0)
   const [fileInfoTarget, setFileInfoTarget] = useState<{ path: string; name: string } | null>(null)
   const [exportTarget, setExportTarget] = useState<{ path: string; name: string } | null>(null)
   const exportAudioEnabled = useStore((s) => s.exportAudioEnabled)
@@ -491,7 +493,7 @@ function LibraryPanel({ hidden = false }: { hidden?: boolean }) {
   const handleContextMenu = (e: React.MouseEvent, filePath: string) => {
     e.preventDefault()
     setSelectedPaths(prev => prev.has(filePath) ? prev : new Set([filePath]))
-    setContextMenu({ path: filePath, x: e.clientX, y: e.clientY })
+    setContextMenu({ path: filePath, x: e.clientX, y: e.clientY, seq: ++contextMenuSeq.current })
   }
 
   const handleFolderContextMenu = (e: React.MouseEvent, folder: string) => {
@@ -907,7 +909,7 @@ function LibraryPanel({ hidden = false }: { hidden?: boolean }) {
 
   // ── One song: the same row in the list and in a folder's box. `paths` is the
   // order of the rows it stands in ──
-  const songRow = (file: LibraryFile, paths: string[]) => {
+  const songRow = (file: LibraryFile, paths: string[], afterOpen?: () => void) => {
     const starred   = libraryFavourites.has(file.path)
     const isLoaded  = !!loadedFilePath &&
       file.path.replace(/\\/g, '/') === loadedFilePath.replace(/\\/g, '/')
@@ -960,7 +962,10 @@ function LibraryPanel({ hidden = false }: { hidden?: boolean }) {
           // used for plain hover, which is what made "selected" read as gray before.
           onMouseEnter={e => { if (!isLoaded && !isMultiSelected && !isJustSaved) (e.currentTarget as HTMLElement).style.background = 'var(--bg-tile)' }}
           onMouseLeave={e => { if (!isLoaded && !isMultiSelected && !isJustSaved) (e.currentTarget as HTMLElement).style.background = 'transparent' }}
-          onClick={e => handleRowClick(e, file.path, paths)}
+          onClick={e => {
+            handleRowClick(e, file.path, paths)
+            if (afterOpen && !e.ctrlKey && !e.metaKey && !e.shiftKey) afterOpen()
+          }}
           onContextMenu={e => handleContextMenu(e, file.path)}
           data-tour="library-song"
         >
@@ -1002,6 +1007,7 @@ function LibraryPanel({ hidden = false }: { hidden?: boolean }) {
     const isRenaming = renamingFolder === group.folder
     const isOpen = openFolder === group.folder && !folderClosing
     const isJustSaved = savedInFolder === group.folder
+    const holdsLoaded = loadedFileFolder === group.folder
     const isProtectedHover = protectedFolder && dragOverFolder === group.folder
     const folderHasUndo = foldersWithUndo.has(group.folder)
     const folderAllStarred = group.files.length > 0 && group.files.every(f => libraryFavourites.has(f.path))
@@ -1014,6 +1020,7 @@ function LibraryPanel({ hidden = false }: { hidden?: boolean }) {
     const row = (suppress: (on: boolean) => void) => (
     <div
       className={isJustSaved ? 'loop-nudge-blink' : undefined}
+      data-library-folder={group.folder}
       aria-expanded={isOpen}
       onClick={e => { e.stopPropagation(); if (!isRenaming) toggleFolder(group.folder) }}
       onContextMenu={e => handleFolderContextMenu(e, group.folder)}
@@ -1035,7 +1042,7 @@ function LibraryPanel({ hidden = false }: { hidden?: boolean }) {
       onMouseEnter={e => { if (!isDropTarget && !isProtectedHover) (e.currentTarget as HTMLElement).style.background = 'var(--bg-tile)' }}
       onMouseLeave={e => { if (!isDropTarget && !isProtectedHover) (e.currentTarget as HTMLElement).style.background = isOpen ? 'var(--bg-tile)' : 'transparent' }}
     >
-      <FolderOpen size={12} style={{ color: isOpen ? 'var(--text-amber)' : 'var(--accent-amber-icon-dim)', flexShrink: 0 }} />
+      <FolderOpen size={12} style={{ color: isOpen || holdsLoaded ? 'var(--text-amber)' : 'var(--accent-amber-icon-dim)', flexShrink: 0 }} />
       {isRenaming ? (
         <input
           autoFocus
@@ -1056,7 +1063,7 @@ function LibraryPanel({ hidden = false }: { hidden?: boolean }) {
         />
       ) : (
         <span style={{
-          flex: 1, fontSize: 'var(--text-sm)', color: isOpen || isJustSaved ? 'var(--text-amber)' : 'var(--text-tile-subtext)', fontWeight: 600,
+          flex: 1, fontSize: 'var(--text-sm)', color: isOpen || isJustSaved || holdsLoaded ? 'var(--text-amber)' : 'var(--text-tile-subtext)', fontWeight: 600,
           overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
         }}>
           {group.folder}
@@ -1079,17 +1086,19 @@ function LibraryPanel({ hidden = false }: { hidden?: boolean }) {
           <Undo2 size={10} />
         </RowIconButton>
       )}
-      {!protectedFolder && group.files.length > 0 && (
-        <FavouriteStar
-          starred={folderAllStarred}
-          title={folderAllStarred ? t`Unstar all songs in this folder` : t`Star all songs in this folder`}
-          onClick={e => { e.stopPropagation(); handleToggleFolderFavourites(group.files) }}
-          onHoverChange={suppress}
-          style={{ padding: '1px 2px' }}
-        />
-      )}
-      <span style={{ fontSize: 9, color: 'var(--text-muted)', fontFamily: 'var(--font-mono)', flexShrink: 0 }}>
+      <span style={{ fontSize: 9, color: 'var(--text-muted)', fontFamily: 'var(--font-mono)', flexShrink: 0, minWidth: 22, textAlign: 'right' }}>
         {group.files.length}
+      </span>
+      <span style={{ width: 17, display: 'flex', justifyContent: 'center', flexShrink: 0 }}>
+        {!protectedFolder && group.files.length > 0 && (
+          <FavouriteStar
+            starred={folderAllStarred}
+            title={folderAllStarred ? t`Unstar all songs in this folder` : t`Star all songs in this folder`}
+            onClick={e => { e.stopPropagation(); handleToggleFolderFavourites(group.files) }}
+            onHoverChange={suppress}
+            style={{ padding: '1px 2px' }}
+          />
+        )}
       </span>
       <ChevronRight size={11} style={{ color: isOpen ? 'var(--text-amber)' : 'var(--text-inactive)', flexShrink: 0 }} />
     </div>
@@ -1111,11 +1120,11 @@ function LibraryPanel({ hidden = false }: { hidden?: boolean }) {
           path, filters, tags and the folders. The songs themselves follow below it. ── */}
       <div data-tour="library-header" style={{
         margin: '10px 10px 8px', flexShrink: 0, overflow: 'hidden',
-        ...(libraryFolder ? { border: '1px solid var(--border2)', borderRadius: 'var(--radius-lg)', background: 'var(--bg-row)' } : {}),
+        ...(libraryFolder ? { border: '1px solid var(--accent-amber-dim-border)', borderRadius: 'var(--radius-lg)', background: 'var(--bg-row)' } : {}),
       }}>
         {libraryFolder ? (
           <>
-          <div style={{ padding: '8px 8px 10px' }}>
+          <div style={{ padding: '8px 8px 5px' }}>
             {/* Current folder display */}
             <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 6 }}>
               <Tooltip title={t`Change library folder`} oneLine wrapperStyle={{ flexShrink: 0 }}>
@@ -1490,20 +1499,15 @@ function LibraryPanel({ hidden = false }: { hidden?: boolean }) {
             {canOrganize && realFolders.length > 0 && (
               <>
                 <ContextMenuDivider />
-                <ContextMenuLabel>{t`Move to folder`}</ContextMenuLabel>
-                {realFolders.map(folder => (
-                  <ContextMenuItem
-                    key={folder}
-                    onClick={() => { const moveSet = Array.from(selectedPaths.size > 0 ? selectedPaths : [contextMenu.path]); setContextMenu(null); moveFilesToFolder(moveSet, folder) }}
-                  >
-                    {folder}
-                  </ContextMenuItem>
-                ))}
-                <ContextMenuItem
-                  onClick={() => { const moveSet = Array.from(selectedPaths.size > 0 ? selectedPaths : [contextMenu.path]); setContextMenu(null); moveFilesToFolder(moveSet, null) }}
-                >
-                  {t`Library root`}
-                </ContextMenuItem>
+                <MoveToFolder
+                  key={contextMenu.seq}
+                  folders={realFolders}
+                  onMove={folder => {
+                    const moveSet = Array.from(selectedPaths.size > 0 ? selectedPaths : [contextMenu.path])
+                    setContextMenu(null)
+                    moveFilesToFolder(moveSet, folder)
+                  }}
+                />
               </>
             )}
           </ContextMenu>
@@ -1580,9 +1584,6 @@ function LibraryPanel({ hidden = false }: { hidden?: boolean }) {
                 )}
                 <div style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'baseline', gap: 6 }}>
                   <LibrarySongName path={loadedFile.path} name={libraryDisplayName(loadedFile.name, librarySongFirst)} spanStyle={FILENAME_SPAN_ACTIVE} />
-                  {loadedFileFolder && (
-                    <span style={{ fontSize: 8, color: 'var(--text-inactive)', fontFamily: 'var(--font-mono)', flexShrink: 0 }}>{loadedFileFolder}</span>
-                  )}
                 </div>
                 {lastFolderOf.has(loadedFile.path) && (
                   <RowIconButton
@@ -1701,7 +1702,7 @@ Star a file with ★`
             onDragLeave={e => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setDragOverFolder(null) }}
             onDrop={protectedFolder || !draggingPaths ? undefined : e => { void handleFolderDrop(e, openGroup.folder) }}
           >
-            {openGroup.files.map(file => songRow(file, paths))}
+            {openGroup.files.map(file => songRow(file, paths, closeFolder))}
           </LibraryFolderBox>
         )
       })()}

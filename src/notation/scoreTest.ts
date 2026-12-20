@@ -1,4 +1,5 @@
 import { buildScore, splitLength, onTheGrid, isSwung, fifthsOf, keySpecOf, spell, type ScoreNote, type ScoreEvent } from './score'
+import { fitPage, lineLayout } from './draw'
 
 // 4/4 at 120: a beat every half second. Lengths below are in 48ths of a whole
 // note: 12 a quarter, 6 an eighth, 3 a sixteenth, 4 a triplet eighth.
@@ -117,6 +118,21 @@ export function runScoreTest(): number {
   // ── on the grid or not ──
   check(onTheGrid([N(60, 0, 1), N(62, 0.125, 1), N(64, 0.5 / 3, 1)], beats) === 1, 'written in a program: sixteenths and triplets all on the grid')
   check(onTheGrid([N(60, 0.04, 1), N(62, 0.21, 1)], beats) < 0.6, 'played in by hand: off the grid')
+
+  // ── the page: every line whole, whatever the height ──
+  const low = one([N(60, 0, 1), N(88, 2, 1), N(28, 0, 1, 'L'), N(21, 4, 1, 'L'), N(55, 6, 1, 'L')])
+  const rows: [number, number][] = [[0, 2], [2, 4]], opts = { chords: true, pedal: true, fingering: true }
+  for (const h of [140, 220, 300, 500, 900]) {
+    const p = fitPage(low, rows, opts, h, 2)
+    const bottom = (j: number) => (p.staffY[j % 2] - p.lines[j].upperTop + p.lines[j].height) * p.scale
+    check(Math.max(bottom(0), bottom(1)) <= h + 0.01 && p.lines.every((l, j) => p.staffY[j % 2] >= l.upperTop - 0.01), `two lines fit in ${h} px, the lowest bass note too`, [bottom(0), bottom(1)])
+  }
+  const wide = lineLayout(low.bars.slice(2, 4), opts), plain = lineLayout(one([N(72, 0, 1), N(48, 0, 1, 'L')]).bars.slice(0, 1), opts)
+  check(wide.lowerTop + 40 + 13 * 5 < wide.height, 'room under the bass staff for the lowest A')
+  check(plain.height < 190 && plain.height < wide.height, 'notes inside the staves: no empty room around them', plain.height)
+  // a line with low bass over one with nothing high: closer than two of the widest
+  const p2 = fitPage(low, rows, opts, 5000, 2)
+  check(p2.height < Math.max(...p2.lines.map(l => l.height)) * 2, 'one line uses the room the other leaves')
 
   console.log(`${pass} passed, ${fail} failed`)
   console.groupEnd()

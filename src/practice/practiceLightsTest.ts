@@ -73,7 +73,8 @@ export function runPracticeLightsTest(): number {
       noteEditorActive: false,
     })
     check(litColour({ hand: 'R', track: 0, noteHand: 'R' }) === HAND_RH_CSS, 'a right-hand track: the right hand colour, as on the roll')
-    check(litColour({ hand: 'L', track: 1, noteHand: 'R' }) === HAND_LH_CSS, 'a mixed track: the hand practice mode asks for, as on the roll')
+    check(litColour({ hand: 'L', track: 1, noteHand: 'R' }) === HAND_RH_CSS, "a mixed track: each note's own hand, as on the roll")
+    check(litColour({ hand: 'L', track: 1 }) === HAND_LH_CSS, "no hand of its own: the part's")
     useStore.setState({ midi: before.midi, tracks: before.tracks, noteEditorActive: before.noteEditorActive })
   }
 

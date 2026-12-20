@@ -16,7 +16,7 @@ import { keySpecOf, spell, SUGGESTED_FINGER } from './score'
 
 export interface Placed { time: number; x: number; hand: 'L' | 'R'; el: SVGElement | null }
 export interface SystemLayout { height: number; bars: { n: number; x: number; w: number }[]; notes: Placed[] }
-export interface PageLayout { upperTop: number; lowerTop: number; height: number; chordY: number; pedalLine: number }
+export interface PageLayout { upperTop: number; lowerTop: number; height: number; pedalLine: number; chordY: number }
 
 // 48ths of a whole note → [VexFlow duration, dots]; in a triplet the written value
 const DUR: Record<number, [string, number]> = { 48: ['w', 0], 36: ['h', 1], 24: ['h', 0], 18: ['q', 1], 12: ['q', 0], 9: ['8', 1], 6: ['8', 0], 3: ['16', 0] }
@@ -38,35 +38,91 @@ const keysOf = (bars: ScoreBar[], hand: 'L' | 'R') => bars.flatMap(b => [...b[ha
 // a note's step on the staff (C4 = 35), and each clef's top and bottom lines
 const dia = (m: number) => Math.floor(m / 12) * 7 + [0, 0, 1, 1, 2, 3, 3, 4, 4, 5, 5, 6][m % 12]
 const LINES = { treble: { top: dia(77), bottom: dia(64) }, bass: { top: dia(57), bottom: dia(43) } }
-/** How far a hand's notes reach above and below its staff, in pixels */
-function reach(bars: ScoreBar[], hand: 'L' | 'R'): { above: number; below: number } {
-  const keys = keysOf(bars, hand), l = LINES[clefFor(bars, hand)]
-  if (!keys.length) return { above: 0, below: 0 }
-  return { above: Math.max(0, Math.max(...keys.map(dia)) - l.top) * STEP, below: Math.max(0, l.bottom - Math.min(...keys.map(dia))) * STEP }
+
+// text on the page, in points (VexFlow's): its printed size, but never too small to read
+// on a page shown small; `up` turns points into page pixels
+const up = (pt: number) => pt * 4 / 3
+// (and never so big that the words push the music smaller still)
+const chordSize = (textScale: number) => Math.min(24, Math.max(11, 8.5 / textScale))
+const fingerSize = (textScale: number) => Math.min(18, Math.max(10, 7 / textScale))
+
+const STEM = 35             // a stem's length, from its note
+const CLEAR = 6             // air around the outermost thing
+/** How far a hand reaches above and below its staff in these bars, in page pixels:
+ *  its notes, their stems and the finger numbers standing on them. Note by note:
+ *  the highest note is seldom the one with the most numbers */
+function reach(bars: ScoreBar[], hand: 'L' | 'R', line: ScoreBar[], finger: number): { above: number; below: number } {
+  const l = LINES[clefFor(line, hand)]
+  let above = 0, below = 0
+  for (const bar of bars) {
+    const second = bar[hand === 'R' ? 'R2' : 'L2']
+    for (const [events, voice] of [[bar[hand], 1], [second ?? [], 2]] as const) for (const ev of events) {
+      if (!ev.keys) continue
+      // steps from the staff's middle line, up is +
+      const steps = ev.keys.map(k => (dia(k) - (l.top + l.bottom) / 2) * STEP)
+      const hi = Math.max(...steps), lo = Math.min(...steps)
+      const stemUp = second ? voice === 1 : hi + lo < 0
+      // notes short enough for a beam follow their group's stems, whichever way it goes
+      const beamed = !second && (ev.len <= 9 && Math.abs(hi + lo) < 40)
+      let a = Math.max(hi + 5, stemUp || beamed ? hi + STEM : 0) - STAFF / 2
+      let b = Math.max(-lo + 5, stemUp && !beamed ? 0 : -lo + STEM) - STAFF / 2
+      const n = finger ? ev.fingers?.filter(Boolean).length ?? 0 : 0
+      if (n && hand === 'R') a = Math.max(a, 8) + n * finger + 12   // a little air under the first number
+      if (n && hand === 'L') b = Math.max(b, 8) + n * finger + 8
+      if (ev.triplet !== undefined) { if (stemUp) a = Math.max(a, 0) + 14; else b = Math.max(b, 0) + 14 }
+      above = Math.max(above, a); below = Math.max(below, b)
+    }
+  }
+  return { above, below }
 }
 
-/** The room every line of the page gets: enough for the furthest notes of
- *  any line (a bit more for stems and beams), the chord names and the pedal */
-export function pageLayout(score: Score, lines: [number, number][], opts: { chords: boolean; pedal: boolean; fingering?: boolean; textScale?: number }): PageLayout {
-  let aR = 0, bR = 0, aL = 0, bL = 0
-  for (const [a, b] of lines) {
-    const bars = score.bars.slice(a, b), r = reach(bars, 'R'), l = reach(bars, 'L')
-    aR = Math.max(aR, r.above); bR = Math.max(bR, r.below); aL = Math.max(aL, l.above); bL = Math.max(bL, l.below)
+interface PageOpts { chords: boolean; pedal: boolean; fingering?: boolean; textScale?: number }
+/** The room one line of the page needs: its own notes, numbers, chord names and pedal,
+ *  and no more (20. 12., the user: the bass of the second line was cut off in Split) */
+export function lineLayout(bars: ScoreBar[], opts: PageOpts): PageLayout {
+  const textScale = opts.textScale ?? 1
+  const finger = opts.fingering ? up(fingerSize(textScale)) : 0
+  const over = Math.max(8, reach(bars, 'R', bars, finger).above) + CLEAR
+  // between the staves: what hangs under the right hand and stands over the left in the same bar
+  let between = 44
+  for (const bar of bars) between = Math.max(between, reach([bar], 'R', bars, finger).below + reach([bar], 'L', bars, finger).above + CLEAR)
+  const under = Math.max(8, reach(bars, 'L', bars, finger).below) + CLEAR
+  const named = opts.chords && bars.some(b => b.chords?.length)
+  const upperTop = (named ? up(chordSize(textScale)) : 0) + over
+  const lowerTop = upperTop + STAFF + between
+  const pedalRoom = opts.pedal ? 24 : 0
+  return { upperTop, lowerTop, height: lowerTop + STAFF + under + pedalRoom, pedalLine: Math.ceil((under + 4) / 10), chordY: upperTop - over }
+}
+
+export interface Page {
+  scale: number
+  lines: PageLayout[]     // one per line of the song
+  staffY: number[]        // where each place on the page has its upper staff
+  height: number
+}
+/** The page: `rows` lines at a time, line j always in place j mod rows. Two lines stand
+ *  as close as the pairs that ever meet there allow, so one line's low notes may use
+ *  the room another's high notes don't */
+function stack(score: Score, lines: [number, number][], opts: PageOpts, rows: number): Omit<Page, 'scale'> {
+  const ls = lines.map(([a, b]) => lineLayout(score.bars.slice(a, b), opts))
+  const head = (j: number) => ls[j].upperTop, tail = (j: number) => ls[j].height - ls[j].upperTop
+  const most = (k: number, f: (j: number) => number) => Math.max(0, ...ls.map((_, j) => j).filter(j => j % rows === k).map(f))
+  const staffY = [most(0, head)]
+  for (let k = 1; k < rows; k++) staffY.push(staffY[k - 1] + most(k - 1, j => tail(j) + Math.max(0, ...[j + 1, j + 1 - rows].filter(i => i >= 0 && i < ls.length).map(head))))
+  return { lines: ls, staffY, height: staffY[rows - 1] + most(rows - 1, tail) }
+}
+
+/** The page and its size on screen: the lines always fit in `height`, whole (the words
+ *  keep a readable size, so the smaller the page the more room they take) */
+export function fitPage(score: Score, lines: [number, number][], opts: Omit<PageOpts, 'textScale'>, height: number, rows: number, max = 1.25): Page {
+  let scale = max, page = stack(score, lines, { ...opts, textScale: scale }, rows)
+  for (let i = 0; i < 16; i++) {
+    const fits = Math.min(max, height / page.height)
+    if (fits >= scale) break
+    scale = fits * 0.995
+    page = stack(score, lines, { ...opts, textScale: scale }, rows)
   }
-  // the finger numbers stacked over the right hand's notes and under the left's
-  if (opts.fingering) {
-    const tallest = (hand: 'R' | 'L') => Math.max(0, ...score.bars.flatMap(b => b[hand].map(ev => ev.fingers?.filter(Boolean).length ?? 0)))
-    const line = Math.round(Math.max(11, 10 / (opts.textScale ?? 1))) + 3
-    aR += tallest('R') * line; bL += tallest('L') * line
-  }
-  const cap = (v: number) => Math.min(150, v)
-  const chordRoom = opts.chords ? 22 : 0
-  const upperTop = 6 + chordRoom + cap(aR) + 28
-  const gap = Math.max(44, cap(bR) + cap(aL) + 44)
-  const lowerTop = upperTop + STAFF + gap
-  const pedalRoom = opts.pedal && score.bars.some(b => b.pedal?.length) ? 30 : 0
-  const height = lowerTop + STAFF + cap(bL) + 26 + pedalRoom + 6
-  return { upperTop, lowerTop, height, chordY: 6 + 15, pedalLine: Math.ceil((cap(bL) + 16) / 10) }
+  return { ...page, scale: Math.min(scale, height / page.height) }
 }
 
 interface Made { hand: 'L' | 'R'; voice: 1 | 2; ev: ScoreEvent; note: Note }
@@ -146,7 +202,7 @@ export function drawSystem(el: HTMLDivElement, bars: ScoreBar[], opts: {
           // number per key (a chord's stack low to high); the player's own in
           // bold, a suggestion (Orfeo's) lighter, grey and in italics
           if (opts.fingering !== false && ev.fingers && !ev.ghost) {
-            const size = Math.round(Math.max(11, 10 / (opts.textScale ?? 1)))
+            const size = fingerSize(opts.textScale ?? 1)
             const order = ev.fingers.map((f, k) => ({ f, k })).filter(x => x.f)
             // each number stacks further from the note: low to high above the right
             // hand (the top key's number on top), high to low below the left
@@ -210,12 +266,12 @@ export function drawSystem(el: HTMLDivElement, bars: ScoreBar[], opts: {
     x += w
   })
 
-  // chord names: one line above the treble staff; where two would touch, the
+  // chord names: one line close above this line's own highest notes; where two would touch, the
   // one that carries less (shorter, off the beat) gives way, so a crowded line
   // keeps the main harmony
   if (chordSpots.length) {
     ctx.save()
-    ctx.setFont(opts.font, Math.round(Math.max(15, 12 / (opts.textScale ?? 1))), 'bold')
+    ctx.setFont(opts.font, chordSize(opts.textScale ?? 1), 'bold')
     const spots = chordSpots.map(s => ({ ...s, w: ctx.measureText(s.name).width }))
     let crowded = true
     while (crowded) {

@@ -34,6 +34,13 @@ export function runLiveHandColorTest(): number {
   check(practicePartHand('R', { hand: 'L' }, false) === 'L', 'practice, both hands in one track: each note shows its own hand, like the keys')
   check(practicePartHand('L', {}, false) === 'L', 'practice, a note with no hand: the hand of the part')
   check(practicePartHand(undefined, { hand: 'L' }, false) === undefined, 'not your part: no override')
+  // practice mode with four pianos: the part's keys light in the hand colours, the band's don't
+  useStore.setState({ practiceActive: true, tracks: [{ index: 0, color: base, practicePart: true, practiceHand: 'R' }, { index: 1, color: base }] as any })
+  check(liveHandColor({ hand: 'L', trackIndex: 0 }, base, false) === HAND_LH_CSS, 'practice: a part with both hands lights each note in its own hand')
+  check(liveHandColor({ trackIndex: 0 }, base, false) === HAND_RH_CSS, "practice: a note with no hand takes the part's")
+  check(liveHandColor({ hand: 'L', trackIndex: 0 }, base, true) === HAND_RH_CSS, 'practice: a one-hand part keeps the hand it asks for')
+  check(liveHandColor({ trackIndex: 1 }, base, false) === base, 'practice: the band keeps its own colour')
+  useStore.setState({ practiceActive: before.practiceActive })
   useStore.setState({ midi: before.midi, tracks: before.tracks, noteEditorActive: before.noteEditorActive })
 
   console.log(`liveHandColor: ${pass} passed, ${fail} failed`)

@@ -180,10 +180,10 @@ function update() {
   setLightSource(source)
 }
 
-/** A lit key's colour: its note's colour on the piano roll, the colour of
- *  the hand that plays it (practice mode's own) */
+/** A lit key's colour: its note's colour on the piano roll (noteHand: each
+ *  note's own hand in a part that holds both) */
 export function litColour(v: LitKey): string {
-  return v.hand === 'L' ? HAND_LH_CSS : HAND_RH_CSS
+  return (v.noteHand ?? v.hand) === 'L' ? HAND_LH_CSS : HAND_RH_CSS
 }
 
 function source() {

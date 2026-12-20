@@ -13,6 +13,7 @@ import { getLibraryDragPaths, setLibraryDragPaths } from '../../utils/libraryDra
 import { libraryDisplayName } from '../../utils/libraryNames'
 import { LibrarySongName } from '../SettingsPanel/LibrarySongName'
 import Tooltip from '../Tooltip'
+import { holdWindowDrag } from '../ContextMenu'
 import { nameStyle } from '../Settings/QuickRow'  // same look as a setting's name in Setup
 import { PRACTICE_PREP_VISIBLE } from '../../utils/practiceReadiness'
 import { useReadyScan, scanForPracticeReady, stopReadyScan, readyToAdd, rescanForLessons, checkOffered } from '../../practice/scanReady'
@@ -208,6 +209,7 @@ export function QueueButton({ practice = false }: { practice?: boolean } = {}) {
   // keeps it open) or Esc
   useEffect(() => {
     if (!open) return
+    const letGo = holdWindowDrag()   // a click in the header reaches the page while it's open
     const onClick = (e: MouseEvent) => {
       const n = e.target as Node
       if (!panelRef.current?.contains(n) && !btnRef.current?.contains(n)) setOpen(null)
@@ -218,6 +220,7 @@ export function QueueButton({ practice = false }: { practice?: boolean } = {}) {
     window.addEventListener('keydown', onKey, true)
     window.addEventListener('resize', onResize)
     return () => {
+      letGo()
       window.removeEventListener('click', onClick, true)
       window.removeEventListener('keydown', onKey, true)
       window.removeEventListener('resize', onResize)
@@ -384,7 +387,6 @@ function QueuePanel({ panelRef, x, y, onOpenSong }: { panelRef: React.RefObject<
       <div {...dragProps} style={{ cursor: 'grab', display: 'flex', alignItems: 'center', gap: 6, padding: '6px 10px', minHeight: 30, boxSizing: 'border-box',
         background: 'var(--bg-row)', borderBottom: '1px solid var(--bg-tile)' }}>
         <DragGrip />
-        {!practising && <ListOrdered size={14} style={{ color: 'var(--text-amber)', flexShrink: 0 }} />}
         <span style={{ flex: 1, fontFamily: 'var(--font-ui)', ...nameStyle, ...popTitle }}>{t`Your practice queue playlist`}</span>
         <Tooltip title={t`Previous song (Alt+↑)`} oneLine>
           <button aria-label={t`Previous song`} disabled={!hasPrev} style={iconBtn(hasPrev)} onClick={() => queueStep(-1)}><ChevronUp size={13} /></button>

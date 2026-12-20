@@ -1,13 +1,14 @@
 import { useEffect, type CSSProperties } from 'react'
 import { ChevronLeft, ChevronRight, Play, Square } from 'lucide-react'
 import { useStore } from '../../store'
-import { t, currentLanguage } from '../../utils/i18n'
+import { t } from '../../utils/i18n'
+import { whenText } from '../../practice/progress'
 import Tooltip from '../Tooltip'
 import { useReview, type ReviewUnit, type ReviewHear } from '../../practice/reviewState'
 import { stepPassage, setUnit, hearAs, togglePassage, showTake, reviewMarks, countMarks, REVIEW_COLORS, type MarkKind } from '../../practice/review'
 import type { TakeRecord } from '../../practice/take'
 
-// ── The practice review (stage 5): the Review page of the practice log ──────────
+// ── The practice review (stage 5): the Review page of the Session panel ──────────
 // Which bars you're looking at and how they went (a mark of its own shape per
 // kind, with how many), moving on a bar or a screenful at a time, the passage
 // going round with your notes, the part as written or both, and which take.
@@ -36,13 +37,10 @@ function Glyph({ kind }: { kind: MarkKind }) {
 }
 
 function takeLabel(k: TakeRecord): string {
-  const d = new Date(k.at)
-  const hm = d.toLocaleTimeString(currentLanguage, { hour: '2-digit', minute: '2-digit' })
-  const today = new Date().toDateString() === d.toDateString()
-  const when = today ? t`Today ${hm}` : `${d.toLocaleDateString(currentLanguage, { day: 'numeric', month: 'short' })} ${hm}`
   const way = k.way === 'wait' ? t`Wait for me` : k.way === 'perform' ? t`Spotlight` : t`Play along`
-  const hand = k.hand === 'L' ? t`left hand` : k.hand === 'R' ? t`right hand` : t`both hands`
-  return `${when} · ${way} · ${hand} · ${k.speed} %`
+  const hand = k.hand === 'L' ? t`Left hand` : k.hand === 'R' ? t`Right hand` : t`Both hands`
+  const bars = k.toBar - k.fromBar + 1
+  return `${whenText(k.at)} · ${way} · ${hand} · ${k.speed}% · ${bars === 1 ? t`1 bar` : t`${bars} bars`}`
 }
 
 export function ReviewTab({ onClose }: { onClose: () => void }) {
@@ -70,12 +68,18 @@ export function ReviewTab({ onClose }: { onClose: () => void }) {
   const start = s.barStarts[from - 1] ?? 0
   const end = to < s.barStarts.length ? s.barStarts[to] : s.midi?.duration ?? 0
   const c = countMarks(reviewMarks(), start, end)
-  const kinds: [MarkKind, string][] = [['fine', t`Fine`], ['early', t`A little early`], ['late', t`A little late`], ['missed', t`Missed`], ['extra', t`Extra`]]
+  const kinds: [MarkKind, string, string][] = [
+    ['fine', t`On time`, t`The right note, right with the beat.`],
+    ['early', t`Early`, t`The right note, a little before its time.`],
+    ['late', t`Late`, t`The right note, a little after its time.`],
+    ['missed', t`Missed`, t`In the score, not played.`],
+    ['extra', t`Extra notes`, t`Played, not in the score.`],
+  ]
   const units: [ReviewUnit, string, string][] = [['bar', t`Bar`, t`Move a bar at a time.`], ['screen', t`Screen`, t`Move a screenful of bars at a time.`]]
   const hears: [ReviewHear, string, string][] = [
-    ['mine', t`Yours`, t`Your own notes, as you played them, with what you heard then.`],
-    ['written', t`Written`, t`The part as written, to compare.`],
-    ['both', t`Both`, t`Your notes and the part as written together.`],
+    ['mine', t`Played`, t`Hear your own notes, as you played them.`],
+    ['written', t`Score`, t`Hear the part as it's written.`],
+    ['both', t`Both`, t`Hear the two together.`],
   ]
   const atStart = take && from <= take.fromBar, atEnd = take && to >= take.toBar
 
@@ -106,10 +110,10 @@ export function ReviewTab({ onClose }: { onClose: () => void }) {
       </div>
 
       <div style={{ display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap', fontSize: 12 }}>
-        {kinds.map(([k, label]) => (
-          <span key={k} style={{ display: 'inline-flex', alignItems: 'center', gap: 5, opacity: c[k] ? 1 : 0.45, whiteSpace: 'nowrap' }}>
+        {kinds.map(([k, label, tip]) => (
+          <Tooltip key={k} title={label} description={tip}><span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, opacity: c[k] ? 1 : 0.45, whiteSpace: 'nowrap' }}>
             <Glyph kind={k} />{label}<span style={{ fontFamily: 'var(--font-mono)', color: 'var(--text-active)' }}>{c[k]}</span>
-          </span>
+          </span></Tooltip>
         ))}
       </div>
 
