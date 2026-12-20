@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { Piano, Spotlight, Hand, History, FoldVertical, Hourglass, Ear, EarOff, Check, Layers, Columns3, SixteenthNotes, SquareAxisHorizontal, Numbers, type LucideIcon } from 'lucide-react'
+import { Piano, Spotlight, Hand, History, FoldVertical, Hourglass, Ear, EarOff, Check, Layers, Columns3, SixteenthNotes, SquareAxisHorizontal, type LucideIcon } from 'lucide-react'
 import { useStore } from '../../store'
 import { useMidiSettings } from '../../store/midiSettings'
 import { detectChord, localizeChord } from '../../utils/chordDetection'
@@ -125,23 +125,6 @@ function ChordMenu({ x, y, chord, which, playing, onClose }: { x: number; y: num
   )
 }
 
-
-// "Show {123} on keyboard": the finger-number icon where the marker sits
-function showNumbers(text: string) {
-  const marker = '{123}'
-  const at = text.indexOf(marker)
-  const icon = <Numbers size={16} color={AMBER} style={{ flexShrink: 0 }} />
-  if (at < 0) return <><span>{text}</span>{icon}</>
-  const before = text.slice(0, at)
-  const after = text.slice(at + marker.length)
-  return (
-    <>
-      {before ? <span>{before}</span> : null}
-      {icon}
-      {after ? <span>{after}</span> : null}
-    </>
-  )
-}
 
 export default function PracticeStrip() {
   const playbar = useStore(s => s.practicePlaybar)
@@ -439,10 +422,10 @@ export default function PracticeStrip() {
             <PopDivider />
             <div style={popHeading}>{t`Suggested fingering`}</div>
             <PopItem on={fingersOnKeys} onClick={() => { useStore.getState().setPracticeFingering(!fingersOnKeys); if (!fingersOnKeys) useStore.getState().setFingerHints(true) }}>
-              <span style={{ flex: 1, display: 'inline-flex', alignItems: 'center', gap: 6 }}>{showNumbers(t`Show {123} on keyboard`)}</span><MiniSwitch on={fingersOnKeys} />
+              <span style={{ flex: 1 }}>{t`Show on keyboard`}</span><MiniSwitch on={fingersOnKeys} />
             </PopItem>
             <PopItem on={fingersOnScore} onClick={() => { const s = useStore.getState(); s.setScoreOptions({ fingering: !fingersOnScore }); if (!fingersOnScore) s.setFingerHints(true) }}>
-              <span style={{ flex: 1, display: 'inline-flex', alignItems: 'center', gap: 6 }}>{showNumbers(t`Show {123} on notation`)}</span><MiniSwitch on={fingersOnScore} />
+              <span style={{ flex: 1 }}>{t`Show on notation`}</span><MiniSwitch on={fingersOnScore} />
             </PopItem>
             <div style={{ padding: '4px 14px 8px', fontFamily: 'var(--font-ui)', fontSize: 11, letterSpacing: 'normal', lineHeight: 1.4, color: 'var(--text-muted)' }}>
               {t`Orfeo's finger numbers where you haven't set your own. A suggestion, not the only right way.`}
