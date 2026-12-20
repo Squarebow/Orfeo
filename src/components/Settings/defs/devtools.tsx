@@ -1,4 +1,4 @@
-import { Hand, Combine, KeyboardMusic, Music2, TriangleAlert, ListOrdered, MicVocal, MousePointerClick, Heart, Ruler, Lightbulb, Languages, Keyboard, UserRound, Ear, History, Music, FolderSync, Scissors } from 'lucide-react'
+import { Hand, Combine, KeyboardMusic, Music2, TriangleAlert, ListOrdered, MicVocal, MousePointerClick, Heart, Ruler, Lightbulb, Languages, Keyboard, UserRound, Ear, History, Music, FolderSync, Scissors, Share2 } from 'lucide-react'
 import { PracticeKeysPanel, PianistPanel, ListenTestPanel, PracticeHistoryPanel, ScoreTestPanel, HandReadingPanel, ArrangerPanel, LessonArrangerPanel } from './practice'
 import type { SettingDef } from '../types'
 import { SimulatorPanel, KeyRangeTestPanel, KeyLightsTestPanel } from './midi'
@@ -8,6 +8,7 @@ import { TranslationsTestPanel } from './language'
 import { SupportNotePreview } from './appearance'
 import { ResetLibraryPanel, FreshWindowPanel, RESET_DEV_ICONS } from './reset'
 import { ChoppedNotesPanel } from './pianoRoll'
+import { ShareHandsPanel } from './community'
 
 // ── Dev Tools — every "test builds only" tool in one group, shown only in dev
 // mode (simAvailable: npm run dev, test builds, Ctrl+Alt+Shift+D). Each tool is
@@ -22,6 +23,7 @@ export const DEVTOOLS_DEFS: SettingDef[] = [
   { id: 'devPracticeHistory', icon: History, kind: 'choice', Control: PracticeHistoryPanel },
   { id: 'devScore', icon: Music, kind: 'choice', Control: ScoreTestPanel },
   { id: 'devHands', icon: Hand, kind: 'choice', Control: HandReadingPanel },
+  { id: 'devShareHands', icon: Share2, kind: 'choice', Control: ShareHandsPanel },
   { id: 'devArranger', icon: Combine, kind: 'choice', Control: ArrangerPanel },
   { id: 'devLessonArranger', icon: Combine, kind: 'choice', Control: LessonArrangerPanel },
   { id: 'devExplorers', icon: Music2, kind: 'choice', Control: ExplorersHearPreview },

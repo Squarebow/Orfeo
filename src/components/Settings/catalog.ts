@@ -28,7 +28,7 @@ export type SettingId =
   | 'showDemo' | 'chordTranscription' | 'openWith' | 'showLyrics' | 'tags' | 'practiceQueue'
   | 'noteEditor' | 'unsavedWarning' | 'saveTrackChanges' | 'tapTempo' | 'tempoWarnings' | 'countIn' | 'skipEmptyBars' | 'maxFingers' | 'loopRegion' | 'focusMode'
   | 'scoreWriting' | 'scoreChords' | 'scoreTriplets' | 'scoreSwing' | 'scoreVoices' | 'scorePedal'
-  | 'practiceMode' | 'practiceSummary' | 'shareHands' | 'practicePlaybar' | 'practiceFingering' | 'scoreFingering' | 'fingerHints' | 'handsApart' | 'octaveIn' | 'handSize' | 'toPlayShows' | 'stepThrough' | 'chordPrompter' | 'closePanels' | 'handTags' | 'trackVu'
+  | 'practiceMode' | 'practiceSummary' | 'practicePlaybar' | 'practiceFingering' | 'scoreFingering' | 'fingerHints' | 'handsApart' | 'octaveIn' | 'handSize' | 'toPlayShows' | 'stepThrough' | 'chordPrompter' | 'closePanels' | 'handTags' | 'trackVu'
   | 'displaySystem' | 'accidentals' | 'chordTracking' | 'chordReading' | 'chordNaming'
   | 'keyRange' | 'portableKeyboards' | 'showOctaves' | 'showNoteNames' | 'reflectPianoRoll' | 'preciseScrubTime' | 'explorerPause' | 'mutedOnRoll' | 'tempoDisplay'
   | 'rollZoom' | 'barNumbers' | 'playbar' | 'visualEffects'
@@ -38,7 +38,7 @@ export type SettingId =
   | 'midiKeyboards' | 'midiReconnect' | 'liveResponse' | 'latencyOffset' | 'gmOutput' | 'touchResponse' | 'duplicateFilter'
   | 'pedalsControls' | 'delayCheck' | 'midiTools'
   | 'resetSettings' | 'devReset' | 'devFreshWindow'
-  | 'keyLights' | 'devKeyboard' | 'devKeyRange' | 'devKeyLights' | 'devExplorers' | 'devClosingWarning' | 'devQueue' | 'devLyrics' | 'devOpenWith' | 'devSupportNote' | 'devTranslations' | 'devPracticeKeys' | 'devPianist' | 'devListen' | 'devPracticeHistory' | 'devScore' | 'devHands' | 'devArranger' | 'devLessonArranger' | 'devMovedSongs' | 'devChoppedNotes'
+  | 'keyLights' | 'devKeyboard' | 'devKeyRange' | 'devKeyLights' | 'devExplorers' | 'devClosingWarning' | 'devQueue' | 'devLyrics' | 'devOpenWith' | 'devSupportNote' | 'devTranslations' | 'devPracticeKeys' | 'devPianist' | 'devListen' | 'devPracticeHistory' | 'devScore' | 'devHands' | 'devShareHands' | 'devArranger' | 'devLessonArranger' | 'devMovedSongs' | 'devChoppedNotes'
 
 export interface SettingInfo {
   id: SettingId
@@ -81,14 +81,14 @@ export const GROUPS: GroupInfo[] = [
   { id: 'language', name: t`Language`, intro: t`Choose your language`, manualUrl: 'https://orfeo.cc/docs/settings/language',
     stack: [['showLanguageSwitcher', 'followSystemLanguage', 'menuLanguages', 'translations', 'translationUpdates']] },
   { id: 'community', name: t`Community`, intro: t`Help, share and join in`, manualUrl: 'https://orfeo.cc/docs',
-    stack: [['helpTranslate'], ['shareHands']], wide: ['joinCommunity'] },
+    stack: [['helpTranslate']], wide: ['joinCommunity'] },
   { id: 'reset', name: t`Reset`, intro: t`Start over`, manualUrl: 'https://orfeo.cc/docs' },
   // Dev mode only (simAvailable) — its words are plain strings, kept out of the translations
   { id: 'devtools', name: 'Dev Tools', intro: 'Test tools, dev mode only', manualUrl: 'https://orfeo.cc/docs',
     // dev mode only: grouped so a test tool is found by what it tests
     tabs: [
       { key: 'dev-keyboards', name: 'MIDI keyboards', ids: ['devKeyboard', 'devKeyRange', 'devKeyLights', 'devExplorers'] },
-      { key: 'dev-practice', name: 'Practice mode', ids: ['devPracticeKeys', 'devPianist', 'devListen', 'devPracticeHistory', 'devScore', 'devHands', 'devArranger', 'devLessonArranger', 'devQueue'] },
+      { key: 'dev-practice', name: 'Practice mode', ids: ['devPracticeKeys', 'devPianist', 'devListen', 'devPracticeHistory', 'devScore', 'devHands', 'devShareHands', 'devArranger', 'devLessonArranger', 'devQueue'] },
       { key: 'dev-language', name: 'Language', ids: ['devTranslations'] },
       { key: 'dev-start', name: 'Starting over', ids: ['devFreshWindow', 'devReset'] },
       { key: 'dev-other', name: 'Other', ids: ['devClosingWarning', 'devLyrics', 'devMovedSongs', 'devOpenWith', 'devSupportNote', 'devChoppedNotes'] },
@@ -367,10 +367,6 @@ with octave buttons to move them. Notes beyond their edges show fainter on the k
   { id: 'helpTranslate', group: 'community', name: t`Help translate`, summary: t`Put Orfeo in your language, or improve it.`,
     description: t`Orfeo is translated by the people who use it, on Weblate, a free website: pick your language, read a text in English and type it in yours. No installing, no programming. What you translate reaches everyone who uses Orfeo in that language.`,
     keywords: 'weblate translation language volunteer' },
-  { id: 'shareHands', group: 'community', name: t`Share my hands for improving Orfeo`, summary: t`Help Orfeo read the hands better with the songs you already have.`,
-    description: t`Orfeo works out by itself which hand plays each note of a piano part, and it still gets some wrong. Songs whose hands are already known teach it to do better.
-This finds them in your Library (two staves, a track for each hand, or a song you prepared in Orfeo) and saves one file: the piano notes of each song, the hand of each note, and the song's file name. No folders, words or other instruments. With the notes and the name, others can see and play back the piano parts. Nothing is sent by itself: you decide whether to share the file.`,
-    keywords: 'share hands research data improve hand reading model left right export' },
   { id: 'joinCommunity', group: 'community', name: t`Join the community`, summary: t`Talk to other players, follow the work, read the manual.`,
     description: t`Ask, show what you play, report what doesn't work, or just look around.`,
     keywords: 'reddit github forum help manual docs community' },
@@ -403,6 +399,9 @@ This finds them in your Library (two staves, a track for each hand, or a song yo
   { id: 'devHands', group: 'devtools', name: 'Hand reading', summary: 'The trained hand model, always on; compared with the old engine on the open song.',
     description: "Switch which reads the hands of a piano part Orfeo has to guess: the trained hand model (on by default in test builds) or today's engine, and compare the two on the open song: notes moved to the other hand, notes each is sure of, time taken. Session only, nothing saved.",
     keywords: 'dev test hands hand model neural network engine left right split confidence sure' },
+  { id: 'devShareHands', group: 'devtools', name: 'Save hands from the Library', summary: 'One file with the piano notes and hands of every song whose hands are known.',
+    description: 'Goes through the Library and saves one file: the piano notes of each song that comes as two hands, the hand of each note, and the file name. Players do not see this in 2.0 (20. 12.); a version that sends the hands by itself is planned for later.',
+    keywords: 'dev share hands data improve hand reading model left right export' },
   { id: 'devArranger', group: 'devtools', name: 'The arranger', summary: "Rebuild the open song's piano part, easier to play or with the tune on top.",
     description: "Rebuilds the open song's piano part, easier to play (no doubled notes, no stretch past an octave, three keys at once per hand at most) or with the song's tune on top of the right hand. A song with no piano is built from the band. Opens the result in place of the song, not saved. Back reopens the file.",
     keywords: 'dev test arranger arrange rebuild easier simplify merge band tracks two hands melody tune vocal bass chords strum lesson' },
