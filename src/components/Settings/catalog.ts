@@ -187,8 +187,8 @@ Speed up, in practice mode under Mode, makes the song faster each time you play 
   { id: 'toPlayShows', group: 'practice', name: t`To play`, summary: t`The chord to play next: the song's chords, or every note.`,
     description: t`What TO PLAY shows in practice mode. Chords: the song's chord where your next notes are, as the chord display reads it, steady even in fast passages. Every note: the exact notes of your part, a chord's name or a single note's, changing with every note. Right-click the chord in practice mode to see the chord you play instead, or to show its inversions on the keyboard.`,
     keywords: 'practice to play chord next notes footer' },
-  { id: 'handsApart', group: 'practice', name: t`Hands apart`, summary: t`In a rebuilt version, the hands never bump into each other.`,
-    description: t`Turn on to keep your hands out of each other's way in a version Orfeo rebuilt (Make it easier). Where they would meet on the same keys, one of them plays an octave away.
+  { id: 'handsApart', group: 'practice', name: t`Hands apart`, summary: t`In a piano part Orfeo arranged, the hands never bump into each other.`,
+    description: t`Turn on to keep your hands out of each other's way in a piano part Orfeo arranged. Where they would meet on the same keys, one of them plays an octave away.
 Only while you practise: the song itself, its other versions and anything you save stay as they are. The same switch is in practice mode, under Hands.`,
     keywords: 'practice hands apart meet same key octave overlap collide easier rebuilt' },
   { id: 'octaveIn', group: 'practice', name: t`Notes beyond your keyboard`, summary: t`Play them an octave in, where your keys reach.`,

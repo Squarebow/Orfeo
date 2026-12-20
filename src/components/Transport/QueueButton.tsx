@@ -405,8 +405,8 @@ function QueuePanel({ panelRef, x, y, onOpenSong }: { panelRef: React.RefObject<
             {libraryOver ? t`Drop here to add to the queue`
               : view === 'lessons' && !usePractice.getState().active ? t`No lessons in the playlist yet. Add the ones ready to practise below, or make a song a lesson in the Lesson arranger.`
               : view === 'lessons' ? t`No lessons in the playlist yet. Add the songs ready to practise below, or pick a song in To prepare and approve its hands.`
-              : view === 'prepare' ? t`Nothing to prepare: every song here is a lesson. Add songs from the Library with right-click › Add to queue, or drag them here.`
-              : t`Right-click songs in the Library › Add to queue, or drag them here`}
+              : view === 'prepare' ? t`Nothing to prepare: every song here is a lesson. Add songs from the Library with right-click › Add to practice queue, or drag them here.`
+              : t`Right-click songs in the Library › Add to practice queue, or drag them here`}
           </div>
         ) : shown.map((i, at) => {
           const path = queue.paths[i]

@@ -186,8 +186,8 @@ export default function PracticeStrip() {
   }
   const notMade: Record<VersionKind, string> = {
     written: t`The song as written isn't in its folder any more.`,
-    easier: t`Not made yet. Leave practice mode, open the Playback Editor and choose Make it easier › Easier to play.`,
-    tune: t`Not made yet. Leave practice mode, open the Playback Editor and choose Make it easier › With the tune on top.`,
+    easier: t`Not made yet. Leave practice mode, open the Playback Editor and choose Lesson arranger › Simple piano arrangement.`,
+    tune: t`Not made yet. Leave practice mode, open the Playback Editor and choose Lesson arranger › Arrangement with the melody on top.`,
   }
   // ── Views ──
   const views: Record<PracticeView, { name: string; icon: LucideIcon; tip: string }> = {
@@ -375,7 +375,7 @@ export default function PracticeStrip() {
       <div ref={rightRef} style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: compactRight ? 8 : 14, minWidth: 0 }}>
         {showVersions && versions.current && (
           <Tooltip title={t`Version`} placement="top" disabled={open === 'version'}
-            description={t`Which version of the song you practise: as written, or rebuilt by Orfeo.`}>
+            description={t`Which version of the song you practise: as written, or arranged by Orfeo.`}>
             <button ref={refs.version} data-tour="practice-version" onClick={() => toggle('version')} style={toolBtn()} aria-label={t`Version`} aria-expanded={open === 'version'}>
               <Layers {...barIcon} />
               {!compactRight && <span style={featLabel}>{t`Version:`}</span>}

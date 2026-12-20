@@ -530,7 +530,7 @@ on the waterfall above for precise timing.`}
               whiteSpace: 'nowrap',
               letterSpacing: '0.02em',
             }}>
-              bars {loopBarRange.startBar}–{loopBarRange.endBar}
+              {t`bars ${loopBarRange.startBar}–${loopBarRange.endBar}`}
             </span>
           )}
 

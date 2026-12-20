@@ -300,13 +300,13 @@ export default function FileInfoModal({ filePath, fileName, onClose, onRenamed, 
       node: songTags?.length ? <span style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>{songTags.map(tag => <TagPill key={tag} label={tag} />)}</span> : undefined },
     ...(version ? [{
       label: t`Version`, wide: true,
-      value: version.kind === 'easier' ? t`Easier to play` : version.kind === 'tune' ? t`With the tune on top` : t`Your version`,
+      value: version.kind === 'easier' ? t`Simple piano` : version.kind === 'tune' ? t`Melody on top` : t`Your version`,
       node: (
         <span style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
           <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
             title={version.original ?? undefined}>
-            {version.kind === 'easier' ? t`Easier to play` : version.kind === 'tune' ? t`With the tune on top` : t`Your version`}
-            {version.from ? (version.kind === 'yours' ? t`, of ${version.from}` : t`, rebuilt from ${version.from}`) : ''}
+            {version.kind === 'easier' ? t`Simple piano` : version.kind === 'tune' ? t`Melody on top` : t`Your version`}
+            {version.from ? (version.kind === 'yours' ? t`, of ${version.from}` : t`, arranged from ${version.from}`) : ''}
             {!version.original ? t` (the original isn't where it was)` : ''}
           </span>
           {version.original && (

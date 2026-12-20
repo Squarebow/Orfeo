@@ -33,8 +33,6 @@ import ListenBar, { ListenThroughBar } from '../LessonArranger/ListenBar'
 import HandLines from '../LessonArranger/HandLines'
 import type { Staged } from '../../practice/lessonArranger'
 import { awayFromPractice, backToPractice } from '../../practice/editRoundTrip'
-import { rebuildAndSave } from '../../practice/rebuildSave'
-import type { ArrangeMode } from '../../practice/arranger'
 import '../../practice/arrangerFocus'   // Focus on while the Lesson arranger is open
 import { pianoSet } from '../../practice/pianoSet'
 import { getGMName, getGMGroup } from '../../utils/gmInstruments'
@@ -682,7 +680,7 @@ function TrackRow({ track, onToggleIncluded, onToggleMerge, onChangeProgram, onU
             ) : (
               <>
                 <span style={{ fontSize: 10, color: 'var(--text-muted)', fontFamily: 'var(--font-mono)' }}>ch {track.channel + 1}</span>
-                <span style={{ fontSize: 10, color: 'var(--text-muted)', fontFamily: 'var(--font-mono)' }}>{track.noteCount} notes</span>
+                <span style={{ fontSize: 10, color: 'var(--text-muted)', fontFamily: 'var(--font-mono)' }}>{track.noteCount === 1 ? t`1 note` : t`${track.noteCount} notes`}</span>
                 {!track.isDrum && track.newProgram !== track.program && (
                   <span style={{ display: 'flex', alignItems: 'center', gap: 3 }}>
                     <span style={{ fontSize: 9, color: 'var(--text-amber)', fontFamily: 'var(--font-mono)' }}>{t`✎ reassigned`}</span>
@@ -1505,15 +1503,6 @@ export default function MidiEditor() {
   // turn it on themselves rather than wait behind its Settings switch
   // (5. 12.: off by default, Prepare looked dead to a newcomer)
   const ensureNoteEditor = () => { if (!useStore.getState().noteEditorEnabled) useStore.getState().setNoteEditorEnabled(true) }
-
-  // ── Make it easier: the piano part rebuilt, saved as a new version (practice/rebuildSave.ts)
-  const handleRebuild = async (mode: ArrangeMode): Promise<string | null> => {
-    if (!(await settleStaged(false))) return null
-    const r = await rebuildAndSave(mode)
-    if (r.ok) return null
-    return r.why === 'no-notes' ? t`Nothing to build from: Orfeo found no tune, chords or bass in this song that it can turn into a piano part.`
-      : r.why === 'no-song' ? t`Save the song first, then rebuild it.` : t`Could not save the rebuilt version.`
-  }
 
   // ── Render ────────────────────────────────────────────────────────────────────
 

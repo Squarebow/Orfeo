@@ -47,7 +47,7 @@ export default function FirstLessonNotice() {
       <div style={{ display: 'grid', rowGap: 8, fontSize: 13, lineHeight: 1.45 }}>
         <p style={{ margin: 0 }}>{t`Orfeo wrote this piano part and chose a hand for every note. It can't be sure each note is in the right hand, so check it as you go.`}</p>
         <p style={{ margin: 0, fontSize: 12 }}>{t`Listen: play the song with Hands on Both and watch the colours, the left hand blue, the right hand pink.`}</p>
-        <p style={{ margin: 0, fontSize: 12 }}>{t`Fix: click the pencil at the top (Edit the lesson). Select the notes in the wrong hand, right-click and choose Assign to Left Hand or Assign to Right Hand, then Save the lesson.`}</p>
+        <p style={{ margin: 0, fontSize: 12 }}>{t`Fix: click the magic wand at the top (Edit the lesson). Select the notes in the wrong hand, right-click and choose Assign to Left Hand or Assign to Right Hand, then Save the lesson.`}</p>
       </div>
       <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 12 }}>
         <button onClick={done} style={{
