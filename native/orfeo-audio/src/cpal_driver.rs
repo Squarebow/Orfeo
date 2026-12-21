@@ -32,15 +32,27 @@ const NORMAL_FRAMES: u32 = 1024;
 /// The renderer's buffers; a callback asking for more is rendered in pieces
 const MAX_BLOCK: usize = 4096;
 
-/// The system's sound host. Testing aid: ORFEO_AUDIO_HOST=alsa forces ALSA on
-/// Linux (the app never sets it).
+/// The system's sound host. On Linux ORFEO_AUDIO_HOST picks one: `alsa` forces
+/// ALSA (testing aid), `jack` plays into a running JACK server, its ports
+/// connected to system:playback_* (prototype; the app never sets it yet)
 fn pick_host() -> cpal::Host {
     #[cfg(target_os = "linux")]
-    if std::env::var("ORFEO_AUDIO_HOST").as_deref() == Ok("alsa") {
-        if let Ok(h) = cpal::host_from_id(cpal::HostId::Alsa) { return h }
+    match std::env::var("ORFEO_AUDIO_HOST").as_deref() {
+        Ok("alsa") => if let Ok(h) = cpal::host_from_id(cpal::HostId::Alsa) { return h },
+        Ok("jack") => if let Ok(h) = cpal::host_from_id(cpal::HostId::Jack) { return h },
+        _ => {}
     }
     cpal::default_host()
 }
+
+/// JACK's block size is the server's (every client runs with it), so a bigger
+/// one can't be asked for: stepping up would only rebuild the stream, and that
+/// rebuild after late callbacks aborted the process ("FATAL: exception not
+/// rethrown", orfeo-selftest section 11)
+#[cfg(target_os = "linux")]
+fn server_sets_block(host: &cpal::Host) -> bool { host.id() == cpal::HostId::Jack }
+#[cfg(not(target_os = "linux"))]
+fn server_sets_block(_: &cpal::Host) -> bool { false }
 
 /// What the callback and the error callback tell the supervisor
 #[derive(Default)]
@@ -150,7 +162,7 @@ pub(crate) fn audio_thread(fluid_dir: PathBuf, soundfonts: Vec<PathBuf>, mode: O
             if stop.load(Relaxed) || sig.shutdown.load(Relaxed) { break 'device }
             if reopen.swap(false, Relaxed) || sig.rebuild.swap(false, Relaxed) { break }
             if sig.step_up.swap(false, Relaxed) {
-                if opened.mode == OutputMode::Exclusive && step + 1 < LOW_LATENCY_STEPS.len() { step += 1; break }
+                if opened.mode == OutputMode::Exclusive && step + 1 < LOW_LATENCY_STEPS.len() && !server_sets_block(&host) { step += 1; break }
             }
             // the user picked another default output (headphones plugged in…): follow it
             if last_check.elapsed() >= Duration::from_secs(1) {
