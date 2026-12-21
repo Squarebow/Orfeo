@@ -13,6 +13,10 @@ import { stepDisplayedBpm, typedBpm, speedPercent, stepSpeed, typedSpeed } from 
 import { BpmValue, LongPressArrow, ArrowBtn, TempoDisplayMenu } from '../Transport/TopBar'
 import { saveLessonEdit, cancelLessonEdit } from '../../practice/lessonEdit'
 
+// the width of the editor's four buttons: Reset and Save (or Back to …) above,
+// Cancel and Save the lesson here, each pair right over the other
+export const EDITOR_BTN_W = 132
+
 const small: React.CSSProperties = { color: 'var(--text-muted)', fontSize: 9, textTransform: 'uppercase', letterSpacing: '0.1em', fontFamily: 'var(--font-mono)', lineHeight: 1 }
 
 /** The tempo the top bar shows: the file's own at the playhead, scaled by your speed */
@@ -95,9 +99,9 @@ export default function LessonEditSection({ isLesson, onHint, onMakeLesson, btnB
 
       <div style={{ display: 'flex', gap: 6, opacity: on ? 1 : 0.35, pointerEvents: on ? 'auto' : 'none' }}>
         <button onClick={() => cancelLessonEdit()} disabled={!on || saving} {...hint(t`Cancel: closes the editor and puts the notes, the tempo and the key back as they were.`)}
-          style={{ ...btnBase, fontSize: 12, padding: '0 12px', color: 'var(--text-muted)', borderColor: 'var(--border2)', background: 'transparent' }}>{t`Cancel`}</button>
+          style={{ ...btnBase, width: EDITOR_BTN_W, justifyContent: 'center', overflow: 'hidden', whiteSpace: 'nowrap', fontSize: 12, padding: '0 4px', color: 'var(--text-muted)', borderColor: 'var(--border2)', background: 'transparent' }}>{t`Cancel`}</button>
         <button onClick={() => void save()} disabled={!on || saving} {...hint(t`Save the lesson: notes, hands, fingering, tempo and key, as a new version that is still a lesson.`)}
-          style={{ ...btnBase, fontSize: 12, fontWeight: 600, padding: '0 12px', color: 'var(--text-near-black)', border: 'none', background: 'var(--text-amber)', opacity: saving ? 0.6 : 1 }}>{saving ? t`Saving…` : t`Save the lesson`}</button>
+          style={{ ...btnBase, width: EDITOR_BTN_W, justifyContent: 'center', overflow: 'hidden', whiteSpace: 'nowrap', fontSize: 12, fontWeight: 600, padding: '0 4px', color: 'var(--text-near-black)', border: 'none', background: 'var(--text-amber)', opacity: saving ? 0.6 : 1 }}>{saving ? t`Saving…` : t`Save the lesson`}</button>
       </div>
 
       {/* not a lesson yet: the row stays where it is, greyed, with the way to make one */}

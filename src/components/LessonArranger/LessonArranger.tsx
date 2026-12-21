@@ -34,7 +34,7 @@ import { warningText } from '../Transport/TempoWarning'
 import { getGMName } from '../../utils/gmInstruments'
 import { trackLabel, trackHandWords } from '../../utils/trackLabel'
 import { Wand2, WandSparkles, Piano, Play } from 'lucide-react'
-import { readVersions, readAllVersions, type VersionKind, type VersionPick } from '../../practice/songVersions'
+import { readVersions, readAllVersions, pianoAlone, type VersionKind, type VersionPick } from '../../practice/songVersions'
 import { openSongByPath } from '../../utils/queueControl'
 import { reachedNow, songListenEnd, heardThrough, heardShare, useListenThrough, playWhenStripOpens } from '../../practice/listenThrough'
 import HandLines, { NoteLines, NOTE_LINES_W } from './HandLines'
@@ -266,6 +266,14 @@ function useOtherVersions(): VersionPick {
 }
 
 /** The song's versions on disk (as written, Simple piano, Melody on top), read again with every song */
+/** The open song is piano alone: no Simple piano or Melody on top to make */
+function usePianoAlone(): boolean {
+  const midi: any = useStore(s => s.midi)
+  const tracks = useStore(s => s.tracks)
+  return useMemo(() => !!midi && pianoAlone(tracks, i => midi.tracks.find((x: any) => x.index === i)?.notes.length ?? 0), [midi, tracks])
+}
+const PIANO_ALONE_NOTE = () => t`Simple piano and Melody on top are arranged from other instruments, for a song with a band or many tracks. This song is piano alone, so its lesson is its own piano part.`
+
 function useVersions(): VersionPick {
   const midi = useStore(s => s.midi)
   const [kinds, setKinds] = useState<VersionPick>({})
@@ -562,6 +570,7 @@ function PianoPartStep(p: ArrangerProps & Chopped & { why: 'pianos' | 'no-piano'
 // (17. 12., the user: arranging the same version again makes the same notes)
 function MadeAlready(p: ArrangerProps & { kinds: VersionPick; noPiano: boolean; busy: string | null; rebuild: Rebuild; onMakeWritten: () => void }) {
   const [opening, setOpening] = useState(false)
+  const alone = usePianoAlone()
   const open = async (path: string, then: 'play' | 'practise') => {
     if (opening) return
     setOpening(true)
@@ -595,7 +604,7 @@ function MadeAlready(p: ArrangerProps & { kinds: VersionPick; noPiano: boolean; 
                     <button data-no-drag="true" style={off(btnPlain, opening)} disabled={opening} onClick={() => void open(file.path, 'play')}><Play size={13} />{t`Play`}</button>
                   </div>
                 ) : (
-                  <button data-no-drag="true" style={{ ...off(btnSmall, !!p.busy), alignSelf: 'flex-start', marginTop: 'auto' }} disabled={!!p.busy} onClick={() => v.kind === 'written' ? p.onMakeWritten() : void p.rebuild(v.kind)}>
+                  <button data-no-drag="true" style={{ ...off(btnSmall, !!p.busy || (alone && v.kind !== 'written')), alignSelf: 'flex-start', marginTop: 'auto' }} disabled={!!p.busy || (alone && v.kind !== 'written')} onClick={() => v.kind === 'written' ? p.onMakeWritten() : void p.rebuild(v.kind)}>
                     <Wand2 size={13} />{p.busy === v.kind ? t`Arranging…` : t`Make it`}
                   </button>
                 )}
@@ -603,6 +612,7 @@ function MadeAlready(p: ArrangerProps & { kinds: VersionPick; noPiano: boolean; 
             )
           })}
         </div>
+        {alone && (!p.kinds.easier || !p.kinds.tune) && <div style={cardNote}>{PIANO_ALONE_NOTE()}</div>}
         {!!p.check?.chopped?.length && <div style={cardNote}>{t`The long notes in this file are chopped into rows of very short ones. Any version you make here joins them into held notes.`}</div>}
       </Body>
       <Footer note={t`The song as it came stays as it is.`}>
@@ -741,6 +751,7 @@ function ReadyStep(p: ArrangerProps & { busy: string | null; run: Run; rebuild: 
   const current: VersionKind = arranged ?? 'written'
   // the song's versions on disk, so one already made opens instead of being made again
   const kinds = useVersions()
+  const alone = usePianoAlone()
   const [opening, setOpening] = useState(false)
   const openIt = async (path: string) => {
     if (opening) return
@@ -762,7 +773,7 @@ function ReadyStep(p: ArrangerProps & { busy: string | null; run: Run; rebuild: 
     t`Read it as a score, with suggested fingering (View).`,
     t`Listen back to what you played, note by note.`,
     t`See your progress bar by bar; every run is kept under Session.`,
-    t`Switch between this song's versions while you practise.`,
+    ...(alone && !kinds.easier && !kinds.tune ? [] : [t`Switch between this song's versions while you practise.`]),
   ]
   const chopped = !!p.check?.chopped?.length
   const before = !!(timing?.tempo || timing?.silentSec || meter || chopped)
@@ -793,13 +804,14 @@ function ReadyStep(p: ArrangerProps & { busy: string | null; run: Run; rebuild: 
                       </button>
                     : v.kind === 'written'
                       ? <span style={cardNote}>{t`File info › Open the original`}</span>
-                      : <button data-no-drag="true" style={{ ...btnSmall, alignSelf: 'flex-start' }} disabled={!!p.busy} onClick={() => void p.rebuild(v.kind as ArrangeMode)}>
+                      : <button data-no-drag="true" style={{ ...off(btnSmall, !!p.busy || alone), alignSelf: 'flex-start' }} disabled={!!p.busy || alone} onClick={() => void p.rebuild(v.kind as ArrangeMode)}>
                           <Wand2 size={13} />{busyHere ? t`Arranging…` : t`Make it`}
                         </button>}
               </div>
             )
           })}
         </div>
+        {alone && (!kinds.easier || !kinds.tune) && <div style={cardNote}>{PIANO_ALONE_NOTE()}</div>}
 
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 200px)', gap: 10, marginTop: 8 }}>
           <button data-no-drag="true" style={{ ...btnMain, ...btnLit }} onClick={p.onStart}><Piano size={15} />{t`Start practising`}</button>

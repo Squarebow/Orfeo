@@ -15,7 +15,7 @@ import { pianoSet, guessAcrossPiano } from '../../practice/pianoSet'
 import { currentSongPractice } from '../../practice/practiceMode'
 import { useLessonEdit, lessonTempoKey, lessonChanged, cancelLessonEdit } from '../../practice/lessonEdit'
 import { openLessonArranger } from '../../practice/arrangerHands'
-import LessonEditSection from './LessonEditSection'
+import LessonEditSection, { EDITOR_BTN_W } from './LessonEditSection'
 import { saveEditedCopy, pianoIndexes } from '../../practice/handsSave'
 
 // ── Toolbar SVG icons ─────────────────────────────────────────────────────────
@@ -56,7 +56,6 @@ export default function NoteEditorToolbar() {
   const [hintText,        setHintText]      = useState(NES.hoverHint)
   const [snapEnabled,     setSnapDisplay]   = useState(NES.snapRef.current)
   const [quantize,        setQuantizeDisplay] = useState(NES.quantizeDivisorRef.current)
-  const [showNoteNames,   setNoteNamesDisplay] = useState(NES.showNoteNamesRef.current)
   const [activeTool,      setActiveToolDisplay] = useState<NETool>(NES.activeTool)
   const [reassignHands,   setReassignHandsDisplay] = useState(NES.reassignHandsMode)
   const [quantizeOpen,    setQuantizeOpen]  = useState(false)
@@ -74,7 +73,10 @@ export default function NoteEditorToolbar() {
   // Fix notes from the Lesson arranger's hands strip: only the note editor,
   // one way back, to the strip on the same place (17. 12., the user: no hands
   // panel, no lesson part, never "Back to practice" in the middle of arranging)
-  const fixing = useStore(s => s.lessonArranger.back)
+  // (Edit the lesson from the arranger's Ready also comes back to it, but is the
+  // lesson editor, with Cancel and Save the lesson: 21. 12.)
+  const editFromArranger = useLessonEdit(s => s.on && s.from === 'arranger')
+  const fixing = useStore(s => s.lessonArranger.back) && !editFromArranger
   useEffect(() => {
     if (!noteEditorActive || !isLesson || useLessonEdit.getState().on) return
     const s = useStore.getState()
@@ -347,14 +349,19 @@ export default function NoteEditorToolbar() {
     setQuantizeDisplay(d)
     setQuantizeOpen(false)
   }
+  // note names and finger numbers: one or the other, never both (21. 12., the
+  // user: a name covered the number). Both read straight from NES on each
+  // render: setting a finger on the roll turns the numbers on and the names off
   const toggleNoteNames = () => {
     const next = !NES.showNoteNamesRef.current
     NES.showNoteNamesRef.current = next
-    setNoteNamesDisplay(next)
+    if (next) NES.showFingersRef.current = false
+    forceUpdate()
   }
-  // read straight from NES on each render (setting a finger turns it on from the roll)
   const toggleFingers = () => {
-    NES.showFingersRef.current = !NES.showFingersRef.current
+    const next = !NES.showFingersRef.current
+    NES.showFingersRef.current = next
+    if (next) NES.showNoteNamesRef.current = false
     forceUpdate()
   }
   const doUndo = () => {
@@ -568,7 +575,7 @@ export default function NoteEditorToolbar() {
         <div style={{ flex: 1 }} />
 
         <span style={rowLabelStyle}>{t`MODES`}</span>
-        <ToolBtn active={showNoteNames} onClick={toggleNoteNames} onHint={setIconHint} hint={t`Note names — show pitch labels on notes`}>
+        <ToolBtn active={NES.showNoteNamesRef.current} onClick={toggleNoteNames} onHint={setIconHint} hint={t`Note names — show pitch labels on notes`}>
           <WholeWord size={16} />
         </ToolBtn>
 
@@ -676,14 +683,15 @@ export default function NoteEditorToolbar() {
             </>
           )}
         </div>
-        <div style={{ flex: '1 1 0%', display: 'flex', gap: 6, minWidth: 0 }}>
+        <div style={{ flex: '0 0 auto', display: 'flex', gap: 6, alignItems: 'center' }}>
           {/* ── Colors/icon/behavior match the Playback Editor's Cancel/Save &
-              Reload footer buttons exactly (MidiEditor.tsx) — just not their
-              fixed width, this row's two columns stay equal-flex. ────────── */}
+              Reload footer buttons. All four buttons of the editor (these two,
+              Cancel and Save the lesson below) are one size, each pair right
+              over the other (21. 12., the user): EDITOR_BTN_W. ────────────── */}
           <button
             onClick={() => void doReset()}
             style={{
-              ...btnBase, flex: 1, justifyContent: 'center', fontSize: 12,
+              ...btnBase, width: EDITOR_BTN_W, justifyContent: 'center', overflow: 'hidden', fontSize: 12,
               color: 'var(--text-muted)', borderColor: 'var(--border2)', background: 'transparent',
               whiteSpace: 'nowrap', padding: '0 4px', transition: 'all 0.12s',
             }}
@@ -697,19 +705,19 @@ export default function NoteEditorToolbar() {
               onClick={() => void backToHands()}
               {...hintHandlers(t`Back to the hands: your changes are saved into this version, and the strip comes back on the same place.`)}
               style={{
-                ...btnBase, flex: 1, justifyContent: 'center', fontSize: 12, fontWeight: 600,
+                ...btnBase, width: EDITOR_BTN_W, justifyContent: 'center', overflow: 'hidden', fontSize: 12, fontWeight: 600,
                 color: 'var(--text-near-black)', border: 'none', background: 'var(--text-amber)',
                 whiteSpace: 'nowrap', padding: '0 4px', gap: 5,
               }}
             >
               <Undo2 size={12} /> {t`Back to the hands`}
             </button>
-          ) : lessonOn && !away ? null : away ? (
+          ) : lessonOn && !away ? <span style={{ width: EDITOR_BTN_W }} /> : away ? (
             <button
               onClick={() => void doClose()}
               {...hintHandlers(t`Back to practice mode, at the bar you left. With changes, it asks whether to save them first.`)}
               style={{
-                ...btnBase, flex: 1, justifyContent: 'center', fontSize: 12, fontWeight: 600,
+                ...btnBase, width: EDITOR_BTN_W, justifyContent: 'center', overflow: 'hidden', fontSize: 12, fontWeight: 600,
                 color: 'var(--text-near-black)', border: 'none', background: 'var(--text-amber)',
                 whiteSpace: 'nowrap', padding: '0 4px', gap: 5,
               }}
@@ -721,7 +729,7 @@ export default function NoteEditorToolbar() {
             onClick={() => void handleSave()}
             {...hintHandlers(t`Save & Reload — changed notes make a new version (_ORFEO_vN); hands alone save into the same copy`)}
             style={{
-              ...btnBase, flex: 1, justifyContent: 'center', fontSize: 12, fontWeight: 600,
+              ...btnBase, width: EDITOR_BTN_W, justifyContent: 'center', overflow: 'hidden', fontSize: 12, fontWeight: 600,
               color: 'var(--text-near-black)', border: 'none', background: 'var(--text-amber)',
               whiteSpace: 'nowrap', padding: '0 4px', gap: 5,
             }}

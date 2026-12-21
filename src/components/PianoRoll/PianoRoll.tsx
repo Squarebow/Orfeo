@@ -1223,15 +1223,17 @@ export default function PianoRoll() {
           const { noteNaming, accidentals, sargam, detectedKey } = storeRef.current
           const sg = { sa: resolveSa(sargam.sa, detectedKey), script: sargam.script }
           ctx.save()
-          ctx.font = `9px ${FONT_MONO_STR}`
+          // the same look as the finger numbers: white with a dark edge (21. 12., the user)
+          ctx.font = `bold 10px ${FONT_MONO_STR}`
           ctx.textAlign = 'center'
           ctx.textBaseline = 'middle'
-          ctx.fillStyle = NOTE_LABEL_COLOR
+          ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,0.75)'; ctx.fillStyle = '#ffffff'
           for (const ef of editFlatNotes) {
             if (ef.noteH < 14) continue
             const label = noteLabelText(ef.note.midi, noteNaming, accidentals, sg)
             if (!label) continue
-            ctx.fillText(label, ef.key.x + ef.key.width / 2, ef.topY + ef.noteH / 2)
+            const x = ef.key.x + ef.key.width / 2, y = ef.topY + ef.noteH / 2
+            ctx.strokeText(label, x, y); ctx.fillText(label, x, y)
           }
           ctx.restore()
         }
@@ -2024,7 +2026,7 @@ export default function PianoRoll() {
       const setSelectedFinger = (finger: number | undefined) => {
         if (editSelectedNotes.size === 0) return
         // a finger you've just set should be seen
-        if (finger) NES.showFingersRef.current = true
+        if (finger) { NES.showFingersRef.current = true; NES.showNoteNamesRef.current = false }
         const before = [...editSelectedNotes].map(n => ({ note: n, finger: (n as any).finger as number | undefined }))
         const count = before.length
         const cmd = {

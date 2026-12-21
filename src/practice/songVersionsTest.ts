@@ -1,4 +1,4 @@
-import { pickVersions, otherVersions, barPlace, timeAtBar, hasVersionSwitch, type VersionFile } from './songVersions'
+import { pickVersions, otherVersions, barPlace, timeAtBar, hasVersionSwitch, pianoAlone, type VersionFile } from './songVersions'
 
 export function runSongVersionsTest(): number {
   console.group('[songVersions] self-check')
@@ -44,6 +44,16 @@ export function runSongVersionsTest(): number {
   check(Object.keys(otherVersions([vs[0]], orig)).length === 0, 'no other version: nothing to offer')
 
   console.log(`${pass} passed, ${fail} failed`)
+  // piano alone: every playing track a piano, drums and empty tracks aside
+  const tr = (index: number, program: number, isDrum = false) => ({ index, program, isDrum })
+  const notes = (counts: Record<number, number>) => (i: number) => counts[i] ?? 0
+  check(pianoAlone([tr(0, 0), tr(1, 0)], notes({ 0: 300, 1: 200 })), 'two piano hands: piano alone')
+  check(pianoAlone([tr(0, 0), tr(1, 0), tr(2, 1)], notes({ 0: 300, 1: 200, 2: 90 })), 'a left-out second piano is still a piano')
+  check(pianoAlone([tr(0, 0), tr(1, 0), tr(9, 0, true)], notes({ 0: 300, 1: 200, 9: 500 })), 'drums aside')
+  check(pianoAlone([tr(0, 0), tr(1, 0), tr(2, 33)], notes({ 0: 300, 1: 200 })), 'an empty bass track does not count')
+  check(!pianoAlone([tr(0, 0), tr(1, 0), tr(2, 33)], notes({ 0: 300, 1: 200, 2: 150 })), 'a bass that plays: a band')
+  check(!pianoAlone([tr(0, 0), tr(1, 52)], notes({ 0: 300, 1: 80 })), 'a voice: a band')
+  check(!pianoAlone([], notes({})), 'nothing plays: not piano alone')
   console.groupEnd()
   return fail
 }

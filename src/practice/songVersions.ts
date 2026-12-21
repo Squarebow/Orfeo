@@ -19,6 +19,15 @@ export const VERSION_KINDS: VersionKind[] = ['written', 'easier', 'tune']
 export interface VersionFile { path: string; kind: VersionKind; n: number; ready: boolean; /** the file has no piano part (the arranger names it so) */ noPiano?: boolean }
 export type VersionPick = Partial<Record<VersionKind, VersionFile>>
 
+/** A song that is piano alone (drums aside): every track that plays is a piano.
+ *  Its lesson is its own piano part; the arranged versions (Simple piano, Melody
+ *  on top) are made from other instruments, so the arranger greys them
+ *  (21. 12., the user). A piano left out of the lesson is still a piano. */
+export function pianoAlone(tracks: { index: number; program: number; isDrum: boolean }[], notesOf: (index: number) => number): boolean {
+  const playing = tracks.filter(t => !t.isDrum && notesOf(t.index) > 0)
+  return playing.length > 0 && playing.every(t => t.program >= 0 && t.program <= 7)
+}
+
 const norm = (p: string | undefined | null) => (p ?? '').replace(/\\/g, '/').toLowerCase()
 
 /** One file per kind: the open one for its own kind; otherwise a version
