@@ -449,6 +449,13 @@ the app in `src/utils/handModelWeights.ts`. No scores from the dataset ship with
   every score whose license information conflicts. Thanks to everyone who shared them
   on MuseScore.
 
+The hand reader was also tested, never trained, against the
+[PIG piano fingering dataset](http://beam.kisarazu.ac.jp/research/PianoFingeringDataset/)
+by Eita Nakamura, Yasuyuki Saito and Kazuyoshi Yoshii
+([Statistical Learning and Estimation of Piano Fingering](https://arxiv.org/abs/1904.10237)),
+used with the authors' permission. Nothing from PIG ships with Orfeo; it is credited here
+with thanks.
+
 ---
 
 <!-- npm-packages:start -->
