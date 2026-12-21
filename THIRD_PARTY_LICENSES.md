@@ -434,6 +434,23 @@ credits ship with the app in `public/Demo/CREDITS.txt`.
 
 ---
 
+## Hand reader training data
+
+Orfeo's hand reader (the small neural network that works out which hand plays each
+note) was trained on piano scores from **PDMX**, and its learned weights ship inside
+the app in `src/utils/handModelWeights.ts`. No scores from the dataset ship with Orfeo.
+
+- **Dataset:** [PDMX: A Large-Scale Public Domain MusicXML Dataset for Symbolic Music Processing](https://doi.org/10.5281/zenodo.15571083),
+  Phillip Long, Zachary Novack, Taylor Berg-Kirkpatrick and Julian McAuley
+  (ICASSP 2025, [arXiv:2409.10831](https://arxiv.org/abs/2409.10831)). Collaborators' paper:
+  [Generating Symbolic Music from Natural Language Prompts using an LLM-Enhanced Dataset](https://arxiv.org/abs/2410.02084).
+- **License:** [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+- **What was used:** only the solo-piano scores marked public domain or CC0, leaving out
+  every score whose license information conflicts. Thanks to everyone who shared them
+  on MuseScore.
+
+---
+
 <!-- npm-packages:start -->
 ## MIT — [full text](https://opensource.org/license/mit) (76 packages)
 
