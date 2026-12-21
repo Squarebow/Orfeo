@@ -18,6 +18,7 @@ combinations, modifiers, and gestures that are not obvious from the UI.
 - [Global / Transport](#global--transport)
 - [Piano Roll — playback view](#piano-roll--playback-view)
 - [Note Editor — edit mode](#note-editor--edit-mode)
+- [Practice mode](#practice-mode)
 - [Virtual Keyboard](#virtual-keyboard)
 - [Mixer — Console Mixer and Track Panel](#mixer--console-mixer-and-track-panel)
 - [Track Panel](#track-panel)
@@ -101,8 +102,32 @@ Available on the Piano Roll once Note Editor edit mode is active.
 | `Ctrl+Z` | Undo |
 | `Ctrl+Y` or `Ctrl+Shift+Z` | Redo |
 | `Delete` / `Backspace` | Delete selected note(s) |
+| `1`–`5` | Set the finger number on the selected note(s): 1 is the thumb, 5 the little finger, in both hands. Note names (**ab**) turn off, since only one of the two shows at a time |
+| `0` | Clear the finger number on the selected note(s) |
 | `Escape` | Close the note-edit context menu |
-| Right-click a note | Context menu: Assign to Left / Right Hand, Join Notes, Flatten Velocity, Deselect, Undo, Redo, Delete |
+| Right-click a note | Context menu: Assign to Left / Right Hand, Finger 1–5, Keep suggested fingering, Join Notes, Flatten Velocity, Deselect, Undo, Redo, Delete |
+
+---
+
+## Practice mode
+
+The transport keys above (`Space`, `Escape`, `←` / `→`, `Alt` + `↓` / `↑`) work in practice mode too.
+
+| Shortcut | Action |
+|---|---|
+| Double-click the tempo | Type a tempo |
+| Right-click the tempo | Show it in BPM or as a percentage of the song |
+| Right-click the chord in the bar above the keyboard | Show that chord on the keyboard |
+| `Alt` + drag on the piano roll | Draw a loop |
+| Right-click the metronome | Its volume and count-in |
+
+### Session › Review
+
+| Shortcut | Action |
+|---|---|
+| `←` / `→` | The previous / next passage |
+| `Space` | Play the passage again, or stop it |
+| `Escape` | Close the review |
 
 ---
 

@@ -88,13 +88,7 @@ telemetry; MIDI files are processed entirely on your device.
 - **Click or drag** to play; drag across keys for glissando
 - **Docked or floating** — a draggable, resizable panel for multi-window setups
 - **Key highlighting** in track colour, with the chord name shown live above
-- **Automated hand assignment** — notes colour-code by which hand plays
-  them, in Practice (moving split line) or Performance (per-note tags) mode, with
-  optional colourblind-friendly L/R badges, and **hand colours** of your choice
-  (ready-made pairs, colour-blind friendly ones included, or your own). A piano on
-  two staves takes its hands from the staves; otherwise Orfeo works them out and
-  says how sure it is ("about 95% likely right"), then loops the passages it's
-  least sure of so you can keep them or fix them
+- **Hands in colour**: the piano you'd play shows its left and right hands in two colours, on the roll and the keys, with optional colour-blind-friendly L/R badges and **hand colours** of your choice. A piano on two staves takes its hands from the staves; otherwise Orfeo's trained hand reader works them out.
 - **Hardware MIDI input** — play along on a real keyboard with true sustain and
   multi-device support. A dedicated *MIDI Keyboard* page in Settings lists every
   keyboard by name and sets touch response, pedals and controls, and a double-note
@@ -103,6 +97,16 @@ telemetry; MIDI files are processed entirely on your device.
   and highest key), and a keyboard with lighted keys can show the song's notes
 - **Step Through** — walk through a song one note or chord at a time with `→` and
   `←`, at your own pace
+
+### Practice Mode & Lesson Arranger
+
+- **Practice mode**: practise a song's piano part with your USB keyboard. Orfeo plays the band and lights the keys you play next, on screen and on a lighted keyboard. It listens to what you play and tells you afterwards how it went.
+- **Play along**: one hand or both (Orfeo plays the other), at any tempo. **Wait** makes the song wait for your notes, and **Speed up** raises the tempo each time you play the loop cleanly.
+- **Spotlight**: play it through as on stage, at three levels (*Apprentice*, *Maestro*, *Virtuoso*), from any tempo with a metronome to the song's own tempo with nothing to help.
+- **Session**: a few encouraging words and the bars worth another go after each run, a note-by-note **Review** on the piano roll, and **Progress** over days and weeks. Your numbers can be saved as a table (CSV).
+- **Score and Split views** with chord names, pedal marks and finger numbers; your own fingering, set in the Note Editor, or **suggested fingering** from the rules piano teachers use.
+- **Lesson arranger**: turns any song into a lesson. It splits a piano into two hands and asks only about the places it isn't sure of. When there's no piano, it writes a part from the band: a **Simple piano arrangement** or one with the **melody on top**.
+- **A trained hand reader** learned from about 14,000 piano scores which hand plays each note: about 97 % right, with a third of the mistakes Orfeo made before. It runs on your own computer. The scores come from the public-domain [PDMX](https://github.com/pnlong/PDMX) collection (Phillip Long, Zachary Novack, Taylor Berg-Kirkpatrick, Julian McAuley).
 
 ### Chord & Scale Explorers
 

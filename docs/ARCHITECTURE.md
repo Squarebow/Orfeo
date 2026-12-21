@@ -16,7 +16,7 @@ feature list see the [README](../README.md).
 - [Directory layout](#directory-layout)
 - [Rendering — PixiJS / WebGL](#rendering--pixijs--webgl)
 - [State — Zustand](#state--zustand)
-- [Audio — two engines](#audio--two-engines)
+- [Audio — three engines](#audio--three-engines)
 - [MIDI keyboard input](#midi-keyboard-input)
 - [MIDI parsing and foreign formats](#midi-parsing-and-foreign-formats)
 - [Music theory — tonal.js](#music-theory--tonaljs)
@@ -24,8 +24,12 @@ feature list see the [README](../README.md).
 - [Metadata embedded in the MIDI file](#metadata-embedded-in-the-midi-file)
 - [Tap Tempo — beat-grid corrections](#tap-tempo--beat-grid-corrections)
 - [Hand-assignment engine](#hand-assignment-engine)
+- [Trained hand model](#trained-hand-model)
 - [Hand colours, track colours and Focus](#hand-colours-track-colours-and-focus)
 - [MIDI Note Editor — edit state](#midi-note-editor--edit-state)
+- [Practice mode](#practice-mode)
+- [Lesson arranger and lesson versions](#lesson-arranger-and-lesson-versions)
+- [Score and fingering](#score-and-fingering)
 - [Export to audio](#export-to-audio)
 - [Piano-roll hit effects](#piano-roll-hit-effects)
 - [Auto-update](#auto-update)
@@ -104,12 +108,16 @@ between them:
 electron/          Main process only — Node.js APIs, filesystem, dialogs, auto-update
   main.ts          App lifecycle, IPC handlers, prefs, demo-folder seeding
   preload.ts       contextBridge surface
+  practiceHistory.ts, movedSongs.ts, translations.ts, …   one job each, with a *Test.ts beside it
 
 src/               Renderer process — everything the user sees
   components/       UI, organised by feature area (Keyboard/, PianoRoll/, Mixer/, MidiEditor/, …)
   hooks/            React hooks that own the runtime logic (useAudioEngine, useSamplesEngine, useChordSequence, …)
   store/            Zustand global store (index.ts) — one OrfeoStore interface
-  utils/            Pure functions, no React (chordDetection, chordVocabulary, chordSequenceBuilder, trackChordRole, beatGrid, handAssignment, midiParser, …)
+  utils/            Pure functions, no React (chordDetection, chordVocabulary, chordSequenceBuilder, trackChordRole, beatGrid, handAssignment, handModel, midiParser, …)
+  practice/         Practice mode and the Lesson arranger: listening, waiting, sessions, history, versions, arranging (small zustand stores beside pure logic)
+  notation/         MIDI → score (score.ts) and drawing it with VexFlow (draw.ts)
+  i18n/             English source texts (locales/en.json) and translator hints
   types/            Shared TypeScript interfaces
 
 public/            Bundled at build time — worklet, demo files, fonts, app icon
@@ -474,6 +482,12 @@ rather than into a sidecar file in app-data.
 | `ORFEO_KEY:` | Detected / user-set key signature |
 | `ORFEO_TRACK_NAME:N:` | Per-track rename from the Playback Editor |
 | `ORFEO_TRACK_COLOR:N:#hex` | Per-track colour |
+| `ORFEO_TRACK_MUTED:N:` / `ORFEO_TRACK_VISIBLE:N:` / `ORFEO_TRACK_KEYBOARD:N:` | Per-track mute, eye and key lights |
+| `ORFEO_HAND_MAP:N:` | Which hand plays each note of a track (run-length encoded) |
+| `ORFEO_HANDS_APPROVED` / `ORFEO_HANDS_UNCHECKED` | The hands were approved (the song is a lesson), or not checked yet |
+| `ORFEO_FINGERS:N:` | The player's finger numbers on a track |
+| `ORFEO_ARRANGED:` | A version Orfeo arranged: which kind, and the original's file name (never its folder) |
+| `ORFEO_SOURCE:` | The file came from another format (e.g. Guitar Pro) |
 | `ORFEO_HISTORY` | Full edit history — every editor / mixer / tempo-key save |
 
 <details>
@@ -673,9 +687,9 @@ Accuracy is measured with the local hand audit (`scripts/hand-audit/`,
 gitignored: two-staff scores whose staves are the answer). Change the engine
 only against it, across all files, never for one song.
 
-Two presentation modes: **Practice** (a smoothly moving split line) and
-**Performance** (per-note hand tags). Live hardware input has an adjustable
-split sensitivity.
+Since 2.0 a piano part shows its hands in two colours wherever it appears (the
+old Practice / Performance presentation modes and the moving split line are
+gone); the trained model below gives the final reading for one-stream parts.
 
 > [!IMPORTANT]
 > The engine has a version constant, `HAND_ENGINE_VERSION`.
@@ -684,6 +698,34 @@ split sensitivity.
 > so files carrying stale hand tags can be detected and re-analysed. A stale
 > saved hand map keeps the notes the user moved by hand (`handsToRestore`);
 > only the computed ones are worked out again.
+
+## Trained hand model
+
+`src/utils/handModel.ts` is a small bidirectional recurrent network (GRU, 2
+layers, 64 hidden, 22 inputs per note, about 120,000 weights) that reads a
+one-stream piano part note by note, forwards and backwards, and gives each
+note a hand and a confidence. It runs after `assignHands`'s dividing line
+(`setSecondHandReader` in `handAssignment.ts`) and sees what the engine thinks
+of every note (`handModelFeatures.ts`), so it corrects the rules rather than
+replacing them. Staves from a notation export are never re-read.
+
+- **Weights** ship in `src/utils/handModelWeights.ts` (half precision, base64,
+  about 312 KB) and run in plain TypeScript: no download, no native module, the
+  same result on every system. The model's name is part of every cache key, so
+  a new model reads afresh.
+- **Training** happens offline on the developer's machine (PyTorch scripts,
+  not in the repo) on PDMX solo-piano scores marked public domain or CC0, two
+  staves flattened into one track and made as messy as real MIDI files. See
+  `THIRD_PARTY_LICENSES.md` → *Hand reader training data*. On music it never
+  learned from (578,205 notes) it puts 96.7 % of notes in the right hand,
+  against 90.5 % for the rules alone.
+- **Speed:** a long song takes too long to read on every open, so every
+  reading is cached (`handReadCache.ts`, saved with the settings) and the
+  Library is read once in the background a few seconds after start
+  (`practice/handPrescan.ts`, one song at a time in a worker, pausing while a
+  song plays).
+- **Where it's unsure** feeds the Lesson arranger: the least sure places
+  (`handCheck.ts`) are the passages the player is asked to check.
 
 ---
 
@@ -748,6 +790,91 @@ A `disposed` flag set by the effect's cleanup stops a setup that finishes
 after its cleanup — which React's development double-run produces — from
 building a second, invisible roll; the cleanup also removes the window key
 listener.
+
+---
+
+## Practice mode
+
+`src/practice/practiceMode.ts` turns the open song into a practice screen and
+back. Going in saves every track's mute / eye / lights, the keyboard size, the
+panels, tempo and key; leaving restores them exactly. Nothing in practice mode
+writes to the song: tempo, key, *Hands apart*, *Octave in* and the mix are
+practice-only state.
+
+The pieces, each in its own file with a small zustand store where the UI needs
+one:
+
+- **Listening** (`listen.ts`, `matcher.ts`): every key pressed is placed in the
+  song at the moment the music had reached and paired with the nearest unpaired
+  note of the same pitch close enough in time; otherwise it's extra, and an
+  unpaired note the song has passed is missed. `matcher.ts` is pure — no store,
+  no clock — and tested on its own.
+- **Waiting** (`waiting.ts`, `StepWaiter` in `matcher.ts`): the song plays up to
+  the next notes and holds there until all of them are down, in any order.
+- **Takes, sessions and history** (`take.ts`, `session.ts`,
+  `electron/practiceHistory.ts`): a take runs from Play (or a jump, or a loop
+  round) to a stop. Its numbers — never the sound — are kept per song in
+  `<userData>/practice/`, one small file per song plus an index keyed by the
+  song's place in the Library, so renames and moves in Orfeo only rewrite the
+  index. Songs moved outside Orfeo are found again by their notes
+  (`electron/movedSongs.ts`, `utils/songIdentity.ts`).
+- **Review and progress** (`review.ts`, `progress.ts`, `SessionPanel.tsx`): read
+  only from what history already keeps. Progress compares like with like —
+  the same way of playing, hand, level and waiting.
+- **Lighted keyboards** (`practiceLights.ts`): in practice mode only the
+  player's notes light, a moment early; outside it the keys show the song as it
+  sounds (`hooks/keyLightsOutput.ts`).
+- **Keyboards shorter than the song** (`keyboardReach.ts`): notes past the ends
+  are counted and never waited for, or moved an octave in.
+
+A song is a **lesson** when its piano is two tracks, one per hand, and the hands
+carry the approved mark (`ORFEO_HANDS_APPROVED`, `utils/handMetadata.ts`). `currentSongPractice()` reads that state;
+`scanReady.ts` and `sameSong.ts` fill the practice queue with one version of
+each ready song.
+
+---
+
+## Lesson arranger and lesson versions
+
+`src/components/LessonArranger/` is the UI; the decisions are pure functions in
+`src/practice/lessonArranger.ts` (which step a song needs, and the song as it
+would be after step 1's choices). The steps: the piano part (which tracks, a
+sound fixed, tracks joined), the hands (`arrangerHands.ts`: the least sure
+places, looped one by one on the main piano roll), listening through
+(`listenThrough.ts`), and Ready.
+
+- **Originals are never changed.** Everything saves through the same
+  `_ORFEO_vN` path as the Note Editor.
+- **Arranged versions** (`arranger.ts`, `arrangeSong.ts`, `rebuildSave.ts`):
+  *Simple piano* and *Melody on top* are rebuilt from the band, always from the
+  original, and saved as their own lesson files marked with `ORFEO_ARRANGED`.
+  `songVersions.ts` switches between versions in practice mode, keeping the
+  place by bar. A song whose playing tracks are all piano (`pianoAlone`) offers
+  no arranged versions: they're arranged from other instruments.
+- **Checks before a lesson** (`songCheck.ts`, `timingCheck.ts`): plain rules a
+  musician would use (duplicate tracks, impossible re-strikes, chopped notes, a
+  drifting tempo, a wrong metre). None blocks practising.
+- **Edit the lesson** (`lessonEdit.ts`, `NoteEditor/LessonEditSection.tsx`):
+  notes, hands, fingering, tempo and key in one place; Save makes one new
+  version that is still a lesson, Cancel puts everything back.
+
+---
+
+## Score and fingering
+
+- **MIDI to score** (`src/notation/score.ts`): note places are read in beats, so
+  tempo changes don't matter; swing written straight, triplets, held notes as a
+  second voice, and *As written* / *Simplified* quantising. Pure and tested.
+- **Drawing** (`src/notation/draw.ts`, VexFlow): one system per line, both
+  hands braced. `fitPage` gives each line only the room its own notes need and
+  scales the page to fit. A chord's finger numbers stand in one row above (right
+  hand) or below (left hand) the notes.
+- **Fingering** (`src/utils/fingering.ts`): the player's numbers are saved in
+  the song as `ORFEO_FINGERS` without making a new version. **Suggested
+  fingering** (`practice/suggestFingering.ts`, off by default) is a
+  shortest-path search over every possible finger per note, weighted by the
+  ergonomic rules of Parncutt et al. (1997); suggestions are never saved and
+  always lose to the player's own numbers.
 
 ---
 
