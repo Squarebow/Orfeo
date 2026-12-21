@@ -1618,8 +1618,8 @@ async function restoreLibraryPrefs() {
     if (typeof prefs.masterCompPreset === 'number') store.setMasterCompPreset(prefs.masterCompPreset)
     if (typeof prefs.autoLevelOnLoad === 'boolean') store.setAutoLevelOnLoad(prefs.autoLevelOnLoad)
     if (prefs.audioEngine === 'samples') store.setAudioEngine('samples')
-    // Native (beta) is Windows-only; elsewhere fall back to Samples
-    if (prefs.audioEngine === 'native') store.setAudioEngine(navigator.userAgent.includes('Windows') ? 'native' : 'samples')
+    // Native (beta) runs on Windows and Linux; elsewhere fall back to Samples
+    if (prefs.audioEngine === 'native') store.setAudioEngine(/Windows|Linux/.test(navigator.userAgent) ? 'native' : 'samples')
     applySamplesIntroducedPref(prefs, store)
     if (typeof prefs.showBarNumbers === 'boolean') store.setShowBarNumbers(prefs.showBarNumbers)
     if (typeof prefs.noteEditorEnabled === 'boolean') store.setNoteEditorEnabled(prefs.noteEditorEnabled)

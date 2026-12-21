@@ -14,8 +14,8 @@ import { useNativeAudio, stopNative } from '../../../audio/nativeClient'
 import { setLowLatency } from '../../../audio/useNativeEngine'
 import { useMidiSettings } from '../../../store/midiSettings'
 
-// Native engine (beta): Windows only for now
-export const NATIVE_AVAILABLE = navigator.userAgent.includes('Windows')
+// Native engine (beta): Windows, and Linux (CPAL: PulseAudio/PipeWire, ALSA, or JACK via ORFEO_AUDIO_HOST=jack)
+export const NATIVE_AVAILABLE = /Windows|Linux/.test(navigator.userAgent)
 
 function SoundEngineControl() {
   const audioEngine = useStore((s) => s.audioEngine)
