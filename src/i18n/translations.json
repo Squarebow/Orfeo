@@ -1,74 +1,82 @@
 {
   "de": {
     "percent": 0,
-    "total": 1748,
-    "translated": 1,
-    "fuzzy": 1364,
+    "total": 2478,
+    "translated": 0,
+    "fuzzy": 1333,
     "readySince": null,
-    "lastChange": "2026-11-20T23:04:25.164180+01:00"
+    "lastChange": "2026-12-21T09:35:06.402164+01:00"
   },
   "es": {
-    "percent": 0,
-    "total": 1748,
-    "translated": 1,
-    "fuzzy": 1364,
+    "percent": 7,
+    "total": 2478,
+    "translated": 197,
+    "fuzzy": 1334,
     "readySince": null,
-    "lastChange": "2026-11-23T23:35:22.610866+01:00"
+    "lastChange": "2026-12-21T09:35:07.782519+01:00"
   },
   "fr": {
-    "percent": 0,
-    "total": 1748,
-    "translated": 1,
-    "fuzzy": 1364,
-    "readySince": null,
-    "lastChange": "2026-11-20T23:04:26.354005+01:00"
+    "percent": 79,
+    "total": 2478,
+    "translated": 1972,
+    "fuzzy": 0,
+    "readySince": "2026-12-18",
+    "lastChange": "2026-12-21T09:35:09.390201+01:00"
+  },
+  "it": {
+    "percent": 79,
+    "total": 2478,
+    "translated": 1972,
+    "fuzzy": 0,
+    "readySince": "2026-12-08",
+    "lastChange": "2026-12-21T09:35:10.887590+01:00"
   },
   "pl": {
     "percent": 0,
-    "total": 1748,
-    "translated": 1,
-    "fuzzy": 1364,
+    "total": 2478,
+    "translated": 0,
+    "fuzzy": 1333,
     "readySince": null,
-    "lastChange": "2026-11-20T23:04:27.072097+01:00"
+    "lastChange": "2026-12-21T09:35:12.306062+01:00"
   },
   "pt": {
     "percent": 0,
-    "total": 1748,
-    "translated": 10,
-    "fuzzy": 1599,
+    "total": 2478,
+    "translated": 9,
+    "fuzzy": 1558,
     "readySince": null,
-    "lastChange": "2026-11-20T23:04:27.764039+01:00"
+    "lastChange": "2026-12-21T09:35:13.984626+01:00"
   },
   "ru": {
     "percent": 0,
-    "total": 1748,
-    "translated": 1,
-    "fuzzy": 1364,
+    "total": 2478,
+    "translated": 0,
+    "fuzzy": 1333,
     "readySince": null,
-    "lastChange": "2026-11-21T19:10:38.276518+01:00"
+    "lastChange": "2026-12-21T09:35:16.371262+01:00"
   },
   "sl": {
-    "percent": 2,
-    "total": 1748,
-    "translated": 42,
+    "percent": 1,
+    "total": 2478,
+    "translated": 41,
     "fuzzy": 0,
     "readySince": null,
-    "lastChange": "2026-11-20T23:04:28.930185+01:00"
+    "lastChange": "2026-12-21T09:35:17.704448+01:00"
   },
   "tr": {
     "percent": 0,
-    "total": 1748,
+    "total": 2478,
     "translated": 0,
     "fuzzy": 0,
     "readySince": null,
-    "lastChange": "2026-11-29T15:54:48.055296+01:00"
+    "lastChange": "2026-12-21T09:35:19.051264+01:00"
   },
   "zh_Hans": {
-    "percent": 4,
-    "total": 1748,
-    "translated": 73,
-    "fuzzy": 1675,
-    "readySince": null,
-    "lastChange": "2026-11-29T15:29:28.126089+01:00"
+    "percent": 99,
+    "total": 2478,
+    "translated": 2477,
+    "fuzzy": 0,
+    "readySince": "2026-12-13",
+    "lastChange": "2026-12-21T09:35:20.690823+01:00"
   }
 }
