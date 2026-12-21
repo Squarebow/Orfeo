@@ -66,7 +66,8 @@ function reach(bars: ScoreBar[], hand: 'L' | 'R', line: ScoreBar[], finger: numb
       const beamed = !second && (ev.len <= 9 && Math.abs(hi + lo) < 40)
       let a = Math.max(hi + 5, stemUp || beamed ? hi + STEM : 0) - STAFF / 2
       let b = Math.max(-lo + 5, stemUp && !beamed ? 0 : -lo + STEM) - STAFF / 2
-      const n = finger ? ev.fingers?.filter(Boolean).length ?? 0 : 0
+      // a chord's finger numbers stand in one row (drawSystem)
+      const n = finger && ev.fingers?.some(Boolean) ? 1 : 0
       if (n && hand === 'R') a = Math.max(a, 8) + n * finger + 12   // a little air under the first number
       if (n && hand === 'L') b = Math.max(b, 8) + n * finger + 8
       if (ev.triplet !== undefined) { if (stemUp) a = Math.max(a, 0) + 14; else b = Math.max(b, 0) + 14 }
@@ -198,18 +199,18 @@ export function drawSystem(el: HTMLDivElement, bars: ScoreBar[], opts: {
           else if (ev.keys) note = new StaveNote({ keys: ev.keys.map(k => spell(k, opts.fifths)), duration: d, dots, clef, ...(stem !== undefined ? { stemDirection: stem } : { autoStem: true }) })
           else note = new StaveNote({ keys: [clef === 'treble' ? (v === 2 ? 'e/4' : 'b/4') : (v === 2 ? 'f/2' : 'd/3')], duration: d + 'r', dots, clef, alignCenter: ev.len === bar.units && bar.units !== 48 })
           if (dots && !ev.ghost) Dot.buildAndAttach([note as StaveNote], { all: true })
-          // the fingering: above the right hand's notes, below the left's, one
-          // number per key (a chord's stack low to high); the player's own in
-          // bold, a suggestion (Orfeo's) lighter, grey and in italics
+          // the fingering: above the right hand's notes, below the left's. A
+          // chord's numbers stand side by side in one row, lowest key first
+          // (21. 12., the user: stacked one above another they took so much room
+          // that the whole score shrank). The player's own in bold; a chord
+          // only Orfeo suggested, lighter, grey and in italics
           if (opts.fingering !== false && ev.fingers && !ev.ghost) {
             const size = fingerSize(opts.textScale ?? 1)
-            const order = ev.fingers.map((f, k) => ({ f, k })).filter(x => x.f)
-            // each number stacks further from the note: low to high above the right
-            // hand (the top key's number on top), high to low below the left
-            if (hand === 'L') order.reverse()
-            for (const { f } of order) {
-              const suggested = f! > SUGGESTED_FINGER
-              const mark = new Annotation(String(suggested ? f! - SUGGESTED_FINGER : f))
+            const fs = ev.fingers.filter(Boolean) as number[]
+            if (fs.length) {
+              const suggested = fs.every(f => f > SUGGESTED_FINGER)
+              const text = fs.map(f => String(f > SUGGESTED_FINGER ? f - SUGGESTED_FINGER : f)).join('')
+              const mark = new Annotation(text)
                 .setVerticalJustification(hand === 'R' ? Annotation.VerticalJustify.TOP : Annotation.VerticalJustify.BOTTOM)
               mark.setFont(opts.font, size, suggested ? 'normal' : 'bold', suggested ? 'italic' : 'normal')
               if (suggested) mark.setStyle({ fillStyle: '#5c5c66', strokeStyle: '#5c5c66' })
