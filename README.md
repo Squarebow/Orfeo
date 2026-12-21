@@ -16,7 +16,9 @@ Orfeo is free. If it helps your playing, you can support it on [Ko-fi](https://k
 Orfeo is a free, open-source, cross-platform desktop app that turns MIDI files into an
 interactive piano lesson: notes fall onto a virtual keyboard in real time, keys
 light up as they play, and you can slow down, loop, transpose, and explore any
-passage at your own pace. Real-time chord detection, hand-coloured keys,
+passage at your own pace. In practice mode you play the piano part on your own USB
+keyboard while Orfeo plays the band, waits for you if you like, and shows you
+afterwards how it went. Real-time chord detection, hand-coloured keys,
 interactive chord and scale explorers, a full mixer, and per-note editing — with
 a piano roll that looks like it was built this decade.
 
