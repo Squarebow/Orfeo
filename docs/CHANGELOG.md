@@ -13,6 +13,9 @@
 ### Changed
 - **Dark is easier to read.** The small grey text and red warning words are brighter, and so are the bar and octave lines and the thin left/right hand edge on each note (asked for in #64).
 
+### Fixed
+- **The Latency row in Settings › Audio stayed at "—"** on systems where the Native engine's delay shifts by a fraction of a millisecond from moment to moment, as it does on Mac and Linux. It now shows a steady figure, and still updates when the delay really changes. A first step towards the Native engine on Linux ([#68](https://github.com/Squarebow/Orfeo/pull/68), thanks to Giang Ng (giang17)).
+
 ## [2.0] — 21. 12. 2026 — Practice mode
 
 **In short**
