@@ -26,7 +26,19 @@ export interface ThemeBase {
   quiet: string   // labels and details
   acc: string     // highlights, also as text
   fill?: string   // filled buttons, when the accent is too dark for them (Light)
-  borders2_0?: boolean  // keep 2.0's thin, dark borders around elements (Dark, by the user's choice 22. 12.)
+  borders2_0?: boolean  // keep 2.0's soft lines between things (Dark, the user's choice 22. 12.); framed elements get the soft edge in every theme
+}
+
+/** Soft edges (22. 12., the user's choice): every element framed by a neutral line gets a soft halo
+ *  instead of a hard line. The halo is the theme's text colour, blurred; `peak` is how strong it is
+ *  right at the element's edge (a blur of 5 px with 0.5 px spread), which is where it's measured. */
+export const EDGE = { blur: 5, spread: 0.5, peak: 0.58 }
+/** The halo colour (with its strength) whose edge reaches `min` contrast on every ground */
+export function edgeGlow(colour: string, grounds: string[], min: number): string {
+  for (let a = 0.1; a <= 1.0001; a += 0.01) {
+    if (grounds.every(g => contrast(over(colour, g, Math.min(1, a) * EDGE.peak), g) >= min + 0.05)) return alpha(colour, Math.min(1, a))
+  }
+  return alpha(colour, 1)
 }
 
 /** The border tokens that `borders2_0` leaves to index.css (2.0's values) */
@@ -122,9 +134,13 @@ function themeTokensAll(c: ThemeBase): Record<string, string> {
     '--state-hover-bg': d.hv, '--state-active-bg': d.hv, '--state-hover-bg-inner': mix(d.sf, d.hv, 0.5),
     '--state-selected-bg': d.tint, '--state-disabled': mix(d.sf, d.line, 0.4),
     '--state-hover-overlay-white': alpha(far, 0.05), '--state-row-hover-overlay': alpha(far, 0.03),
+    // soft edges: the halo around framed elements (3:1 at its edge), a little stronger on hover
+    '--edge-glow': edgeGlow(d.text, [d.bg, d.sf, d.tile, d.rowb, d.hv], 3),
+    '--edge-glow-hover': edgeGlow(d.strong, [d.bg, d.sf, d.tile, d.rowb, d.hv], 4),
     // lines
-    '--border': d.div, '--border2': d.line, '--border-row': mix(d.sf, d.div, 0.5),
-    '--border-popup': d.line, '--border-popover': d.line, '--state-hover-border': mix(d.line, d.text, 0.35),
+    // the lines left between things are soft (framed elements get the halo instead)
+    '--border': mix(d.sf, d.line, 0.25), '--border2': mix(d.sf, d.line, 0.32), '--border-row': mix(d.sf, d.line, 0.18),
+    '--border-popup': mix(d.sf, d.line, 0.4), '--border-popover': mix(d.sf, d.line, 0.4), '--state-hover-border': mix(d.sf, d.line, 0.55),
     '--topbar-timesig-divider': d.line, '--drag-handle-dot': d.line, '--text-chord-placeholder': d.div,
     // text
     '--text-default': d.text, '--text-standard': d.text, '--text-pill-hover': d.text, '--text-list-hover': d.text,
@@ -143,7 +159,7 @@ function themeTokensAll(c: ThemeBase): Record<string, string> {
     '--icon-faint': soft(d.quiet, 0.45, 3),
     '--text-tooltip-secondary': soft(d.text, 0.65, 4.5),
     // accent
-    '--text-amber': d.acc, '--accent-fill': d.fill,
+    '--text-amber': d.acc, '--accent-fill': d.fill, '--accent-mark': dark ? d.fill : d.acc,
     // Light's bright amber buttons get a deep amber edge: bright amber alone is only 2:1 on white
     '--accent-fill-edge': c.fill ? d.acc : 'transparent', '--text-on-fill': d.fillon, '--text-on-amber': d.fillon, '--text-near-black': d.fillon,
     '--accent-amber-hover': dark ? mix(d.acc, '#ffffff', 0.3) : mix(d.acc, '#000000', 0.2),

@@ -413,6 +413,7 @@ button, input, select, textarea {
    --text-amber, which on Light is a deep amber for words) and their words
    --text-on-fill. ─────────────────────────────────────────────────────── */
 --accent-fill: #e8a027;
+--accent-mark: #e8a027;          /* amber marks without words (slider circles, volume bars, progress bars, dots): bright, deep amber in Light */
 --accent-fill-edge: transparent;  /* Light: deep amber, drawn inside filled amber buttons */
 --status-error-fill: #c0392b;    /* red buttons with white words — the same in every theme */
 --icon-faint: #303048;           /* the unstarred favourite star on every Library row */
@@ -557,7 +558,7 @@ button, input, select, textarea {
   height: 12px;
   margin-top: -4px;
   border-radius: 50%;
-  background: var(--accent-fill);
+  background: var(--accent-mark);
   border: none;
   cursor: pointer;
 }
@@ -677,7 +678,7 @@ body {
   width: 12px;
   height: 12px;
   border-radius: 50%;
-  background: var(--accent-fill);
+  background: var(--accent-mark);
   cursor: pointer;
   transition: transform 0.1s;
   border: 2px solid var(--slider-thumb-edge);
@@ -768,3 +769,26 @@ textarea:focus-visible,
 /* Filled amber buttons: an inner edge (no layout change) that only Light colours in */
 /* (anything with words or an icon inside; empty bars and dots stay plain) */
 [style*="background: var(--accent-fill)"]:not(:empty) { box-shadow: inset 0 0 0 1px var(--accent-fill-edge); }
+
+/* ── Soft edges (all three themes; not the "2.0 as released" preview) ─────────
+   An element framed by a neutral 1 px line gets a soft halo in the theme's text
+   colour instead of the hard line: light in Dark and Medium grey, dark in Light.
+   Matched on the inline style, so it reaches every panel, card, field and button
+   without touching each one; an element that draws its own shadow keeps its
+   (soft) line. Halo colours and their contrast: theme/themes.ts EDGE / edgeGlow. */
+html:not([data-theme="today"]) :is(
+  [style*="border: 1px solid var(--border2)"], [style*="border: 1px solid var(--border)"],
+  [style*="border: 1px solid var(--border-row)"], [style*="border: 1px solid var(--border-popup)"],
+  [style*="border: 1px solid var(--border-popover)"], [style*="border: 1px solid var(--state-hover-bg)"],
+  [style*="border: 1px solid var(--drag-handle-dot)"], [style*="border: 1px solid var(--text-inactive)"],
+  /* after a hover the browser writes the edge as its own colour */
+  [style*="border-color: var(--border2)"], [style*="border-color: var(--border)"],
+  [style*="border-color: var(--state-hover-bg)"], [style*="border-color: var(--text-inactive)"]
+):is(:not([style*="box-shadow"]), [style*="box-shadow: none"]) {
+  border-color: transparent !important;
+  box-shadow: 0 0 5px 0.5px var(--edge-glow) !important;
+}
+html:not([data-theme="today"]) :is([style*="border: 1px solid var(--state-hover-border)"], [style*="border-color: var(--state-hover-border)"]):is(:not([style*="box-shadow"]), [style*="box-shadow: none"]) {
+  border-color: transparent !important;
+  box-shadow: 0 0 5px 0.5px var(--edge-glow-hover) !important;
+}

@@ -217,7 +217,7 @@ function TranslationsControl() {
         <div key={r.code} style={{ display: 'grid', gridTemplateColumns: COLUMNS, columnGap: 10, alignItems: 'center', padding: '8px 0', borderTop: '1px solid var(--border-row)' }}>
           <button onClick={() => open(`${WEBLATE}${r.code}/`)} style={{ ...linkBtn, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{languageName(r.code)} ↗</button>
           <div style={{ position: 'relative', height: 8, borderRadius: 4, background: 'var(--border)' }}>
-            <div style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: `${Math.min(100, r.percent)}%`, borderRadius: 4, background: r.ready ? 'var(--accent-fill)' : 'var(--text-inactive)' }} />
+            <div style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: `${Math.min(100, r.percent)}%`, borderRadius: 4, background: r.ready ? 'var(--accent-mark)' : 'var(--text-inactive)' }} />
             <div style={{ position: 'absolute', left: `${READY_SHARE * 100}%`, top: -4, bottom: -4, width: 2, background: 'var(--text-default)', opacity: 0.55 }} />
           </div>
           <div style={{ textAlign: 'right', fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--text-default)' }}>{r.percent} %</div>

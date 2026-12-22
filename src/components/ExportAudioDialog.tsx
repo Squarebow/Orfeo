@@ -182,7 +182,7 @@ export default function ExportAudioDialog({ path, name, onClose }: { path: strin
           <div style={{ marginTop: 14 }}>
             <div style={{ fontSize: 10, color: 'var(--text-muted)', marginBottom: 5, fontFamily: 'var(--font-ui)' }}>{stageText}</div>
             <div style={{ height: 4, borderRadius: 2, background: 'var(--bg-tile)', overflow: 'hidden' }}>
-              <div style={{ height: '100%', width: `${Math.round(phase.p * 100)}%`, background: 'var(--accent-fill)', transition: 'width 0.15s' }} />
+              <div style={{ height: '100%', width: `${Math.round(phase.p * 100)}%`, background: 'var(--accent-mark)', transition: 'width 0.15s' }} />
             </div>
           </div>
         )}

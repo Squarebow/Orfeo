@@ -812,7 +812,7 @@ function IBtn({ children, onClick, active, changed, faded, title, description, a
       onMouseLeave={e => { e.currentTarget.style.color = active ? activeColor : inactiveColor }}
     >
       {children}
-      {changed && <span aria-hidden="true" style={{ position: 'absolute', top: 1, right: 1, width: 5, height: 5, borderRadius: '50%', background: 'var(--accent-fill)' }} />}
+      {changed && <span aria-hidden="true" style={{ position: 'absolute', top: 1, right: 1, width: 5, height: 5, borderRadius: '50%', background: 'var(--accent-mark)' }} />}
     </button>
   )
   // oneLine tooltips take a single string — description is the more useful
@@ -842,7 +842,7 @@ function UnsavedTracksLine() {
   if (!count) return null
   return (
     <div style={{ flexShrink: 0, display: 'grid', gridTemplateColumns: 'auto minmax(0, 1fr)', columnGap: 7, alignItems: 'baseline', padding: '7px 14px 8px', borderTop: '1px solid var(--border)', fontSize: 10, lineHeight: 1.45, color: 'var(--text-muted)', fontFamily: 'var(--font-ui)' }}>
-      <span aria-hidden="true" style={{ width: 5, height: 5, borderRadius: '50%', background: 'var(--accent-fill)', alignSelf: 'center' }} />
+      <span aria-hidden="true" style={{ width: 5, height: 5, borderRadius: '50%', background: 'var(--accent-mark)', alignSelf: 'center' }} />
       <span>
         {count === 1 ? t`You've made 1 change.` : t`You've made ${count} changes.`}{' '}
         <button disabled={saving} onClick={async () => { setSaving(true); try { await saveTrackFlags() } finally { setSaving(false) } }}

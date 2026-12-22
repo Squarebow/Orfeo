@@ -562,7 +562,7 @@ export default function MasterStrip() {
             position: 'absolute', top: 2,
             left: vuDisplayMode === 'wave' ? 13 : 2,
             width: 9, height: 9,
-            background: 'var(--accent-fill)', borderRadius: '50%',
+            background: 'var(--accent-mark)', borderRadius: '50%',
             transition: 'left 0.15s',
           }} />
         </div>

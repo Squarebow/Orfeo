@@ -551,7 +551,7 @@ export function RollZoomStepper() {
       <div style={{ flex: 1, position: 'relative', height: 4, background: 'var(--border)', borderRadius: 2 }}>
         <div style={{
           position: 'absolute', left: 0, top: 0, height: '100%', borderRadius: 2,
-          background: 'var(--accent-fill)',
+          background: 'var(--accent-mark)',
           width: `${(ZOOM_STEPS.indexOf(zoomLevel) / (ZOOM_STEPS.length - 1)) * 100}%`,
           transition: 'width 0.12s',
         }} />
@@ -563,7 +563,7 @@ export function RollZoomStepper() {
               left: `${(i / (ZOOM_STEPS.length - 1)) * 100}%`,
               top: '50%', transform: 'translate(-50%, -50%)',
               width: 10, height: 10, borderRadius: '50%',
-              background: zoomLevel === step ? 'var(--accent-fill)' : 'var(--state-hover-bg)',
+              background: zoomLevel === step ? 'var(--accent-mark)' : 'var(--state-hover-bg)',
               border: `1.5px solid ${zoomLevel === step ? 'var(--text-amber)' : 'var(--text-muted)'}`,
               cursor: 'pointer', padding: 0, transition: 'all 0.12s',
             }} />
@@ -665,7 +665,7 @@ export function UpdateButton({ placement = 'left', showStatus = true }: { placem
             style={{
               position: 'absolute', top: 1, right: 0,
               width: 6, height: 6, borderRadius: '50%',
-              background: 'var(--accent-fill)',
+              background: 'var(--accent-mark)',
             }}
           />
         )}
