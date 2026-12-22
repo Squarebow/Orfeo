@@ -292,6 +292,13 @@ channel set to the wrong instrument for the rest of the session.
   (`armStart`), so the first note is exactly one beat after the last click.
 - **Keyboard:** Windows MIDI ports are usually single-client, so the renderer
   keeps Web MIDI (all MIDI Keyboard settings apply) and forwards live keys.
+- **JACK (Linux):** Settings › Audio › Output (`nativeOutput`) starts the engine
+  with `jack`; `cpal_driver.rs` then plays into a running JACK server, or through
+  the system output when none answers or the server stops (`Status.onJack` tells
+  which). The server sets the block size, so there's no buffer step-up and
+  Shared ↔ Exclusive changes nothing: the stream, and connections made by hand,
+  stay. CPAL names the client `cpal_client_<pid>_out`. `ORFEO_AUDIO_HOST=jack` or
+  `alsa` forces a host, for testing.
 - **Switching away** awaits `stopNative()` — an exclusive stream must be
   released before a Web Audio engine can open the device.
 - **Tests:** `native/orfeo-audio` has `orfeo-selftest` (21 numeric checks on
