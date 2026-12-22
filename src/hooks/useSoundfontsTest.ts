@@ -1,5 +1,5 @@
 import { useStore } from '../store'
-import { useSoundfontState, startSamples, chooseSamplesFromQuick, withDownloadProgress } from './useSoundfonts'
+import { useSoundfontState, startSamples, chooseSamplesFromQuick, withDownloadProgress, steadyLatencySec } from './useSoundfonts'
 
 export async function runSoundfontsTestAsync(): Promise<number> {
   console.group('[useSoundfonts] self-check')
@@ -29,6 +29,12 @@ export async function runSoundfontsTestAsync(): Promise<number> {
   check(downloads.a === 0.5 && downloads.b === 0.2, 'separate progress')
   downloads = withDownloadProgress(downloads, 'a', 1)
   check(downloads.a === undefined && downloads.b === 0.2, 'one finishing leaves the other')
+
+  // Native's delay, measured per block: jitter keeps the figure, a real change shows
+  check(steadyLatencySec(0, 0.0052) === 0.0052, 'first measurement shows')
+  check(steadyLatencySec(0.01049, 0.01051) === 0.01049, 'jitter around half a ms keeps the figure')
+  check(steadyLatencySec(0.0052, 0.0107) === 0.0107, 'a new buffer size shows')
+  check(steadyLatencySec(0.0052, 0) === 0, 'engine stopped: no figure')
 
   console.log(`useSoundfonts: ${pass} passed, ${fail} failed`)
   console.groupEnd()
