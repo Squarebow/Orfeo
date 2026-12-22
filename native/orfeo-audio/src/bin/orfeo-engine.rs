@@ -1,6 +1,6 @@
 //! Headless test driver for the engine core.
 //!
-//!   orfeo-engine <song.mid> --fluid DIR --sf2 PATH [--sf2 PATH2] [--mode exclusive|shared]
+//!   orfeo-engine <song.mid> --fluid DIR --sf2 PATH [--sf2 PATH2] [--mode exclusive|shared] [--jack]
 //!                [--seconds N] [--seek S] [--tempo RATIO] [--transpose N] [--midi] [--auto]
 //!
 //! --midi  plays every connected MIDI keyboard live over the song
@@ -15,7 +15,7 @@ fn main() {
     let a: Vec<String> = std::env::args().skip(1).collect();
     let mut song_path = None;
     let (mut fluid, mut sf2s) = (PathBuf::from("."), Vec::new());
-    let (mut mode, mut seconds, mut seek, mut tempo, mut transpose, mut midi, mut auto) = (OutputMode::Exclusive, 20u64, 0f64, 1f64, 0i32, false, false);
+    let (mut mode, mut seconds, mut seek, mut tempo, mut transpose, mut midi, mut auto, mut jack) = (OutputMode::Exclusive, 20u64, 0f64, 1f64, 0i32, false, false, false);
     let mut i = 0;
     while i < a.len() {
         let next = |i: &mut usize| { *i += 1; a.get(*i).cloned().unwrap_or_default() };
@@ -29,12 +29,13 @@ fn main() {
             "--transpose" => transpose = next(&mut i).parse().unwrap_or(0),
             "--midi" => midi = true,
             "--auto" => auto = true,
+            "--jack" => jack = true,
             s => song_path = Some(s.to_string()),
         }
         i += 1;
     }
 
-    let engine = match Engine::start(EngineConfig { fluid_dir: fluid, soundfonts: sf2s, mode, midi_inputs: midi }) {
+    let engine = match Engine::start(EngineConfig { fluid_dir: fluid, soundfonts: sf2s, mode, jack, midi_inputs: midi }) {
         Ok(e) => e,
         Err(e) => { eprintln!("engine failed to start: {e}"); std::process::exit(1) }
     };

@@ -25,6 +25,9 @@ pub struct EngineConfig {
     /// Loaded in order; later sets win for presets they have (layering)
     pub soundfonts: Vec<PathBuf>,
     pub mode: OutputMode,
+    /// Linux: play into a running JACK server; the system output when none
+    /// answers (`Stats::on_jack` tells which it is). Ignored elsewhere
+    pub jack: bool,
     /// Open every MIDI input port and play it live
     pub midi_inputs: bool,
 }
@@ -85,6 +88,9 @@ pub struct Stats {
     pub late_wakeups: AtomicU32,
     pub worst_render_us: AtomicU32,
     pub reopens: AtomicU32,
+    /// Playing into a JACK server (Linux): it sets the block size, and
+    /// `OutputMode` makes no difference
+    pub on_jack: AtomicBool,
     /// Exclusive buffer step in use (0 = smallest); raised when the device can't keep up
     pub period_step: AtomicU8,
     pub live_notes: AtomicU32,
@@ -144,7 +150,7 @@ impl Engine {
         let ro = reopen.clone();
         let stop = stop_watch.clone();
         let thread = std::thread::Builder::new().name("orfeo-audio".into()).spawn(move || {
-            audio_thread(cfg.fluid_dir, cfg.soundfonts, cfg.mode, cons, live_rx, st, ready_tx, ro, stop)
+            audio_thread(cfg.fluid_dir, cfg.soundfonts, cfg.mode, cfg.jack, cons, live_rx, st, ready_tx, ro, stop)
         }).map_err(|e| e.to_string())?;
         ready_rx.recv().map_err(|_| "audio thread ended during start-up".to_string())??;
         // WASAPI needs a watcher thread to follow a new default output; the CPAL

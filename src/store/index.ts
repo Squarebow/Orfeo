@@ -34,6 +34,7 @@ import { clampLibraryWidth, LIBRARY_MIN_WIDTH } from '../utils/libraryWidth'
 import { PIANO_RANGES, viewOfRange, isPortableSize, clampOctave, type KeyView } from '../utils/keyLayout'
 import { toursFromPrefs, type TourId, type ToursSeen } from '../utils/tours'
 import { syncMutedOnRoll } from '../utils/trackShown'
+import { NATIVE_AVAILABLE } from '../utils/platform'
 
 // ── Focus mode: every track's mute + eye from just before Focus went on, so
 // the second click puts back exactly what you had. Null while Focus is off.
@@ -412,6 +413,8 @@ interface OrfeoStore {
 
   audioEngine: 'gm' | 'samples' | 'native'
   setAudioEngine: (engine: 'gm' | 'samples' | 'native') => void
+  nativeOutput: 'system' | 'jack'   // Native on Linux: the system's output, or a running JACK server
+  setNativeOutput: (output: 'system' | 'jack') => void
 
   chordPrompterEnabled: boolean
   chordPrompterOpen: boolean
@@ -1068,6 +1071,8 @@ export const useStore = create<OrfeoStore>((set, get) => ({
 
   audioEngine: 'gm',
   setAudioEngine: (audioEngine) => set({ audioEngine }),
+  nativeOutput: 'system',
+  setNativeOutput: (nativeOutput) => set({ nativeOutput }),
 
   noteEditorEnabled: true,
   setNoteEditorEnabled: (noteEditorEnabled) => set({ noteEditorEnabled }),
@@ -1618,8 +1623,10 @@ async function restoreLibraryPrefs() {
     if (typeof prefs.masterCompPreset === 'number') store.setMasterCompPreset(prefs.masterCompPreset)
     if (typeof prefs.autoLevelOnLoad === 'boolean') store.setAutoLevelOnLoad(prefs.autoLevelOnLoad)
     if (prefs.audioEngine === 'samples') store.setAudioEngine('samples')
+    // before the engine: Native starts with it
+    if (prefs.nativeOutput === 'jack') store.setNativeOutput('jack')
     // Native (beta) runs on Windows and Linux; elsewhere fall back to Samples
-    if (prefs.audioEngine === 'native') store.setAudioEngine(/Windows|Linux/.test(navigator.userAgent) ? 'native' : 'samples')
+    if (prefs.audioEngine === 'native') store.setAudioEngine(NATIVE_AVAILABLE ? 'native' : 'samples')
     applySamplesIntroducedPref(prefs, store)
     if (typeof prefs.showBarNumbers === 'boolean') store.setShowBarNumbers(prefs.showBarNumbers)
     if (typeof prefs.noteEditorEnabled === 'boolean') store.setNoteEditorEnabled(prefs.noteEditorEnabled)
@@ -1872,6 +1879,7 @@ let _prevSargam: unknown = null
 let _prevAccidentals: string | null = null
 let _prevMasterVolume: number | null = null
 let _prevAudioEngine: string | null = null
+let _prevNativeOutput: string | null = null
 let _prevShowBarNumbers: boolean | null = null
 let _prevNoteEditorEnabled:    boolean | null = null
 let _prevPracticeModeEnabled:  boolean | null = null
@@ -1968,6 +1976,7 @@ const _unsubPrefs = useStore.subscribe((state) => {
     _prevAccidentals = state.accidentals
     _prevMasterVolume = state.masterVolume
     _prevAudioEngine = state.audioEngine
+    _prevNativeOutput = state.nativeOutput
     _prevShowBarNumbers = state.showBarNumbers
     _prevNoteEditorEnabled = state.noteEditorEnabled
     _prevPracticeModeEnabled = state.practiceModeEnabled
@@ -2067,6 +2076,7 @@ const _unsubPrefs = useStore.subscribe((state) => {
     state.masterCompPreset !== _prevMasterCompPreset ||
     state.autoLevelOnLoad !== _prevAutoLevelOnLoad ||
     state.audioEngine !== _prevAudioEngine ||
+    state.nativeOutput !== _prevNativeOutput ||
     state.showBarNumbers !== _prevShowBarNumbers ||
     state.noteEditorEnabled !== _prevNoteEditorEnabled ||
     state.practiceModeEnabled !== _prevPracticeModeEnabled ||
@@ -2158,6 +2168,7 @@ const _unsubPrefs = useStore.subscribe((state) => {
     _prevAccidentals = state.accidentals
     _prevMasterVolume = state.masterVolume
     _prevAudioEngine = state.audioEngine
+    _prevNativeOutput = state.nativeOutput
     _prevShowBarNumbers = state.showBarNumbers
     _prevNoteEditorEnabled = state.noteEditorEnabled
     _prevPracticeModeEnabled = state.practiceModeEnabled
@@ -2255,6 +2266,7 @@ const _unsubPrefs = useStore.subscribe((state) => {
       masterCompPreset: state.masterCompPreset,
       autoLevelOnLoad: state.autoLevelOnLoad,
       audioEngine: state.audioEngine,
+      nativeOutput: state.nativeOutput,
       showBarNumbers: state.showBarNumbers,
       noteEditorEnabled: state.noteEditorEnabled,
       practiceModeEnabled: state.practiceModeEnabled,

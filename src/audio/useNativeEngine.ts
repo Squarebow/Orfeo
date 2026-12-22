@@ -18,6 +18,7 @@ import { volumeRatio } from './songVolume'
 import type { ControlEvent, ParsedTrack } from '../types'
 import { isShown } from '../utils/trackShown'
 import { clickBeats } from '../utils/clickBeats'
+import { IS_LINUX } from '../utils/platform'
 
 // Brings Native to the Studio engine's loudness at the same master volume.
 // Measured from the speakers at a low master volume, where neither engine's
@@ -281,9 +282,12 @@ function refillVisuals() {
 }
 
 // ── Engine lifetime ─────────────────────────────────────────────────────────
-async function startEngine() {
+/** Starts the engine, or starts it again: with another sound set or output, or
+ *  to look for a JACK server once more. The song carries on where it was. */
+export async function startEngine() {
   const paths = await window.electronAPI.nativeSoundfontPaths(useStore.getState().selectedSoundfont)
-  const ok = await startNative({ soundfonts: paths, exclusive: useMidiSettings.getState().nativeExclusive })
+  const ok = await startNative({ soundfonts: paths, exclusive: useMidiSettings.getState().nativeExclusive,
+    jack: IS_LINUX && useStore.getState().nativeOutput === 'jack' })
   if (!ok) {
     console.error('[Orfeo Native] could not start — falling back to the Samples engine:', useNativeAudio.getState().error)
     if (useStore.getState().audioEngine === 'native') useStore.getState().setAudioEngine('samples')
@@ -314,6 +318,8 @@ export function useNativeEngine() {
         if (s.audioEngine === 'native') { void startEngine(); return }
         if (p.audioEngine === 'native') { clearVisuals(); void stopNative(); return }
       }
+      // also while it's still starting: the last start wins
+      if (s.audioEngine === 'native' && s.nativeOutput !== p.nativeOutput) { void startEngine(); return }
       if (s.audioEngine !== 'native' || !isNativeRunning()) return
 
       if (s.midi !== p.midi) { sendSong(); sendSongClicks(); if (s.playbackState !== 'playing') nativeCall('seek', s.currentTime) }

@@ -16,6 +16,8 @@ pub struct StartOptions {
     /// Loaded in order; later sets win for presets they have
     pub soundfonts: Vec<String>,
     pub exclusive: bool,
+    /// Linux: play into a running JACK server, else the system output
+    pub jack: bool,
 }
 
 #[napi(object)]
@@ -24,6 +26,8 @@ pub struct Status {
     pub playing: bool,
     /// "exclusive" | "shared" | "none"
     pub mode: String,
+    /// Linux: playing into a JACK server (false when none answered)
+    pub on_jack: bool,
     pub rate: u32,
     pub period_frames: u32,
     pub buffer_frames: u32,
@@ -66,6 +70,7 @@ impl NativeEngine {
             fluid_dir: o.fluid_dir.into(),
             soundfonts: o.soundfonts.into_iter().map(Into::into).collect(),
             mode: if o.exclusive { OutputMode::Exclusive } else { OutputMode::Shared },
+            jack: o.jack,
             // Orfeo's renderer owns the keyboard (Web MIDI, its filters and
             // settings) and forwards live keys with `midi()`
             midi_inputs: false,
@@ -141,6 +146,7 @@ impl NativeEngine {
             position: s.position(),
             playing: s.playing.load(Relaxed),
             mode: match s.mode.load(Relaxed) { 0 => "exclusive", 1 => "shared", _ => "none" }.into(),
+            on_jack: s.on_jack.load(Relaxed),
             rate: s.rate.load(Relaxed),
             period_frames: s.period_frames.load(Relaxed),
             buffer_frames: s.buffer_frames.load(Relaxed),

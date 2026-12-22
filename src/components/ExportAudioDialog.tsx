@@ -16,8 +16,7 @@ import { SettingsDropdown } from './Settings/controls'
 import { useSoundfontState, allSoundfonts } from '../hooks/useSoundfonts'
 import { exportToAudio, previewExport, isOpenSong, forgetLoadedSong, ExportError, type ExportSound, type ExportFormat, type ExportStage, type ExportNote } from '../audio/exportAudio'
 import type { ExportVersion } from '../audio/exportSong'
-
-const NATIVE_AVAILABLE = navigator.userAgent.includes('Windows')
+import { NATIVE_AVAILABLE } from '../utils/platform'
 
 type Phase = { k: 'choose' } | { k: 'working'; stage: ExportStage; p: number; note?: ExportNote } | { k: 'done'; path: string } | { k: 'error'; message: string }
 // What the window says about the chosen version, and whether Export can go ahead

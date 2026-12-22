@@ -35,7 +35,7 @@ cpal = "0.18"
 
 [target.'cfg(target_os = "linux")'.dependencies]
 # jack: libjack is loaded at run time (jack-sys dynamic_loading), so the engine still
-# starts on systems without it; JACK is used only when asked for (ORFEO_AUDIO_HOST=jack)
+# starts on systems without it; JACK is used only when asked for (Settings › Audio)
 cpal = { version = "0.18", features = ["realtime-dbus", "pulseaudio", "jack"] }
 
 [target.'cfg(windows)'.dependencies]
