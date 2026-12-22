@@ -4,7 +4,7 @@ import { useStore } from '../store'
 import type { SoundfontId, SoundfontInfo } from '../types'
 import { initSamplesEngine, loadSelectedSoundfont } from './useSamplesEngine'
 import { measuredOutputLatencySec } from '../audio/engine'
-import { stopNative, useNativeAudio } from '../audio/nativeClient'
+import { stopNative } from '../audio/nativeClient'
 import { t } from '../utils/i18n'
 
 // ── Sound sets + Samples loading — one shared copy for the drawer's Quick
@@ -116,21 +116,27 @@ export function useSoundfontService() {
   }, [audioEngine])
 }
 
-// Measured output delay (s) — same short poll as before (gives up after 5 tries).
+// The delay to show: Native over CPAL (macOS, Linux) measures it per block, a
+// fraction of a ms apart each time — less than 1 ms keeps the figure still.
+export const steadyLatencySec = (shown: number, measured: number): number =>
+  shown > 0 && measured > 0 && Math.abs(measured - shown) < 0.001 ? shown : measured
+
+// Measured output delay (s) — a short poll (gives up after 5 tries). Native keeps
+// polling: its output can change at any time (exclusive ↔ shared, a new sound card).
 export function useOutputLatency(): number {
   const audioEngine = useStore((s) => s.audioEngine)
   const samplesStatus = useSoundfontState((s) => s.samplesStatus)
-  // Native: re-read whenever its output changes (exclusive ↔ shared, a new sound card)
-  const nativeOutput = useNativeAudio((s) => s.status ? `${s.status.mode}:${s.status.bufferFrames}:${s.status.rate}:${s.status.reportedLatencyMs}` : '')
   const [sec, setSec] = useState(0)
   useEffect(() => {
+    const native = audioEngine === 'native'
     let attempts = 0
-    const read = () => measuredOutputLatencySec()
     const id = setInterval(() => {
-      const v = read(); setSec(v); attempts++
+      const v = measuredOutputLatencySec()
+      if (native) { setSec((shown) => steadyLatencySec(shown, v)); return }
+      setSec(v); attempts++
       if (v > 0 || attempts >= 5) clearInterval(id)
     }, 400)
     return () => clearInterval(id)
-  }, [audioEngine, samplesStatus, nativeOutput])
+  }, [audioEngine, samplesStatus])
   return sec
 }
