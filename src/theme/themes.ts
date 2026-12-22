@@ -89,6 +89,11 @@ export function themeTokens(c: ThemeBase): Record<string, string> {
   const tintA = (a: number) => alpha(d.fill, dark ? a : Math.min(1, a * 1.5))
   const accA = (a: number) => alpha(d.acc, a)
   const shade = mix(d.bg, d.sf, 0.6)
+  // a softer accent or text that still reads: the faintest mix towards the ground that keeps `min`
+  const soft = (fg: string, want: number, min: number) => {
+    for (let a = want; a <= 1.0001; a += 0.02) { const c = over(fg, d.sf, Math.min(1, a)); if (contrast(c, d.hv) >= min + 0.05) return c }
+    return fg
+  }
   return {
     // surfaces
     '--bg': d.bg, '--bg-modal-header': d.bg, '--bg-modal': d.sf, '--bg-deep': shade,
@@ -113,21 +118,24 @@ export function themeTokens(c: ThemeBase): Record<string, string> {
     '--text-tile-subtext': d.quiet, '--text-dim-control': d.quiet, '--state-star-hover': d.quiet,
     '--text-track-count': d.quiet, '--text-track-meta': d.quiet,
     '--text-icon-inactive': mix(d.quiet, d.sf, dark ? 0.3 : 0.1), '--text-disabled-icon': mix(d.quiet, d.sf, dark ? 0.3 : 0.1),
-    '--text-tooltip-secondary': alpha(d.text, 0.65),
+    '--text-tooltip-secondary': soft(d.text, 0.65, 4.5),
     // accent
-    '--text-amber': d.acc, '--accent-fill': d.fill, '--text-on-fill': d.fillon, '--text-on-amber': d.fillon, '--text-near-black': d.fillon,
+    '--text-amber': d.acc, '--accent-fill': d.fill,
+    // Light's bright amber buttons get a deep amber edge: bright amber alone is only 2:1 on white
+    '--accent-fill-edge': c.fill ? d.acc : 'transparent', '--text-on-fill': d.fillon, '--text-on-amber': d.fillon, '--text-near-black': d.fillon,
     '--accent-amber-hover': dark ? mix(d.acc, '#ffffff', 0.3) : mix(d.acc, '#000000', 0.2),
     '--accent-amber-medium': tintA(0.133), '--accent-amber-subtle': tintA(0.03), '--accent-amber-tint-bg': tintA(0.06),
     '--accent-amber-selected-bg': tintA(0.08), '--accent-amber-active-bg': tintA(0.07), '--accent-amber-toggle-active-bg': tintA(0.1),
     '--accent-amber-strip-fill': tintA(0.15), '--accent-amber-strip-apply-bg': tintA(0.094), '--accent-amber-strip-apply-bg-hover': tintA(0.196),
-    '--accent-amber-strong': accA(0.333), '--accent-amber-dim-border': accA(0.22), '--accent-amber-bold': accA(0.6),
-    '--accent-amber-shadow': accA(0.4), '--accent-amber-active-border': accA(0.45), '--accent-amber-tooltip-text': accA(0.9),
-    '--text-amber-dimmest': accA(0.4), '--accent-amber-icon-dim': accA(0.44), '--accent-amber-strip-border': accA(0.85),
+    '--accent-amber-strong': accA(0.333), '--accent-amber-dim-border': accA(0.22), '--accent-amber-bold': soft(d.acc, 0.6, 4.5),
+    '--accent-amber-shadow': accA(0.4), '--accent-amber-active-border': accA(0.45), '--accent-amber-tooltip-text': soft(d.acc, 0.9, 4.5),
+    '--text-amber-dimmest': accA(0.4), '--accent-amber-icon-dim': soft(d.acc, 0.44, 3), '--accent-amber-strip-border': accA(0.85),
     // messages: same meaning everywhere, readable shades per theme
     '--status-success-bg': mix(d.sf, d.good, 0.1), '--status-success-border': mix(d.sf, d.good, 0.4), '--status-success-text': d.good,
     '--status-success-tint-bg': alpha(d.good, 0.13),
     '--status-error-banner-bg': mix(d.sf, d.bad, 0.1), '--status-error-banner-border': mix(d.sf, d.bad, 0.4), '--status-error-banner-text': d.bad,
     '--status-error-tint-bg': alpha(d.bad, 0.15), '--status-error-border': alpha(d.bad, 0.4),
+    '--status-error': d.bad, '--status-error-hover': d.bad, '--status-success': d.good,
     '--color-input-error': d.bad, '--status-protected': d.bad, '--status-protected-tint-bg': alpha(d.bad, 0.1),
     // Note Editor track list (green = included, blue = merged)
     '--track-included-border': mix(d.sf, d.good, 0.5), '--track-included-bg': mix(d.sf, d.good, 0.12), '--track-included-color': d.good,

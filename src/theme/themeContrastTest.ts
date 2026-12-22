@@ -35,8 +35,16 @@ export function runThemeContrastTest(): void {
     need('--text-dim-control', tk['--text-dim-control'], tinted, 4.5)
     need('--merge-badge-text', tk['--merge-badge-text'], { panel: d.sf, badge: tk['--merge-badge-bg'] }, 4.5)
     need('--text-icon-inactive (icon)', tk['--text-icon-inactive'], grounds, 3)
+    // the softer accent and text shades used as words or icons
+    need('--accent-amber-bold', tk['--accent-amber-bold'], grounds, 4.5)
+    need('--accent-amber-icon-dim (icon)', tk['--accent-amber-icon-dim'], grounds, 3)
+    need('--status-error (words)', tk['--status-error'], grounds, 4.5)
+    need('--status-success (words)', tk['--status-success'], grounds, 4.5)
+    need('--accent-fill-edge on Light', tk['--accent-fill-edge'] === 'transparent' ? d.fill : tk['--accent-fill-edge'], { floor: d.bg, panel: d.sf }, 3)
     // tooltips: words on the see-through tooltip, over the floor
     need('tooltip text', d.text, { tooltip: over(d.bg, d.sf, 0.92) }, 7)
+    need('tooltip second line', tk['--text-tooltip-secondary'], { tooltip: over(d.bg, d.sf, 0.92) }, 4.5)
+    need('tooltip amber', tk['--accent-amber-tooltip-text'], { tooltip: over(d.bg, d.sf, 0.92) }, 4.5)
   }
   // the note area: one set of lines for every theme
   for (const lane of ROLL_LANES) {

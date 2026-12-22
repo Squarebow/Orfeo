@@ -137,7 +137,7 @@ export function ConfirmDialogHost() {
                   fontSize: 'var(--text-sm)',
                   cursor: 'pointer',
                   border:      isDanger ? '1px solid var(--status-error-hover)' : isPrimary ? 'none' : isSecondary ? '1px solid var(--text-amber)' : '1px solid var(--text-inactive)',
-                  background:  isDanger ? 'var(--status-error)' : isPrimary ? 'var(--accent-fill)' : isSecondary ? 'var(--bg-modal-header)' : 'transparent',
+                  background:  isDanger ? 'var(--status-error-fill)' : isPrimary ? 'var(--accent-fill)' : isSecondary ? 'var(--bg-modal-header)' : 'transparent',
                   color:       isDanger ? '#fff' : isPrimary ? 'var(--text-on-fill)' : isSecondary ? 'var(--text-amber)' : isDestructive ? 'var(--color-input-error)' : 'var(--text-default)',
                   fontWeight:  isPrimary || isSecondary ? 600 : 400,
                   fontFamily:  'var(--font-ui)',

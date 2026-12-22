@@ -1709,7 +1709,8 @@ async function restoreLibraryPrefs() {
     if (typeof prefs.explorerPausesPlayback === 'boolean') store.setExplorerPausesPlayback(prefs.explorerPausesPlayback)
     if (typeof prefs.mutedOnRoll === 'boolean') store.setMutedOnRoll(prefs.mutedOnRoll)
     // 'warm' (an old placeholder that was never offered) reads as Dark
-    if (isThemeId(prefs.appTheme)) store.setAppTheme(prefs.appTheme)
+    // always set: after Reset the prefs have no theme, and the page started from its own copy
+    store.setAppTheme(isThemeId(prefs.appTheme) ? prefs.appTheme : 'dark')
     if (typeof prefs.fitToWindow === 'boolean') useStore.setState({ fitToWindow: prefs.fitToWindow })   // main read it at start
     if (typeof prefs.trackVuColorEnabled === 'boolean') store.setTrackVuColorEnabled(prefs.trackVuColorEnabled)
     if (typeof prefs.unsavedWarningEnabled === 'boolean') store.setUnsavedWarningEnabled(prefs.unsavedWarningEnabled)

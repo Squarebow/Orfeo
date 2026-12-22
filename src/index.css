@@ -412,6 +412,8 @@ button, input, select, textarea {
    --text-amber, which on Light is a deep amber for words) and their words
    --text-on-fill. ─────────────────────────────────────────────────────── */
 --accent-fill: #e8a027;
+--accent-fill-edge: transparent;  /* Light: deep amber, drawn inside filled amber buttons */
+--status-error-fill: #c0392b;    /* red buttons with white words — the same in every theme */
 --text-on-fill: #0d0d12;
 --strip-playhead: #e8e8e8;     /* LoopRegionStrip — the playhead line */
 --scroll-thumb: #252535;       /* scrollbars, and the scrub slider's track */
@@ -552,7 +554,7 @@ button, input, select, textarea {
   height: 12px;
   margin-top: -4px;
   border-radius: 50%;
-  background: var(--text-amber);
+  background: var(--accent-fill);
   border: none;
   cursor: pointer;
 }
@@ -759,3 +761,7 @@ textarea:focus-visible,
 .orfeo-folder-in { animation: orfeo-folder-in 0.18s ease-out }
 .orfeo-folder-out { animation: orfeo-folder-out 0.18s ease-in forwards }
 @media (prefers-reduced-motion: reduce) { .orfeo-folder-in, .orfeo-folder-out { animation: none } }
+
+/* Filled amber buttons: an inner edge (no layout change) that only Light colours in */
+/* (anything with words or an icon inside; empty bars and dots stay plain) */
+[style*="background: var(--accent-fill)"]:not(:empty) { box-shadow: inset 0 0 0 1px var(--accent-fill-edge); }

@@ -128,7 +128,7 @@ export function TapTempoPad() {
       style={{
         position: 'relative',
         width: 24, height: 24, borderRadius: '50%', border: 'none',
-        background: 'var(--status-error)', color: '#fff',
+        background: 'var(--status-error-fill)', color: '#fff',
         fontFamily: 'var(--font-mono)', fontSize: 8, fontWeight: 700, letterSpacing: '0.02em',
         cursor: disabled ? 'default' : 'pointer', opacity: disabled ? 0.4 : 1,
         boxShadow: ses ? '0 0 0 2px var(--accent-amber-strong)' : 'none',
