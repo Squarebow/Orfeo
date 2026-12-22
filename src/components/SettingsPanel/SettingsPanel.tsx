@@ -230,13 +230,13 @@ function FavouriteStar({ starred, title, onClick, onHoverChange, style }: {
         onClick={onClick}
         style={{
           background: 'none', border: 'none', cursor: 'pointer',
-          color: starred ? 'var(--text-amber)' : 'var(--state-disabled)',
+          color: starred ? 'var(--text-amber)' : 'var(--icon-faint)',
           display: 'flex', alignItems: 'center', flexShrink: 0,
           fontSize: 'var(--text-sm)', lineHeight: 1, transition: 'color 0.12s',
           ...style,
         }}
         onMouseEnter={e => { tt.onMouseEnter(); onHoverChange(true); if (!starred) e.currentTarget.style.color = 'var(--state-star-hover)' }}
-        onMouseLeave={e => { tt.onMouseLeave(); onHoverChange(false); if (!starred) e.currentTarget.style.color = 'var(--state-disabled)' }}
+        onMouseLeave={e => { tt.onMouseLeave(); onHoverChange(false); if (!starred) e.currentTarget.style.color = 'var(--icon-faint)' }}
       >★</button>
       {tt.box}
     </>

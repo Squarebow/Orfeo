@@ -799,7 +799,7 @@ export default function MasterStrip() {
         >
           <MixerKnob
             value={masterVolume} onChange={setMasterVolume}
-            accentColor="var(--text-amber)" size={202.5}
+            accentColor="var(--knob-amber)" size={202.5}
             dotCount={36} tickMajorEvery={6} tickScale={0.5} tickStrokeScale={0.5} triScale={0.5}
             onDragChange={setVolumeDragging}
           />

@@ -405,7 +405,7 @@ export default function ChannelStrip({ trackIndex, locked, isDragging, onDragSta
         }}>L</span>
         <MixerKnob
           value={pan} onChange={handlePan}
-          accentColor="var(--text-amber)" size={52}
+          accentColor="var(--knob-amber)" size={52}
           disabled={knobsDisabled} bipolar label={t`Pan`}
           title={t`Pan`} description={t`Left/right position in the stereo field`}
           disabledHint={t`Switch to the Studio or Native engine to use Pan.`}
@@ -501,14 +501,14 @@ export default function ChannelStrip({ trackIndex, locked, isDragging, onDragSta
                   <span style={{
                     position: 'absolute', right: 'calc(50% + 5px)', top: y,
                     transform: 'translateY(-50%)', whiteSpace: 'nowrap',
-                    fontSize: 9, fontFamily: 'var(--font-mono)', color,
+                    fontSize: 9, fontFamily: 'var(--font-mono)', color: 'var(--text-dim)',
                   }}>
                     −∞
                   </span>
                   <span style={{
                     position: 'absolute', left: 'calc(50% + 5px)', top: y,
                     transform: 'translateY(-50%)', whiteSpace: 'nowrap',
-                    fontSize: 9, fontFamily: 'var(--font-mono)', color,
+                    fontSize: 9, fontFamily: 'var(--font-mono)', color: 'var(--text-dim)',
                   }}>
                     dB
                   </span>

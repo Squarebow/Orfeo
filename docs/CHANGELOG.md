@@ -11,7 +11,7 @@
 - **Three themes: Dark, Medium grey and Light.** Pick one in Settings › Appearance › Theme, or in Setup. The notes, the keyboard and the dark area behind the notes look the same in every theme; only the frame around them changes. The colours were chosen to be easy to read, following the WCAG 2.2 AA contrast guidelines for words, buttons and lines.
 
 ### Changed
-- **Dark is easier to read.** Borders, the small grey text and red warning words are stronger, and so are the bar and octave lines and the thin left/right hand edge on each note (asked for in #64).
+- **Dark is easier to read.** The small grey text and red warning words are brighter, and so are the bar and octave lines and the thin left/right hand edge on each note (asked for in #64).
 
 ## [2.0] — 21. 12. 2026 — Practice mode
 

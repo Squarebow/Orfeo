@@ -2,7 +2,7 @@
 // text, quiet text and the accent ≥ 4.5:1 and main text ≥ 7:1 on every background
 // (floor, panel, tile, hover, amber-tinted), edges ≥ 3:1, words on a filled
 // button ≥ 4.5:1, messages ≥ 4.5:1, and the note area's lines ≥ 3:1.
-import { THEME_IDS, THEME_BASES, themeTokens, derive, contrast, over, ROLL_LINES } from './themes'
+import { THEME_IDS, THEME_BASES, themeTokens, derive, BORDER_TOKENS, contrast, over, ROLL_LINES } from './themes'
 
 export function runThemeContrastTest(): void {
   console.group('[themes] contrast')
@@ -11,7 +11,7 @@ export function runThemeContrastTest(): void {
   const ROLL_LANES = ['#171720', '#0d0d12']   // the note area's lanes, the same in every theme
 
   for (const id of THEME_IDS) {
-    const d = derive(THEME_BASES[id]), tk = themeTokens(THEME_BASES[id])
+    const base = THEME_BASES[id], d = derive(base), tk = themeTokens(THEME_BASES[id])
     const grounds = { floor: d.bg, panel: d.sf, tile: d.tile, hover: d.hv }
     const tinted = { ...grounds, tinted: d.tint }
     const need = (name: string, colour: string, on: Record<string, string>, min: number) => {
@@ -26,7 +26,9 @@ export function runThemeContrastTest(): void {
     need('accent', d.acc, tinted, 4.5)
     need('success', d.good, grounds, 4.5)
     need('error', d.bad, grounds, 4.5)
-    need('line', d.line, grounds, 3)
+    // Dark keeps 2.0's thin borders on purpose (the user's choice); its line colour still draws the roll's bar lines
+    if (!base.borders2_0) need('line', d.line, grounds, 3)
+    for (const k of BORDER_TOKENS) check(!base.borders2_0 || !(k in tk), `${id}: ${k} should stay as in 2.0`)
     need('words on a filled button', d.fillon, { fill: d.fill }, 4.5)
     need('chosen edge (accent)', d.acc, { floor: d.bg, panel: d.sf, tile: d.tile }, 3)
     // the tokens most text actually uses resolve to passing shades too
@@ -34,7 +36,10 @@ export function runThemeContrastTest(): void {
     need('--text-inactive', tk['--text-inactive'], tinted, 4.5)
     need('--text-dim-control', tk['--text-dim-control'], tinted, 4.5)
     need('--merge-badge-text', tk['--merge-badge-text'], { panel: d.sf, badge: tk['--merge-badge-bg'] }, 4.5)
-    need('--text-icon-inactive (icon)', tk['--text-icon-inactive'], grounds, 3)
+    need('--text-icon-inactive (M / S letters)', tk['--text-icon-inactive'], grounds, 4.5)
+    need('--icon-faint (star)', tk['--icon-faint'], grounds, 3)
+    need('amber words on a selected tile', tk['--text-amber'], Object.fromEntries(['--bg-modal', '--bg-tile', '--bg'].map(g => [g, over(tk['--accent-amber-medium'].slice(0, 7), tk[g], parseInt(tk['--accent-amber-medium'].slice(7), 16) / 255)])), 4.5)
+    need('--text-pill on its button', tk['--text-pill'], { pill: tk['--border'] ?? '#1e1e28' }, 4.5)
     // the softer accent and text shades used as words or icons
     need('--accent-amber-bold', tk['--accent-amber-bold'], grounds, 4.5)
     need('--accent-amber-icon-dim (icon)', tk['--accent-amber-icon-dim'], grounds, 3)

@@ -285,6 +285,7 @@ button, input, select, textarea {
   /* Knob accent tones — unchanged */
   --knob-chorus:     #2dd4bf;
   --knob-reverb:     #a78bfa;
+  --knob-amber:      #e8a027;   /* pan and master volume knobs — knobs keep their colours in every theme */
   --knob-tone:       #5ba0c8;
   --knob-compressor: #CB636C;  /* Orfeo's default right-hand pink — fixed, doesn't follow the user's hand colours */
 
@@ -414,6 +415,8 @@ button, input, select, textarea {
 --accent-fill: #e8a027;
 --accent-fill-edge: transparent;  /* Light: deep amber, drawn inside filled amber buttons */
 --status-error-fill: #c0392b;    /* red buttons with white words — the same in every theme */
+--icon-faint: #303048;           /* the unstarred favourite star on every Library row */
+--text-pill: #94979e;            /* words on the Explorers' unselected root buttons */
 --text-on-fill: #0d0d12;
 --strip-playhead: #e8e8e8;     /* LoopRegionStrip — the playhead line */
 --scroll-thumb: #252535;       /* scrollbars, and the scrub slider's track */

@@ -26,13 +26,18 @@ export interface ThemeBase {
   quiet: string   // labels and details
   acc: string     // highlights, also as text
   fill?: string   // filled buttons, when the accent is too dark for them (Light)
+  borders2_0?: boolean  // keep 2.0's thin, dark borders around elements (Dark, by the user's choice 22. 12.)
 }
+
+/** The border tokens that `borders2_0` leaves to index.css (2.0's values) */
+export const BORDER_TOKENS = ['--border', '--border2', '--border-row', '--border-popup', '--border-popover', '--state-hover-border', '--fader-tick-major', '--fader-tick-minor']
+const BORDER_2_0 = '#1e1e28'   // index.css --border, the ground of the Explorers' root buttons
 
 export const THEME_IDS: ThemeId[] = ['dark', 'grey', 'light']
 
 export const THEME_BASES: Record<ThemeId, ThemeBase> = {
   // Charcoal & Amber: today's colours, only the faint lines and small grey text stronger
-  dark:  { bg: '#0d0d12', sf: '#13131c', line: '#6d6d80', text: '#c6c8c8', quiet: '#94979e', acc: '#e8a027' },
+  dark:  { bg: '#0d0d12', sf: '#13131c', line: '#6d6d80', text: '#c6c8c8', quiet: '#94979e', acc: '#e8a027', borders2_0: true },
   // Graphite & Amber
   grey:  { bg: '#292929', sf: '#323232', line: '#8e8e8e', text: '#e6e6e6', quiet: '#b2b2b2', acc: '#eaa632' },
   // Paper & Deep amber: words in deep amber, filled buttons keep the bright amber
@@ -81,6 +86,13 @@ export const ROLL_LINES = { barline: '#6d6d80', octave: '#3a3a50', handEdge: '0.
 
 /** Every themed CSS variable for a theme. Tokens not listed keep index.css's value. */
 export function themeTokens(c: ThemeBase): Record<string, string> {
+  const c0 = c, all = themeTokensAll(c)
+  if (c0.borders2_0) for (const k of BORDER_TOKENS) delete all[k]
+  return all
+}
+
+function themeTokensAll(c: ThemeBase): Record<string, string> {
+  const c0 = c
   const d = derive(c), dark = isDarkTheme(c), far = dark ? '#ffffff' : '#000000'
   const blue = dark ? '#8080cc' : '#4848a0'
   const blueText = dark ? mix(blue, '#ffffff', 0.35) : '#3e3e96'   // the merged badge's words, readable on its own tint
@@ -88,6 +100,12 @@ export function themeTokens(c: ThemeBase): Record<string, string> {
   // where a faint tint on white disappears); edges, glows and words from the accent
   const tintA = (a: number) => alpha(d.fill, dark ? a : Math.min(1, a * 1.5))
   const accA = (a: number) => alpha(d.acc, a)
+  // an amber tint that amber words sit on (selected buttons, on the panel or on a tile): as strong as asked, but never so strong the words stop reading
+  const wordTint = (a: number) => {
+    let x = dark ? a : Math.min(1, a * 1.5)
+    while (x > 0.02 && Math.min(...[d.sf, d.bg, d.tile].map(g => contrast(d.acc, over(d.fill, g, x)))) < 4.7) x -= 0.005
+    return alpha(d.fill, x)
+  }
   const shade = mix(d.bg, d.sf, 0.6)
   // a softer accent or text that still reads: the faintest mix towards the ground that keeps `min`
   const soft = (fg: string, want: number, min: number) => {
@@ -114,17 +132,23 @@ export function themeTokens(c: ThemeBase): Record<string, string> {
     '--text-body': mix(d.text, d.strong, 0.35), '--text-key-label': mix(d.text, d.strong, 0.5),
     '--text-active': d.strong, '--text-primary': d.strong, '--text-bright': d.strong,
     '--text-dim': mix(d.quiet, d.text, 0.65),
+    // words on the Explorers' unselected root buttons (they sit on the divider shade)
+    '--text-pill': (() => { for (let t = 0; t <= 1.0001; t += 0.05) { const c = mix(d.quiet, d.text, t); if (contrast(c, c0.borders2_0 ? BORDER_2_0 : d.div) >= 4.6) return c } return d.text })(),
     '--text-muted': d.quiet, '--text-dimmest': d.quiet, '--text-faint': d.quiet, '--text-inactive': d.quiet,
     '--text-tile-subtext': d.quiet, '--text-dim-control': d.quiet, '--state-star-hover': d.quiet,
     '--text-track-count': d.quiet, '--text-track-meta': d.quiet,
-    '--text-icon-inactive': mix(d.quiet, d.sf, dark ? 0.3 : 0.1), '--text-disabled-icon': mix(d.quiet, d.sf, dark ? 0.3 : 0.1),
+    // switched-off icons and letters (Tracks' M / S): as readable as quiet text
+    '--text-icon-inactive': d.quiet, '--text-disabled-icon': mix(d.quiet, d.sf, dark ? 0.3 : 0.1),
+    // small quiet marks on every row (the favourite star): faint, but still 3:1
+    '--icon-faint': soft(d.quiet, 0.45, 3),
     '--text-tooltip-secondary': soft(d.text, 0.65, 4.5),
     // accent
     '--text-amber': d.acc, '--accent-fill': d.fill,
     // Light's bright amber buttons get a deep amber edge: bright amber alone is only 2:1 on white
     '--accent-fill-edge': c.fill ? d.acc : 'transparent', '--text-on-fill': d.fillon, '--text-on-amber': d.fillon, '--text-near-black': d.fillon,
     '--accent-amber-hover': dark ? mix(d.acc, '#ffffff', 0.3) : mix(d.acc, '#000000', 0.2),
-    '--accent-amber-medium': tintA(0.133), '--accent-amber-subtle': tintA(0.03), '--accent-amber-tint-bg': tintA(0.06),
+    '--fader-tick-major': mix(d.sf, d.line, 0.6), '--fader-tick-minor': mix(d.sf, d.line, 0.35),
+    '--accent-amber-medium': wordTint(0.133), '--accent-amber-subtle': tintA(0.03), '--accent-amber-tint-bg': tintA(0.06),
     '--accent-amber-selected-bg': tintA(0.08), '--accent-amber-active-bg': tintA(0.07), '--accent-amber-toggle-active-bg': tintA(0.1),
     '--accent-amber-strip-fill': tintA(0.15), '--accent-amber-strip-apply-bg': tintA(0.094), '--accent-amber-strip-apply-bg-hover': tintA(0.196),
     '--accent-amber-strong': accA(0.333), '--accent-amber-dim-border': accA(0.22), '--accent-amber-bold': soft(d.acc, 0.6, 4.5),
