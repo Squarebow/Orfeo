@@ -15,7 +15,7 @@ export function runCatalogTest(): number {
   const ids = SETTINGS.map(s => s.id)
   check(new Set(ids).size === ids.length, 'unique setting ids')
   const count = (g: string) => SETTINGS.filter(s => s.group === g).length
-  check([4, 11, 6, 10, 23, 4, 5, 4, 4, 7, 5, 2, 1, 23].join() === GROUPS.map(g => count(g.id)).join(), `group sizes ${GROUPS.map(g => count(g.id))}`)
+  check([4, 11, 6, 10, 23, 4, 5, 4, 4, 7, 5, 2, 1, 24].join() === GROUPS.map(g => count(g.id)).join(), `group sizes ${GROUPS.map(g => count(g.id))}`)
   check(SETTINGS.every(s => s.name && s.summary && s.description), 'name/summary/description on every setting')
   check(SETTINGS.every(s => s.summary.split('\n').length <= 2 && s.summary.length <= 90), 'summaries are short (one line, or two at most)')
 
@@ -28,7 +28,7 @@ export function runCatalogTest(): number {
 
   // 3. Quick Settings = exactly the drawing's shortlist, in its order
   const quick = GROUPS.map(g => QUICK_LAYOUT[g.id].map(i => (typeof i === 'string' ? i : `#${i.heading}`)).join('+')).join(' | ')
-  check(quick === 'soundEngine |  | showDemo | focusMode+tapTempo+skipEmptyBars | practiceMode+stepThrough+chordPrompter |  | displaySystem+accidentals | keyRange+showOctaves+showNoteNames | rollZoom+barNumbers+playbar | appZoom+tooltips |  |  |  | ', `quick layout: ${quick}`)
+  check(quick === 'soundEngine |  | showDemo | focusMode+tapTempo+skipEmptyBars | practiceMode+stepThrough+chordPrompter |  | displaySystem+accidentals | keyRange+showOctaves+showNoteNames | rollZoom+barNumbers+playbar | theme+appZoom+tooltips |  |  |  | ', `quick layout: ${quick}`)
   check(GROUPS.every(g => QUICK_LAYOUT[g.id].every(i => typeof i !== 'string' || SETTING_BY_ID[i].group === g.id)), 'quick items sit in their own group')
 
   // 4. search: name, description, keywords; case + accent insensitive; all words must match

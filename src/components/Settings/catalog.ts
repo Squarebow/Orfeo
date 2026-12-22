@@ -37,7 +37,7 @@ export type SettingId =
   | 'midiKeyboards' | 'midiReconnect' | 'liveResponse' | 'latencyOffset' | 'gmOutput' | 'touchResponse' | 'duplicateFilter'
   | 'pedalsControls' | 'delayCheck' | 'midiTools'
   | 'resetSettings' | 'devReset' | 'devFreshWindow'
-  | 'keyLights' | 'devKeyboard' | 'devKeyRange' | 'devKeyLights' | 'devExplorers' | 'devClosingWarning' | 'devQueue' | 'devLyrics' | 'devOpenWith' | 'devSupportNote' | 'devTranslations' | 'devPracticeKeys' | 'devPianist' | 'devListen' | 'devPracticeHistory' | 'devScore' | 'devHands' | 'devShareHands' | 'devArranger' | 'devLessonArranger' | 'devMovedSongs' | 'devChoppedNotes'
+  | 'keyLights' | 'devKeyboard' | 'devKeyRange' | 'devKeyLights' | 'devExplorers' | 'devClosingWarning' | 'devQueue' | 'devLyrics' | 'devOpenWith' | 'devSupportNote' | 'devTranslations' | 'devPracticeKeys' | 'devPianist' | 'devListen' | 'devPracticeHistory' | 'devScore' | 'devHands' | 'devShareHands' | 'devArranger' | 'devLessonArranger' | 'devMovedSongs' | 'devChoppedNotes' | 'devTheme'
 
 export interface SettingInfo {
   id: SettingId
@@ -75,7 +75,7 @@ export const GROUPS: GroupInfo[] = [
   { id: 'piano-roll', name: t`Piano Roll`, intro: t`Tune the falling notes`, manualUrl: 'https://orfeo.cc/docs/playing-midi-files/the-piano-roll',
     stack: [['visualEffects'], ['rollZoom'], ['barNumbers', 'playbar']], looseFirst: true },
   { id: 'appearance', name: t`Appearance`, intro: t`Change the look`, manualUrl: 'https://orfeo.cc/docs/settings/appearance-settings',
-    stack: [['handColors', 'tooltips', 'tours', 'appZoom', 'fitToWindow', 'theme']] },
+    stack: [['theme', 'handColors', 'tooltips', 'tours', 'appZoom', 'fitToWindow']] },
   { id: 'language', name: t`Language`, intro: t`Choose your language`, manualUrl: 'https://orfeo.cc/docs/settings/language',
     stack: [['showLanguageSwitcher', 'followSystemLanguage', 'menuLanguages', 'translations', 'translationUpdates']] },
   { id: 'community', name: t`Community`, intro: t`Help, share and join in`, manualUrl: 'https://orfeo.cc/docs',
@@ -88,6 +88,7 @@ export const GROUPS: GroupInfo[] = [
       { key: 'dev-keyboards', name: 'MIDI keyboards', ids: ['devKeyboard', 'devKeyRange', 'devKeyLights', 'devExplorers'] },
       { key: 'dev-practice', name: 'Practice mode', ids: ['devPracticeKeys', 'devPianist', 'devListen', 'devPracticeHistory', 'devScore', 'devHands', 'devShareHands', 'devArranger', 'devLessonArranger', 'devQueue'] },
       { key: 'dev-language', name: 'Language', ids: ['devTranslations'] },
+      { key: 'dev-look', name: 'Themes', ids: ['devTheme'] },
       { key: 'dev-start', name: 'Starting over', ids: ['devFreshWindow', 'devReset'] },
       { key: 'dev-other', name: 'Other', ids: ['devClosingWarning', 'devLyrics', 'devMovedSongs', 'devOpenWith', 'devSupportNote', 'devChoppedNotes'] },
     ] },
@@ -285,9 +286,9 @@ with octave buttons to move them. Notes beyond their edges show fainter on the k
     description: t`An animated flourish when notes hit the playbar during playback. Choose which tracks, the colour, the pattern and the glow.`,
     keywords: 'effects bloom glow particles hit' },
   // ── Appearance
-  { id: 'theme', group: 'appearance', name: t`Theme`, summary: t`Dark today; a warm light theme is coming.`,
-    description: t`Dark today; a warm light theme is in progress.`,
-    keywords: 'dark light colours colors' },
+  { id: 'theme', group: 'appearance', name: t`Theme`, summary: t`Dark, Medium grey or Light.`,
+    description: t`Choose how Orfeo looks: Dark, Medium grey or Light.\nThe notes, the keyboard and the area behind the notes look the same in every theme.`,
+    keywords: 'theme dark light grey gray medium colours colors contrast bright' },
   { id: 'handColors', group: 'appearance', name: t`Hand colours`, summary: t`Pick the colours for your left and right hand.`,
     description: t`The colours that show which hand plays each note, on the piano roll, the keyboard and the split preview.\nPick a ready-made pair or your own. Bright, Sky and Mint stay easy to tell apart with colour blindness.`,
     keywords: 'hand colours colors left right palette colour blind colorblind color blindness custom pink blue split' },
@@ -370,6 +371,9 @@ with octave buttons to move them. Notes beyond their edges show fainter on the k
     keywords: 'reddit github forum help manual docs community' },
 
   // ── Dev Tools (dev mode only): plain strings, kept out of the translations
+  { id: 'devTheme', group: 'devtools', name: 'Theme preview', summary: 'Try any theme, or 2.0 as released, without saving.',
+    description: 'Shows a theme on the whole app without saving it: the three themes, 2.0 exactly as released, or six colours you paste. Pick two to compare and press F8 to flip between them on the same screen. The contrast line shows the weakest pair on any background.',
+    keywords: 'dev test theme colours colors contrast compare preview' },
   { id: 'devKeyboard', group: 'devtools', name: 'Simulated keyboards', summary: 'Plug in a pretend keyboard and play it.',
     description: 'Plug a simulated USB keyboard in and out, and play chords, runs, pedals, wheels and the awkward cases (a double key, unplugging mid-note) through the same path as a real one.',
     keywords: 'dev test simulator midi keyboard plug' },
@@ -460,7 +464,7 @@ export const QUICK_LAYOUT: Record<SettingsGroupId, QuickItem[]> = {
   'notation': ['displaySystem', 'accidentals'],
   'keyboard': ['keyRange', 'showOctaves', 'showNoteNames'],
   'piano-roll': ['rollZoom', 'barNumbers', 'playbar'],
-  'appearance': ['appZoom', 'tooltips'],
+  'appearance': ['theme', 'appZoom', 'tooltips'],
   'language': [],
   'community': [],
   'reset': [],

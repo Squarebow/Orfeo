@@ -102,7 +102,7 @@ export function KeyboardRangePrompt() {
               position: 'absolute', left: `${k.x * 100}%`, width: `${k.width * 100}%`, top: 0, height: black ? '60%' : '100%', zIndex: black ? 1 : 0,
               boxSizing: 'border-box', borderRight: black ? 'none' : '1px solid var(--key-white-border)',
               borderRadius: black ? '0 0 1px 1px' : 0,
-              background: lit(n) ? 'var(--text-amber)' : black ? 'var(--border-row)' : 'var(--key-white-bg)',
+              background: lit(n) ? 'var(--roll-amber)' : black ? 'var(--key-black-bg)' : 'var(--key-white-bg)',
               filter: lit(n) && black ? 'brightness(0.6)' : undefined,
               transition: 'background 0.2s',
             }} />

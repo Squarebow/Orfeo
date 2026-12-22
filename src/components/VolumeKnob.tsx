@@ -102,7 +102,7 @@ export default function VolumeKnob({ bare = false }: { bare?: boolean } = {}) {
           return (
             <div key={i} style={{
               width: BAR_W, height: h, borderRadius: BAR_W / 2,
-              background: active ? 'var(--text-amber)' : 'var(--state-disabled)',
+              background: active ? 'var(--accent-fill)' : 'var(--state-disabled)',
             }} />
           )
         })}

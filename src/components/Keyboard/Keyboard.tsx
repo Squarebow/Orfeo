@@ -24,7 +24,7 @@ import { devClickKey } from '../../practice/devPlay'
 
 const HAND_LH = 'var(--hand-lh)'
 const HAND_RH = 'var(--hand-rh)'
-const GLISSANDO_COLOR = 'var(--text-amber)'
+const GLISSANDO_COLOR = 'var(--roll-amber)'   // keys keep the bright amber in every theme
 
 const CHORD_MIN_NOTES = 3
 const CHORD_DEBOUNCE_MS = 320
@@ -482,7 +482,7 @@ export default function Keyboard() {
     const m = new Map<number, string>()
     // the roll's own colour rule (liveHandColor), so a key never differs from its note
     for (const n of reflectSounding) {
-      const base = trackStates.find(t => t.index === n.trackIndex)?.color ?? 'var(--text-amber)'
+      const base = trackStates.find(t => t.index === n.trackIndex)?.color ?? 'var(--roll-amber)'
       m.set(n.midi, liveHandColor(n, base, homogeneousTracks.get(n.trackIndex) ?? false))
     }
     return m
@@ -519,10 +519,10 @@ export default function Keyboard() {
     const from = foldedFrom.get(midi)
     if (from !== undefined) {
       // fainter: the note's own colour, mixed half-way into the key
-      const c = allActiveColors.get(from) ?? 'var(--text-amber)'
-      return `color-mix(in srgb, ${c} 50%, ${isBlackKey(midi) ? 'var(--border-row)' : 'var(--key-white-bg)'})`
+      const c = allActiveColors.get(from) ?? 'var(--roll-amber)'
+      return `color-mix(in srgb, ${c} 50%, ${isBlackKey(midi) ? 'var(--key-black-bg)' : 'var(--key-white-bg)'})`
     }
-    return allActiveColors.get(midi) ?? 'var(--text-amber)'
+    return allActiveColors.get(midi) ?? 'var(--roll-amber)'
   }
 
   // ── Non-color hand signal — a key lit in HAND_LH/HAND_RH is a tagged file
@@ -966,7 +966,7 @@ export default function Keyboard() {
         ref={keyContainerRef}
         style={{
           position: 'relative', width: '100%', userSelect: 'none', overflow: 'hidden',
-          height: keyHeight, background: 'var(--bg-deep)', borderTop: '1px solid var(--state-hover-bg)', transition: 'height 0.15s',
+          height: keyHeight, background: 'var(--key-bed)', borderTop: '1px solid var(--key-bed-edge)', transition: 'height 0.15s',
         }}
       >
         {/* White keys — placed by the shared key layout (not a flex row), so
@@ -1035,7 +1035,7 @@ export default function Keyboard() {
                     position: 'absolute', top: '68%', left: '50%', transform: 'translateX(-50%)',
                     width: `clamp(8px, 42%, ${Math.round(13 * labelScale)}px)`, height: `clamp(8px, 42%, ${Math.round(13 * labelScale)}px)`,
                     display: 'flex', alignItems: 'center', justifyContent: 'center',
-                    borderRadius: 2, background: 'var(--text-near-black)',
+                    borderRadius: 2, background: 'var(--key-badge-dark)',
                     boxShadow: '0 1px 2px rgba(0,0,0,0.4)',
                     fontSize: Math.round(8 * labelScale), fontWeight: 700, lineHeight: 1,
                     fontFamily: 'var(--font-mono)', color: 'var(--text-white)',
@@ -1094,7 +1094,7 @@ export default function Keyboard() {
                 style={{
                   position: 'absolute', top: 0, cursor: 'pointer', pointerEvents: 'auto',
                   left: `${leftPct}%`, width: `${widthPct}%`, height: '65%',
-                  background: color ?? 'var(--border-row)',
+                  background: color ?? 'var(--key-black-bg)',
                   borderRadius: '0 0 4px 4px',
                   // Longhand per side (not `border` shorthand + `borderTop`
                   // override) — mixing them made React warn "conflicting
@@ -1103,9 +1103,9 @@ export default function Keyboard() {
                   // playback, so that warning (and its cost — DevTools
                   // formats a full stack trace per occurrence) fired
                   // continuously while a file played.
-                  borderLeft:   color ? '1px solid var(--key-black-active-border)' : '1px solid var(--bg-modal-header)',
-                  borderRight:  color ? '1px solid var(--key-black-active-border)' : '1px solid var(--bg-modal-header)',
-                  borderBottom: color ? '1px solid var(--key-black-active-border)' : '1px solid var(--bg-modal-header)',
+                  borderLeft:   color ? '1px solid var(--key-black-active-border)' : '1px solid var(--key-black-edge)',
+                  borderRight:  color ? '1px solid var(--key-black-active-border)' : '1px solid var(--key-black-edge)',
+                  borderBottom: color ? '1px solid var(--key-black-active-border)' : '1px solid var(--key-black-edge)',
                   borderTop: 'none',
                   boxShadow: color
                     ? `0 0 ${locked ? 14 : 10}px ${locked ? 4 : 3}px color-mix(in srgb, ${color} ${locked ? 73 : 60}%, transparent)`

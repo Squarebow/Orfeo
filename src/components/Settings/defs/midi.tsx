@@ -79,7 +79,7 @@ function ActivityLight({ at, connected }: { at?: number; connected: boolean }) {
   const ref = useRef<HTMLSpanElement>(null)
   useEffect(() => {
     if (!at || !ref.current) return
-    ref.current.animate([{ background: 'var(--text-amber)', boxShadow: '0 0 6px var(--text-amber)' }, { background: 'var(--status-success, #4caf50)', boxShadow: 'none' }], { duration: 350, easing: 'ease-out' })
+    ref.current.animate([{ background: 'var(--accent-fill)', boxShadow: '0 0 6px var(--text-amber)' }, { background: 'var(--status-success, #4caf50)', boxShadow: 'none' }], { duration: 350, easing: 'ease-out' })
   }, [at])
   return <span ref={ref} style={{ width: 7, height: 7, borderRadius: '50%', flexShrink: 0, background: connected ? 'var(--status-success, #4caf50)' : 'var(--state-disabled)' }} />
 }
@@ -329,7 +329,7 @@ function SimLitKeys({ low, high, lit }: { low: number; high: number; lit: Map<nu
           <div key={n} title={String(n)} style={{
             position: 'absolute', left: `${k.x * 100}%`, width: `${k.width * 100}%`, top: 0, height: black ? '60%' : '100%', zIndex: black ? 1 : 0,
             boxSizing: 'border-box', borderRight: black ? 'none' : '1px solid var(--key-white-border)',
-            background: c ? `rgb(${c[0]}, ${c[1]}, ${c[2]})` : black ? 'var(--border-row)' : 'var(--key-white-bg)',
+            background: c ? `rgb(${c[0]}, ${c[1]}, ${c[2]})` : black ? 'var(--key-black-bg)' : 'var(--key-white-bg)',
           }} />
         )
       })}

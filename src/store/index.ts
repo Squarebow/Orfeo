@@ -19,6 +19,8 @@ import { applyTempoCorrection, sanitizeCorrections, correctionToSong, correction
 import { prepareSong } from '../utils/prepareSong'
 import { TRUST_VERSION, type TrustResult } from '../utils/tempoTrust'
 import { velocityDropRatio, suggestCompressorPreset } from '../utils/velocityAnalysis'
+import { rememberedTheme } from '../theme/applyTheme'
+import { isThemeId, type ThemeId, type ThemeKey, type ThemeBase } from '../theme/themes'
 import { applyHandColors, isHex, handHex, followedHandColor, DEFAULT_HAND_LH, DEFAULT_HAND_RH } from '../utils/handPalette'
 import { HAND_ASSIGN_GROUPS, focusRole } from '../utils/keyboardGroups'
 import type { TrackBaseline } from '../utils/unsavedChanges'
@@ -107,6 +109,9 @@ interface OrfeoStore {
   accidentals: Accidentals
   zoomLevel: number
   appTheme: AppTheme
+  // Dev Tools' theme preview: shown on the whole app, never saved (null = the saved theme)
+  devTheme: ThemeKey | ThemeBase | null
+  setDevTheme: (t: ThemeKey | ThemeBase | null) => void
   showBarNumbers: boolean
   setNoteNaming: (naming: NoteNaming) => void
   // Sargam: where Sa sits ('auto' = the song's key as heard, or a pitch class 0–11 set by hand) and the script
@@ -895,7 +900,9 @@ export const useStore = create<OrfeoStore>((set, get) => ({
   noteNaming: 'english',
   accidentals: 'flat',
   zoomLevel: 1,
-  appTheme: 'dark',
+  appTheme: rememberedTheme(),
+  devTheme: null,
+  setDevTheme: (devTheme) => set({ devTheme }),
   showBarNumbers: true,
   setNoteNaming: (noteNaming) => set({ noteNaming }),
   sargam: { sa: 'auto', script: 'latin' },
@@ -1701,6 +1708,8 @@ async function restoreLibraryPrefs() {
     if (typeof prefs.supportNoteEnabled === 'boolean') store.setSupportNoteEnabled(prefs.supportNoteEnabled)
     if (typeof prefs.explorerPausesPlayback === 'boolean') store.setExplorerPausesPlayback(prefs.explorerPausesPlayback)
     if (typeof prefs.mutedOnRoll === 'boolean') store.setMutedOnRoll(prefs.mutedOnRoll)
+    // 'warm' (an old placeholder that was never offered) reads as Dark
+    if (isThemeId(prefs.appTheme)) store.setAppTheme(prefs.appTheme)
     if (typeof prefs.fitToWindow === 'boolean') useStore.setState({ fitToWindow: prefs.fitToWindow })   // main read it at start
     if (typeof prefs.trackVuColorEnabled === 'boolean') store.setTrackVuColorEnabled(prefs.trackVuColorEnabled)
     if (typeof prefs.unsavedWarningEnabled === 'boolean') store.setUnsavedWarningEnabled(prefs.unsavedWarningEnabled)
@@ -1922,6 +1931,7 @@ let _prevSupportNoteEnabled: boolean | null = null
 let _prevExplorerPausesPlayback: boolean | null = null
 let _prevMutedOnRoll: boolean | null = null
 let _prevFitToWindow: boolean | null = null
+let _prevAppTheme: AppTheme | null = null
 let _prevTrackVuColorEnabled: boolean | null = null
 let _prevUnsavedWarningEnabled: boolean | null = null
 let _prevSaveTrackChangesEnabled: boolean | null = null
@@ -2017,6 +2027,7 @@ const _unsubPrefs = useStore.subscribe((state) => {
     _prevExplorerPausesPlayback = state.explorerPausesPlayback
     _prevMutedOnRoll = state.mutedOnRoll
     _prevFitToWindow = state.fitToWindow
+    _prevAppTheme = state.appTheme
     _prevTrackVuColorEnabled = state.trackVuColorEnabled
     _prevUnsavedWarningEnabled = state.unsavedWarningEnabled
     _prevSaveTrackChangesEnabled = state.saveTrackChangesEnabled
@@ -2115,6 +2126,7 @@ const _unsubPrefs = useStore.subscribe((state) => {
     state.explorerPausesPlayback !== _prevExplorerPausesPlayback ||
     state.mutedOnRoll !== _prevMutedOnRoll ||
     state.fitToWindow !== _prevFitToWindow ||
+    state.appTheme !== _prevAppTheme ||
     state.trackVuColorEnabled !== _prevTrackVuColorEnabled ||
     state.unsavedWarningEnabled !== _prevUnsavedWarningEnabled ||
     state.saveTrackChangesEnabled !== _prevSaveTrackChangesEnabled ||
@@ -2205,6 +2217,7 @@ const _unsubPrefs = useStore.subscribe((state) => {
     _prevExplorerPausesPlayback = state.explorerPausesPlayback
     _prevMutedOnRoll = state.mutedOnRoll
     _prevFitToWindow = state.fitToWindow
+    _prevAppTheme = state.appTheme
     _prevTrackVuColorEnabled = state.trackVuColorEnabled
     _prevUnsavedWarningEnabled = state.unsavedWarningEnabled
     _prevSaveTrackChangesEnabled = state.saveTrackChangesEnabled
@@ -2302,6 +2315,7 @@ const _unsubPrefs = useStore.subscribe((state) => {
       explorerPausesPlayback: state.explorerPausesPlayback,
       mutedOnRoll: state.mutedOnRoll,
       fitToWindow: state.fitToWindow,
+      appTheme: state.appTheme,
       trackVuColorEnabled: state.trackVuColorEnabled,
       unsavedWarningEnabled: state.unsavedWarningEnabled,
       saveTrackChangesEnabled: state.saveTrackChangesEnabled,
@@ -2408,7 +2422,7 @@ if (import.meta.hot) {
 
 // ── Theme ─────────────────────────────────────────────────────────────────────
 // Exported so PianoRoll and App.tsx can read it without subscribing to full store
-export type AppTheme = 'dark' | 'warm'
+export type AppTheme = ThemeId
 
 /** The open song's Tap Tempo correction in song time (stored in the file's own
  *  seconds; a song opened with its empty bars skipped runs earlier) */

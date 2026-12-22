@@ -101,7 +101,7 @@ export function ReviewTab({ onClose }: { onClose: () => void }) {
         <Tooltip title={playing ? t`Stop` : t`Play these bars`} description={t`The bars go round and round until you stop them (Space).`}>
           <button onClick={togglePassage} aria-label={playing ? t`Stop` : t`Play these bars`} style={{
             ...iconBtn, width: 26, height: 26, justifyContent: 'center', alignItems: 'center', padding: 0, borderRadius: 13,
-            background: 'var(--text-amber)', color: 'var(--bg-modal)',
+            background: 'var(--accent-fill)', color: 'var(--text-on-fill)',
           }}>{playing ? <Square size={11} fill="currentColor" /> : <Play size={13} fill="currentColor" style={{ marginLeft: 2 }} />}</button>
         </Tooltip>
         <div style={segWrap}>

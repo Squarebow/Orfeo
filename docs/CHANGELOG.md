@@ -5,6 +5,14 @@
      list of 2–4 one-line bullets, then ### New / ### Changed / ### Fixed.
      Newest version at the top. -->
 
+## [Unreleased]
+
+### New
+- **Three themes: Dark, Medium grey and Light.** Pick one in Settings › Appearance › Theme, or in Setup. The notes, the keyboard and the dark area behind the notes look the same in every theme; only the frame around them changes. Every theme is checked for readable contrast (WCAG 2.2 AA) on every background.
+
+### Changed
+- **Dark is easier to read.** Borders and the small grey text are stronger, and so are the bar and octave lines and the thin left/right hand edge on each note (asked for in #64).
+
 ## [2.0] — 21. 12. 2026 — Practice mode
 
 **In short**

@@ -190,7 +190,7 @@ function SoundEngineLoading() {
         {t`Loading soundfont…`} {Math.round(samplesProgress * 100)}%
       </div>
       <div style={{ height: 3, background: 'var(--border)', borderRadius: 2, overflow: 'hidden' }}>
-        <div style={{ height: '100%', background: 'var(--text-amber)', borderRadius: 2, width: `${Math.round(samplesProgress * 100)}%`, transition: 'width 0.1s' }} />
+        <div style={{ height: '100%', background: 'var(--accent-fill)', borderRadius: 2, width: `${Math.round(samplesProgress * 100)}%`, transition: 'width 0.1s' }} />
       </div>
     </div>
   )
@@ -241,7 +241,7 @@ function SoundFontsControl() {
                 <SoundfontActionLink label={t`remove`} color="var(--text-dimmest)" tooltip={sf.custom ? t`Remove imported file` : t`Delete downloaded file`} onClick={() => void deleteSoundfont(sf.id)} />
               ) : downloads[sf.id] !== undefined ? (
                 <div style={{ width: 60, height: 3, background: 'var(--border)', borderRadius: 2, overflow: 'hidden' }}>
-                  <div style={{ height: '100%', background: 'var(--text-amber)', borderRadius: 2, width: `${Math.round(downloads[sf.id] * 100)}%`, transition: 'width 0.1s' }} />
+                  <div style={{ height: '100%', background: 'var(--accent-fill)', borderRadius: 2, width: `${Math.round(downloads[sf.id] * 100)}%`, transition: 'width 0.1s' }} />
                 </div>
               ) : (
                 <SoundfontActionLink label={t`download`} color="var(--text-amber)" tooltip={t`Download ${sf.name} (${sf.sizeMB} MB)`} onClick={() => void downloadSoundfont(sf.id)} />

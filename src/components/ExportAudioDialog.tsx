@@ -44,7 +44,7 @@ const label: CSSProperties = { fontSize: 9, fontWeight: 600, letterSpacing: '0.1
 const button = (primary: boolean): CSSProperties => ({
   padding: '6px 14px', borderRadius: 4, cursor: 'pointer', fontSize: 'var(--text-xs)', fontFamily: 'var(--font-ui)', fontWeight: 600,
   border: `1px solid ${primary ? 'var(--accent-amber-strong)' : 'var(--border2)'}`,
-  background: primary ? 'var(--text-amber)' : 'transparent', color: primary ? 'var(--text-on-amber)' : 'var(--text-muted)',
+  background: primary ? 'var(--accent-fill)' : 'transparent', color: primary ? 'var(--text-on-amber)' : 'var(--text-muted)',
 })
 
 export default function ExportAudioDialog({ path, name, onClose }: { path: string; name: string; onClose: () => void }) {
@@ -182,7 +182,7 @@ export default function ExportAudioDialog({ path, name, onClose }: { path: strin
           <div style={{ marginTop: 14 }}>
             <div style={{ fontSize: 10, color: 'var(--text-muted)', marginBottom: 5, fontFamily: 'var(--font-ui)' }}>{stageText}</div>
             <div style={{ height: 4, borderRadius: 2, background: 'var(--bg-tile)', overflow: 'hidden' }}>
-              <div style={{ height: '100%', width: `${Math.round(phase.p * 100)}%`, background: 'var(--text-amber)', transition: 'width 0.15s' }} />
+              <div style={{ height: '100%', width: `${Math.round(phase.p * 100)}%`, background: 'var(--accent-fill)', transition: 'width 0.15s' }} />
             </div>
           </div>
         )}

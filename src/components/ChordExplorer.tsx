@@ -854,7 +854,7 @@ export default function ChordExplorer() {
                 style={{
                   padding: '3px 8px',
                   borderRadius: 4, border: 'none',
-                  background: isSel ? 'var(--text-amber)' : 'var(--border)',
+                  background: isSel ? 'var(--accent-fill)' : 'var(--border)',
                   color: isSel ? 'var(--bg)' : 'var(--text-muted)',
                   fontFamily: 'var(--font-mono)', fontSize: 12, fontWeight: 600,
                   cursor: 'pointer', transition: 'background 0.1s, color 0.1s',

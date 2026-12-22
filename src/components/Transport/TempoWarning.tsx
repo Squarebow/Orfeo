@@ -79,7 +79,7 @@ export function TempoWarning({ anchor }: { anchor: 'pad' | 'key' }) {
           }}
           style={{ background: 'none', border: 'none', padding: anchor === 'pad' ? '0 4px' : 4, cursor: 'pointer', display: 'flex' }}
         >
-          <span className="orfeo-warn-pulse" style={{ width: anchor === 'pad' ? 7 : 9, height: anchor === 'pad' ? 7 : 9, borderRadius: '50%', background: 'var(--text-amber)' }} />
+          <span className="orfeo-warn-pulse" style={{ width: anchor === 'pad' ? 7 : 9, height: anchor === 'pad' ? 7 : 9, borderRadius: '50%', background: 'var(--accent-fill)' }} />
         </button>
       </Tooltip>
       {panel && createPortal(
@@ -124,7 +124,7 @@ export function TempoWarningDot({ path, onHoverChange }: { path: string; onHover
         // hide the row's own "Right-click for options" tooltip while over the dot
         onMouseEnter={() => onHoverChange?.(true)}
         onMouseLeave={() => onHoverChange?.(false)}
-        style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--text-amber)', flexShrink: 0, display: 'inline-block' }}
+        style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--accent-fill)', flexShrink: 0, display: 'inline-block' }}
       />
     </Tooltip>
   )

@@ -31,7 +31,7 @@ import { fitKeyboard, type KeyRange } from '../utils/keyboardRange'
 import { isLightEcho } from '../utils/keyLightEcho'
 import { t } from '../utils/i18n'
 
-const HARDWARE_COLOR = 'var(--text-amber)'
+const HARDWARE_COLOR = 'var(--roll-amber)'
 
 // ── Module state — one MIDI connection for the app's lifetime ────────────────
 let _access: MIDIAccess | null = null

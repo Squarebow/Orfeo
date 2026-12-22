@@ -11,13 +11,32 @@ import { previewSupportNote } from '../../../hooks/useSupportNote'
 import type { SettingDef } from '../types'
 import type { TourId } from '../../../utils/tours'
 import { usePractice } from '../../../practice/practiceMode'
+import { THEME_BASES, THEME_IDS, derive, contrast, parseThemeBase, type ThemeBase, type ThemeId, type ThemeKey } from '../../../theme/themes'
+
+// A theme's tile: a tiny window in its own colours (floor, panel, a line of text, the accent)
+export function ThemeSwatch({ base }: { base: ThemeBase }) {
+  return (
+    <div aria-hidden style={{ width: 34, height: 18, borderRadius: 'var(--radius-sm)', background: base.bg, border: `1px solid ${base.line}`,
+      display: 'grid', gridTemplateColumns: '9px 1fr', gap: 2, padding: 2, boxSizing: 'border-box' }}>
+      <div style={{ background: base.sf, borderRadius: 1 }} />
+      <div style={{ display: 'grid', gridTemplateRows: '1fr 1fr', gap: 2 }}>
+        <div style={{ background: base.text, borderRadius: 1, width: '80%', height: 2, alignSelf: 'end' }} />
+        <div style={{ background: base.fill ?? base.acc, borderRadius: 1, width: '50%', height: 3 }} />
+      </div>
+    </div>
+  )
+}
+
+export const THEME_LABELS: Record<ThemeId, () => string> = { dark: () => t`Dark`, grey: () => t`Medium grey`, light: () => t`Light` }
 
 function ThemeControl() {
   const appTheme = useStore(s => s.appTheme)
   return (
     <ButtonRow>
-      <AppBgBtn color="var(--bg-modal-header)" label={t`Dark`} active={appTheme === 'dark'} onClick={() => useStore.getState().setAppTheme('dark')} />
-      <AppBgBtn color="var(--bg-warm)" label={t`Coming soon`} active={false} onClick={() => {}} comingSoon />
+      {THEME_IDS.map(id => (
+        <AppBgBtn key={id} color={THEME_BASES[id].bg} swatch={<ThemeSwatch base={THEME_BASES[id]} />} label={THEME_LABELS[id]()}
+          active={appTheme === id} onClick={() => useStore.getState().setAppTheme(id)} />
+      ))}
     </ButtonRow>
   )
 }
@@ -177,6 +196,71 @@ export function SupportNotePreview() {
         <button onClick={previewNewVersion}
           style={{ padding: '3px 6px', borderRadius: 4, border: '1px dashed var(--border2)', background: 'transparent', color: 'var(--text-inactive)',
             fontSize: 10, fontFamily: 'var(--font-ui)', cursor: 'pointer' }}>{t`New version dot`}</button>
+      </div>
+    </div>
+  )
+}
+
+// ── Dev Tools: theme preview — any theme, 2.0's own look, or six pasted colours,
+// on the whole app, never saved. F8 flips between the two picked for comparing. ──
+type PreviewKey = ThemeKey
+const PREVIEW_NAMES: Record<PreviewKey, string> = { today: '2.0 as released', dark: 'Charcoal & Amber', grey: 'Graphite & Amber', light: 'Paper & Deep amber' }
+const PREVIEW_KEYS: PreviewKey[] = ['today', 'dark', 'grey', 'light']
+let flipPair: [PreviewKey, PreviewKey] = ['today', 'dark']
+if (simAvailable && typeof window !== 'undefined') {
+  window.addEventListener('keydown', e => {
+    if (e.key !== 'F8' || e.repeat) return
+    const s = useStore.getState(), cur = s.devTheme
+    s.setDevTheme(cur === flipPair[0] ? flipPair[1] : flipPair[0])
+  })
+}
+function worstContrast(base: ThemeBase) {
+  const d = derive(base), grounds = [d.bg, d.sf, d.tile, d.hv], tinted = [...grounds, d.tint]
+  const worst = (c: string, gs: string[]) => Math.min(...gs.map(g => contrast(c, g)))
+  return { text: worst(d.text, tinted), quiet: worst(d.quiet, tinted), accent: worst(d.acc, tinted), line: worst(d.line, grounds), onFill: contrast(d.fillon, d.fill) }
+}
+export function ThemePreviewPanel() {
+  const devTheme = useStore(s => s.devTheme), appTheme = useStore(s => s.appTheme)
+  const [pair, setPair] = useState<[PreviewKey, PreviewKey]>(flipPair)
+  const [pasted, setPasted] = useState('')
+  if (!simAvailable) return null
+  const setPairAt = (i: 0 | 1, k: PreviewKey) => { const p: [PreviewKey, PreviewKey] = [...pair]; p[i] = k; flipPair = p; setPair(p) }
+  const shown: ThemeBase | null = devTheme === 'today' ? null : typeof devTheme === 'object' && devTheme ? devTheme : THEME_BASES[(devTheme ?? appTheme) as ThemeId]
+  const w = shown ? worstContrast(shown) : null
+  const custom = parseThemeBase(pasted)
+  const btn = (label: string, on: boolean, onClick: () => void, disabled = false) => (
+    <button onClick={onClick} disabled={disabled}
+      style={{ padding: '3px 6px', borderRadius: 4, border: `1px ${on ? 'solid var(--text-amber)' : 'dashed var(--border2)'}`, background: on ? 'var(--accent-amber-medium)' : 'transparent',
+        color: on ? 'var(--text-amber)' : 'var(--text-inactive)', fontSize: 10, fontFamily: 'var(--font-ui)', cursor: disabled ? 'default' : 'pointer', opacity: disabled ? 0.45 : 1 }}>{label}</button>
+  )
+  const sel = (i: 0 | 1) => (
+    <select value={pair[i]} onChange={e => setPairAt(i, e.target.value as PreviewKey)}
+      style={{ fontSize: 10, fontFamily: 'var(--font-ui)', background: 'var(--bg-tile)', color: 'var(--text-default)', border: '1px solid var(--border2)', borderRadius: 4, padding: '2px 4px' }}>
+      {PREVIEW_KEYS.map(k => <option key={k} value={k}>{PREVIEW_NAMES[k]}</option>)}
+    </select>
+  )
+  const fmt = (v: number, need: number) => <span style={{ color: v >= need ? 'var(--status-success-text)' : 'var(--color-input-error)' }}>{v.toFixed(2)}</span>
+  return (
+    <div style={{ marginTop: 12, padding: 8, border: '1px dashed var(--border2)', borderRadius: 4, display: 'grid', gap: 8 }}>
+      <div style={{ fontSize: 9, fontWeight: 600, letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--text-muted)' }}>Preview · not saved</div>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
+        {btn('Saved theme', devTheme === null, () => useStore.getState().setDevTheme(null))}
+        {PREVIEW_KEYS.map(k => <span key={k}>{btn(PREVIEW_NAMES[k], devTheme === k, () => useStore.getState().setDevTheme(k))}</span>)}
+      </div>
+      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 6, fontSize: 10, color: 'var(--text-muted)' }}>
+        Compare {sel(0)} ↔ {sel(1)} {btn('Flip (F8)', false, () => { const s = useStore.getState(); s.setDevTheme(s.devTheme === pair[0] ? pair[1] : pair[0]) })}
+      </div>
+      <div style={{ display: 'grid', gap: 4 }}>
+        <textarea value={pasted} onChange={e => setPasted(e.target.value)} rows={2} spellCheck={false}
+          placeholder="Six colours: Background · Surface · Line · Text · Quiet text · Accent (· Button fill)"
+          style={{ fontSize: 10, fontFamily: 'var(--font-mono)', background: 'var(--bg-field)', color: 'var(--text-default)', border: '1px solid var(--border2)', borderRadius: 4, padding: 4, resize: 'vertical' }} />
+        <div style={{ display: 'flex', gap: 4 }}>
+          {btn(custom ? 'Show these colours' : 'Paste six #hex colours', typeof devTheme === 'object' && devTheme !== null, () => custom && useStore.getState().setDevTheme(custom), !custom)}
+        </div>
+      </div>
+      <div style={{ fontSize: 10, color: 'var(--text-muted)', fontFamily: 'var(--font-mono)' }}>
+        {w ? <>Worst contrast · text {fmt(w.text, 7)} · quiet {fmt(w.quiet, 4.5)} · accent {fmt(w.accent, 4.5)} · line {fmt(w.line, 3)} · on fill {fmt(w.onFill, 4.5)}</>
+          : '2.0 as released: no contrast check (it is the look before the themes)'}
       </div>
     </div>
   )

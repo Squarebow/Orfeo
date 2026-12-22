@@ -243,9 +243,7 @@ button, input, select, textarea {
      values change. New --bg-input / --bg-highlight added for interactive
      surfaces that didn't have a dedicated token before. */
   --bg:        #121212;   /* App floor */
-  --bg-warm:   #12100e;   /* unchanged — warm theme variant, pending its own future update */
   --panel:     #1e1e1e;   /* Panel layer */
-  --panel-warm:#16120e;   /* unchanged — warm theme variant, pending its own future update */
   --bg-panel:  #1e1e1e;   /* kept in sync with --panel */
   --bg-panel2: #2d2d2d;   /* Nested surface — cards, tiles inside a panel */
   --bg-row:    #0e0e16;   /* unchanged — recessed row striping, darker than app floor by design */
@@ -409,6 +407,30 @@ button, input, select, textarea {
 --fader-tick-minor: #282840;    /* ChannelStrip fader minor tick mark */
 --text-on-amber: #1a1000;       /* Dark text for content sitting on amber/accent backgrounds (e.g. mute-filter pill) */
 
+/* ── Themes (src/theme/themes.ts) — these values are the 2.0 look ('today');
+   a theme sets its own on <html>. Filled amber buttons use --accent-fill (not
+   --text-amber, which on Light is a deep amber for words) and their words
+   --text-on-fill. ─────────────────────────────────────────────────────── */
+--accent-fill: #e8a027;
+--text-on-fill: #0d0d12;
+--strip-playhead: #e8e8e8;     /* LoopRegionStrip — the playhead line */
+--scroll-thumb: #252535;       /* scrollbars, and the scrub slider's track */
+--scroll-thumb-hover: #353548;
+--slider-thumb-edge: #0f0f12;  /* scrub slider handle's ring */
+
+/* ── The note area — the same in every theme. Its own tokens, so it never
+   borrows a frame colour that a theme changes. Only the bar/octave lines
+   and the hand edge are stronger in the themes than in 2.0. ──────────── */
+--roll-bg: #0d0d12;
+--roll-row-dark: #0d0d12;       /* black-key lanes */
+--roll-playhead: #c6c8c8;
+--roll-note-highlight: #fefefa; /* the light strip on a note's top edge */
+--roll-amber: #e8a027;          /* amber marks on the roll, hit effects */
+--roll-bar-pill-bg: #0e0e16;
+--roll-bar-pill-text: #0d0d12;
+--roll-velocity-bar: #8080cc;
+--roll-hand-edge: 0.55;         /* opacity of the thin left/right hand edge on each note */
+
 /* MIDI/Note editors */
 --hand-lh: #6270A5;          /* Left-hand color — piano roll, keyboard glow, split-preview timeline. Never per-track palette, for any hand-tagged note (see docs/LR Hand rework, gitignored). Default only: Settings › Appearance › Hand colours overrides it on :root (utils/handPalette.ts) */
 --hand-rh: #CB636C;          /* Right-hand color — same scope and override as --hand-lh */
@@ -447,6 +469,11 @@ button, input, select, textarea {
 
 /* ── Keyboard-specific tones ── */
 --text-chord-placeholder: #222235;  /* Keyboard.tsx — empty chord-bar "— — —" placeholder text */
+--key-black-bg: #181822;            /* Keyboard.tsx — black key default (unlit) fill (was --border-row) */
+--key-black-edge: #0d0d12;          /* black key edges (was --bg-modal-header) */
+--key-bed: #111116;                 /* the strip the keys sit on (was --bg-deep) */
+--key-bed-edge: #2a2a3a;            /* its top line (was --state-hover-bg) */
+--key-badge-dark: #0a0a0a;          /* dark badge on a white key (was --text-near-black) */
 --key-white-bg: #e8e8e8;            /* Keyboard.tsx — white key default (unlit) fill */
 --key-white-border: #b0b0b0;        /* Keyboard.tsx — white key default (unlit) right border */
 --key-label-dim: #5f5f5f;           /* Keyboard.tsx — note-name label on an unlit key (was #888: too faint on the white key, 5. 12. review) */
@@ -579,14 +606,6 @@ button, input, select, textarea {
 
   }
 
-/* Warm theme overrides */
-.theme-warm {
-  --bg: #12100e;
-}
-.theme-warm body {
-  background: var(--bg);
-}
-
 body {
   background: var(--bg);
   color: var(--c-default);
@@ -634,8 +653,8 @@ body {
 
 ::-webkit-scrollbar { width: 5px; height: 5px; }
 ::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: #252535; border-radius: 3px; }
-::-webkit-scrollbar-thumb:hover { background: #353548; }
+::-webkit-scrollbar-thumb { background: var(--scroll-thumb); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: var(--scroll-thumb-hover); }
 
 /* Range slider — used for scrub and BPM */
 .scrub-slider {
@@ -643,7 +662,7 @@ body {
   appearance: none;
   height: 3px;
   border-radius: 2px;
-  background: #252535;
+  background: var(--scroll-thumb);
   outline: none;
   cursor: pointer;
 }
@@ -653,10 +672,10 @@ body {
   width: 12px;
   height: 12px;
   border-radius: 50%;
-  background: #e8a027;
+  background: var(--accent-fill);
   cursor: pointer;
   transition: transform 0.1s;
-  border: 2px solid #0f0f12;
+  border: 2px solid var(--slider-thumb-edge);
 }
 .scrub-slider::-webkit-slider-thumb:hover { transform: scale(1.3); }
 .scrub-slider:disabled { opacity: 0.25; cursor: default; }

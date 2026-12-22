@@ -526,7 +526,7 @@ export default function FileInfoModal({ filePath, fileName, onClose, onRenamed, 
                 disabled={!dirty || saving}
                 style={{
                   flex: 1, padding: '6px 0', borderRadius: 'var(--radius-md)',
-                  background: dirty ? 'var(--text-amber)' : 'var(--bg-tile)',
+                  background: dirty ? 'var(--accent-fill)' : 'var(--bg-tile)',
                   border: 'none', color: dirty ? 'var(--text-near-black)' : 'var(--text-inactive)',
                   fontSize: 'var(--text-sm)', fontWeight: 600, cursor: dirty && !saving ? 'pointer' : 'default',
                   display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,

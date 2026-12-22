@@ -16,7 +16,7 @@ import { HAND_LH_CSS } from '../utils/handColors'
 import { noteLightSent } from '../utils/keyLightEcho'
 import { outputFor, deviceOf, isSimDevice, rangeOf } from './useMidiInput'
 
-const HARDWARE_COLOR = 'var(--text-amber)'  // the player's own keys (useMidiInput)
+const HARDWARE_COLOR = 'var(--roll-amber)'  // the player's own keys (useMidiInput)
 const FALLBACK: Rgb = [232, 163, 61]         // amber, when a colour can't be read
 
 export function lightSetupFor(key: string): KeyLightSetup {

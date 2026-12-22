@@ -186,7 +186,7 @@ function TourOverlay({ id }: { id: TourId }) {
               <div style={{ marginTop: 22, display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', columnGap: 24, rowGap: 14 }}>
                 {steps.filter(s => !s.welcome).map((s, i) => (
                   <div key={i} style={{ display: 'grid', gridTemplateColumns: 'auto minmax(0, 1fr)', columnGap: 10, alignItems: 'start' }}>
-                    <span style={{ width: 24, height: 24, borderRadius: '50%', background: 'var(--text-amber)', color: 'var(--text-on-amber)',
+                    <span style={{ width: 24, height: 24, borderRadius: '50%', background: 'var(--accent-fill)', color: 'var(--text-on-amber)',
                       display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 12, fontWeight: 700, fontFamily: 'var(--font-mono)' }}>{i + 1}</span>
                     <div>
                       <div style={{ fontSize: 'var(--text-sm)', fontWeight: 600, color: 'var(--text-amber)', textTransform: 'uppercase', letterSpacing: '0.06em', lineHeight: '24px' }}>{s.title}</div>
@@ -201,7 +201,7 @@ function TourOverlay({ id }: { id: TourId }) {
             </>
           ) : (
             <div style={{ display: 'grid', gridTemplateColumns: 'auto minmax(0, 1fr)', alignItems: 'center', columnGap: 8 }}>
-              <span style={{ width: 20, height: 20, borderRadius: '50%', background: 'var(--text-amber)', color: 'var(--text-on-amber)',
+              <span style={{ width: 20, height: 20, borderRadius: '50%', background: 'var(--accent-fill)', color: 'var(--text-on-amber)',
                 display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 11, fontWeight: 700, fontFamily: 'var(--font-mono)' }}>{number}</span>
               <span style={{ fontSize: 'var(--text-sm)', fontWeight: 600, color: 'var(--text-amber)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>{step.title}</span>
             </div>

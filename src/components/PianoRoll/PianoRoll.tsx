@@ -67,7 +67,7 @@ let OCTAVE_DIVIDER_COLOR = 0x2e2e48   // --pianoroll-octave-divider
 let PLAYHEAD_COLOR       = 0xc6c8c8   // --text-default
 let NOTE_HIGHLIGHT_COLOR = 0xffffff   // --text-white (near-match snap) — note top-edge highlight strip
 let CANVAS_BG_COLOR      = 0x0f0f12   // --bg-modal-header (near-match snap) — non-warm PixiJS floor
-let CANVAS_BG_WARM_COLOR = 0x12100e   // --bg-warm — warm-theme PixiJS floor
+let HAND_EDGE_ALPHA      = 0.55       // --roll-hand-edge — the thin left/right hand edge on each note
 
 let FONT_UI_STR                = "'Inter', sans-serif"           // --font-ui
 let FONT_MONO_STR              = "'IBM Plex Mono', monospace"   // --font-mono
@@ -99,21 +99,23 @@ function resolvePianoRollColorsFromCSS() {
   SEL_NOTE_COLOR       = readNum('--note-select-outline', SEL_NOTE_COLOR)
   SEL_MARQUEE_COLOR    = readNum('--note-marquee-blue', SEL_MARQUEE_COLOR)
   KEY_ROW_COLOR        = readNum('--pianoroll-key-row', KEY_ROW_COLOR)
-  KEY_ROW_DARK_COLOR   = readNum('--bg-modal-header', KEY_ROW_DARK_COLOR)
+  // the note area has its own tokens (--roll-*): a theme changes the frame, never this
+  KEY_ROW_DARK_COLOR   = readNum('--roll-row-dark', KEY_ROW_DARK_COLOR)
   OCTAVE_DIVIDER_COLOR = readNum('--pianoroll-octave-divider', OCTAVE_DIVIDER_COLOR)
-  PLAYHEAD_COLOR       = readNum('--text-default', PLAYHEAD_COLOR)
-  NOTE_HIGHLIGHT_COLOR = readNum('--text-white', NOTE_HIGHLIGHT_COLOR)
-  CANVAS_BG_COLOR      = readNum('--bg-modal-header', CANVAS_BG_COLOR)
-  CANVAS_BG_WARM_COLOR = readNum('--bg-warm', CANVAS_BG_WARM_COLOR)
+  PLAYHEAD_COLOR       = readNum('--roll-playhead', PLAYHEAD_COLOR)
+  NOTE_HIGHLIGHT_COLOR = readNum('--roll-note-highlight', NOTE_HIGHLIGHT_COLOR)
+  CANVAS_BG_COLOR      = readNum('--roll-bg', CANVAS_BG_COLOR)
+  const edge = parseFloat(cs.getPropertyValue('--roll-hand-edge'))
+  if (Number.isFinite(edge)) HAND_EDGE_ALPHA = edge
 
   FONT_UI_STR              = readStr('--font-ui', FONT_UI_STR)
   FONT_MONO_STR            = readStr('--font-mono', FONT_MONO_STR)
-  HAND_AMBER_HEX_STR       = readStr('--text-amber', HAND_AMBER_HEX_STR)
+  HAND_AMBER_HEX_STR       = readStr('--roll-amber', HAND_AMBER_HEX_STR)
   BARLINE_COLOR            = readStr('--pianoroll-barline', BARLINE_COLOR)
-  BAR_PILL_BG_COLOR        = readStr('--bg-row', BAR_PILL_BG_COLOR)
-  BAR_PILL_TEXT_DARK_COLOR = readStr('--bg-modal-header', BAR_PILL_TEXT_DARK_COLOR)
+  BAR_PILL_BG_COLOR        = readStr('--roll-bar-pill-bg', BAR_PILL_BG_COLOR)
+  BAR_PILL_TEXT_DARK_COLOR = readStr('--roll-bar-pill-text', BAR_PILL_TEXT_DARK_COLOR)
   NOTE_LABEL_COLOR         = readStr('--text-canvas-label', NOTE_LABEL_COLOR)
-  VELOCITY_BAR_HEX_STR     = readStr('--merge-badge-text', VELOCITY_BAR_HEX_STR)
+  VELOCITY_BAR_HEX_STR     = readStr('--roll-velocity-bar', VELOCITY_BAR_HEX_STR)
 }
 
 // ── FlatNote — used for the main render O(log N) binary search ────────────────
@@ -515,7 +517,6 @@ export default function PianoRoll() {
       s.mutedOnRoll !== prev.mutedOnRoll ||
       s.detectedKey !== prev.detectedKey ||
       s.zoomLevel !== prev.zoomLevel ||
-      s.appTheme !== prev.appTheme ||
       s.keyboardSize !== prev.keyboardSize ||
       s.keyboardOctave !== prev.keyboardOctave ||
       s.keyView !== prev.keyView ||
@@ -533,6 +534,12 @@ export default function PianoRoll() {
       s.playbackState !== prev.playbackState
     ) dirtyRef.current = true
   }), [])
+  // a theme change: read the colours again (the note area's own lines can differ) and redraw
+  useEffect(() => {
+    const onTheme = () => { resolvePianoRollColorsFromCSS(); lastKeySizeRef.current = ''; dirtyRef.current = true }
+    window.addEventListener('orfeo-theme', onTheme)
+    return () => window.removeEventListener('orfeo-theme', onTheme)
+  }, [])
   // the practice review: its passage and take change what's drawn
   useEffect(() => useReview.subscribe(() => { dirtyRef.current = true }), [])
 
@@ -902,7 +909,7 @@ export default function PianoRoll() {
           applyResize(cw, ch, dpr)
         }
 
-        const { midi, currentTime, tracks, detectedKey, zoomLevel, appTheme, keyboardSize, keyboardOctave, keyView: kv, keyViewLo: kvLo, keyViewHi: kvHi, showBarNumbers, barStarts: storeBars, noteEditorActive, keyboardTopY, hitEffectsEnabled, hitEffectPattern, hitEffectBloomThreshold, hitEffectBloomIntensity, hitEffectBloomSpread, hitEffectColor } = storeRef.current
+        const { midi, currentTime, tracks, detectedKey, zoomLevel, keyboardSize, keyboardOctave, keyView: kv, keyViewLo: kvLo, keyViewHi: kvHi, showBarNumbers, barStarts: storeBars, noteEditorActive, keyboardTopY, hitEffectsEnabled, hitEffectPattern, hitEffectBloomThreshold, hitEffectBloomIntensity, hitEffectBloomSpread, hitEffectColor } = storeRef.current
         const transpose   = (detectedKey as any)?.transpose ?? 0
         const playbarVisible = playbarOn(storeRef.current)   // practice mode may decide it for itself
         // a portable keyboard's lanes stay as narrow as a 61-key keyboard's
@@ -1009,7 +1016,7 @@ export default function PianoRoll() {
           }
         }
 
-        app.renderer.background.color = appTheme === 'warm' ? CANVAS_BG_WARM_COLOR : CANVAS_BG_COLOR
+        app.renderer.background.color = CANVAS_BG_COLOR
 
         playhead.clear()
         if (playbarVisible) {
@@ -1148,7 +1155,7 @@ export default function PianoRoll() {
             const edgeW = Math.min(2, drawW)
             const edgeX = note.hand === 'L' ? key.x + 1 : key.x + 1 + drawW - edgeW
             notes.rect(edgeX, topY, edgeW, noteH)
-            notes.fill({ color: 0xffffff, alpha: 0.55 })
+            notes.fill({ color: 0xffffff, alpha: HAND_EDGE_ALPHA })
           }
           const finger = (note.noteRef as any)?.finger ?? note.src?.finger
           // Orfeo's suggestion where you haven't set one (Suggested fingering on): grey, in italics

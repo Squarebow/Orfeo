@@ -60,7 +60,7 @@ export function SaveBadge({ style }: { style?: CSSProperties } = {}) {
             <Save size={14} strokeWidth={1.75} />
             <span style={{
               position: 'absolute', top: -5, right: -6, minWidth: 10, height: 10, borderRadius: 5, padding: '0 2px', boxSizing: 'border-box',
-              background: 'var(--text-amber)', color: 'var(--bg-tooltip)', fontSize: 7, fontWeight: 700,
+              background: 'var(--accent-fill)', color: 'var(--bg-tooltip)', fontSize: 7, fontWeight: 700,
               fontFamily: 'var(--font-mono)', lineHeight: '10px', textAlign: 'center',
             }}>{rows.length}</span>
           </span>

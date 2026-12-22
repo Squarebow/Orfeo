@@ -471,14 +471,17 @@ export function ZoomStepBtn({ onClick, disabled, children }: {
 }
 
 // ── App background button — color swatch + label toggle for theme selection
-export function AppBgBtn({ color, label, active, onClick, comingSoon }: {
+export function AppBgBtn({ color, label, active, onClick, comingSoon, swatch }: {
   color: string; label: string; active: boolean; onClick: () => void; comingSoon?: boolean
+  swatch?: ReactNode   // a drawn preview in place of the plain colour box
 }) {
   const surface = useSurface()
   return (
     <button onClick={comingSoon ? undefined : onClick} style={{
       flex: 1, padding: surface === 'window' ? '6px 14px' : '6px 4px', borderRadius: 4,
       border: active ? '1px solid var(--accent-amber-strong)' : '1px solid var(--border2)',
+      // chosen shows by a thicker edge too, not by colour alone (drawn inside: nothing moves)
+      boxShadow: active ? 'inset 0 0 0 1px var(--text-amber)' : 'none',
       background: active ? 'var(--accent-amber-medium)' : 'var(--bg-modal)',
       color: active ? 'var(--text-amber)' : 'var(--text-inactive)',
       fontSize: 10, cursor: comingSoon ? 'default' : 'pointer',
@@ -486,7 +489,7 @@ export function AppBgBtn({ color, label, active, onClick, comingSoon }: {
       display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 'var(--space-1)',
       transition: 'all 0.12s',
     }}>
-      <div style={{ width: 28, height: 14, borderRadius: 'var(--radius-sm)', background: color, border: '1px solid var(--state-disabled)' }} />
+      {swatch ?? <div style={{ width: 28, height: 14, borderRadius: 'var(--radius-sm)', background: color, border: '1px solid var(--state-disabled)' }} />}
       <span style={{ fontFamily: 'var(--font-ui)', fontSize: 10 }}>{label}</span>
     </button>
   )
@@ -548,7 +551,7 @@ export function RollZoomStepper() {
       <div style={{ flex: 1, position: 'relative', height: 4, background: 'var(--border)', borderRadius: 2 }}>
         <div style={{
           position: 'absolute', left: 0, top: 0, height: '100%', borderRadius: 2,
-          background: 'var(--text-amber)',
+          background: 'var(--accent-fill)',
           width: `${(ZOOM_STEPS.indexOf(zoomLevel) / (ZOOM_STEPS.length - 1)) * 100}%`,
           transition: 'width 0.12s',
         }} />
@@ -560,7 +563,7 @@ export function RollZoomStepper() {
               left: `${(i / (ZOOM_STEPS.length - 1)) * 100}%`,
               top: '50%', transform: 'translate(-50%, -50%)',
               width: 10, height: 10, borderRadius: '50%',
-              background: zoomLevel === step ? 'var(--text-amber)' : 'var(--state-hover-bg)',
+              background: zoomLevel === step ? 'var(--accent-fill)' : 'var(--state-hover-bg)',
               border: `1.5px solid ${zoomLevel === step ? 'var(--text-amber)' : 'var(--text-muted)'}`,
               cursor: 'pointer', padding: 0, transition: 'all 0.12s',
             }} />
@@ -662,7 +665,7 @@ export function UpdateButton({ placement = 'left', showStatus = true }: { placem
             style={{
               position: 'absolute', top: 1, right: 0,
               width: 6, height: 6, borderRadius: '50%',
-              background: 'var(--text-amber)',
+              background: 'var(--accent-fill)',
             }}
           />
         )}

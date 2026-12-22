@@ -31,6 +31,7 @@ import { KEYBOARD_GROUPS } from '../src/utils/keyboardGroups'
 import { nextOrfeoVersion, stripOrfeoSuffix, isOrfeoVersionBase } from '../src/utils/orfeoVersioning'
 import { downloadEnding, newerRelease } from '../src/utils/newRelease'
 import type { Hand } from '../src/types'
+import { THEME_BASES, isThemeId, titleBarColours } from '../src/theme/themes'
 import { t, applyLanguage, chooseStartup, defaultChoice } from '../src/utils/i18n'
 import { bootState, refresh, download, rememberReady, hasDevOverrides, devDownloadDeps, mayRemember, type DevOverrides } from './translations'
 import bundledTranslations from '../src/i18n/translations.json'
@@ -210,14 +211,18 @@ async function saveOutputPath(sourcePath: string, newVersion: boolean): Promise<
 
 // ── Main window ────────────────────────────────────────────────────────────
 function createWindow() {
+  const savedTheme = loadPrefs().appTheme
+  const startKey = isThemeId(savedTheme) ? savedTheme : 'dark'
+  const startTheme = { bg: THEME_BASES[startKey].bg, bar: titleBarColours(startKey) }
   const win = new BrowserWindow({
     // smallest: the room a 1920 laptop at 150 % Windows scaling gives (1280 wide,
     // about 690 tall above the taskbar); 900 × 600 was too small to use (22. 11.)
     width: 1400, height: 900, minWidth: 1280, minHeight: 680,
-    backgroundColor: '#111116',
+    // the saved theme's colours, so the window never flashes another theme at start
+    backgroundColor: startTheme.bg,
     show: false,
     titleBarStyle: 'hidden',
-    titleBarOverlay: { color: '#111116', symbolColor: '#e8a027', height: 40 },
+    titleBarOverlay: { ...startTheme.bar, height: 40 },
     webPreferences: {
       preload: join(__dirname, '../preload/preload.cjs'),
       contextIsolation: true, nodeIntegration: false, webSecurity: false,
@@ -477,6 +482,12 @@ function stepZoom(win: BrowserWindow, direction: 1 | -1) {
 ipcMain.handle('zoom:get', async () => {
   if (!mainWin) return { percent: currentZoomPercent, steps: ZOOM_STEPS, max: 200 }
   return { percent: currentZoomPercent, steps: ZOOM_STEPS, max: maxAllowedZoomPercent(mainWin) }
+})
+// The theme's title-bar colours (Settings › Appearance › Theme, and Dev Tools' preview)
+ipcMain.handle('theme:titlebar', async (_e, c: { color?: unknown; symbolColor?: unknown }) => {
+  const ok = (v: unknown): v is string => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v)
+  if (!mainWin || mainWin.isDestroyed() || !ok(c?.color) || !ok(c?.symbolColor)) return
+  try { mainWin.setTitleBarOverlay({ color: c.color, symbolColor: c.symbolColor, height: 40 }); mainWin.setBackgroundColor(c.color) } catch {}
 })
 ipcMain.handle('zoom:fit', async (_e, on: boolean) => {
   fitToWindow = on !== false

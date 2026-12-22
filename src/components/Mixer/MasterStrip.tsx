@@ -562,7 +562,7 @@ export default function MasterStrip() {
             position: 'absolute', top: 2,
             left: vuDisplayMode === 'wave' ? 13 : 2,
             width: 9, height: 9,
-            background: 'var(--text-amber)', borderRadius: '50%',
+            background: 'var(--accent-fill)', borderRadius: '50%',
             transition: 'left 0.15s',
           }} />
         </div>
@@ -623,7 +623,7 @@ export default function MasterStrip() {
               padding: '2px 10px',
               borderRadius: 'var(--radius-sm)',
               border: 'none',
-              background: 'var(--text-amber)',
+              background: 'var(--accent-fill)',
               color: 'var(--text-on-amber)',
               fontSize: 10,
               fontWeight: 700,

@@ -132,8 +132,8 @@ function Tick({ checked, disabled, label, onClick }: { checked: boolean; disable
         color: disabled ? 'var(--text-muted)' : 'var(--text-default)' }}>
       <span style={{ width: 14, height: 14, boxSizing: 'border-box', borderRadius: 3, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 11, lineHeight: 1,
         border: `1px solid ${checked ? (disabled ? 'var(--border2)' : 'var(--text-amber)') : 'var(--border2)'}`,
-        background: checked ? (disabled ? 'var(--bg-row)' : 'var(--text-amber)') : 'none',
-        color: disabled ? 'var(--text-muted)' : 'var(--bg-modal)' }}>{checked ? '✓' : ''}</span>
+        background: checked ? (disabled ? 'var(--bg-row)' : 'var(--accent-fill)') : 'none',
+        color: disabled ? 'var(--text-muted)' : 'var(--text-on-fill)' }}>{checked ? '✓' : ''}</span>
       <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{label}</span>
     </button>
   )
@@ -217,7 +217,7 @@ function TranslationsControl() {
         <div key={r.code} style={{ display: 'grid', gridTemplateColumns: COLUMNS, columnGap: 10, alignItems: 'center', padding: '8px 0', borderTop: '1px solid var(--border-row)' }}>
           <button onClick={() => open(`${WEBLATE}${r.code}/`)} style={{ ...linkBtn, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{languageName(r.code)} ↗</button>
           <div style={{ position: 'relative', height: 8, borderRadius: 4, background: 'var(--border)' }}>
-            <div style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: `${Math.min(100, r.percent)}%`, borderRadius: 4, background: r.ready ? 'var(--text-amber)' : 'var(--text-inactive)' }} />
+            <div style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: `${Math.min(100, r.percent)}%`, borderRadius: 4, background: r.ready ? 'var(--accent-fill)' : 'var(--text-inactive)' }} />
             <div style={{ position: 'absolute', left: `${READY_SHARE * 100}%`, top: -4, bottom: -4, width: 2, background: 'var(--text-default)', opacity: 0.55 }} />
           </div>
           <div style={{ textAlign: 'right', fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--text-default)' }}>{r.percent} %</div>
@@ -290,7 +290,7 @@ export function TranslationsTestPanel() {
           <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
             {PRESETS.map(p => (
               <button key={p} onClick={() => setPercents(o => { const n = { ...o }; if (n[s.code] === p) delete n[s.code]; else n[s.code] = p; return n })}
-                style={{ ...devBtn, color: percents[s.code] === p ? 'var(--bg-modal)' : 'var(--text-default)', background: percents[s.code] === p ? 'var(--text-amber)' : 'var(--bg-row)' }}>{p} %</button>
+                style={{ ...devBtn, color: percents[s.code] === p ? 'var(--text-on-fill)' : 'var(--text-default)', background: percents[s.code] === p ? 'var(--accent-fill)' : 'var(--bg-row)' }}>{p} %</button>
             ))}
           </div>
         </div>

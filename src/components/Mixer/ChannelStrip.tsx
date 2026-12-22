@@ -576,7 +576,7 @@ export default function ChannelStrip({ trackIndex, locked, isDragging, onDragSta
               top: handleTop,
               width: HANDLE_W, height: HANDLE_H,
               borderRadius: HANDLE_H / 2,
-              background: muted ? 'var(--state-disabled)' : 'var(--text-amber)',
+              background: muted ? 'var(--state-disabled)' : 'var(--accent-fill)',
               boxShadow: muted ? 'none' : '0 1px 5px var(--accent-amber-shadow)',
               cursor: muted ? 'not-allowed' : 'grab',
               zIndex: 2,

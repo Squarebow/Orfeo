@@ -29,7 +29,7 @@ let _queue: HitEffectEvent[] = []
 let _amberHex: string | null = null
 export function amberHex(): string {
   if (!_amberHex) {
-    _amberHex = getComputedStyle(document.documentElement).getPropertyValue('--text-amber').trim() || '#e8a027'
+    _amberHex = getComputedStyle(document.documentElement).getPropertyValue('--roll-amber').trim() || '#e8a027'
   }
   return _amberHex
 }

@@ -706,7 +706,7 @@ export default function NoteEditorToolbar() {
               {...hintHandlers(t`Back to the hands: your changes are saved into this version, and the strip comes back on the same place.`)}
               style={{
                 ...btnBase, width: EDITOR_BTN_W, justifyContent: 'center', overflow: 'hidden', fontSize: 12, fontWeight: 600,
-                color: 'var(--text-near-black)', border: 'none', background: 'var(--text-amber)',
+                color: 'var(--text-near-black)', border: 'none', background: 'var(--accent-fill)',
                 whiteSpace: 'nowrap', padding: '0 4px', gap: 5,
               }}
             >
@@ -718,7 +718,7 @@ export default function NoteEditorToolbar() {
               {...hintHandlers(t`Back to practice mode, at the bar you left. With changes, it asks whether to save them first.`)}
               style={{
                 ...btnBase, width: EDITOR_BTN_W, justifyContent: 'center', overflow: 'hidden', fontSize: 12, fontWeight: 600,
-                color: 'var(--text-near-black)', border: 'none', background: 'var(--text-amber)',
+                color: 'var(--text-near-black)', border: 'none', background: 'var(--accent-fill)',
                 whiteSpace: 'nowrap', padding: '0 4px', gap: 5,
               }}
             >
@@ -730,7 +730,7 @@ export default function NoteEditorToolbar() {
             {...hintHandlers(t`Save & Reload — changed notes make a new version (_ORFEO_vN); hands alone save into the same copy`)}
             style={{
               ...btnBase, width: EDITOR_BTN_W, justifyContent: 'center', overflow: 'hidden', fontSize: 12, fontWeight: 600,
-              color: 'var(--text-near-black)', border: 'none', background: 'var(--text-amber)',
+              color: 'var(--text-near-black)', border: 'none', background: 'var(--accent-fill)',
               whiteSpace: 'nowrap', padding: '0 4px', gap: 5,
             }}
           >

@@ -29,7 +29,7 @@ let DENSITY_TICK_COLOR = '#b5b7bc'  // --text-dim
 let SELECTION_FILL     = 'rgba(232, 160, 39, 0.15)'  // --accent-amber-strip-fill
 let SELECTION_BORDER   = 'rgba(232, 160, 39, 0.85)'  // --accent-amber-strip-border
 let HANDLE_COLOR       = '#e8a027'  // --text-amber
-let PLAYHEAD_LINE_COLOR = '#e8e8e8' // --key-white-bg (exact match, shared with Keyboard.tsx)
+let PLAYHEAD_LINE_COLOR = '#e8e8e8' // --strip-playhead
 
 function resolveLoopStripColorsFromCSS() {
   const cs = getComputedStyle(document.documentElement)
@@ -39,7 +39,7 @@ function resolveLoopStripColorsFromCSS() {
   SELECTION_FILL      = read('--accent-amber-strip-fill', SELECTION_FILL)
   SELECTION_BORDER    = read('--accent-amber-strip-border', SELECTION_BORDER)
   HANDLE_COLOR        = read('--text-amber', HANDLE_COLOR)
-  PLAYHEAD_LINE_COLOR = read('--key-white-bg', PLAYHEAD_LINE_COLOR)
+  PLAYHEAD_LINE_COLOR = read('--strip-playhead', PLAYHEAD_LINE_COLOR)
 }
 
 // ── Long-press chevron: click = single step, hold = accelerating repeat ───────
@@ -162,6 +162,7 @@ export default function LoopRegionStrip() {
   useEffect(() => {
     let animId: number
     resolveLoopStripColorsFromCSS()
+    window.addEventListener('orfeo-theme', resolveLoopStripColorsFromCSS)
 
     const draw = () => {
       const canvas = canvasRef.current

@@ -715,7 +715,7 @@ and which note value counts as one beat.`}
               <span aria-label={t`Count-in bars: ${countInBars}`} style={{
                 // inside the button's box: the row clips anything above it
                 position: 'absolute', top: 0, right: 6, minWidth: 12, height: 12, borderRadius: 6, padding: '0 3px',
-                background: 'var(--text-amber)', color: 'var(--bg-tooltip)', fontSize: 8, fontWeight: 700,
+                background: 'var(--accent-fill)', color: 'var(--bg-tooltip)', fontSize: 8, fontWeight: 700,
                 fontFamily: 'var(--font-mono)', lineHeight: '12px', textAlign: 'center',
               }}>{countInBars}</span>
             )}

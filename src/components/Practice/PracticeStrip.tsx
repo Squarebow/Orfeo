@@ -511,7 +511,7 @@ function LevelRow({ level, onPick }: { level: 1 | 2 | 3; onPick: (n: 1 | 2 | 3) 
 // a small on/off switch inside a choice (Speed up)
 function MiniSwitch({ on }: { on: boolean }) {
   return (
-    <span aria-hidden style={{ position: 'relative', display: 'inline-block', width: 26, height: 14, borderRadius: 7, flex: 'none', background: on ? 'var(--text-amber)' : 'var(--bg-input)' }}>
+    <span aria-hidden style={{ position: 'relative', display: 'inline-block', width: 26, height: 14, borderRadius: 7, flex: 'none', background: on ? 'var(--accent-fill)' : 'var(--bg-input)' }}>
       <span style={{ position: 'absolute', top: 2, left: on ? 14 : 2, width: 10, height: 10, borderRadius: '50%', background: on ? 'var(--text-on-amber)' : 'var(--text-default)', transition: 'left .15s' }} />
     </span>
   )

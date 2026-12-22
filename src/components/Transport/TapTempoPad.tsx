@@ -138,7 +138,7 @@ export function TapTempoPad() {
       {saved.length > 0 && !ses && (
         <span aria-hidden style={{
           position: 'absolute', top: -1, right: -1, width: 8, height: 8, borderRadius: '50%',
-          background: 'var(--text-amber)', border: '1px solid var(--bg-tooltip)',
+          background: 'var(--accent-fill)', border: '1px solid var(--bg-tooltip)',
         }} />
       )}
     </button>

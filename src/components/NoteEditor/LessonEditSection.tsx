@@ -101,7 +101,7 @@ export default function LessonEditSection({ isLesson, onHint, onMakeLesson, btnB
         <button onClick={() => cancelLessonEdit()} disabled={!on || saving} {...hint(t`Cancel: closes the editor and puts the notes, the tempo and the key back as they were.`)}
           style={{ ...btnBase, width: EDITOR_BTN_W, justifyContent: 'center', overflow: 'hidden', whiteSpace: 'nowrap', fontSize: 12, padding: '0 4px', color: 'var(--text-muted)', borderColor: 'var(--border2)', background: 'transparent' }}>{t`Cancel`}</button>
         <button onClick={() => void save()} disabled={!on || saving} {...hint(t`Save the lesson: notes, hands, fingering, tempo and key, as a new version that is still a lesson.`)}
-          style={{ ...btnBase, width: EDITOR_BTN_W, justifyContent: 'center', overflow: 'hidden', whiteSpace: 'nowrap', fontSize: 12, fontWeight: 600, padding: '0 4px', color: 'var(--text-near-black)', border: 'none', background: 'var(--text-amber)', opacity: saving ? 0.6 : 1 }}>{saving ? t`Saving…` : t`Save the lesson`}</button>
+          style={{ ...btnBase, width: EDITOR_BTN_W, justifyContent: 'center', overflow: 'hidden', whiteSpace: 'nowrap', fontSize: 12, fontWeight: 600, padding: '0 4px', color: 'var(--text-near-black)', border: 'none', background: 'var(--accent-fill)', opacity: saving ? 0.6 : 1 }}>{saving ? t`Saving…` : t`Save the lesson`}</button>
       </div>
 
       {/* not a lesson yet: the row stays where it is, greyed, with the way to make one */}

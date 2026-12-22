@@ -1,3 +1,4 @@
+import { applyTheme, rememberTheme } from './theme/applyTheme'
 import { useEffect, useState, useCallback, useRef } from 'react'
 import TopBar from './components/Transport/TopBar'
 import PracticeTopBar from './components/Practice/PracticeTopBar'
@@ -91,6 +92,10 @@ export default function App() {
   // 25 / 37 / 49 keys always float; 61 / 73 / 88 keep the docked or floating choice
   const keyboardMode = useStore((s) => keyboardFloats(s) ? 'floating' : 'docked')
   const appTheme = useStore((s) => s.appTheme)
+  const devTheme = useStore((s) => s.devTheme)
+  // The theme on the whole app: Dev Tools' unsaved preview first, else the saved one
+  useEffect(() => { applyTheme(devTheme ?? appTheme) }, [appTheme, devTheme])
+  useEffect(() => { rememberTheme(appTheme) }, [appTheme])
   const presentationMode = useStore((s) => s.presentationMode)
   const practicing = usePractice((s) => s.active)
   const scoreView = usePractice((s) => s.active && s.view === 'score')
@@ -557,7 +562,7 @@ export default function App() {
   }, [])
 
   return (
-    <div className={appTheme === 'warm' ? 'theme-warm' : ''} style={{ width: '100vw', height: '100vh', background: appTheme === 'warm' ? 'var(--bg-warm)' : 'var(--bg-modal-header)', overflow: 'hidden', display: 'flex', flexDirection: 'column', fontFamily: 'var(--font-ui)' }}>
+    <div style={{ width: '100vw', height: '100vh', background: 'var(--bg-modal-header)', overflow: 'hidden', display: 'flex', flexDirection: 'column', fontFamily: 'var(--font-ui)' }}>
 
       {/* ── Presentation Mode: TopBar slides in from top on hover ─────────────
           In normal mode TopBar is in-flow; in PM it becomes a fixed overlay. ── */}

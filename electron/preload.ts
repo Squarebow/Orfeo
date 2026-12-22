@@ -120,6 +120,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
   getZoom:             () => ipcRenderer.invoke('zoom:get'),
   setZoom:             (percent: number) => ipcRenderer.invoke('zoom:set', percent),
   setFitToWindow:      (on: boolean) => ipcRenderer.invoke('zoom:fit', on),
+  setTitleBarColours:  (c: { color: string; symbolColor: string }) => ipcRenderer.invoke('theme:titlebar', c),
   onZoomChanged:       (fn: (data: { percent: number; capped: boolean }) => void) => {
     const wrapped = (_e: unknown, data: any) => fn(data)
     zoomListeners.set(fn, wrapped)
