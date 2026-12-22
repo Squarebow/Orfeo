@@ -264,7 +264,8 @@ chmod +x Orfeo-1.7.0-linux-x86_64.AppImage
 
 Prefer the `.deb` or `.rpm` where you can. On Ubuntu 24.04 and newer, the
 system's security settings can stop AppImages of apps like Orfeo from starting;
-the installers aren't affected. The AppImage needs the system's FUSE 2 library,
+the installers aren't affected. If it complains about the "SUID sandbox", add
+`--no-sandbox` to the last line. The AppImage needs the system's FUSE 2 library,
 which newer systems leave out. If it complains about FUSE or `libfuse.so.2`,
 install it: `sudo apt install libfuse2t64` (Ubuntu 24.04 and newer),
 `sudo apt install libfuse2` (older Ubuntu and Debian) or `sudo dnf install fuse-libs`
