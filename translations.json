@@ -1,82 +1,82 @@
 {
   "de": {
     "percent": 0,
-    "total": 2477,
+    "total": 2478,
     "translated": 0,
     "fuzzy": 1333,
     "readySince": null,
-    "lastChange": "2026-12-20T16:27:45.651141+01:00"
+    "lastChange": "2026-12-21T09:35:06.402164+01:00"
   },
   "es": {
     "percent": 7,
-    "total": 2477,
+    "total": 2478,
     "translated": 197,
     "fuzzy": 1334,
     "readySince": null,
-    "lastChange": "2026-12-20T16:27:51.014411+01:00"
+    "lastChange": "2026-12-21T09:35:07.782519+01:00"
   },
   "fr": {
     "percent": 79,
-    "total": 2477,
+    "total": 2478,
     "translated": 1972,
     "fuzzy": 0,
     "readySince": "2026-12-18",
-    "lastChange": "2026-12-20T16:27:53.918068+01:00"
+    "lastChange": "2026-12-21T09:35:09.390201+01:00"
   },
   "it": {
     "percent": 79,
-    "total": 2477,
+    "total": 2478,
     "translated": 1972,
     "fuzzy": 0,
     "readySince": "2026-12-08",
-    "lastChange": "2026-12-20T16:27:56.691702+01:00"
+    "lastChange": "2026-12-21T09:35:10.887590+01:00"
   },
   "pl": {
     "percent": 0,
-    "total": 2477,
+    "total": 2478,
     "translated": 0,
     "fuzzy": 1333,
     "readySince": null,
-    "lastChange": "2026-12-20T16:28:00.557213+01:00"
+    "lastChange": "2026-12-21T09:35:12.306062+01:00"
   },
   "pt": {
     "percent": 0,
-    "total": 2477,
+    "total": 2478,
     "translated": 9,
     "fuzzy": 1558,
     "readySince": null,
-    "lastChange": "2026-12-20T16:28:03.903749+01:00"
+    "lastChange": "2026-12-21T09:35:13.984626+01:00"
   },
   "ru": {
     "percent": 0,
-    "total": 2477,
+    "total": 2478,
     "translated": 0,
     "fuzzy": 1333,
     "readySince": null,
-    "lastChange": "2026-12-20T16:28:06.891681+01:00"
+    "lastChange": "2026-12-21T09:35:16.371262+01:00"
   },
   "sl": {
     "percent": 1,
-    "total": 2477,
+    "total": 2478,
     "translated": 41,
     "fuzzy": 0,
     "readySince": null,
-    "lastChange": "2026-12-20T16:28:09.617280+01:00"
+    "lastChange": "2026-12-21T09:35:17.704448+01:00"
   },
   "tr": {
     "percent": 0,
-    "total": 2477,
+    "total": 2478,
     "translated": 0,
     "fuzzy": 0,
     "readySince": null,
-    "lastChange": "2026-12-20T16:28:12.325417+01:00"
+    "lastChange": "2026-12-21T09:35:19.051264+01:00"
   },
   "zh_Hans": {
-    "percent": 100,
-    "total": 2477,
+    "percent": 99,
+    "total": 2478,
     "translated": 2477,
     "fuzzy": 0,
     "readySince": "2026-12-13",
-    "lastChange": "2026-12-21T06:47:24.884825+01:00"
+    "lastChange": "2026-12-21T09:35:20.690823+01:00"
   }
 }
