@@ -52,10 +52,10 @@ export default function RemotePopup() {
       {!status?.on ? (
         <div style={small}>{busy ? t`Starting…` : status?.error ? t`Orfeo couldn't open the connection: ${status.error}` : t`Turn on Second screen in Settings › Practice.`}</div>
       ) : !addr ? (
-        <div style={small}>{t`This computer isn't on a home network. Connect it to Wi-Fi or a router, then click Reconnect.`}</div>
+        <div style={small}>{t`This computer isn't on a home network. Connect it to your router, by cable or Wi-Fi, then click Reconnect.`}</div>
       ) : (
         <>
-          <div style={{ ...small, color: 'var(--text-default)' }}>{t`Scan with the tablet's or phone's camera. It must be on the same Wi-Fi as this computer.`}</div>
+          <div style={{ ...small, color: 'var(--text-default)' }}>{t`Scan with the tablet's or phone's camera. It must be on the same home network as this computer: the computer can be on a cable, the tablet or phone on the Wi-Fi.`}</div>
           <div data-no-drag style={{ background: '#fff', borderRadius: 8, padding: 6, justifySelf: 'center', width: 220, height: 220, cursor: 'default' }}
             dangerouslySetInnerHTML={{ __html: svg }} />
           <div data-no-drag style={{ ...small, textAlign: 'center', userSelect: 'text', cursor: 'text', wordBreak: 'break-all' }}>{url.replace(/\?k=.*/, '')}</div>

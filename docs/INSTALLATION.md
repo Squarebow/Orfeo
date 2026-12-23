@@ -184,8 +184,12 @@ Practice mode can show on a tablet, or a phone can work as a remote
 (Settings › Practice › *Second screen*). The tablet or phone opens a page that
 Orfeo serves on your home network; nothing goes through the internet.
 
-- **Same Wi-Fi.** The computer and the tablet or phone must be on the same
-  network. A guest Wi-Fi often keeps devices apart; use the main one.
+- **Same home network.** The computer and the tablet or phone must be on the same
+  home network, behind the same router. The computer can be on a cable and the
+  tablet or phone on the Wi-Fi; the timing is just as good. It won't connect from
+  a guest Wi-Fi (use the main one), from a second router that makes its own
+  network, or if the router keeps Wi-Fi devices apart ("AP isolation" or "client
+  isolation", usually off at home).
 - **The firewall.** The first time you turn it on, Windows asks whether Orfeo may
   use the network. Allow it on **private networks**. If you said no, allow Orfeo
   in *Windows Security › Firewall & network protection › Allow an app through
@@ -193,8 +197,11 @@ Orfeo serves on your home network; nothing goes through the internet.
   Network › Firewall* if it's on. On Linux, open TCP port 47613 if your firewall
   blocks it (Orfeo uses another port if that one is taken; the address under the
   code shows which).
-- **On the tablet**, add the page to the home screen (Safari: Share › Add to Home
-  Screen; Chrome: ⋮ › Add to Home screen) to open it full screen with one tap.
+- **Any browser.** Safari, Chrome, Edge, Firefox and Samsung Internet all work. On
+  an iPhone or iPad every browser uses Safari's engine, so they behave the same.
+- **On the tablet**, add the page to the home screen to open it full screen with
+  one tap: on an iPhone or iPad, Share › Add to Home Screen (in Safari, Chrome,
+  Edge or Firefox); on Android, the browser's menu › Add to Home screen.
 - **Forget connected devices** in the code window makes a new code: the old one
   stops working on every device.
 

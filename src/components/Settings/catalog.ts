@@ -164,7 +164,7 @@ Speed up, in practice mode under Mode, makes the song faster each time you play 
     description: t`Turn on to see how it went, and what to do next, each time you stop in practice mode. Your numbers are kept either way, for Review and Progress.`,
     keywords: 'practice summary how it went report feedback progress numbers csv' },
   { id: 'tabletScreen', group: 'practice', name: t`Second screen`, summary: t`A tablet shows practice mode on the music stand; a phone becomes a remote.`,
-    description: t`Turn on to use a tablet or phone over your home Wi-Fi. A tablet shows practice mode full screen, with the falling notes, the keyboard or the score and the practice buttons, so you can put it on the music stand. A phone becomes a remote with big buttons: play and pause, back to the start of the bar, tempo, hands, Wait and Loop. Click the code button next to Presentation mode and scan the code. Orfeo keeps the sound and hears your keyboard.`,
+    description: t`Turn on to use a tablet or phone on your home network: the computer can be on a cable, the tablet or phone on the Wi-Fi. A tablet shows practice mode full screen, with the falling notes, the keyboard or the score and the practice buttons, so you can put it on the music stand. A phone becomes a remote with big buttons: play and pause, back to the start of the bar, tempo, hands, Wait and Loop. Click the code button next to Presentation mode and scan the code. Orfeo keeps the sound and hears your keyboard.`,
     keywords: 'tablet phone ipad android remote second screen music stand qr code wifi' },
   // ── Practice mode's score
   { id: 'scoreWriting', group: 'practice', name: t`How it's written`, summary: t`Every note as written, or rounded to read easily.`,
