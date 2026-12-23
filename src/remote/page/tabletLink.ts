@@ -48,6 +48,19 @@ function fetchWithin(url: string, ms: number, init: RequestInit = {}): Promise<R
   return fetch(url, { ...init, signal: ctl.signal }).finally(() => clearTimeout(t))
 }
 
+/** The six numbers typed instead of scanning: the key comes back, and the page starts over with it. */
+export async function pairWith(pin: string): Promise<'ok' | 'wrong' | 'wait' | 'offline'> {
+  try {
+    const r = await fetchWithin(`/pair?pin=${encodeURIComponent(pin)}`, 5000, { cache: 'no-store' })
+    if (r.status === 429) return 'wait'
+    if (!r.ok) return 'wrong'
+    const { key: k } = await r.json() as { key: string }
+    try { localStorage.setItem(KEY_STORE, k) } catch {}
+    location.replace(`/?k=${encodeURIComponent(k)}`)
+    return 'ok'
+  } catch { return 'offline' }
+}
+
 export function press(a: RemoteAction): void {
   void fetch(q('/act'), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(a), keepalive: true }).catch(() => {})
 }

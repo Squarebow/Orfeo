@@ -10,18 +10,19 @@ import { randomBytes } from 'node:crypto'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { createRemoteServer, type RemoteServer, type RemoteDevice } from './remoteServer'
 import { pickAddresses } from './remoteAddress'
+import { cleanPin, newPin } from '../src/remote/pin'
 
 const DEFAULT_PORT = 47613
 
-interface Saved { key: string; port: number }
+interface Saved { key: string; port: number; pin: string }
 
 const savedPath = () => join(app.getPath('userData'), 'orfeo-remote.json')
 function loadSaved(): Saved {
   try {
     const s = JSON.parse(readFileSync(savedPath(), 'utf8'))
-    if (typeof s.key === 'string' && s.key.length >= 16 && Number.isInteger(s.port)) return s
+    if (typeof s.key === 'string' && s.key.length >= 16 && Number.isInteger(s.port)) return { ...s, pin: cleanPin(String(s.pin ?? '')) ?? newPin() }
   } catch {}
-  return { key: newKey(), port: DEFAULT_PORT }
+  return { key: newKey(), port: DEFAULT_PORT, pin: newPin() }
 }
 function save(s: Saved) { try { writeFileSync(savedPath(), JSON.stringify(s)) } catch {} }
 const newKey = () => randomBytes(12).toString('base64url')
@@ -39,7 +40,7 @@ export function registerRemoteLink(getWin: () => BrowserWindow | null): { stop: 
   // frames (and so the song's clock) keep going while anything follows Orfeo; never on a closed window
   const throttle = (on: boolean) => { const w = getWin(); if (w && !w.isDestroyed()) w.webContents.setBackgroundThrottling(on) }
   const status = (): RemoteStatus => ({
-    on: !!server, port: saved.port, key: saved.key, devices, error,
+    on: !!server, port: saved.port, key: saved.key, pin: saved.pin, devices, error,
     addresses: pickAddresses(networkInterfaces()),
   })
 
@@ -47,7 +48,7 @@ export function registerRemoteLink(getWin: () => BrowserWindow | null): { stop: 
     if (server) return status()
     error = undefined
     const make = (port: number) => createRemoteServer({
-      key: saved.key, port,
+      key: saved.key, pin: saved.pin, port,
       pageRoot: join(__dirname, '../renderer'),
       devUrl: process.env['ELECTRON_RENDERER_URL'] || undefined,
       onAction: (a) => send('remote:action', a),
@@ -86,9 +87,9 @@ export function registerRemoteLink(getWin: () => BrowserWindow | null): { stop: 
   ipcMain.handle('remote:restart', async () => { await stop(); return start() })
   // Forget connected devices: a new key; the old code stops working
   ipcMain.handle('remote:forget', () => {
-    saved = { ...saved, key: newKey() }
+    saved = { ...saved, key: newKey(), pin: newPin() }
     save(saved)
-    server?.setKey(saved.key)
+    server?.setKey(saved.key, saved.pin)
     return status()
   })
   // Dev Tools: the tablet page in a plain window here (no Orfeo bridge, like a real tablet)

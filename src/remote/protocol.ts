@@ -37,6 +37,8 @@ export interface RemoteStatus {
   on: boolean
   port: number
   key: string
+  /** the six numbers to type instead of scanning */
+  pin: string
   addresses: { name: string; address: string }[]
   devices: RemoteDevice[]
   error?: string

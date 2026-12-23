@@ -11,6 +11,7 @@ import { t } from '../utils/i18n'
 import { useDragAnywhere } from '../components/Practice/practiceBar'
 import { DragGrip } from '../components/DragGrip'
 import { useRemoteLink, restartLink, forgetDevices, refreshStatus } from './computerLink'
+import { formatPin } from './pin'
 
 export const useRemotePopup = create<{ open: boolean }>(() => ({ open: false }))
 export const openRemotePopup = (open = true) => { useRemotePopup.setState({ open }); if (open) void refreshStatus() }
@@ -58,7 +59,9 @@ export default function RemotePopup() {
           <div style={{ ...small, color: 'var(--text-default)' }}>{t`Scan with the tablet's or phone's camera. It must be on the same home network as this computer: the computer can be on a cable, the tablet or phone on the Wi-Fi.`}</div>
           <div data-no-drag style={{ background: '#fff', borderRadius: 8, padding: 6, justifySelf: 'center', width: 220, height: 220, cursor: 'default' }}
             dangerouslySetInnerHTML={{ __html: svg }} />
-          <div data-no-drag style={{ ...small, textAlign: 'center', userSelect: 'text', cursor: 'text', wordBreak: 'break-all' }}>{url.replace(/\?k=.*/, '')}</div>
+          <div style={{ ...small, textAlign: 'center' }}>{t`No camera? Type this address in the browser, then these numbers:`}</div>
+          <div data-no-drag style={{ textAlign: 'center', userSelect: 'text', cursor: 'text', wordBreak: 'break-all', fontSize: 'var(--text-sm)', color: 'var(--text-default)', fontFamily: 'var(--font-mono)' }}>{url.replace(/\?k=.*/, '').replace(/^https?:\/\//, '').replace(/\/$/, '')}</div>
+          <div data-no-drag style={{ textAlign: 'center', userSelect: 'text', cursor: 'text', fontSize: 22, letterSpacing: 2, color: 'var(--text-amber)', fontFamily: 'var(--font-mono)', fontWeight: 600 }}>{formatPin(status.pin)}</div>
           {status.addresses.length > 1 && (
             <label style={{ ...small, display: 'grid', gridTemplateColumns: 'auto 1fr', gap: 8, alignItems: 'center' }}>
               {t`Network`}

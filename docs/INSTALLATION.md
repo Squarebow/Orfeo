@@ -197,6 +197,14 @@ Orfeo serves on your home network; nothing goes through the internet.
   Network › Firewall* if it's on. On Linux, open TCP port 47613 if your firewall
   blocks it (Orfeo uses another port if that one is taken; the address under the
   code shows which).
+- **No camera?** Type the address shown under the code into the browser (for
+  example `192.168.1.23:47613`), then the six numbers shown below it. After five
+  wrong tries Orfeo waits a minute before taking numbers again.
+- **Works with any ordinary home router**, with nothing to set up. The router may
+  now and then give the computer a new address (after a router restart, say);
+  then scan the code again, or type the new address with the same six numbers.
+  If you'd like the address never to change, most routers can reserve it for
+  the computer ("address reservation" or "static lease"), but you don't need to.
 - **Any browser.** Safari, Chrome, Edge, Firefox and Samsung Internet all work. On
   an iPhone or iPad every browser uses Safari's engine, so they behave the same.
 - **On the tablet**, add the page to the home screen to open it full screen with

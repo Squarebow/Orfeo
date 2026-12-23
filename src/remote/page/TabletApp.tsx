@@ -8,7 +8,8 @@ import { useProgress } from '../../components/Practice/PracticeProgress'
 import { applyTheme } from '../../theme/applyTheme'
 import { songTitle } from '../../utils/songTitle'
 import { t } from '../../utils/i18n'
-import { useTabletLink } from './tabletLink'
+import { useTabletLink, pairWith } from './tabletLink'
+import { cleanPin, PIN_LEN } from '../pin'
 import { keepAwake } from './keepAwake'
 import TabletScreen from './TabletScreen'
 import PhoneRemote from './PhoneRemote'
@@ -20,6 +21,32 @@ function savedLook(): Look | null { try { const v = localStorage.getItem(LOOK_ST
 
 // opened from Dev Tools › Tablet screen (the test window on the computer)
 const DEV_WINDOW = new URLSearchParams(location.search).get('dev') === '1'
+
+// typed instead of scanned (a device without a camera)
+function PinForm() {
+  const [typed, setTyped] = useState('')
+  const [note, setNote] = useState('')
+  const [busy, setBusy] = useState(false)
+  const submit = async () => {
+    const pin = cleanPin(typed)
+    if (!pin) { setNote(t`Type all six numbers.`); return }
+    setBusy(true)
+    const r = await pairWith(pin)
+    setBusy(false)
+    if (r === 'wrong') setNote(t`Those numbers don't match. Check them on Orfeo.`)
+    else if (r === 'wait') setNote(t`Too many tries. Wait a minute, then try again.`)
+    else if (r === 'offline') setNote(t`Orfeo doesn't answer. Is it running, with Second screen on?`)
+  }
+  return (
+    <form onSubmit={(e) => { e.preventDefault(); void submit() }} style={{ display: 'grid', gap: 10, justifyItems: 'center', marginTop: 8 }}>
+      <input value={typed} onChange={(e) => { setTyped(e.target.value); setNote('') }} inputMode="numeric" autoComplete="one-time-code"
+        maxLength={PIN_LEN + 2} placeholder="000 000" aria-label={t`The six numbers shown on Orfeo`}
+        style={{ fontSize: 28, letterSpacing: 4, textAlign: 'center', width: 200, padding: '10px 12px', borderRadius: 12, border: '1px solid var(--border2)', background: 'var(--bg-raised, #222)', color: 'var(--text-primary)', fontFamily: 'monospace' }} />
+      <button type="submit" disabled={busy} style={{ fontSize: 18, padding: '12px 26px', borderRadius: 14, border: 'none', background: 'var(--accent-amber-tint-bg)', color: 'var(--text-amber)', fontWeight: 600 }}>{t`Connect`}</button>
+      <div style={{ minHeight: 20, color: 'var(--text-amber)', fontSize: 14 }}>{note}</div>
+    </form>
+  )
+}
 
 function Center({ children }: { children: ReactNode }) {
   return <div style={{ height: '100%', display: 'grid', placeItems: 'center', textAlign: 'center', padding: 24, boxSizing: 'border-box' }}><div style={{ display: 'grid', gap: 12, maxWidth: 420 }}>{children}</div></div>
@@ -54,7 +81,7 @@ export default function TabletApp() {
   }
 
   let body: ReactNode
-  if (phase === 'badKey') body = <Center><div style={{ fontSize: 18 }}>{t`Scan the code on Orfeo again.`}</div><div style={{ color: 'var(--text-secondary)' }}>{t`In Orfeo, click the code button next to Presentation mode.`}</div></Center>
+  if (phase === 'badKey') body = <Center><div style={{ fontSize: 18 }}>{t`Scan the code on Orfeo, or type the six numbers shown under it.`}</div><div style={{ color: 'var(--text-secondary)' }}>{t`In Orfeo, click the code button next to Presentation mode.`}</div><PinForm /></Center>
   else if (phase === 'connecting') body = <Center><div style={{ fontSize: 18 }}>{t`Connecting to Orfeo…`}</div></Center>
   else if (!started) body = (
     <Center>

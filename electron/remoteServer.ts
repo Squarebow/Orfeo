@@ -11,11 +11,16 @@ import net from 'node:net'
 import { createReadStream, existsSync, statSync } from 'node:fs'
 import { join, normalize, extname, sep } from 'node:path'
 import { gzipSync } from 'node:zlib'
+import { cleanPin } from '../src/remote/pin'
 
 export interface RemoteDevice { id: string; label: string; since: number }
 
 export interface RemoteServerOptions {
   key: string
+  /** the six numbers to type instead of scanning (src/remote/pin.ts) */
+  pin: string
+  /** how long typing waits after five wrong tries (default a minute) */
+  pairLockMs?: number
   host?: string
   port: number                 // 0 = any free port
   /** folder with remote.html and assets/ (the built renderer) */
@@ -46,6 +51,10 @@ export function deviceLabel(ua: string): string {
 
 export function createRemoteServer(opts: RemoteServerOptions) {
   let key = opts.key
+  let pin = opts.pin
+  // five wrong tries in a row and typing waits a while: a million codes can't be guessed that way
+  let wrongTries = 0
+  let pairLockedUntil = 0
   let song = 'null'
   let songGz: Buffer | null = null
   const clients = new Map<string, { res: http.ServerResponse; device: RemoteDevice }>()
@@ -131,6 +140,20 @@ export function createRemoteServer(opts: RemoteServerOptions) {
       opts.onDevices(listDevices())
       opts.onJoin()
       return
+    }
+
+    // typed instead of scanned: the six numbers → the key
+    if (path === '/pair') {
+      const now = Date.now()
+      if (now < pairLockedUntil) { res.writeHead(429, { 'content-type': 'text/plain' }); return res.end() }
+      const typed = cleanPin(url.searchParams.get('pin') ?? '')
+      if (typed && typed === pin) {
+        wrongTries = 0
+        res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' })
+        return res.end(JSON.stringify({ key }))
+      }
+      if (++wrongTries >= 5) { wrongTries = 0; pairLockedUntil = now + (opts.pairLockMs ?? 60_000) }
+      return deny()
     }
 
     if (path === '/time') {
@@ -219,8 +242,9 @@ export function createRemoteServer(opts: RemoteServerOptions) {
       for (const c of clients.values()) c.res.write(frame)
     },
     setSong(json: string): void { song = json; songGz = null },
-    setKey(k: string): void {
+    setKey(k: string, p?: string): void {
       key = k
+      if (p) { pin = p; wrongTries = 0; pairLockedUntil = 0 }
       for (const c of clients.values()) c.res.end()
       clients.clear()
       opts.onDevices([])

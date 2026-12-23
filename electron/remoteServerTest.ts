@@ -91,7 +91,7 @@ export async function runRemoteServerTest(): Promise<number> {
   const counts: number[] = []
   let joined = 0
   const srv = createRemoteServer({
-    key: 'k123', host: '127.0.0.1', port: 0, pageRoot: root,
+    key: 'k123', pin: '482917', pairLockMs: 300, host: '127.0.0.1', port: 0, pageRoot: root,
     onAction: (a) => actions.push(a),
     onDevices: (d) => counts.push(d.length),
     onJoin: () => joined++,
@@ -111,6 +111,17 @@ export async function runRemoteServerTest(): Promise<number> {
     check((await get(port, '/assets/a.js')).status === 200, 'assets need no key (the page loads them)')
     check((await get(port, '/assets/../index.html')).status === 404, 'no climbing out of the assets folder')
     check((await get(port, '/index.html?k=k123')).status === 404, 'the computer’s own page is never served')
+
+    // typed instead of scanned: the six numbers give the device the key
+    const paired = await get(port, '/pair?pin=482%20917')
+    check(paired.status === 200 && JSON.parse(paired.body).key === 'k123', `the right numbers → the key, got ${paired.status}`)
+    check((await get(port, '/pair?pin=111111')).status === 403, 'wrong numbers → refused')
+    check(!(await get(port, '/pair?pin=111111')).body.includes('k123'), 'and no key in the answer')
+    for (let i = 0; i < 4; i++) await get(port, '/pair?pin=222222')   // five wrong in a row
+    check((await get(port, '/pair?pin=482917')).status === 429, 'after five wrong tries even the right numbers wait')
+    await wait(350)
+    check((await get(port, '/pair?pin=482917')).status === 200, 'after the wait the right numbers work again')
+    check((await get(port, '/pair')).status === 403, 'no numbers → refused')
 
     // anything on the network may send a broken address: answered, never a crash
     check((await raw(port, 'GET /%ZZ HTTP/1.1')).includes('400'), 'a broken %-code → 400')
@@ -154,8 +165,10 @@ export async function runRemoteServerTest(): Promise<number> {
     check(counts[counts.length - 1] === 0, 'device leaves the list when it disconnects')
 
     // forget devices: a new key throws out the old one
-    srv.setKey('k456')
+    srv.setKey('k456', '135790')
     check((await get(port, '/time?k=k123')).status === 403 && (await get(port, '/time?k=k456')).status === 200, 'new key replaces the old')
+    check((await get(port, '/pair?pin=482917')).status === 403, 'the old numbers stop working too')
+    check(JSON.parse((await get(port, '/pair?pin=135790')).body).key === 'k456', 'the new numbers give the new key')
     // stopping never hangs on a connection still open (a tablet's live stream)
     const hanging = stream(port, '/events?k=k456&id=dev2', 99).catch(() => null)
     await wait(80)
