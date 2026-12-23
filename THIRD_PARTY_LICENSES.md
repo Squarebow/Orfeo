@@ -529,7 +529,7 @@ with thanks.
 ---
 
 <!-- npm-packages:start -->
-## MIT — [full text](https://opensource.org/license/mit) (76 packages)
+## MIT — [full text](https://opensource.org/license/mit) (77 packages)
 
 <details>
 <summary>Show license text</summary>
@@ -621,6 +621,7 @@ THE SOFTWARE.
 | `pixi-filters@6.1.5` | pixijs/filters | Copyright (c) 2013-2025 Mathew Groves, Chad Engler |
 | `pixi.js@8.23.0` | pixijs/pixijs | Copyright (c) 2013-2023 Mathew Groves, Chad Engler |
 | `png-js@2.0.0` | devongovett/png.js | Copyright (c) 2017 Devon Govett |
+| `qrcode-generator@2.0.4` | kazuhikoarase/qrcode-generator | Kazuhiko Arase |
 | `react@19.3.1` | react/react | Copyright (c) Meta Platforms, Inc. and affiliates. |
 | `react-dom@19.3.1` | react/react | Copyright (c) Meta Platforms, Inc. and affiliates. |
 | `restructure@3.0.2` | devongovett/restructure | Copyright (c) 2015-present Devon Govett |

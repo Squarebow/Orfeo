@@ -22,6 +22,7 @@ keep your data.*
   - [Updating](#updating)
   - [Uninstalling](#uninstalling)
   - [Switching between the two builds](#switching-between-the-two-builds)
+- [A tablet or phone with Orfeo](#a-tablet-or-phone-with-orfeo)
 - [macOS](#macos)
 - [Linux](#linux)
 
@@ -174,6 +175,28 @@ Your MIDI files and their full edit history are unaffected: that history is
 embedded in each `.mid` file itself (see
 [ARCHITECTURE.md → Metadata](ARCHITECTURE.md#metadata-embedded-in-the-midi-file)),
 so it travels with the file no matter which build opens it.
+
+---
+
+## A tablet or phone with Orfeo
+
+Practice mode can show on a tablet, or a phone can work as a remote
+(Settings › Practice › *Tablet or phone*). The tablet or phone opens a page that
+Orfeo serves on your home network; nothing goes through the internet.
+
+- **Same Wi-Fi.** The computer and the tablet or phone must be on the same
+  network. A guest Wi-Fi often keeps devices apart; use the main one.
+- **The firewall.** The first time you turn it on, Windows asks whether Orfeo may
+  use the network. Allow it on **private networks**. If you said no, allow Orfeo
+  in *Windows Security › Firewall & network protection › Allow an app through
+  firewall*. On a Mac, allow incoming connections for Orfeo in *System Settings ›
+  Network › Firewall* if it's on. On Linux, open TCP port 47613 if your firewall
+  blocks it (Orfeo uses another port if that one is taken; the address under the
+  code shows which).
+- **On the tablet**, add the page to the home screen (Safari: Share › Add to Home
+  Screen; Chrome: ⋮ › Add to Home screen) to open it full screen with one tap.
+- **Forget connected devices** in the code window makes a new code: the old one
+  stops working on every device.
 
 ---
 
