@@ -290,6 +290,7 @@ export async function startEngine() {
     jack: IS_LINUX && useStore.getState().nativeOutput === 'jack' })
   if (!ok) {
     console.error('[Orfeo Native] could not start — falling back to the Samples engine:', useNativeAudio.getState().error)
+    useNativeAudio.setState({ fellBack: useNativeAudio.getState().error ?? 'unavailable' })
     if (useStore.getState().audioEngine === 'native') useStore.getState().setAudioEngine('samples')
     return
   }

@@ -206,11 +206,11 @@ async function npmSection() {
   return { text: out.trimEnd(), count: seen.size, unknown }
 }
 
-// ── Which Rust crates are compiled into the add-on ───────────────────────────
-function rustSection() {
+// ── Which Rust crates are compiled into the add-on, per system ───────────────
+function rustSection(target = 'x86_64-pc-windows-msvc', roots = ['orfeo-audio-node', 'orfeo-review']) {
   const cargoHome = process.env.CARGO_HOME ?? join(process.env.USERPROFILE ?? process.env.HOME ?? '', '.cargo')
   const cargo = [join(cargoHome, 'bin', 'cargo.exe'), join(cargoHome, 'bin', 'cargo')].find(existsSync) ?? 'cargo'
-  const raw = execFileSync(cargo, ['metadata', '--format-version', '1', '--filter-platform', 'x86_64-pc-windows-msvc', '--locked'],
+  const raw = execFileSync(cargo, ['metadata', '--format-version', '1', '--filter-platform', target, '--locked'],
     { cwd: join(root, 'native'), maxBuffer: 1 << 28, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] })
   const meta = JSON.parse(raw)
   const byId = new Map(meta.packages.map(p => [p.id, p]))
@@ -227,7 +227,7 @@ function rustSection() {
       if (linked && !macro) walk(dep.pkg)
     }
   }
-  for (const name of ['orfeo-audio-node', 'orfeo-review']) walk(meta.packages.find(p => p.name === name).id)
+  for (const name of roots) walk(meta.packages.find(p => p.name === name).id)
   const groups = new Map()
   for (const id of compiled) {
     const p = byId.get(id)
@@ -253,6 +253,7 @@ const npm = await npmSection()
 let after = before.replace(/\r\n/g, '\n')
 after = replaceBetween(after, 'npm-packages', npm.text)
 after = replaceBetween(after, 'rust-crates', rustSection())
+after = replaceBetween(after, 'rust-crates-linux', rustSection('x86_64-unknown-linux-gnu', ['orfeo-audio-node']))
 if (crlf) after = after.replace(/\n/g, '\r\n')
 
 for (const d of npm.unknown) console.warn(`check by hand: ${d.name}@${d.version} (${d.license}, ${d.copyright})`)

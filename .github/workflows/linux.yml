@@ -8,7 +8,13 @@
 # The packages and a screenshot of the opened app are kept as run artifacts.
 #
 # Read-only and no secrets: it never uploads to a release itself.
-# The Native sound engine is Windows-only for now, so nothing native is built.
+#
+# The Native sound engine is built first, in its own job, on the oldest Ubuntu
+# GitHub offers (22.04): a library built on a newer system needs that system's
+# C library, so building on the oldest one lets the engine load on more
+# distributions (Ubuntu 22.04+, Debian 12+, Fedora 36+ and similar). The packages
+# are then made on the current Ubuntu with that engine inside, and a check plays a
+# chord through the packaged engine.
 name: Linux build
 
 on:
@@ -27,8 +33,66 @@ permissions:
   contents: read
 
 jobs:
+  native:
+    name: Native engine (Ubuntu 22.04)
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref || github.ref }}
+          persist-credentials: false
+
+      # midir/CPAL need ALSA's headers, rtkit real-time priority needs D-Bus's,
+      # CPAL's JACK output needs JACK's (libjack itself is only loaded at run time)
+      - name: ALSA, D-Bus and JACK headers
+        run: sudo apt-get update -q && sudo apt-get install -y -q libasound2-dev libdbus-1-dev libjack-jackd2-dev
+
+      - name: Rust (stable)
+        run: rustup toolchain install stable --profile minimal && rustup default stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: native
+          key: ubuntu-22.04
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      # FluidSynth and its codecs take a few minutes: rebuilt only when the script changes
+      - uses: actions/cache@v6
+        with:
+          path: native/build/fluidsynth
+          key: fluidsynth-ubuntu-22.04-${{ hashFiles('scripts/build-native-unix.mjs') }}
+
+      # the script needs only Node itself, no npm packages
+      - name: Build the add-on and FluidSynth
+        run: node scripts/build-native.mjs
+
+      # The newest C library (GLIBC) and C++ library (GLIBCXX) versions the engine
+      # asks for: a system with older ones can't load it
+      - name: Which systems can load it
+        run: |
+          ls -la native/build native/build/fluidsynth
+          ldd native/build/fluidsynth/libfluidsynth.so.3
+          files="native/build/orfeo_audio.node native/build/fluidsynth/libfluidsynth.so.3"
+          glibc=$(objdump -T $files | grep -o 'GLIBC_[0-9.]*' | sort -uV | tail -1)
+          glibcxx=$(objdump -T $files | grep -o 'GLIBCXX_[0-9.]*' | sort -uV | tail -1)
+          echo "### Native engine" >> "$GITHUB_STEP_SUMMARY"
+          echo "Built on Ubuntu $(lsb_release -rs). Needs at least ${glibc:-?} and ${glibcxx:-?}." >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: linux-native
+          path: |
+            native/build/orfeo_audio.node
+            native/build/fluidsynth/libfluidsynth.so.3
+          if-no-files-found: error
+
   build:
     name: Package + does it open
+    needs: native
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -36,6 +100,12 @@ jobs:
         with:
           ref: ${{ inputs.ref || github.ref }}
           persist-credentials: false
+
+      # the engine from the job above, where electron-builder takes it from
+      - uses: actions/download-artifact@v8
+        with:
+          name: linux-native
+          path: native/build
 
       - uses: actions/setup-node@v7
         with:
@@ -51,8 +121,16 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      # dist:linux without its native:build: the engine is already in native/build
       - name: Package
-        run: npm run dist:linux -- --publish never
+        run: |
+          npm run build
+          npx electron-builder --linux AppImage deb rpm --x64 --publish never
+
+      # The engine inside the package, loaded by the packaged app's own runtime,
+      # plays a chord with the bundled sound set (offline: no sound card here)
+      - name: Native engine in the package?
+        run: ELECTRON_RUN_AS_NODE=1 release/linux-unpacked/orfeo scripts/check-native-package.mjs release/linux-unpacked/resources
 
       # The demo songs ship inside the app. Linux file names are case-sensitive,
       # so a folder name that only matches on Windows/macOS shows up here.

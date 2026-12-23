@@ -2,7 +2,7 @@
 
 *Every release of Orfeo comes for Windows, [macOS](#macos) and [Linux](#linux)
 (experimental). It's the same app on each system, apart from the Native sound
-engine, which is Windows-only for now. Windows has two builds, Setup and
+engine, which comes with Windows and Linux but not yet with macOS. Windows has two builds, Setup and
 Portable, which differ only in how they land on your machine and where they
 keep your data.*
 
@@ -198,7 +198,7 @@ move `Orfeo.app` there).
 > blocked*, click **Open Anyway** and confirm. You only do this once per
 > version.
 
-- **Sound:** GM and Studio. The Native engine is Windows-only.
+- **Sound:** GM and Studio. The Native engine isn't in the macOS version yet.
 - **MIDI keyboards:** USB keyboards work straight away. A Bluetooth MIDI
   keyboard has to be connected in *Audio MIDI Setup* first (*Window › Show MIDI
   Studio*, then the Bluetooth button); Orfeo then sees it like a USB one.
@@ -271,7 +271,12 @@ install it: `sudo apt install libfuse2t64` (Ubuntu 24.04 and newer),
 `sudo apt install libfuse2` (older Ubuntu and Debian) or `sudo dnf install fuse-libs`
 (Fedora). Or add `--appimage-extract-and-run` to the last line.
 
-- **Sound:** GM and Studio. The Native engine is Windows-only for now.
+- **Sound:** GM, Studio and Native *(beta)*. Native plays through your system's
+  sound output (PipeWire, PulseAudio or ALSA) or, if you choose **JACK** under
+  *Settings › Audio › Output*, into a running JACK server. Its *Low latency mode*
+  asks for the smallest sound buffer, for the shortest delay from key to sound.
+  Native needs a reasonably recent system (Ubuntu 22.04, Debian 12, Fedora 36 or
+  newer); on an older one, Orfeo says so and plays with Studio instead.
 - **MIDI keyboards:** USB keyboards are picked up automatically.
 - **Your data:** `~/.config/Orfeo/`.
 - **Updating:** no auto-update. When a new version is out, a blinking dot

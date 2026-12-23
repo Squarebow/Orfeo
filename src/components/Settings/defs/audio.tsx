@@ -88,6 +88,7 @@ function SoundEngineRows({ box }: { box: CSSProperties }) {
   const phase = useNativeAudio((s) => s.phase)
   const error = useNativeAudio((s) => s.error)
   const wantsExclusive = useMidiSettings((s) => s.nativeExclusive)
+  const fellBack = useNativeAudio((s) => s.fellBack)
   const jackChosen = useJackChosen()
   const latency = <InfoRow label={t`Latency`}>{latencySec > 0 ? amber(`${Math.round(latencySec * 1000)} ms`) : '—'}</InfoRow>
   const selectedSoundfont = useStore((s) => s.selectedSoundfont)
@@ -107,23 +108,28 @@ function SoundEngineRows({ box }: { box: CSSProperties }) {
       <div style={{ display: 'flex', flexDirection: 'column', flex: 1 }}>
         <div style={box}>
           <InfoRow label={t`Sound card`} marquee={`${native.deviceName} ${noJack}`}>{native.deviceName}{noJack && <> · {amber(t`no JACK server`)}</>}</InfoRow>
-        <InfoRow label={t`Mode`} marquee={`${native.onJack} ${native.mode} ${native.rate} ${native.bufferFrames}`}>{native.onJack ? amber('JACK') : native.mode === 'exclusive' ? amber(t`Exclusive (low latency)`) : t`Shared`} · {kHz(native.rate)} · {msOf(native.bufferFrames / native.rate)} {t`buffer`}</InfoRow>
+        <InfoRow label={t`Mode`} marquee={`${native.onJack} ${native.mode} ${native.rate} ${native.bufferFrames}`}>{native.onJack ? amber('JACK') : native.mode === 'exclusive' ? amber(IS_LINUX ? t`Low latency` : t`Exclusive (low latency)`) : IS_LINUX ? t`Normal` : t`Shared`} · {kHz(native.rate)} · {msOf(native.bufferFrames / native.rate)} {t`buffer`}</InfoRow>
           {latency}
           {soundfont}
         </div>
         {noJack && <HelpText>{t`No JACK server answered, so Native plays through the system output. Start JACK, then choose JACK again.`}</HelpText>}
-        {/* Exclusive asked for, but the card couldn't do it: say why */}
-        {wantsExclusive && !native.onJack && native.mode === 'shared' && native.fallbackReason && <HelpText>{t`Sharing the sound card instead of Exclusive:`} {native.fallbackReason}.</HelpText>}
+        {/* Low latency asked for, but the card couldn't do it: say why */}
+        {wantsExclusive && !native.onJack && native.mode === 'shared' && native.fallbackReason && <HelpText>{IS_LINUX ? t`Using a normal sound buffer instead of Low latency:` : t`Sharing the sound card instead of Exclusive:`} {native.fallbackReason}.</HelpText>}
       </div>
     )
   }
   const rate = getSamplesSampleRate(), buffer = getSamplesBufferSec()
+  // Native was chosen but couldn't start, so Orfeo went back to Studio: say why
+  const nativeFailed = audioEngine === 'samples' && fellBack
   return (
-    <div style={box}>
-      <InfoRow label={t`Sound card`} marquee={audioEngine === 'gm' && gmExternal ? gmExternal : defaultName || t`Default output`} />
-      <InfoRow label={t`Mode`} marquee={`${audioEngine} ${gmExternal} ${samplesStatus} ${rate} ${buffer}`}>{audioEngine === 'gm' && gmExternal ? t`External instrument` : <>{t`Shared`}{audioEngine === 'samples' && samplesStatus === 'ready' && rate > 0 && <> · {kHz(rate)}{buffer > 0 && <> · {msOf(buffer)} {t`buffer`}</>}</>}</>}</InfoRow>
-      {latency}
-      {soundfont}
+    <div style={{ display: 'flex', flexDirection: 'column', flex: 1 }}>
+      <div style={box}>
+        <InfoRow label={t`Sound card`} marquee={audioEngine === 'gm' && gmExternal ? gmExternal : defaultName || t`Default output`} />
+        <InfoRow label={t`Mode`} marquee={`${audioEngine} ${gmExternal} ${samplesStatus} ${rate} ${buffer}`}>{audioEngine === 'gm' && gmExternal ? t`External instrument` : <>{t`Shared`}{audioEngine === 'samples' && samplesStatus === 'ready' && rate > 0 && <> · {kHz(rate)}{buffer > 0 && <> · {msOf(buffer)} {t`buffer`}</>}</>}</>}</InfoRow>
+        {latency}
+        {soundfont}
+      </div>
+      {nativeFailed && <HelpText>{t`Native couldn't start, so Orfeo plays with Studio:`} {/GLIBC/.test(fellBack) ? t`this system is older than the Native engine needs.` : fellBack}</HelpText>}
     </div>
   )
 }
@@ -165,23 +171,25 @@ function NativeOutput() {
     <>
       <NativeOutputButtons />
       <HelpText>{onJack
-        ? t`Orfeo plays into your JACK server, connected to its main outputs. The delay follows from JACK's own buffer size, so there's no Shared or Exclusive to choose here.`
+        ? t`Orfeo plays into your JACK server, connected to its main outputs. The delay follows from JACK's own buffer size, so there's no low latency mode to choose here.`
         : t`System plays through the same output as your other apps. JACK is for music setups with a JACK server running.`}</HelpText>
     </>
   )
 }
 
-// Native's Low latency mode: Shared (default) or Exclusive. A keyboard plugged in
-// switches to Exclusive by itself unless that's turned off (MIDI Keyboard ›
-// Sound & Latency); a choice made here holds until the next keyboard change.
+// Native's Low latency mode: Shared (default) or Exclusive on Windows, where
+// Exclusive takes the sound card for itself; Off or On on Linux, where it only asks
+// for the smallest buffer. A keyboard plugged in switches it on by itself unless
+// that's turned off (MIDI Keyboard › Sound & Latency); a choice made here holds
+// until the next keyboard change.
 function LowLatencyButtons() {
   const exclusive = useMidiSettings((s) => s.nativeExclusive)
   return (
     <>
       <div style={nativeHeading}>{t`Low latency mode`}</div>
       <ButtonRow>
-        <OptionBtn active={!exclusive} onClick={() => setLowLatency(false)}>{t`Shared`}</OptionBtn>
-        <OptionBtn active={exclusive} onClick={() => setLowLatency(true)}>{t`Exclusive`}</OptionBtn>
+        <OptionBtn active={!exclusive} onClick={() => setLowLatency(false)}>{IS_LINUX ? t`Off` : t`Shared`}</OptionBtn>
+        <OptionBtn active={exclusive} onClick={() => setLowLatency(true)}>{IS_LINUX ? t`On` : t`Exclusive`}</OptionBtn>
       </ButtonRow>
     </>
   )
@@ -199,7 +207,9 @@ function LowLatencyMode() {
         ? t`Orfeo talks to your sound card directly, past Windows' mixer: the shortest delay from key to sound. Recommended when the delay between pressing a key and hearing it feels uncomfortable.`
         : t`Orfeo shares the sound card with everything else, so you still hear YouTube, video calls and other apps alongside it. Windows adds its usual delay between key and sound.`}</HelpText>
       {exclusive && !IS_LINUX && <div style={{ marginTop: 6, fontSize: 'var(--text-xs)', color: 'var(--text-amber)', lineHeight: 1.5, fontFamily: 'var(--font-ui)' }}>{t`Orfeo takes over the whole sound card: other apps stay silent while Orfeo is open.`}</div>}
-      {autoLow && <HelpText>{t`Switches to Exclusive by itself when you plug in a keyboard — change that under MIDI Keyboard › Sound & Latency.`}</HelpText>}
+      {autoLow && <HelpText>{IS_LINUX
+        ? t`Turns on by itself when you plug in a keyboard — change that under MIDI Keyboard › Sound & Latency.`
+        : t`Switches to Exclusive by itself when you plug in a keyboard — change that under MIDI Keyboard › Sound & Latency.`}</HelpText>}
     </>
   )
 }

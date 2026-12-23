@@ -152,13 +152,14 @@ telemetry; MIDI files are processed entirely on your device.
 - **Master volume** — a physical-feeling toolbar knob, persists across sessions
 - **Three sound engines** — **GM** (General MIDI: instant, no download),
   **Studio** (SpessaSynth + downloadable SF2/SF3 soundfonts, GeneralUser GS by
-  default) for far richer sound, and **Native** *(beta, Windows only for now)*,
+  default) for far richer sound, and **Native** *(beta, Windows and Linux)*,
   which plays the same
   soundfonts straight to your sound card so a MIDI keyboard is heard in under
-  10 ms. Native mixes songs like Studio and has two modes: **Shared** (other apps
+  10 ms. Native mixes songs like Studio. On Windows it has two modes: **Shared** (other apps
   keep playing) and **Exclusive** (the shortest latency from keyboard to speaker,
-  3-10 ms in average, depending on your sound card). A connected keyboard switches
-  it to Exclusive by itself
+  3-10 ms in average, depending on your sound card); on Linux a **Low latency mode**
+  and a choice of the system output or **JACK**. A connected keyboard switches
+  it to its lowest latency by itself
 - **Your own mix, played as written** — both engines follow a song's own volume
   swells and fades, tracks sharing a MIDI channel share its mix, and parts that
   change instrument mid-song switch at the right moment

@@ -39,8 +39,10 @@ export interface NativeStatus {
 
 type Phase = 'off' | 'connecting' | 'starting' | 'running' | 'failed'
 
-export const useNativeAudio = create<{ phase: Phase; status: NativeStatus | null; error: string | null }>(() => ({
-  phase: 'off', status: null, error: null,
+// fellBack: why Native couldn't start the last time it was chosen, so Orfeo went
+// back to Studio (Settings › Audio says so); cleared when it starts
+export const useNativeAudio = create<{ phase: Phase; status: NativeStatus | null; error: string | null; fellBack: string | null }>(() => ({
+  phase: 'off', status: null, error: null, fellBack: null,
 }))
 
 let port: MessagePort | null = null
@@ -66,7 +68,7 @@ function onHostMessage(e: MessageEvent) {
   else if (m.t === 'render-error') _renders.fail(m.id, m.message)
   else if (m.t === 'stopped') { stoppedWaiters.forEach(w => w()); stoppedWaiters = [] }
   else if (m.t === 'started') {
-    useNativeAudio.setState({ phase: 'running', status: m.status, error: null })
+    useNativeAudio.setState({ phase: 'running', status: m.status, error: null, fellBack: null })
     startedWaiters.forEach(w => w(true)); startedWaiters = []
   } else if (m.t === 'error') {
     console.error('[Orfeo Native]', m.during, m.message)

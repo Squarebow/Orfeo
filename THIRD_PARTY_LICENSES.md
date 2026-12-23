@@ -131,12 +131,14 @@ Orfeo from its public source.
 
 ---
 
-## Native audio engine (Windows)
+## Native audio engine (Windows and Linux)
 
 Orfeo's *Native (beta)* sound engine (`native/`) plays sound sets with
 FluidSynth and sends the result straight to the sound card.
 
-Only the Windows downloads include this engine. Mac and Linux downloads don't.
+The Windows and Linux downloads include this engine. Mac downloads don't yet.
+
+### Windows
 
 **FluidSynth and the libraries it needs** are shipped **unmodified, as separate
 DLLs** in `resources/native/fluidsynth/`, loaded at runtime, from FluidSynth's
@@ -340,9 +342,7 @@ more details: https://www.gnu.org/licenses/old-licenses/lgpl-2.1.html
 </details>
 
 **Rust libraries compiled into the Windows engine add-on** (`orfeo_audio.node`) and
-the Store review helper (`orfeo-review.exe`). All of these are under permissive licenses. `native/Cargo.lock` lists more, including
-`audio_thread_priority` (MPL-2.0), but those are for a Mac and Linux engine that
-Orfeo doesn't ship yet, so they aren't in any download.
+the Store review helper (`orfeo-review.exe`). All of these are under permissive licenses.
 
 <!-- rust-crates:start -->
 | License | Crates |
@@ -354,6 +354,47 @@ Orfeo doesn't ship yet, so they aren't in any download.
 | Unlicense | `midly 0.5.3` |
 | Unlicense OR MIT | `memchr 2.8.3` |
 <!-- rust-crates:end -->
+
+### Linux
+
+**FluidSynth** is shipped as one separate library, `libfluidsynth.so.3` in
+`resources/native/fluidsynth/`, loaded at runtime. Orfeo builds it from the
+unmodified FluidSynth 2.5.7 sources with FluidSynth's own C++ system layer instead
+of GLib, and with libsndfile and the audio codecs below linked into it, so it needs
+nothing else from your system. The exact build steps are in
+[`scripts/build-native-unix.mjs`](scripts/build-native-unix.mjs). Under the LGPL you
+may replace `libfluidsynth.so.3` with your own build: Orfeo loads whatever is in
+that folder and doesn't check the file. In the AppImage, unpack it first
+(`--appimage-extract`).
+
+| Component | Version | License | Source |
+|---|---|---|---|
+| FluidSynth (`libfluidsynth.so.3`) | 2.5.7 | LGPL-2.1-or-later | https://github.com/FluidSynth/fluidsynth/releases/tag/v2.5.7 |
+| libsndfile (inside `libfluidsynth.so.3`) | 1.2.2 | LGPL-2.1-or-later | https://github.com/libsndfile/libsndfile/releases/tag/1.2.2 |
+| FLAC (inside `libfluidsynth.so.3`) | 1.5.0 | BSD-3-Clause | https://github.com/xiph/flac/releases/tag/1.5.0 |
+| Opus (inside `libfluidsynth.so.3`) | 1.5.2 | BSD-3-Clause | https://github.com/xiph/opus/releases/tag/v1.5.2 |
+| Vorbis (inside `libfluidsynth.so.3`) | 1.3.7 | BSD-3-Clause | https://github.com/xiph/vorbis/releases/tag/v1.3.7 |
+| Ogg (inside `libfluidsynth.so.3`) | 1.3.6 | BSD-3-Clause | https://github.com/xiph/ogg/releases/tag/v1.3.6 |
+
+The FLAC, Opus, Vorbis and Ogg licenses are the ones shown under Windows above.
+
+**Rust libraries compiled into the Linux engine add-on** (`orfeo_audio.node`).
+`audio_thread_priority` is under the MPL-2.0; its source code is at
+https://crates.io/crates/audio_thread_priority. JACK itself isn't included: the
+engine uses the JACK library already on your system, and only when you choose JACK.
+
+<!-- rust-crates-linux:start -->
+| License | Crates |
+|---|---|
+| Apache-2.0 | `cpal 0.18.2` |
+| Apache-2.0 OR MIT | `alsa 0.11.0`, `ctor 1.0.14`, `dbus 0.6.5`, `libdbus-sys 0.2.7`, `nohash-hasher 0.2.0`, `pin-project-lite 0.2.18`, `rustc-hash 2.1.3` |
+| ISC | `libloading 0.7.4`, `libloading 0.9.1` |
+| MIT | `alsa-sys 0.4.0`, `jack 0.13.5`, `midir 0.11.2`, `mio 1.2.5`, `napi 3.16.3`, `napi-sys 3.4.1`, `pulseaudio 0.3.2`, `slab 0.4.12` |
+| MIT OR Apache-2.0 | `bitflags 2.13.2`, `cfg-if 1.0.5`, `crossbeam-deque 0.8.8`, `crossbeam-epoch 0.9.21`, `crossbeam-utils 0.8.23`, `dasp_sample 0.11.0`, `either 1.19.0`, `futures 0.3.34`, `futures-channel 0.3.34`, `futures-core 0.3.34`, `futures-executor 0.3.34`, `futures-io 0.3.34`, `futures-sink 0.3.34`, `futures-task 0.3.34`, `futures-util 0.3.34`, `jack-sys 0.5.1`, `lazy_static 1.5.1`, `libc 0.2.191`, `log 0.4.35`, `num-traits 0.2.19`, `rayon 1.12.0`, `rayon-core 1.13.0`, `rtrb 0.4.1`, `thiserror 1.0.69` |
+| MPL-2.0 | `audio_thread_priority 0.35.1` |
+| Unlicense | `midly 0.5.3` |
+| Unlicense OR MIT | `byteorder 1.5.1`, `memchr 2.8.3` |
+<!-- rust-crates-linux:end -->
 
 ---
 

@@ -17,7 +17,7 @@
     "preview": "install-electron && electron-vite preview",
     "typecheck": "tsc --noEmit",
     "test": "node --import ./scripts/ts-esbuild-hooks.mjs src/runAllTests.ts",
-    "dist:linux": "npm run build && electron-builder --linux AppImage deb rpm --x64",
+    "dist:linux": "npm run native:build && npm run build && electron-builder --linux AppImage deb rpm --x64",
     "dist": "npm run copyworklet && npm run check:hand-engine && npm run native:build && electron-vite build && electron-builder --win nsis portable appx",
     "dist:portable": "npm run copyworklet && npm run check:hand-engine && npm run native:build && electron-vite build --mode test-build && electron-builder --win portable",
     "dist:mac": "npm run build && electron-builder --mac -c.mac.identity=-",
@@ -92,7 +92,8 @@
         "filter": [
           "orfeo_audio.node",
           "orfeo-review.exe",
-          "fluidsynth/*.dll"
+          "fluidsynth/*.dll",
+          "fluidsynth/libfluidsynth.so.3"
         ]
       }
     ],

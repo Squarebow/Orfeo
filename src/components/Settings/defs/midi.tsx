@@ -403,10 +403,12 @@ function LiveResponseControl() {
         {engine === 'gm' && <HelpText>{t`GM plays your keys at once: there's nothing between your keys and the synth.`}</HelpText>}
         {engine === 'native' && <HelpText>{onJack
           ? t`Native plays into your JACK server: the delay follows from JACK's own buffer size.`
+          : IS_LINUX
+          ? (nativeExclusive
+            ? t`Native is in Low latency mode: it asks for the smallest sound buffer, the shortest delay this computer can do.`
+            : t`Native uses a larger sound buffer, which adds a little delay. For the shortest delay turn on Low latency mode under Settings › Audio › Sound engine.`)
           : nativeExclusive
           ? t`Native is in Exclusive mode: your keys go straight to the sound card, the shortest delay this computer can do.`
-          : IS_LINUX
-          ? t`Native uses a larger sound buffer, which adds a little delay. For the shortest delay choose Exclusive under Settings › Audio › Sound engine.`
           : t`Native is sharing the sound card with other apps, which adds Windows' usual delay. For the shortest delay choose Exclusive under Settings › Audio › Sound engine.`}</HelpText>}
         {engine === 'samples' && (
           <>
@@ -425,12 +427,12 @@ function LiveResponseControl() {
       {NATIVE_AVAILABLE && (
         <div style={{ minWidth: 0 }}>
           {heading(t`When a keyboard is plugged in`)}
-          <SwitchRow label={t`Auto-switch to Exclusive`} value={autoLow} onChange={x => set({ autoLowLatency: x })} />
+          <SwitchRow label={IS_LINUX ? t`Auto-switch to Low latency` : t`Auto-switch to Exclusive`} value={autoLow} onChange={x => set({ autoLowLatency: x })} />
           <HelpText>{IS_LINUX
             ? t`Recommended when you play along on a keyboard. It makes no difference while Native plays into JACK.`
             : t`Recommended when you play along on a keyboard and nothing else on the computer needs sound.`}</HelpText>
-          <HelpText><b style={{ fontWeight: 600, fontStyle: 'normal', color: 'var(--text-default)' }}>{t`Keyboard plugged in:`}</b> {t`Native switches to Exclusive, for the shortest delay.`}</HelpText>
-          <HelpText><b style={{ fontWeight: 600, fontStyle: 'normal', color: 'var(--text-default)' }}>{t`Keyboard unplugged:`}</b> {t`once no keyboard is plugged in any more, Native switches back to Shared.`}</HelpText>
+          <HelpText><b style={{ fontWeight: 600, fontStyle: 'normal', color: 'var(--text-default)' }}>{t`Keyboard plugged in:`}</b> {IS_LINUX ? t`Native turns on Low latency mode, for the shortest delay.` : t`Native switches to Exclusive, for the shortest delay.`}</HelpText>
+          <HelpText><b style={{ fontWeight: 600, fontStyle: 'normal', color: 'var(--text-default)' }}>{t`Keyboard unplugged:`}</b> {IS_LINUX ? t`once no keyboard is plugged in any more, Native turns Low latency mode off again.` : t`once no keyboard is plugged in any more, Native switches back to Shared.`}</HelpText>
           <HelpText>{t`Switched off, Native stays in the mode you choose.`}</HelpText>
         </div>
       )}

@@ -722,7 +722,7 @@ let audioHost: UtilityProcess | null = null
 function connectAudioHost(): { ok: boolean; reason?: string } {
   if (process.platform !== 'win32' && process.platform !== 'linux') return { ok: false, reason: 'The native engine runs on Windows and Linux for now.' }
   const addon = join(nativeDir(), 'orfeo_audio.node')
-  if (!existsSync(addon)) return { ok: false, reason: `Native engine not built (${addon} missing) — run npm run native:build.` }
+  if (!existsSync(addon)) return { ok: false, reason: app.isPackaged ? 'This download of Orfeo doesn\'t include it.' : `Native engine not built (${addon} missing) — run npm run native:build.` }
   if (!audioHost) {
     audioHost = utilityProcess.fork(join(__dirname, 'audioHost.js'), [], { serviceName: 'Orfeo Audio' })
     audioHost.on('exit', (code) => {
