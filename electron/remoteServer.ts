@@ -2,9 +2,12 @@
 // Runs only while "Tablet or phone" is on. Serves the tablet page, a live
 // stream of what the computer shows (server-sent events), the song, the time
 // (for the tablet's clock), and takes button presses. Everything but the page's
-// own asset files needs the key from the code; without it: 403 and nothing else.
+// own files needs the key from the code; without it: 403 and nothing else. The page
+// itself loads without the key (it is only the app's code, and a home-screen icon
+// opens it without one: the page keeps the key from the first scan).
 // Payloads are opaque strings here; the renderer encodes and decodes them.
 import http from 'node:http'
+import net from 'node:net'
 import { createReadStream, existsSync, statSync } from 'node:fs'
 import { join, normalize, extname, sep } from 'node:path'
 import { gzipSync } from 'node:zlib'
@@ -81,9 +84,8 @@ export function createRemoteServer(opts: RemoteServerOptions) {
     const path = decodeURIComponent(url.pathname)
     const deny = () => { res.writeHead(403, { 'content-type': 'text/plain' }); res.end('Scan the code on Orfeo again.') }
 
-    // the page itself: needs the key
+    // the page itself (no song, no control: those need the key)
     if (path === '/' || path === '/remote.html') {
-      if (!keyOk(url)) return deny()
       if (opts.devUrl) return proxy(req, res, '/remote.html')
       const f = inRoot('remote.html')
       return f ? sendFile(res, f) : (res.writeHead(404), res.end())
@@ -151,6 +153,17 @@ export function createRemoteServer(opts: RemoteServerOptions) {
       return new Promise((resolve, reject) => {
         const s = http.createServer(handle)
         s.on('error', reject)
+        // dev mode: Vite's live-reload connection goes through too (without it the
+        // page would keep reloading, looking for its dev server)
+        if (opts.devUrl) s.on('upgrade', (req, socket, head) => {
+          const dev = new URL(opts.devUrl!)
+          const up = net.connect(Number(dev.port) || 80, dev.hostname, () => {
+            up.write(`${req.method} ${req.url} HTTP/1.1\r\n` + Object.entries(req.headers).map(([k, v]) => `${k}: ${k === 'host' ? dev.host : v}`).join('\r\n') + '\r\n\r\n')
+            if (head?.length) up.write(head)
+            up.pipe(socket); socket.pipe(up)
+          })
+          up.on('error', () => socket.destroy()); socket.on('error', () => up.destroy())
+        })
         s.listen(opts.port, opts.host ?? '0.0.0.0', () => {
           server = s
           ping = setInterval(() => { for (const c of clients.values()) c.res.write(': ping\n\n') }, 15_000)

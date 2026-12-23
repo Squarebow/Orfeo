@@ -6,7 +6,7 @@
 import type { ClockMsg } from './clock'
 
 /** The stores the tablet mirrors, by name (see remote/stores.ts). */
-export type StoreName = 'main' | 'practice' | 'review' | 'keyFingers' | 'toPlay' | 'waitPulse' | 'waiting' | 'fingerHints' | 'listen'
+export type StoreName = 'main' | 'practice' | 'review' | 'keyFingers' | 'toPlay' | 'waitPulse' | 'waiting' | 'fingerHints' | 'listen' | 'session' | 'progress'
 
 export type ToTablet =
   | { t: 'song'; v: number; song: unknown }                         // v: song version

@@ -80,8 +80,8 @@ export async function runRemoteServerTest(): Promise<number> {
   const port = await srv.start()
   try {
     // watch-out 5: no key, or the wrong one → refused, nothing shown
-    check((await get(port, '/')).status === 403, 'page without the key → 403')
-    check((await get(port, '/?k=nope')).status === 403, 'page with an old key → 403')
+    check((await get(port, '/')).status === 200, 'the page alone loads (home-screen icon); it keeps the key itself')
+    check((await get(port, '/time?k=nope')).status === 403, 'clock with an old key → 403')
     check((await get(port, '/events?k=nope')).status === 403, 'live stream with an old key → 403')
     check((await post(port, '/act?k=nope', '{"action":"togglePlay"}')) === 403 && actions.length === 0, 'button press with an old key → 403, nothing done')
     const forbidden = await get(port, '/song?k=nope')
@@ -123,11 +123,11 @@ export async function runRemoteServerTest(): Promise<number> {
 
     // forget devices: a new key throws out the old one
     srv.setKey('k456')
-    check((await get(port, '/?k=k123')).status === 403 && (await get(port, '/?k=k456')).status === 200, 'new key replaces the old')
+    check((await get(port, '/time?k=k123')).status === 403 && (await get(port, '/time?k=k456')).status === 200, 'new key replaces the old')
   } finally {
     await srv.stop()
   }
-  check(await get(port, '/?k=k456').then(() => false, () => true), 'stopped → nothing listens')
+  check(await get(port, '/time?k=k456').then(() => false, () => true), 'stopped → nothing listens')
 
   console.log(`remote server: ${pass} passed, ${fail} failed`)
   console.groupEnd()

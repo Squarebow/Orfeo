@@ -1,0 +1,83 @@
+// ── The page's frame: connecting, a tap to start, and which screen to show ──
+import { useEffect, useState, type ReactNode } from 'react'
+import { useStore } from '../../store'
+import { usePractice } from '../../practice/practiceMode'
+import { useReview } from '../../practice/reviewState'
+import { useSession } from '../../practice/session'
+import { useProgress } from '../../components/Practice/PracticeProgress'
+import { applyTheme } from '../../theme/applyTheme'
+import { songTitle } from '../../utils/songTitle'
+import { t } from '../../utils/i18n'
+import { useTabletLink } from './tabletLink'
+import { keepAwake } from './keepAwake'
+import TabletScreen from './TabletScreen'
+import PhoneRemote from './PhoneRemote'
+
+type Look = 'full' | 'remote'
+const LOOK_STORE = 'orfeo-remote-look'
+const sizeGuess = (): Look => (Math.min(window.innerWidth, window.innerHeight) < 600 ? 'remote' : 'full')
+function savedLook(): Look | null { try { const v = localStorage.getItem(LOOK_STORE); return v === 'full' || v === 'remote' ? v : null } catch { return null } }
+
+function Center({ children }: { children: ReactNode }) {
+  return <div style={{ height: '100%', display: 'grid', placeItems: 'center', textAlign: 'center', padding: 24, boxSizing: 'border-box' }}><div style={{ display: 'grid', gap: 12, maxWidth: 420 }}>{children}</div></div>
+}
+
+export default function TabletApp() {
+  const phase = useTabletLink((s) => s.phase)
+  const appTheme = useStore((s) => s.appTheme)
+  const midi = useStore((s) => s.midi)
+  const practising = usePractice((s) => s.active)
+  const reviewOpen = useReview((s) => s.open), progressOpen = useProgress((s) => s.open), cardOpen = useSession((s) => s.cardOpen)
+  const logOpen = reviewOpen || progressOpen || cardOpen
+  const [started, setStarted] = useState(false)
+  const [look, setLook] = useState<Look>(() => savedLook() ?? sizeGuess())
+
+  useEffect(() => { if (appTheme) applyTheme(appTheme as any) }, [appTheme])
+  useEffect(() => {
+    if (savedLook()) return
+    const onResize = () => setLook(sizeGuess())
+    window.addEventListener('resize', onResize)
+    return () => window.removeEventListener('resize', onResize)
+  }, [])
+
+  const chooseLook = (l: Look) => { try { localStorage.setItem(LOOK_STORE, l) } catch {} ; setLook(l) }
+  const start = () => {
+    setStarted(true)
+    void keepAwake()
+    // Android: full screen on the first tap (an iPad does this from the home-screen icon)
+    const el = document.documentElement as any
+    if (look === 'full') void el.requestFullscreen?.().catch?.(() => {})
+  }
+
+  let body: ReactNode
+  if (phase === 'badKey') body = <Center><div style={{ fontSize: 18 }}>{t`Scan the code on Orfeo again.`}</div><div style={{ color: 'var(--text-secondary)' }}>{t`In Orfeo, click the code button next to Presentation mode.`}</div></Center>
+  else if (phase === 'connecting') body = <Center><div style={{ fontSize: 18 }}>{t`Connecting to Orfeo…`}</div></Center>
+  else if (!started) body = (
+    <Center>
+      <div style={{ fontSize: 20, fontWeight: 600 }}>{t`Connected to Orfeo`}</div>
+      <button onClick={start} style={{ fontSize: 18, padding: '16px 28px', borderRadius: 14, border: 'none', background: 'var(--accent-amber-tint-bg)', color: 'var(--text-amber)', fontWeight: 600 }}>{t`Tap to start`}</button>
+      <div style={{ color: 'var(--text-secondary)', fontSize: 14 }}>{t`The screen stays on while you practise.`}</div>
+    </Center>
+  )
+  else if (!practising) body = <Center><div style={{ fontSize: 18 }}>{t`Open practice mode on Orfeo`}</div>{midi && <div style={{ color: 'var(--text-secondary)' }}>{songTitle(midi.fileName)}</div>}</Center>
+  else body = look === 'remote' ? <PhoneRemote /> : <TabletScreen />
+
+  const showSwitch = started && practising && phase !== 'badKey'
+  return (
+    <div style={{ position: 'fixed', inset: 0, background: 'var(--bg-deep)', color: 'var(--text-primary)', fontFamily: 'Inter, system-ui, sans-serif', userSelect: 'none', WebkitUserSelect: 'none' }}>
+      {body}
+      {phase === 'reconnecting' && (
+        <div style={{ position: 'absolute', top: 'calc(6px + env(safe-area-inset-top))', left: '50%', transform: 'translateX(-50%)', padding: '4px 12px', borderRadius: 8, background: 'var(--bg-raised, #222)', fontSize: 13, color: 'var(--text-amber)' }}>{t`Reconnecting…`}</div>
+      )}
+      {practising && started && logOpen && look === 'full' && (
+        <div style={{ position: 'absolute', top: 44, left: '50%', transform: 'translateX(-50%)', padding: '6px 14px', borderRadius: 8, background: 'var(--bg-raised, #222)', fontSize: 14 }}>{t`How it went is on the computer.`}</div>
+      )}
+      {showSwitch && (
+        <button onClick={() => chooseLook(look === 'full' ? 'remote' : 'full')}
+          style={{ position: 'absolute', top: 'calc(6px + env(safe-area-inset-top))', right: 8, fontSize: 12, padding: '4px 10px', borderRadius: 8, border: 'none', background: 'transparent', color: 'var(--text-secondary)' }}>
+          {look === 'full' ? t`Remote` : t`Full screen`}
+        </button>
+      )}
+    </div>
+  )
+}
