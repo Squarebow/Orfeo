@@ -337,12 +337,14 @@ declare global {
 
 // ── How the "check for updates" button behaves for this build, decided once
 // in electron/main.ts and read by SettingsPanel on mount:
-//   'auto'   — installed Windows build: electron-updater does check→download→install.
+//   'auto'   — installed Windows build, Linux AppImage/.deb/.rpm: electron-updater does check→download→install.
 //   'store'  — Microsoft Store build: the Store updates it; the button opens the Store.
-//   'manual' — portable / macOS / Linux / dev: the button just opens downloadUrl (orfeo.cc/download).
+//   'manual' — portable / macOS / dev: the button just opens downloadUrl (orfeo.cc/download).
+// asksPassword: installing asks for the system password (Linux .deb/.rpm)
 export type UpdateInfo = {
   mode: 'auto' | 'store' | 'manual'
   downloadUrl: string
+  asksPassword?: boolean
 }
 
 // ── "Enjoying Orfeo?" note — decided in electron/main.ts: `store` = the

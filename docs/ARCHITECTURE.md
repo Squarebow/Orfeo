@@ -56,7 +56,7 @@ feature list see the [README](../README.md).
 | Music theory | `tonal` | Chord detection, scales, intervals, inversions |
 | Chord-chart export | `pdfkit` | Client-side PDF generation, no native deps |
 | Fuzzy search | `fuse.js` | Library search and Chord Explorer filtering |
-| Auto-update | `electron-updater` | Windows only, by design (see below) |
+| Auto-update | `electron-updater` | Windows installer and Linux; not macOS (see below) |
 | Styling | Tailwind CSS + CSS custom properties | Utility classes for layout; tokens for theming |
 | Icons | `lucide-react` | Consistent single-weight icon set |
 
@@ -976,20 +976,20 @@ frame. Scope (which tracks spawn effects) and colour are user settings.
 ## Auto-update
 
 `electron-updater`, wired in `electron/main.ts`. `updateMode` is decided once:
-`'auto'` for the installed Windows build, `'store'` for the Microsoft Store
-version, and `'manual'` for portable, macOS, Linux and dev.
+`'auto'` for the installed Windows build and the Linux AppImage, `.deb` and
+`.rpm`, `'store'` for the Microsoft Store version, and `'manual'` for portable,
+macOS and dev.
 
 In `'manual'` mode nothing is downloaded in-process: one look at GitHub at launch
 (`update:new-version`, `src/utils/newRelease.ts`) lights a dot on the update
 button, which opens the download page.
 
 <details>
-<summary><b>Why Windows only</b></summary>
+<summary><b>Why not macOS</b></summary>
 
 On macOS, `electron-updater` can only replace an app signed with an Apple
-Developer ID, which the ad-hoc signed Mac builds aren't. On Linux it could only
-update the AppImage, not the `.deb` or `.rpm`, and those builds are still
-experimental. Full detail in
+Developer ID, which the ad-hoc signed Mac builds aren't. Linux (AppImage, `.deb`,
+`.rpm`) reads `latest-linux.yml`. Full detail in
 [CONTRIBUTING.md → Releases and auto-update](CONTRIBUTING.md#releases-and-auto-update).
 
 </details>

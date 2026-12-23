@@ -637,7 +637,9 @@ export function UpdateButton({ placement = 'left', showStatus = true }: { placem
           updateInfo.mode === 'store'          ? t`Updates come from the Microsoft Store — click to open Orfeo there` :
           updateStatus.state === 'checking'    ? t`Checking for updates…` :
           updateStatus.state === 'downloading' ? t`Downloading update${updateStatus.percent ? ` — ${Math.round(updateStatus.percent)}%` : '…'}` :
-          updateStatus.state === 'ready'       ? t`Update ${updateStatus.version ?? ''} ready — click to restart and install` :
+          updateStatus.state === 'ready'       ? (updateInfo.asksPassword
+            ? t`Update ${updateStatus.version ?? ''} ready — click to install it (asks for your password) and restart`
+            : t`Update ${updateStatus.version ?? ''} ready — click to restart and install`) :
           updateStatus.state === 'error'       ? t`${(updateStatus.message ?? 'Update check failed').slice(0, 160)} — click to open the download page` :
           t`Check for updates`
         }

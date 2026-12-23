@@ -2307,15 +2307,18 @@ ipcMain.handle('window:setFullScreen', (_e, value: boolean) => {
 // a manual look — see docs/CONTRIBUTING.md's "Releases & auto-update"
 // section. ─────────────────────────────────────────────────────────────────
 // ── Three distinct update modes, decided once here and never re-derived:
-//   'auto'   — packaged Windows installer build: electron-updater drives the
-//              whole check → download → install flow against the GitHub feed.
+//   'auto'   — packaged Windows installer build, and on Linux the AppImage, .deb
+//              and .rpm: electron-updater drives the whole check → download →
+//              install flow against the GitHub feed (latest.yml / latest-linux.yml).
+//              Linux: the AppImage replaces itself; a .deb or .rpm is installed
+//              with the system's password prompt (pkexec), then Orfeo restarts.
 //   'store'  — Microsoft Store (MSIX) build: the Store updates the app itself.
 //              electron-updater must never run here — it would download the
 //              GitHub installer and put a second, non-Store copy beside it
 //              (and Store policy forbids an app updating itself). The button
 //              opens Orfeo's page in the Store app, with its Update button.
 //              Never the website: that would install a second, non-Store copy.
-//   'manual' — portable build, macOS/Linux, and dev: no installer for
+//   'manual' — portable build, macOS, and dev: no installer for
 //              electron-updater to act on, so the button just opens the
 //              download page on orfeo.cc (updated with every release).
 //              Nothing is ever downloaded in-process; one look at GitHub at
@@ -2326,9 +2329,15 @@ ipcMain.handle('window:setFullScreen', (_e, value: boolean) => {
 const DOWNLOAD_URL = 'https://orfeo.cc/download'
 const STORE_PAGE_URL = 'ms-windows-store://pdp/?productid=9NJ9Q01P8JQD'
 const isPortable = !!process.env.PORTABLE_EXECUTABLE_DIR
+// Linux: how this copy was installed — the AppImage runtime sets APPIMAGE, the
+// .deb/.rpm carry resources/package-type (written by electron-builder)
+const linuxPackage: string | null = process.platform !== 'linux' || !app.isPackaged ? null
+  : process.env.APPIMAGE ? 'AppImage'
+  : (() => { try { return readFileSync(join(process.resourcesPath, 'package-type'), 'utf8').trim() } catch { return null } })()
+const linuxSelfUpdates = linuxPackage === 'AppImage' || linuxPackage === 'deb' || linuxPackage === 'rpm'
 const updateMode: 'auto' | 'store' | 'manual' =
   process.windowsStore ? 'store'
-  : app.isPackaged && process.platform === 'win32' && !isPortable ? 'auto' : 'manual'
+  : app.isPackaged && ((process.platform === 'win32' && !isPortable) || linuxSelfUpdates) ? 'auto' : 'manual'
 
 autoUpdater.autoDownload = true
 autoUpdater.autoInstallOnAppQuit = false
@@ -2361,7 +2370,7 @@ if (updateMode === 'auto') {
 }
 
 // Renderer reads this once to pick the button's tooltip + behavior.
-ipcMain.handle('update:info', () => ({ mode: updateMode, downloadUrl: DOWNLOAD_URL }))
+ipcMain.handle('update:info', () => ({ mode: updateMode, downloadUrl: DOWNLOAD_URL, asksPassword: linuxPackage === 'deb' || linuxPackage === 'rpm' }))
 
 ipcMain.handle('update:check', () => {
   // 'manual' mode: the only action is "open the releases page". Keep it in
@@ -2416,7 +2425,9 @@ ipcMain.handle('update:new-version', async (): Promise<string | null> => {
 
 ipcMain.handle('update:install', () => {
   if (updateMode !== 'auto') return
-  autoUpdater.quitAndInstall()
+  // Linux: install without asking more than the password, and start the new version
+  if (process.platform === 'linux') autoUpdater.quitAndInstall(true, true)
+  else autoUpdater.quitAndInstall()
 })
 
 // ── "Enjoying Orfeo?" note + Rate Orfeo ────────────────────────────────────

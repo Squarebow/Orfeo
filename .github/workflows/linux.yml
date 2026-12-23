@@ -139,6 +139,11 @@ jobs:
           appimage=$(ls release/*.AppImage)
           bash scripts/appimage-update-info.sh "$appimage" "$(node -p "require('./package.json').version")"
 
+      # What installed copies read to update themselves (AppImage, .deb, .rpm),
+      # listed again from the finished files: the AppImage changed above
+      - name: latest-linux.yml
+        run: node scripts/latest-linux.mjs release "$(node -p "require('./package.json').version")"
+
       # The engine inside the package, loaded by the packaged app's own runtime,
       # plays a chord with the bundled sound set (offline: no sound card here)
       - name: Native engine in the package?
@@ -209,6 +214,7 @@ jobs:
           path: |
             release/*.AppImage
             release/*.AppImage.zsync
+            release/latest-linux.yml
             release/*.deb
             release/*.rpm
             opened.png

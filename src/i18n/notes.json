@@ -675,6 +675,7 @@
   "Unsaved Tempo/Key Changes": "Heading. Key means musical key.",
   "Unsolo": "Stop playing only this track.",
   "Until {{v0}} the piano plays in other tracks, before the two hands come in. Join them to the two hands ({{v1}}), or the lesson leaves that part out. Each hand becomes one track.": "{{v0}} = a time such as 1:24. {{v1}} = such as \"1 track to the right hand\".",
+  "Update {{v0}} ready — click to install it (asks for your password) and restart": "{{v0}} = version number. Linux: the system asks for the password before installing.",
   "Update {{v0}} ready — click to restart and install": "{{v0}} = version number.",
   "used": "The delay value Orfeo uses. After \"Measured\".",
   "Velocity {{v0}}": "How hard a note is played. {{v0}} = a number.",

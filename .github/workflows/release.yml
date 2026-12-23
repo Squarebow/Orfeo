@@ -284,7 +284,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ needs.check.outputs.tag }}
         # release/: the artifact also holds the start-up check's files, so it keeps its folders
-        run: gh release upload "$TAG" linux/release/*.AppImage linux/release/*.AppImage.zsync linux/release/*.deb linux/release/*.rpm --clobber --repo "$GITHUB_REPOSITORY"
+        run: gh release upload "$TAG" linux/release/*.AppImage linux/release/*.AppImage.zsync linux/release/latest-linux.yml linux/release/*.deb linux/release/*.rpm --clobber --repo "$GITHUB_REPOSITORY"
 
   publish:
     name: 3. Publish

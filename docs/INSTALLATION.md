@@ -288,10 +288,11 @@ install it: `sudo apt install libfuse2t64` (Ubuntu 24.04 and newer),
   newer); on an older one, Orfeo says so and plays with Studio instead.
 - **MIDI keyboards:** USB keyboards are picked up automatically.
 - **Your data:** `~/.config/Orfeo/`.
-- **Updating:** no auto-update. When a new version is out, a blinking dot
-  appears on the update button at the bottom of the left panel. Click it to open
-  the download page, then install the new version over the old one — your
-  settings stay. The AppImage can also be updated by an AppImage manager such as
+- **Updating:** Orfeo updates itself, as on Windows. A few seconds after it
+  starts it looks for a new version and downloads it; the update button at the
+  bottom of the left panel then says the update is ready. Click it and Orfeo
+  restarts in the new version — your settings stay. The `.deb` and `.rpm` ask for
+  your password first, as for any installation. The AppImage can also be updated by an AppImage manager such as
   AppImageUpdate, Gear Lever or AppManager: it carries the address of Orfeo's
   releases, and the manager downloads only the parts that changed.
 - **Uninstalling:** `sudo apt remove orfeo`, `sudo dnf remove orfeo` or

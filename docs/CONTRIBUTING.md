@@ -227,25 +227,28 @@ Full rationale for each boundary is in [ARCHITECTURE.md](ARCHITECTURE.md).
 ## Releases and auto-update
 
 Orfeo officially builds **Windows**, **macOS** and **Linux** (experimental)
-binaries, all from the same release pipeline. Only the installed Windows build auto-updates
-(`electron-updater`, in `electron/main.ts`).
+binaries, all from the same release pipeline. The installed Windows build and the
+Linux AppImage, `.deb` and `.rpm` auto-update (`electron-updater`, in `electron/main.ts`).
 
 <details>
-<summary><b>Why no auto-update on macOS / Linux</b></summary>
+<summary><b>Linux auto-update, and why none on macOS</b></summary>
+
+On Linux the release carries `latest-linux.yml`, listing the AppImage, `.deb` and
+`.rpm`. `linux.yml` writes it again after the AppImage gets its update information
+(`scripts/latest-linux.mjs`), since that changes the AppImage's checksum. The AppImage
+replaces itself (downloaded whole: the rebuilt AppImage has no block map); a `.deb` or
+`.rpm` is installed through the system's password prompt (`pkexec`), then Orfeo
+restarts. Which one runs is told by `APPIMAGE` or `resources/package-type`.
 
 On macOS, `electron-updater` can only replace an app signed with an Apple
 Developer ID, which the ad-hoc signed Mac builds aren't, so they stay on manual
 updates and the release carries no `latest-mac.yml`.
 
-On Linux, `electron-updater` could only update the AppImage (not the `.deb` or
-`.rpm`), and the Linux builds are still experimental, so the release carries no
-`latest-linux.yml` for now.
-
-So: **no auto-update on macOS/Linux, for now** — same as the Windows
+So: **no auto-update on macOS, for now** — same as the Windows
 **portable** build (no installer for `electron-updater` to act on). Users on
 any of these get new versions from [orfeo.cc/download](https://orfeo.cc/download),
 which follows every GitHub release. `electron/main.ts` decides this once as `updateMode` (`'auto'`
-for the installed Windows build, `'store'` for the Microsoft Store build,
+for the installed Windows build and the Linux packages, `'store'` for the Microsoft Store build,
 `'manual'` for everything else) and the renderer reads it on mount via
 `update:info`; in `'manual'` mode the Settings "Check for updates" button just
 opens orfeo.cc/download in the browser (also the fallback when an automatic
