@@ -751,7 +751,7 @@ ipcMain.handle('audio:soundfontPaths', (_e, extraId: string | null) => {
 })
 app.on('before-quit', () => { try { audioHost?.kill() } catch {} })
 
-// ── Tablet or phone (Settings › Practice): the small home-network server ──
+// ── Second screen (Settings › Practice): the small home-network server ──
 const remoteLink = registerRemoteLink(() => mainWin)
 app.on('before-quit', () => { void remoteLink.stop() })
 

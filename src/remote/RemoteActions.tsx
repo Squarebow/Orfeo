@@ -1,5 +1,5 @@
 // ── Runs presses from a tablet or phone with the practice bar's own functions ──
-// Mounted once in Orfeo's window (App.tsx) while "Tablet or phone" is on. Draws nothing.
+// Mounted once in Orfeo's window (App.tsx) while "Second screen" is on. Draws nothing.
 import { useEffect } from 'react'
 import { useStore } from '../store'
 import { usePractice } from '../practice/practiceMode'

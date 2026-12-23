@@ -114,7 +114,7 @@ interface OrfeoStore {
   devTheme: ThemeKey | ThemeBase | null
   setDevTheme: (t: ThemeKey | ThemeBase | null) => void
   showBarNumbers: boolean
-  // Tablet or phone (Settings › Practice): practice mode on a tablet, a phone as a remote (remote/)
+  // Second screen (Settings › Practice): practice mode on a tablet, a phone as a remote (remote/)
   tabletScreen: boolean
   setTabletScreen: (on: boolean) => void
   setNoteNaming: (naming: NoteNaming) => void

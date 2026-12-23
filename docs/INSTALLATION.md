@@ -22,7 +22,7 @@ keep your data.*
   - [Updating](#updating)
   - [Uninstalling](#uninstalling)
   - [Switching between the two builds](#switching-between-the-two-builds)
-- [A tablet or phone with Orfeo](#a-tablet-or-phone-with-orfeo)
+- [Second screen: a tablet or phone](#second-screen-a-tablet-or-phone)
 - [macOS](#macos)
 - [Linux](#linux)
 
@@ -178,10 +178,10 @@ so it travels with the file no matter which build opens it.
 
 ---
 
-## A tablet or phone with Orfeo
+## Second screen: a tablet or phone
 
 Practice mode can show on a tablet, or a phone can work as a remote
-(Settings › Practice › *Tablet or phone*). The tablet or phone opens a page that
+(Settings › Practice › *Second screen*). The tablet or phone opens a page that
 Orfeo serves on your home network; nothing goes through the internet.
 
 - **Same Wi-Fi.** The computer and the tablet or phone must be on the same

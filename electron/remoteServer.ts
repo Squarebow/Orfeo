@@ -1,5 +1,5 @@
 // ── The tablet link's server: a small web server on the home network ────────
-// Runs only while "Tablet or phone" is on. Serves the tablet page, a live
+// Runs only while "Second screen" is on. Serves the tablet page, a live
 // stream of what the computer shows (server-sent events), the song, the time
 // (for the tablet's clock), and takes button presses. Everything but the page's
 // own files needs the key from the code; without it: 403 and nothing else. The page

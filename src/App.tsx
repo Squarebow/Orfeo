@@ -17,7 +17,7 @@ import './practice/session'     // every take kept, and how it went in words
 import './practice/keyFingers'  // your fingering on the keyboard
 import './practice/practiceLights'  // a lighted keyboard: the notes you play next
 import './practice/devPlay'     // Dev Tools: playing without a keyboard
-import './remote/computerLink'  // Tablet or phone: practice mode on a tablet, a phone as a remote
+import './remote/computerLink'  // Second screen: practice mode on a tablet, a phone as a remote
 import RemoteActions from './remote/RemoteActions'
 import RemotePopup from './remote/RemotePopup'
 import { usePractice } from './practice/practiceMode'

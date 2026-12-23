@@ -1,5 +1,5 @@
 // ── The computer's side of the tablet link (runs in Orfeo's own window) ─────
-// While "Tablet or phone" is on: start the server, and send what the practice
+// While "Second screen" is on: start the server, and send what the practice
 // screen draws from — the song once, changed store fields (at most 20 times a
 // second; lit keys at once), the clock when it changes course, and hit effects.
 // Button presses from a tablet or phone come back through remote/actions.ts.

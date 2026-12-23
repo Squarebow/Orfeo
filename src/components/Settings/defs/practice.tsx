@@ -272,7 +272,7 @@ export function HandReadingPanel() {
   )
 }
 
-// ── Tablet or phone: the code, and what's connected ──
+// ── Second screen: the code, and what's connected ──
 function TabletScreenExtra() {
   const on = useStore(s => s.tabletScreen)
   const devices = useRemoteLink(s => s.devices)
@@ -306,7 +306,7 @@ export function TabletTestPanel() {
     }, 1000)
     return () => clearInterval(id)
   }, [])
-  if (!on) return <div style={{ fontSize: 11, color: 'var(--text-dim)' }}>Turn on Settings › Practice › Tablet or phone first.</div>
+  if (!on) return <div style={{ fontSize: 11, color: 'var(--text-dim)' }}>Turn on Settings › Practice › Second screen first.</div>
   const open = (look: 'tablet' | 'phone') => { void window.electronAPI?.remoteTestWindow?.(look) }
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}>
@@ -390,9 +390,9 @@ export const PRACTICE_DEFS: SettingDef[] = [
     Control: () => { const v = useStore(s => s.practiceSummaryEnabled); return <Switch value={v} onChange={useStore.getState().setPracticeSummaryEnabled} label={t`Session overview`} /> },
   },
   {
-    // Tablet or phone (remote/): the home-network link, the code in the footer
+    // Second screen (remote/): the home-network link, the code in the footer
     id: 'tabletScreen', icon: TabletSmartphone, kind: 'switch',
-    Control: () => { const v = useStore(s => s.tabletScreen); return <Switch value={v} onChange={useStore.getState().setTabletScreen} label={t`Tablet or phone`} /> },
+    Control: () => { const v = useStore(s => s.tabletScreen); return <Switch value={v} onChange={useStore.getState().setTabletScreen} label={t`Second screen`} /> },
     Extra: TabletScreenExtra,
   },
   {

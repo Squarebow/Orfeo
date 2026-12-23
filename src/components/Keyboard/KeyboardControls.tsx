@@ -205,7 +205,7 @@ export default function KeyboardControls() {
       {/* ── Note counter ───────────────────────────────────────────────────── */}
       {!presentationMode && !portableNow && <NoteCounter />}
 
-      {/* ── Tablet or phone (Settings › Practice): the code to scan. Its place is
+      {/* ── Second screen (Settings › Practice): the code to scan. Its place is
           kept while the setting is off, so turning it on moves nothing ── */}
       <TabletCodeButton />
 
@@ -357,15 +357,15 @@ function StepArrow({ dir, enabled }: { dir: 1 | -1; enabled: boolean }) {
   )
 }
 
-// ── Tablet or phone: opens the code to scan (remote/RemotePopup.tsx) ─────────
+// ── Second screen: opens the code to scan (remote/RemotePopup.tsx) ─────────
 function TabletCodeButton() {
   const on = useStore((s) => s.tabletScreen)
   const presentationMode = useStore((s) => s.presentationMode)
   const hidden = !on || presentationMode
   return (
     <span style={{ display: 'inline-flex', width: 21, visibility: hidden ? 'hidden' : 'visible' }} aria-hidden={hidden}>
-      <Tooltip title={t`Tablet or phone`} description={t`Show the code to scan, reconnect, or see what's connected.`}>
-        <button onClick={() => openRemotePopup()} disabled={hidden} tabIndex={hidden ? -1 : 0} aria-label={t`Tablet or phone`}
+      <Tooltip title={t`Second screen`} description={t`Show the code to scan, reconnect, or see what's connected.`}>
+        <button onClick={() => openRemotePopup()} disabled={hidden} tabIndex={hidden ? -1 : 0} aria-label={t`Second screen`}
           style={{ display: 'flex', alignItems: 'center', background: 'transparent', border: 'none', cursor: 'pointer', color: 'var(--text-amber)', padding: '2px 4px', borderRadius: 4, opacity: 0.65, position: 'relative', zIndex: 3 }}
           onMouseEnter={(e) => { e.currentTarget.style.opacity = '1' }} onMouseLeave={(e) => { e.currentTarget.style.opacity = '0.65' }}>
           <QrCode size={13} strokeWidth={2} />

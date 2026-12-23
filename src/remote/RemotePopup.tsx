@@ -38,19 +38,19 @@ export default function RemotePopup() {
   const btn = { display: 'inline-flex', alignItems: 'center', gap: 6, padding: '6px 10px', borderRadius: 'var(--radius-md)', border: '1px solid var(--border2)', background: 'transparent', color: 'var(--text-default)', fontSize: 'var(--text-xs)', cursor: 'pointer' } as const
 
   return createPortal(
-    <div {...dragProps} role="dialog" aria-label={t`Tablet or phone`}
+    <div {...dragProps} role="dialog" aria-label={t`Second screen`}
       style={{
         position: 'fixed', left: `calc(50% + ${off.x}px)`, top: `calc(18% + ${off.y}px)`, transform: 'translateX(-50%)', zIndex: 11000, width: 340, maxWidth: 'calc(100vw - 32px)',
         background: 'var(--bg-modal)', border: '1px solid var(--border2)', borderRadius: 'var(--radius-lg)', padding: '14px 16px 16px',
         boxShadow: '0 8px 28px rgba(0,0,0,0.55)', fontFamily: 'var(--font-ui)', cursor: 'grab', display: 'grid', gap: 10,
       }}>
       <div style={{ display: 'grid', gridTemplateColumns: 'auto auto 1fr auto', alignItems: 'center', gap: 7, color: 'var(--text-amber)', fontSize: 'var(--text-sm)', fontWeight: 600 }}>
-        <DragGrip /><QrCode size={14} strokeWidth={1.6} /><span>{t`Tablet or phone`}</span>
+        <DragGrip /><QrCode size={14} strokeWidth={1.6} /><span>{t`Second screen`}</span>
         <button aria-label={t`Close`} onClick={() => openRemotePopup(false)} style={{ ...btn, border: 'none', padding: 2 }}><X size={14} /></button>
       </div>
 
       {!status?.on ? (
-        <div style={small}>{busy ? t`Starting…` : status?.error ? t`Orfeo couldn't open the connection: ${status.error}` : t`Turn on Tablet or phone in Settings › Practice.`}</div>
+        <div style={small}>{busy ? t`Starting…` : status?.error ? t`Orfeo couldn't open the connection: ${status.error}` : t`Turn on Second screen in Settings › Practice.`}</div>
       ) : !addr ? (
         <div style={small}>{t`This computer isn't on a home network. Connect it to Wi-Fi or a router, then click Reconnect.`}</div>
       ) : (
