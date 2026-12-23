@@ -27,10 +27,12 @@ export function remoteKey(): string {
   if (fromUrl) { try { localStorage.setItem(KEY_STORE, fromUrl) } catch {} ; return fromUrl }
   try { return localStorage.getItem(KEY_STORE) ?? '' } catch { return '' }
 }
+// one name per open page (kept through a reload or reconnect, so Orfeo never counts it
+// twice); per page, not per device, so two pages on one tablet don't knock each other off
 function deviceId(): string {
   try {
-    let id = localStorage.getItem(ID_STORE)
-    if (!id) { id = Math.random().toString(36).slice(2, 10); localStorage.setItem(ID_STORE, id) }
+    let id = sessionStorage.getItem(ID_STORE)
+    if (!id) { id = Math.random().toString(36).slice(2, 10); sessionStorage.setItem(ID_STORE, id) }
     return id
   } catch { return Math.random().toString(36).slice(2, 10) }
 }

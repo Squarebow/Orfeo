@@ -34,10 +34,14 @@ const song = new SongTracker()
 let fakeDelayMs = 0
 export function setFakeDelay(ms: number): void { fakeDelayMs = Math.max(0, ms) }
 export const sentCounts = { state: 0, clock: 0, hit: 0, song: 0 }
+/** Dev Tools: a pretend Wi-Fi dropout — everything waits, then arrives in order */
+let stallUntil = 0
+export function stallFor(ms: number): void { stallUntil = Date.now() + ms }
 
 function send(msg: ToTablet): void {
   const json = JSON.stringify(msg)
-  if (fakeDelayMs) setTimeout(() => api()?.remoteBroadcast(json), fakeDelayMs)
+  const wait = Math.max(fakeDelayMs, stallUntil - Date.now())
+  if (wait > 0) setTimeout(() => api()?.remoteBroadcast(json), wait)
   else api()?.remoteBroadcast(json)
 }
 

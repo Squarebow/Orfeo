@@ -3,7 +3,7 @@
 // the page and the server, remembers the key and port (so a home-screen icon
 // keeps working), and keeps Orfeo's clock running while a device follows it
 // (a minimised or covered window otherwise slows its frames down).
-import { app, ipcMain, type BrowserWindow } from 'electron'
+import { app, ipcMain, BrowserWindow } from 'electron'
 import { join } from 'node:path'
 import { networkInterfaces } from 'node:os'
 import { randomBytes } from 'node:crypto'
@@ -89,6 +89,14 @@ export function registerRemoteLink(getWin: () => BrowserWindow | null): { stop: 
     save(saved)
     server?.setKey(saved.key)
     return status()
+  })
+  // Dev Tools: the tablet page in a plain window here (no Orfeo bridge, like a real tablet)
+  ipcMain.handle('remote:testWindow', (_e, look: unknown) => {
+    if (!server || (look !== 'tablet' && look !== 'phone')) return false
+    const [width, height] = look === 'phone' ? [390, 844] : [1024, 768]
+    const w = new BrowserWindow({ width, height, title: `Orfeo test ${look}`, autoHideMenuBar: true, webPreferences: { sandbox: true, contextIsolation: true } })
+    void w.loadURL(`http://127.0.0.1:${saved.port}/?k=${encodeURIComponent(saved.key)}&dev=1`)
+    return true
   })
   ipcMain.on('remote:broadcast', (_e, json: string) => { if (typeof json === 'string') server?.broadcast(json) })
   ipcMain.on('remote:song', (_e, json: string) => { if (typeof json === 'string') server?.setSong(json) })

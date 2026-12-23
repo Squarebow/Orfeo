@@ -18,12 +18,16 @@ const LOOK_STORE = 'orfeo-remote-look'
 const sizeGuess = (): Look => (Math.min(window.innerWidth, window.innerHeight) < 600 ? 'remote' : 'full')
 function savedLook(): Look | null { try { const v = localStorage.getItem(LOOK_STORE); return v === 'full' || v === 'remote' ? v : null } catch { return null } }
 
+// opened from Dev Tools › Tablet screen (the test window on the computer)
+const DEV_WINDOW = new URLSearchParams(location.search).get('dev') === '1'
+
 function Center({ children }: { children: ReactNode }) {
   return <div style={{ height: '100%', display: 'grid', placeItems: 'center', textAlign: 'center', padding: 24, boxSizing: 'border-box' }}><div style={{ display: 'grid', gap: 12, maxWidth: 420 }}>{children}</div></div>
 }
 
 export default function TabletApp() {
   const phase = useTabletLink((s) => s.phase)
+  const offsetMs = useTabletLink((s) => s.offsetMs)
   const appTheme = useStore((s) => s.appTheme)
   const midi = useStore((s) => s.midi)
   const practising = usePractice((s) => s.active)
@@ -66,6 +70,7 @@ export default function TabletApp() {
   return (
     <div style={{ position: 'fixed', inset: 0, background: 'var(--bg-deep)', color: 'var(--text-primary)', fontFamily: 'Inter, system-ui, sans-serif', userSelect: 'none', WebkitUserSelect: 'none' }}>
       {body}
+      {DEV_WINDOW && <div style={{ position: 'absolute', left: 6, bottom: 6, fontSize: 11, opacity: 0.6, fontFamily: 'monospace' }}>{`clock offset ${Math.round(offsetMs)} ms · ${phase}`}</div>}
       {phase === 'reconnecting' && (
         <div style={{ position: 'absolute', top: 'calc(6px + env(safe-area-inset-top))', left: '50%', transform: 'translateX(-50%)', padding: '4px 12px', borderRadius: 8, background: 'var(--bg-raised, #222)', fontSize: 13, color: 'var(--text-amber)' }}>{t`Reconnecting…`}</div>
       )}

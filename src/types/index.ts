@@ -289,6 +289,8 @@ declare global {
       remoteStatus:    () => Promise<import('../remote/protocol').RemoteStatus>
       remoteRestart:   () => Promise<import('../remote/protocol').RemoteStatus>
       remoteForget:    () => Promise<import('../remote/protocol').RemoteStatus>
+      /** Dev Tools: the tablet page in a window here, at tablet or phone size */
+      remoteTestWindow: (look: 'tablet' | 'phone') => Promise<boolean>
       remoteBroadcast: (json: string) => void
       remoteSong:      (json: string) => void
       onRemoteAction:  (fn: (a: unknown) => void) => void

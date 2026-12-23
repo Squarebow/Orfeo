@@ -25,6 +25,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
   remoteStatus:    () => ipcRenderer.invoke('remote:status'),
   remoteRestart:   () => ipcRenderer.invoke('remote:restart'),
   remoteForget:    () => ipcRenderer.invoke('remote:forget'),
+  remoteTestWindow: (look: 'tablet' | 'phone') => ipcRenderer.invoke('remote:testWindow', look),
   remoteBroadcast: (json: string) => ipcRenderer.send('remote:broadcast', json),
   remoteSong:      (json: string) => ipcRenderer.send('remote:song', json),
   onRemoteAction:  (fn: (a: unknown) => void) => { ipcRenderer.removeAllListeners('remote:action'); ipcRenderer.on('remote:action', (_e, a) => fn(a)) },

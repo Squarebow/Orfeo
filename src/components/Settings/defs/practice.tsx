@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { openLessonArranger, useArrangerPretend, type ArrangerPretend } from '../../../practice/arrangerHands'
 import { BookOpen, PanelLeftClose, Hand, Activity, Expand, StepForward, MessageSquareText, Minus, Music, Piano, HandMetal, Numbers, Tag, TabletSmartphone, QrCode } from 'lucide-react'
 import { openRemotePopup } from '../../../remote/RemotePopup'
-import { useRemoteLink } from '../../../remote/computerLink'
+import { useRemoteLink, setFakeDelay, stallFor, sentCounts } from '../../../remote/computerLink'
 import { useStore } from '../../../store'
 import { Switch, InlineIcon, OptionBtn, FingerStepper } from '../controls'
 import { useDevPractice, pluggedSim, type PianistStyle } from '../../../practice/devPlay'
@@ -285,6 +285,42 @@ function TabletScreenExtra() {
       <span style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)' }}>
         {devices.length ? devices.map(d => d.label).join(', ') : t`Nothing connected yet.`}
       </span>
+    </div>
+  )
+}
+
+// ── Dev Tools › Tablet screen: the tablet page here, and a pretend slow Wi-Fi (saves nothing) ──
+const FAKE_DELAYS = [0, 100, 300, 1000]
+export function TabletTestPanel() {
+  const on = useStore(s => s.tabletScreen)
+  const devices = useRemoteLink(s => s.devices)
+  const [delay, setDelay] = useState(0)
+  const [rates, setRates] = useState('')
+  useEffect(() => () => setFakeDelay(0), [])   // leaving the card: back to a normal Wi-Fi
+  useEffect(() => {
+    let last = { ...sentCounts }
+    const id = setInterval(() => {
+      const now = { ...sentCounts }
+      setRates(`state ${now.state - last.state}/s · clock ${now.clock - last.clock}/s · played notes ${now.hit - last.hit}/s · songs sent ${now.song}`)
+      last = now
+    }, 1000)
+    return () => clearInterval(id)
+  }, [])
+  if (!on) return <div style={{ fontSize: 11, color: 'var(--text-dim)' }}>Turn on Settings › Practice › Tablet or phone first.</div>
+  const open = (look: 'tablet' | 'phone') => { void window.electronAPI?.remoteTestWindow?.(look) }
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}>
+      <div style={{ display: 'flex', gap: 'var(--space-1)' }}>
+        <OptionBtn active={false} onClick={() => open('tablet')}>Open as tablet</OptionBtn>
+        <OptionBtn active={false} onClick={() => open('phone')}>Open as phone</OptionBtn>
+      </div>
+      <div style={{ display: 'flex', gap: 'var(--space-1)', alignItems: 'center' }}>
+        <span style={{ fontSize: 11, color: 'var(--text-dim)' }}>Wi-Fi delay</span>
+        {FAKE_DELAYS.map(ms => <OptionBtn key={ms} active={delay === ms} onClick={() => { setDelay(ms); setFakeDelay(ms) }}>{ms ? `${ms} ms` : 'None'}</OptionBtn>)}
+        <OptionBtn active={false} onClick={() => stallFor(1000)}>Drop out 1 s</OptionBtn>
+      </div>
+      <div style={{ fontSize: 11, color: 'var(--text-dim)' }}>{`${devices.length} connected${devices.length ? ': ' + devices.map(d => d.label).join(', ') : ''}`}</div>
+      <div style={{ fontSize: 11, color: 'var(--text-dim)', fontFamily: 'var(--font-mono)' }}>{rates || 'Counting…'}</div>
     </div>
   )
 }
