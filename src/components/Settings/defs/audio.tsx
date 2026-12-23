@@ -142,7 +142,8 @@ function SoundEngineDescription() {
   if (audioEngine === 'native') return <>{onJack
     ? t`The same sound sets as Studio, played by Orfeo's own engine into your JACK server, next to your other JACK programs.`
     : t`The same sound sets as Studio, played by Orfeo's own engine straight to your sound card: the shortest delay from key to sound.`}
-    {IS_MAC && <> {amber(t`Experimental on macOS: if the sound crackles or comes late, switch back to Studio.`)}</>}</>
+    {IS_MAC && <> {amber(t`Experimental on macOS: if the sound crackles or comes late, switch back to Studio.`)}</>}
+    {IS_LINUX && <> {amber(t`New on Linux: if the sound crackles or comes late, switch back to Studio.`)}</>}</>
   return <>{t`Real recorded instruments from a sound set (choose it under Sound Fonts). Plays through the system's mixer like any other app, with its usual delay.`}</>
 }
 
