@@ -98,7 +98,7 @@ export const SETTINGS: SettingInfo[] = [
   // ── Audio
   { id: 'soundEngine', group: 'audio', name: t`Sound engine`, summary: t`GM is light and built in; Studio and Native sound like real instruments.`,
     description: t`GM uses the simple built-in synth. Studio plays real recorded instruments from a sound set. Native plays the same sound sets straight to your sound card, for the shortest delay when you play.`,
-    keywords: 'gm general midi studio samples native synth latency output delay exclusive shared low latency mode engine sound card' },
+    keywords: 'gm general midi studio samples native synth latency output delay exclusive shared low latency mode engine sound card jack linux' },
   { id: 'soundFonts', group: 'audio', name: t`Sound Fonts`, summary: t`Extra sound sets for the Studio and Native engines.`,
     description: t`Extra sound sets for the Studio and Native engines. GeneralUser GS comes with Orfeo; others download on demand, or import your own .sf2/.sf3.`,
     keywords: 'soundfont sf2 sf3 download import fluid musescore generaluser' },

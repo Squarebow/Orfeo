@@ -82,6 +82,11 @@ Visual Studio Build Tools with *Desktop development with C++*, then run
 `npm run native:build` once — it compiles the add-on and downloads the pinned
 FluidSynth build into `native/build/`. `dist` runs it for you.
 
+On Linux the same command builds FluidSynth from source. It needs Rust, CMake, a
+C/C++ compiler and the ALSA, D-Bus and JACK headers (`libasound2-dev`,
+`libdbus-1-dev`, `libjack-jackd2-dev`). JACK itself stays optional: the engine
+loads it only when *JACK* is chosen under Settings › Audio.
+
 ---
 
 ## Setup

@@ -18,7 +18,7 @@ import { getDelayBreakdown, getStats, counters, exportPerformanceLog, clearDiagn
 import { sim, simAvailable, autoPlugModel, setAutoPlugModel } from '../../../utils/midiSimulator'
 import { confirmDialog } from '../../../utils/confirmController'
 import { useNativeAudio } from '../../../audio/nativeClient'
-import { NATIVE_AVAILABLE } from './audio'
+import { IS_LINUX, NATIVE_AVAILABLE } from '../../../utils/platform'
 import type { SettingDef } from '../types'
 
 const set = (p: Parameters<ReturnType<typeof useMidiSettings.getState>['set']>[0]) => useMidiSettings.getState().set(p)
@@ -394,14 +394,19 @@ function LiveResponseControl() {
   const started = getStartedStable()  // null until the Studio engine has started
   const nativeExclusive = useMidiSettings(s => s.nativeExclusive)
   const autoLow = useMidiSettings(s => s.autoLowLatency)
+  const onJack = useNativeAudio(s => s.status?.onJack ?? false)
   const heading = (s: string) => <div style={{ fontSize: 9, fontWeight: 600, letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--text-amber)', marginBottom: 6 }}>{s}</div>
   return (
     <div style={{ display: 'grid', rowGap: 14 }}>
       <div style={{ minWidth: 0 }}>
         {heading(engine === 'gm' ? t`With GM` : engine === 'native' ? t`With Native` : t`With Studio`)}
         {engine === 'gm' && <HelpText>{t`GM plays your keys at once: there's nothing between your keys and the synth.`}</HelpText>}
-        {engine === 'native' && <HelpText>{nativeExclusive
+        {engine === 'native' && <HelpText>{onJack
+          ? t`Native plays into your JACK server: the delay follows from JACK's own buffer size.`
+          : nativeExclusive
           ? t`Native is in Exclusive mode: your keys go straight to the sound card, the shortest delay this computer can do.`
+          : IS_LINUX
+          ? t`Native uses a larger sound buffer, which adds a little delay. For the shortest delay choose Exclusive under Settings › Audio › Sound engine.`
           : t`Native is sharing the sound card with other apps, which adds Windows' usual delay. For the shortest delay choose Exclusive under Settings › Audio › Sound engine.`}</HelpText>}
         {engine === 'samples' && (
           <>
@@ -421,7 +426,9 @@ function LiveResponseControl() {
         <div style={{ minWidth: 0 }}>
           {heading(t`When a keyboard is plugged in`)}
           <SwitchRow label={t`Auto-switch to Exclusive`} value={autoLow} onChange={x => set({ autoLowLatency: x })} />
-          <HelpText>{t`Recommended when you play along on a keyboard and nothing else on the computer needs sound.`}</HelpText>
+          <HelpText>{IS_LINUX
+            ? t`Recommended when you play along on a keyboard. It makes no difference while Native plays into JACK.`
+            : t`Recommended when you play along on a keyboard and nothing else on the computer needs sound.`}</HelpText>
           <HelpText><b style={{ fontWeight: 600, fontStyle: 'normal', color: 'var(--text-default)' }}>{t`Keyboard plugged in:`}</b> {t`Native switches to Exclusive, for the shortest delay.`}</HelpText>
           <HelpText><b style={{ fontWeight: 600, fontStyle: 'normal', color: 'var(--text-default)' }}>{t`Keyboard unplugged:`}</b> {t`once no keyboard is plugged in any more, Native switches back to Shared.`}</HelpText>
           <HelpText>{t`Switched off, Native stays in the mode you choose.`}</HelpText>
@@ -592,7 +599,8 @@ function DelayCheckControl() {
   const b = getDelayBreakdown()
   const st = getStats()
   const nativeMode = useNativeAudio(s => s.status?.mode)
-  const shared = engine === 'native' && nativeMode === 'shared'
+  const onJack = useNativeAudio(s => s.status?.onJack ?? false)
+  const shared = engine === 'native' && nativeMode === 'shared' && !onJack
   // Not Row: its label column can shrink to nothing, so a long value ran over
   // the label. Here the label keeps its longest word and the value wraps.
   const line = (label: string, value: string, strong?: boolean) => (

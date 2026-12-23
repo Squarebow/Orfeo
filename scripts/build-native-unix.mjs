@@ -12,8 +12,8 @@
 // macOS architecture is built on its own and the results joined with lipo: the
 // codecs' CPU detection doesn't work in a two-architecture compile.
 //
-// Needs Rust, CMake and a C/C++ compiler; on Linux also the ALSA and D-Bus headers
-// (libasound2-dev, libdbus-1-dev).
+// Needs Rust, CMake and a C/C++ compiler; on Linux also the ALSA, D-Bus and
+// JACK headers (libasound2-dev, libdbus-1-dev, libjack-jackd2-dev).
 
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'

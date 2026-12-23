@@ -29,10 +29,10 @@ function stopEngine() {
   engine = null
 }
 
-function startEngine(opts: { soundfonts: string[]; exclusive: boolean }) {
+function startEngine(opts: { soundfonts: string[]; exclusive: boolean; jack: boolean }) {
   stopEngine()
   if (!NativeEngine) NativeEngine = require(addonPath).NativeEngine
-  engine = new NativeEngine({ fluidDir, soundfonts: opts.soundfonts, exclusive: opts.exclusive })
+  engine = new NativeEngine({ fluidDir, soundfonts: opts.soundfonts, exclusive: opts.exclusive, jack: opts.jack })
   post({ t: 'started', status: engine.status() })
   statusTimer = setInterval(() => { if (engine) post({ t: 'status', status: engine.status() }) }, 33)
 }

@@ -70,10 +70,11 @@ jobs:
         with:
           persist-credentials: false
 
-      # midir/CPAL need ALSA's headers on Linux, rtkit real-time priority needs D-Bus's
-      - name: ALSA and D-Bus headers
+      # midir/CPAL need ALSA's headers on Linux, rtkit real-time priority needs D-Bus's,
+      # CPAL's JACK output needs JACK's (libjack itself is only loaded at run time)
+      - name: ALSA, D-Bus and JACK headers
         if: runner.os == 'Linux'
-        run: sudo apt-get update -q && sudo apt-get install -y -q libasound2-dev libdbus-1-dev
+        run: sudo apt-get update -q && sudo apt-get install -y -q libasound2-dev libdbus-1-dev libjack-jackd2-dev
 
       - uses: Swatinem/rust-cache@v2
         with:
@@ -102,7 +103,7 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update -q
-          sudo apt-get install -y -q libasound2-dev libdbus-1-dev alsa-utils pulseaudio pulseaudio-utils libasound2-plugins
+          sudo apt-get install -y -q libasound2-dev libdbus-1-dev libjack-jackd2-dev alsa-utils pulseaudio pulseaudio-utils libasound2-plugins
           # ALSA's default device → PulseAudio → a null sink that plays in real time
           echo 'pcm.!default { type pulse }' | sudo tee /etc/asound.conf
           echo 'ctl.!default { type pulse }' | sudo tee -a /etc/asound.conf

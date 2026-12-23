@@ -32,7 +32,7 @@ fn main() {
     let steady = |t: &mut T, ok: bool, what: &str, detail: String| {
         if ok || !virt { t.check(ok, what, detail) } else { println!("  INFO  {what}  ({detail}; virtual machine — not counted)") }
     };
-    let e = Engine::start(EngineConfig { fluid_dir: fluid, soundfonts: vec![sf2], mode: OutputMode::Exclusive, midi_inputs: false }).expect("start");
+    let e = Engine::start(EngineConfig { fluid_dir: fluid, soundfonts: vec![sf2], mode: OutputMode::Exclusive, jack: false, midi_inputs: false }).expect("start");
     let s = &e.stats;
     println!("Device: {} ({})", s.device_name.lock().unwrap(), if s.mode.load(Relaxed) == 0 { "exclusive" } else { "shared" });
     let song = Song::from_smf(&std::fs::read(&song_path).unwrap()).unwrap();
@@ -138,7 +138,9 @@ fn main() {
     println!("\n9. Switching exclusive → shared → exclusive while playing");
     let before = s.reopens.load(Relaxed);
     e.send(Command::SetOutputMode(OutputMode::Shared)); sleep(1500);
-    t.check(s.mode.load(Relaxed) == 1 && s.reopens.load(Relaxed) == before + 1, "now shared", format!("mode {} reopens {}", s.mode.load(Relaxed), s.reopens.load(Relaxed)));
+    // JACK: the same stream in both modes, so connections made by hand survive
+    let on_jack = s.on_jack.load(Relaxed);
+    t.check(s.mode.load(Relaxed) == 1 && s.reopens.load(Relaxed) == before + if on_jack { 0 } else { 1 }, if on_jack { "JACK: now shared, same stream" } else { "now shared" }, format!("mode {} reopens {}", s.mode.load(Relaxed), s.reopens.load(Relaxed)));
     pace("after switching to normal");
     let p = s.position(); sleep(1000);
     t.check(s.position() - p > 0.9, "music carried on", format!("{:.2} s", s.position() - p));
@@ -159,8 +161,13 @@ fn main() {
     for _ in 0..6 { e.send(Command::DebugStall(15)); sleep(120); }
     sleep(1500);
     let step1 = s.period_step.load(Relaxed);
-    // timing-driven: on a virtual machine its own stalls can restart the 2 s count mid-test
-    steady(&mut t, step1 == step0 + 1, "stepped up one buffer size", format!("step {step0} -> {step1}, {} -> {} frames", frames0, s.period_frames.load(Relaxed)));
+    // JACK: the server sets the block size for every client, there is no bigger one to ask for
+    if on_jack {
+        t.check(step1 == step0, "JACK: keeps the server's block size", format!("step {step0} -> {step1}, {} -> {} frames", frames0, s.period_frames.load(Relaxed)));
+    } else {
+        // timing-driven: on a virtual machine its own stalls can restart the 2 s count mid-test
+        steady(&mut t, step1 == step0 + 1, "stepped up one buffer size", format!("step {step0} -> {step1}, {} -> {} frames", frames0, s.period_frames.load(Relaxed)));
+    }
     let p = s.position(); sleep(1000);
     let d = s.position() - p;
     t.check(d > 0.7, "and plays on", format!("{d:.3} s in 1 s"));

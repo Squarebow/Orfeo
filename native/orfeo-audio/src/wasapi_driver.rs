@@ -37,7 +37,7 @@ pub(crate) fn spawn_default_device_watcher(reopen: Arc<AtomicBool>, stop: Arc<At
 }
 
 #[allow(clippy::too_many_arguments)]
-pub(crate) fn audio_thread(fluid_dir: PathBuf, soundfonts: Vec<PathBuf>, mut mode: OutputMode, mut cmds: rtrb::Consumer<Command>,
+pub(crate) fn audio_thread(fluid_dir: PathBuf, soundfonts: Vec<PathBuf>, mut mode: OutputMode, _jack: bool, mut cmds: rtrb::Consumer<Command>,
     live: Receiver<LiveMsg>, stats: Arc<Stats>, ready: Sender<Result<(), String>>, reopen: Arc<AtomicBool>, stop: Arc<AtomicBool>) {
     if let Err(e) = wasapi::initialize_mta().ok() { let _ = ready.send(Err(format!("COM: {e}"))); return }
     // Windows' "Pro Audio" scheduling class (MMCSS), as audio software uses: this
