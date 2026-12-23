@@ -283,6 +283,17 @@ declare global {
       connectNativeAudio:    () => Promise<{ ok: boolean; reason?: string }>
       nativeSoundfontPaths:  (extraId: string | null) => Promise<string[]>
       onNativeAudioHostExit: (fn: (code: number) => void) => void
+      // Tablet or phone — see src/remote/
+      remoteStart:     () => Promise<import('../remote/protocol').RemoteStatus>
+      remoteStop:      () => Promise<import('../remote/protocol').RemoteStatus>
+      remoteStatus:    () => Promise<import('../remote/protocol').RemoteStatus>
+      remoteRestart:   () => Promise<import('../remote/protocol').RemoteStatus>
+      remoteForget:    () => Promise<import('../remote/protocol').RemoteStatus>
+      remoteBroadcast: (json: string) => void
+      remoteSong:      (json: string) => void
+      onRemoteAction:  (fn: (a: unknown) => void) => void
+      onRemoteDevices: (fn: (d: import('../remote/protocol').RemoteDevice[]) => void) => void
+      onRemoteJoin:    (fn: () => void) => void
       importSoundfont:     () => Promise<SoundfontId | null>
       onSoundfontProgress: (fn: (data: { id: SoundfontId; progress: number }) => void) => void
       offSoundfontProgress: () => void

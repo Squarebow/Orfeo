@@ -1,0 +1,135 @@
+import http from 'node:http'
+import { mkdtempSync, writeFileSync, mkdirSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { createRemoteServer, deviceLabel } from './remoteServer'
+import { pickAddresses } from './remoteAddress'
+
+function get(port: number, path: string): Promise<{ status: number; body: string; type: string }> {
+  return new Promise((res, rej) => {
+    http.get({ host: '127.0.0.1', port, path }, (r) => {
+      let body = ''; r.setEncoding('utf8'); r.on('data', (c) => body += c)
+      r.on('end', () => res({ status: r.statusCode ?? 0, body, type: String(r.headers['content-type'] ?? '') }))
+    }).on('error', rej)
+  })
+}
+function post(port: number, path: string, data: string): Promise<number> {
+  return new Promise((res, rej) => {
+    const r = http.request({ host: '127.0.0.1', port, path, method: 'POST', headers: { 'content-type': 'application/json' } }, (x) => { x.resume(); x.on('end', () => res(x.statusCode ?? 0)) })
+    r.on('error', rej); r.end(data)
+  })
+}
+/** Open the live stream and collect its messages until `n` arrive. */
+function stream(port: number, path: string, n: number): Promise<{ msgs: string[]; close: () => void }> {
+  return new Promise((res, rej) => {
+    const msgs: string[] = []
+    const req = http.get({ host: '127.0.0.1', port, path, headers: { 'user-agent': 'Mozilla/5.0 (iPad; CPU OS 17_0 like Mac OS X) Safari/605.1' } }, (r) => {
+      let buf = ''; r.setEncoding('utf8')
+      r.on('data', (c) => {
+        buf += c
+        let i
+        while ((i = buf.indexOf('\n\n')) >= 0) {
+          const block = buf.slice(0, i); buf = buf.slice(i + 2)
+          const line = block.split('\n').find((l) => l.startsWith('data: '))
+          if (line) msgs.push(line.slice(6))
+          if (msgs.length >= n) res({ msgs, close: () => req.destroy() })
+        }
+      })
+    })
+    req.on('error', (e) => { if (msgs.length < n) rej(e) })
+  })
+}
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
+
+export async function runRemoteServerTest(): Promise<number> {
+  console.group('[remote server] self-check')
+  let pass = 0, fail = 0
+  const check = (c: boolean, m: string) => { c ? pass++ : (fail++, console.error('FAIL:', m)) }
+
+  // ── the address on the code: the real home network, not virtual adapters ──
+  const nets = {
+    'vEthernet (WSL)': [{ address: '172.28.16.1', family: 'IPv4', internal: false }],
+    'Loopback': [{ address: '127.0.0.1', family: 'IPv4', internal: true }],
+    'Wi-Fi': [{ address: 'fe80::1', family: 'IPv6', internal: false }, { address: '192.168.1.23', family: 'IPv4', internal: false }],
+    'Ethernet 2': [{ address: '10.0.0.5', family: 'IPv4', internal: false }],
+    'Public': [{ address: '85.10.1.1', family: 'IPv4', internal: false }],
+  } as any
+  const picked = pickAddresses(nets)
+  check(picked[0]?.address === '192.168.1.23', `home Wi-Fi first, got ${picked[0]?.address}`)
+  check(!picked.some((a) => a.address === '127.0.0.1' || a.address === '85.10.1.1' || a.address.includes(':')), 'no loopback, public or IPv6')
+  check(picked[picked.length - 1].address === '172.28.16.1', 'virtual adapters last')
+
+  check(deviceLabel('Mozilla/5.0 (iPad; CPU OS 17_0 like Mac OS X) AppleWebKit Version/17 Safari/605.1') === 'iPad · Safari', 'iPad label')
+  check(deviceLabel('Mozilla/5.0 (Linux; Android 14; SM-X710) Chrome/120 Safari/537') === 'Android · Chrome', 'Android label')
+  check(deviceLabel('Mozilla/5.0 (iPhone; CPU iPhone OS 17_0) CriOS/120 Mobile Safari') === 'iPhone · Chrome', 'iPhone Chrome label')
+
+  // ── the server ────────────────────────────────────────────────────────────
+  const root = mkdtempSync(join(tmpdir(), 'orfeo-remote-'))
+  writeFileSync(join(root, 'remote.html'), '<!doctype html><p>tablet</p>')
+  mkdirSync(join(root, 'assets')); writeFileSync(join(root, 'assets', 'a.js'), 'x=1')
+  writeFileSync(join(root, 'index.html'), 'computer page')
+  const actions: unknown[] = []
+  const counts: number[] = []
+  let joined = 0
+  const srv = createRemoteServer({
+    key: 'k123', host: '127.0.0.1', port: 0, pageRoot: root,
+    onAction: (a) => actions.push(a),
+    onDevices: (d) => counts.push(d.length),
+    onJoin: () => joined++,
+  })
+  const port = await srv.start()
+  try {
+    // watch-out 5: no key, or the wrong one → refused, nothing shown
+    check((await get(port, '/')).status === 403, 'page without the key → 403')
+    check((await get(port, '/?k=nope')).status === 403, 'page with an old key → 403')
+    check((await get(port, '/events?k=nope')).status === 403, 'live stream with an old key → 403')
+    check((await post(port, '/act?k=nope', '{"action":"togglePlay"}')) === 403 && actions.length === 0, 'button press with an old key → 403, nothing done')
+    const forbidden = await get(port, '/song?k=nope')
+    check(forbidden.status === 403 && !forbidden.body.includes('notes'), 'song with an old key → 403, no song')
+
+    const page = await get(port, '/?k=k123')
+    check(page.status === 200 && page.body.includes('tablet') && page.type.includes('text/html'), 'page with the key → the tablet page')
+    check((await get(port, '/assets/a.js')).status === 200, 'assets need no key (the page loads them)')
+    check((await get(port, '/assets/../index.html')).status === 404, 'no climbing out of the assets folder')
+    check((await get(port, '/index.html?k=k123')).status === 404, 'the computer’s own page is never served')
+
+    const t = await get(port, '/time?k=k123')
+    check(t.status === 200 && typeof JSON.parse(t.body).at === 'number', 'clock answer')
+
+    // live stream: messages arrive; the device shows up; a newcomer asks for everything
+    const s = stream(port, '/events?k=k123&id=dev1', 2)
+    await wait(80)
+    check(counts[counts.length - 1] === 1 && joined === 1, 'device listed, computer asked for a full picture')
+    check(srv.devices()[0]?.label === 'iPad · Safari', 'device label from the browser')
+    srv.broadcast('{"t":"clock"}')
+    srv.broadcast('{"t":"hit"}')
+    const { msgs, close } = await s
+    check(msgs[0] === '{"t":"clock"}' && msgs[1] === '{"t":"hit"}', `messages in order, got ${msgs}`)
+
+    srv.setSong('{"notes":[1,2,3]}')
+    const song = await get(port, '/song?k=k123')
+    check(song.status === 200 && song.body.includes('notes'), 'song served once set')
+
+    // button presses, one at a time, in order (watch-out 4)
+    await Promise.all([post(port, '/act?k=k123', '{"action":"togglePlay"}'), post(port, '/act?k=k123', '{"action":"barStart"}')])
+    check(actions.length === 2, `two presses arrive, got ${actions.length}`)
+    check((await post(port, '/act?k=k123', 'not json')) === 400 && actions.length === 2, 'garbage → 400, nothing done')
+    const big = '{"action":"togglePlay","x":"' + 'a'.repeat(70_000) + '"}'
+    check((await post(port, '/act?k=k123', big)) === 413, 'oversized press → refused')
+
+    close()
+    await wait(80)
+    check(counts[counts.length - 1] === 0, 'device leaves the list when it disconnects')
+
+    // forget devices: a new key throws out the old one
+    srv.setKey('k456')
+    check((await get(port, '/?k=k123')).status === 403 && (await get(port, '/?k=k456')).status === 200, 'new key replaces the old')
+  } finally {
+    await srv.stop()
+  }
+  check(await get(port, '/?k=k456').then(() => false, () => true), 'stopped → nothing listens')
+
+  console.log(`remote server: ${pass} passed, ${fail} failed`)
+  console.groupEnd()
+  return fail
+}

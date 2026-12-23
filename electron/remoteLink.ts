@@ -1,0 +1,97 @@
+// ── The tablet link, main-process side: start/stop the server, pass messages ──
+// The renderer owns the truth and encodes it; this only carries strings between
+// the page and the server, remembers the key and port (so a home-screen icon
+// keeps working), and keeps Orfeo's clock running while a device follows it
+// (a minimised or covered window otherwise slows its frames down).
+import { app, ipcMain, type BrowserWindow } from 'electron'
+import { join } from 'node:path'
+import { networkInterfaces } from 'node:os'
+import { randomBytes } from 'node:crypto'
+import { readFileSync, writeFileSync } from 'node:fs'
+import { createRemoteServer, type RemoteServer, type RemoteDevice } from './remoteServer'
+import { pickAddresses } from './remoteAddress'
+
+const DEFAULT_PORT = 47613
+
+interface Saved { key: string; port: number }
+
+const savedPath = () => join(app.getPath('userData'), 'orfeo-remote.json')
+function loadSaved(): Saved {
+  try {
+    const s = JSON.parse(readFileSync(savedPath(), 'utf8'))
+    if (typeof s.key === 'string' && s.key.length >= 16 && Number.isInteger(s.port)) return s
+  } catch {}
+  return { key: newKey(), port: DEFAULT_PORT }
+}
+function save(s: Saved) { try { writeFileSync(savedPath(), JSON.stringify(s)) } catch {} }
+const newKey = () => randomBytes(12).toString('base64url')
+
+export type { RemoteStatus } from '../src/remote/protocol'
+import type { RemoteStatus } from '../src/remote/protocol'
+
+export function registerRemoteLink(getWin: () => BrowserWindow | null): { stop: () => Promise<void> } {
+  let saved = loadSaved()
+  let server: RemoteServer | null = null
+  let devices: RemoteDevice[] = []
+  let error: string | undefined
+
+  const send = (ch: string, ...args: unknown[]) => { const w = getWin(); if (w && !w.isDestroyed()) w.webContents.send(ch, ...args) }
+  const status = (): RemoteStatus => ({
+    on: !!server, port: saved.port, key: saved.key, devices, error,
+    addresses: pickAddresses(networkInterfaces()),
+  })
+
+  async function start(): Promise<RemoteStatus> {
+    if (server) return status()
+    error = undefined
+    const make = (port: number) => createRemoteServer({
+      key: saved.key, port,
+      pageRoot: join(__dirname, '../renderer'),
+      devUrl: process.env['ELECTRON_RENDERER_URL'] || undefined,
+      onAction: (a) => send('remote:action', a),
+      onDevices: (d) => {
+        devices = d
+        // keep frames (and so the clock) running while anything follows Orfeo
+        getWin()?.webContents.setBackgroundThrottling(d.length === 0)
+        send('remote:devices', d)
+      },
+      onJoin: () => send('remote:join'),
+    })
+    // the saved port first (so a home-screen icon keeps working), else any free one, then remember it
+    for (const port of [saved.port, 0]) {
+      const s = make(port)
+      try {
+        const got = await s.start()
+        server = s
+        if (got !== saved.port) { saved = { ...saved, port: got }; save(saved) }
+        else save(saved)
+        return status()
+      } catch (e) { error = String((e as Error)?.message ?? e) }
+    }
+    return status()
+  }
+
+  async function stop(): Promise<void> {
+    const s = server
+    server = null
+    await s?.stop()
+    getWin()?.webContents.setBackgroundThrottling(true)
+  }
+
+  ipcMain.handle('remote:start', () => start())
+  ipcMain.handle('remote:stop', async () => { await stop(); return status() })
+  ipcMain.handle('remote:status', () => status())
+  // Reconnect: every device drops and picks up again (same key, same port)
+  ipcMain.handle('remote:restart', async () => { await stop(); return start() })
+  // Forget connected devices: a new key; the old code stops working
+  ipcMain.handle('remote:forget', () => {
+    saved = { ...saved, key: newKey() }
+    save(saved)
+    server?.setKey(saved.key)
+    return status()
+  })
+  ipcMain.on('remote:broadcast', (_e, json: string) => { if (typeof json === 'string') server?.broadcast(json) })
+  ipcMain.on('remote:song', (_e, json: string) => { if (typeof json === 'string') server?.setSong(json) })
+
+  return { stop }
+}

@@ -28,3 +28,16 @@ export type RemoteAction =
   | { action: 'session'; args: { open: boolean } }
 
 export type ActionName = RemoteAction['action']
+
+/** A tablet or phone following Orfeo (electron/remoteServer.ts makes these). */
+export interface RemoteDevice { id: string; label: string; since: number }
+
+/** What the computer knows about the link (electron/remoteLink.ts). */
+export interface RemoteStatus {
+  on: boolean
+  port: number
+  key: string
+  addresses: { name: string; address: string }[]
+  devices: RemoteDevice[]
+  error?: string
+}
