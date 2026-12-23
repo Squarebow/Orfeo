@@ -44,6 +44,11 @@ super=$(unsquashfs -s "$work/fs.squashfs")
 comp=$(awk '/^Compression/ {print $2; exit}' <<< "$super")
 block=$(awk '/^Block size/ {print $3; exit}' <<< "$super")
 unsquashfs -q -no-xattrs -d "$work/root" "$work/fs.squashfs" > /dev/null
+# In-app updates (electron-updater): app-update.yml says where to look; a
+# resources/package-type left by the .deb/.rpm build would make the AppImage
+# update itself as a .deb or .rpm, so it goes
+[ -f "$work/root/resources/app-update.yml" ] || { echo "::error::The AppImage has no resources/app-update.yml"; exit 1; }
+rm -f "$work/root/resources/package-type"
 shopt -s nullglob
 desktops=("$work/root"/*.desktop)
 [ "${#desktops[@]}" = 1 ] || { echo "::error::Expected one desktop entry in the AppImage, found ${#desktops[@]}"; exit 1; }

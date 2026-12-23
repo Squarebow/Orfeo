@@ -142,7 +142,9 @@ jobs:
       # What installed copies read to update themselves (AppImage, .deb, .rpm),
       # listed again from the finished files: the AppImage changed above
       - name: latest-linux.yml
-        run: node scripts/latest-linux.mjs release "$(node -p "require('./package.json').version")"
+        run: |
+          node scripts/latest-linux.mjs release "$(node -p "require('./package.json').version")"
+          bash scripts/check-linux-update-files.sh release
 
       # The engine inside the package, loaded by the packaged app's own runtime,
       # plays a chord with the bundled sound set (offline: no sound card here)
