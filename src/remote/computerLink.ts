@@ -6,6 +6,7 @@
 import { useStore } from '../store'
 import { useWaiting } from '../practice/listen'
 import { onHitEffect } from '../utils/hitEffectQueue'
+import { setKeepTicking } from '../utils/frameClock'
 import { languageNow } from '../utils/i18n'
 import { encode, stateDiff, plainFields, songPayload, SongTracker } from './mirror'
 import { clockNeedsSend, type ClockMsg } from './clock'
@@ -108,7 +109,12 @@ async function startLink(): Promise<void> {
   useRemoteLink.setState({ busy: true })
   const status = await a.remoteStart()
   useRemoteLink.setState({ status, devices: status.devices, busy: false })
-  a.onRemoteDevices((devices) => useRemoteLink.setState({ devices }))
+  setKeepTicking(status.devices.length > 0)
+  a.onRemoteDevices((devices) => {
+    useRemoteLink.setState({ devices })
+    // the clock keeps ticking with Orfeo's window minimised while anything follows it
+    setKeepTicking(devices.length > 0)
+  })
   a.onRemoteJoin(() => sendEverything())
   a.onRemoteAction((action) => runRemoteAction(action))
   for (const name of STORE_NAMES) {
@@ -133,6 +139,7 @@ async function stopLink(): Promise<void> {
   running = false
   unsubs.forEach((u) => u()); unsubs = []
   onHitEffect(null)
+  setKeepTicking(false)
   if (heartbeat) clearInterval(heartbeat)
   heartbeat = null
   if (batchTimer) clearTimeout(batchTimer)

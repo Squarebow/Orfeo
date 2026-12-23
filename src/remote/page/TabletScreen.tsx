@@ -60,8 +60,8 @@ export default function TabletScreen() {
   const view = usePractice((s) => s.view)
   const v = useRemoteView()
   return (
-    <div style={{ height: '100%', display: 'grid', gridTemplateRows: 'auto 1fr auto auto', overflow: 'hidden' }}>
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr auto', alignItems: 'center', gap: 12, padding: '8px 110px 8px 14px', borderBottom: '1px solid var(--state-hover-bg)' }}>
+    <div style={{ height: '100%', display: 'grid', gridTemplateRows: 'auto 1fr auto auto', gridTemplateColumns: 'minmax(0, 1fr)', overflow: 'hidden' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto', alignItems: 'center', gap: 12, padding: '8px 110px 8px 14px', borderBottom: '1px solid var(--state-hover-bg)' }}>
         <div style={{ fontSize: 15, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{v.title}</div>
         <div style={{ fontSize: 14, color: 'var(--text-secondary)', fontVariantNumeric: 'tabular-nums' }}>{t`Bar ${v.bar} of ${v.bars}`}</div>
       </div>

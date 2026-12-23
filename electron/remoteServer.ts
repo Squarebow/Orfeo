@@ -51,6 +51,8 @@ export function createRemoteServer(opts: RemoteServerOptions) {
   const clients = new Map<string, { res: http.ServerResponse; device: RemoteDevice }>()
   let server: http.Server | null = null
   let ping: ReturnType<typeof setInterval> | null = null
+  /** every open connection, so stopping never waits on one left open (a live-reload socket, a sleeping tablet) */
+  const sockets = new Set<net.Socket>()
 
   const listDevices = () => [...clients.values()].map((c) => c.device)
   const keyOk = (url: URL) => url.searchParams.get('k') === key
@@ -153,6 +155,7 @@ export function createRemoteServer(opts: RemoteServerOptions) {
       return new Promise((resolve, reject) => {
         const s = http.createServer(handle)
         s.on('error', reject)
+        s.on('connection', (sock) => { sockets.add(sock); sock.on('close', () => sockets.delete(sock)) })
         // dev mode: Vite's live-reload connection goes through too (without it the
         // page would keep reloading, looking for its dev server)
         if (opts.devUrl) s.on('upgrade', (req, socket, head) => {
@@ -179,7 +182,13 @@ export function createRemoteServer(opts: RemoteServerOptions) {
       opts.onDevices([])
       const s = server
       server = null
-      return new Promise((r) => (s ? (s.closeAllConnections?.(), s.close(() => r())) : r()))
+      for (const sock of sockets) sock.destroy()
+      sockets.clear()
+      return new Promise((r) => {
+        if (!s) return r()
+        const done = setTimeout(r, 1000)   // never hang a Reconnect on a stubborn connection
+        s.close(() => { clearTimeout(done); r() })
+      })
     },
     broadcast(json: string): void {
       const frame = `data: ${json}\n\n`

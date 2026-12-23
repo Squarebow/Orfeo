@@ -124,6 +124,13 @@ export async function runRemoteServerTest(): Promise<number> {
     // forget devices: a new key throws out the old one
     srv.setKey('k456')
     check((await get(port, '/time?k=k123')).status === 403 && (await get(port, '/time?k=k456')).status === 200, 'new key replaces the old')
+    // stopping never hangs on a connection still open (a tablet's live stream)
+    const hanging = stream(port, '/events?k=k456&id=dev2', 99).catch(() => null)
+    await wait(80)
+    const t0 = Date.now()
+    await srv.stop()
+    check(Date.now() - t0 < 900, `stop with a device still connected is quick, took ${Date.now() - t0} ms`)
+    void hanging
   } finally {
     await srv.stop()
   }
