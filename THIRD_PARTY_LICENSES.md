@@ -131,12 +131,12 @@ Orfeo from its public source.
 
 ---
 
-## Native audio engine (Windows and Linux)
+## Native audio engine (Windows, Linux and macOS)
 
 Orfeo's *Native (beta)* sound engine (`native/`) plays sound sets with
 FluidSynth and sends the result straight to the sound card.
 
-The Windows and Linux downloads include this engine. Mac downloads don't yet.
+The Windows, Linux and macOS downloads include this engine.
 
 ### Windows
 
@@ -395,6 +395,35 @@ engine uses the JACK library already on your system, and only when you choose JA
 | Unlicense | `midly 0.5.3` |
 | Unlicense OR MIT | `byteorder 1.5.1`, `memchr 2.8.3` |
 <!-- rust-crates-linux:end -->
+
+### macOS
+
+**FluidSynth** is shipped as one separate library, `libfluidsynth.3.dylib` in
+`Orfeo.app/Contents/Resources/native/fluidsynth/`, loaded at runtime, for Apple
+Silicon and Intel in one file. It is built exactly as on Linux (above): the
+unmodified FluidSynth 2.5.7 sources with FluidSynth's own C++ system layer, and
+libsndfile 1.2.2, FLAC 1.5.0, Opus 1.5.2, Vorbis 1.3.7 and Ogg 1.3.6 linked into it,
+under the same licenses; the steps are in
+[`scripts/build-native-unix.mjs`](scripts/build-native-unix.mjs). Under the LGPL you
+may replace `libfluidsynth.3.dylib` with your own build. macOS then needs the app
+signed again, the same way the download is signed:
+`codesign --force --deep --sign - Orfeo.app`.
+
+**Rust libraries compiled into the macOS engine add-on** (`orfeo_audio.node`).
+
+<!-- rust-crates-mac:start -->
+| License | Crates |
+|---|---|
+| Apache-2.0 | `cpal 0.18.2` |
+| Apache-2.0 OR MIT | `ctor 1.0.14`, `nohash-hasher 0.2.0`, `pin-project-lite 0.2.18`, `rustc-hash 2.1.3` |
+| BSD-2-Clause OR MIT OR Apache-2.0 | `mach2 0.6.0` |
+| ISC | `libloading 0.7.4`, `libloading 0.9.1` |
+| MIT | `block2 0.6.2`, `coremidi 0.9.2`, `coremidi-sys 3.2.1`, `jack 0.13.5`, `midir 0.11.2`, `napi 3.16.3`, `napi-sys 3.4.1`, `objc2 0.6.5`, `objc2-encode 4.1.0`, `objc2-foundation 0.3.2`, `slab 0.4.12` |
+| MIT OR Apache-2.0 | `bitflags 2.13.2`, `cfg-if 1.0.5`, `core-foundation 0.10.1`, `core-foundation-sys 0.8.7`, `coreaudio-rs 0.14.2`, `crossbeam-deque 0.8.8`, `crossbeam-epoch 0.9.21`, `crossbeam-utils 0.8.23`, `dasp_sample 0.11.0`, `either 1.19.0`, `futures 0.3.34`, `futures-channel 0.3.34`, `futures-core 0.3.34`, `futures-executor 0.3.34`, `futures-io 0.3.34`, `futures-sink 0.3.34`, `futures-task 0.3.34`, `futures-util 0.3.34`, `jack-sys 0.5.1`, `lazy_static 1.5.1`, `libc 0.2.191`, `log 0.4.35`, `rayon 1.12.0`, `rayon-core 1.13.0`, `rtrb 0.4.1` |
+| Unlicense | `midly 0.5.3` |
+| Unlicense OR MIT | `memchr 2.8.3` |
+| Zlib OR Apache-2.0 OR MIT | `dispatch2 0.3.1`, `objc2-audio-toolbox 0.3.2`, `objc2-core-audio 0.3.2`, `objc2-core-audio-types 0.3.2`, `objc2-core-foundation 0.3.2` |
+<!-- rust-crates-mac:end -->
 
 ---
 

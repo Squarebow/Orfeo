@@ -20,7 +20,7 @@
     "dist:linux": "npm run native:build && npm run build && electron-builder --linux AppImage deb rpm --x64",
     "dist": "npm run copyworklet && npm run check:hand-engine && npm run native:build && electron-vite build && electron-builder --win nsis portable appx",
     "dist:portable": "npm run copyworklet && npm run check:hand-engine && npm run native:build && electron-vite build --mode test-build && electron-builder --win portable",
-    "dist:mac": "npm run build && electron-builder --mac -c.mac.identity=-",
+    "dist:mac": "npm run native:build && npm run build && electron-builder --mac -c.mac.identity=-",
     "release:notes": "node scripts/release-notes.mjs",
     "native:build": "node scripts/build-native.mjs",
     "i18n:extract": "node scripts/i18n-extract.mjs",
@@ -93,7 +93,8 @@
           "orfeo_audio.node",
           "orfeo-review.exe",
           "fluidsynth/*.dll",
-          "fluidsynth/libfluidsynth.so.3"
+          "fluidsynth/libfluidsynth.so.3",
+          "fluidsynth/libfluidsynth.3.dylib"
         ]
       }
     ],

@@ -10,8 +10,10 @@
 ### New
 - **Three themes: Dark, Medium grey and Light.** Pick one in Settings › Appearance › Theme, or in Setup. The notes, the keyboard and the dark area behind the notes look the same in every theme; only the frame around them changes. The colours were chosen to be easy to read, following the WCAG 2.2 AA contrast guidelines for words, buttons and lines. Panels, cards, buttons and fields have soft, glowing edges instead of hard lines, light in the dark themes and dark in Light.
 - **Native sound engine on Linux, with JACK (beta).** The Linux downloads now include the Native engine, for the shortest delay between your keyboard and the sound. Settings › Audio › *Output* lets Native play through the system output or into a running JACK server, and *Low latency mode* asks for the smallest sound buffer. If no JACK server answers, Orfeo uses the system output and says so. If Native can't start on your system, Orfeo plays with Studio and Settings › Audio says why ([#67](https://github.com/Squarebow/Orfeo/issues/67), [#70](https://github.com/Squarebow/Orfeo/pull/70), thanks to Giang Ng (giang17)).
+- **Native sound engine on macOS (experimental).** The Mac downloads now include the Native engine too, for Apple Silicon and Intel, with the same *Low latency mode* as on Linux. It's new on the Mac, so Settings › Audio marks it experimental: if the sound crackles or comes late, choose Studio again.
 
 ### Changed
+- **Native goes back to Studio when it keeps stopping.** If the Native engine stops while starting, or twice within a minute, Orfeo now plays with Studio and says why under Settings › Audio, on every system, instead of trying again and again.
 - **Dark is easier to read.** The small grey text and red warning words are brighter, and so are the bar and octave lines and the thin left/right hand edge on each note (asked for in #64).
 
 ### Fixed

@@ -148,11 +148,31 @@ export const isNativeRunning = () => useNativeAudio.getState().phase === 'runnin
 
 /** Called after the audio process had to be restarted — re-send the song etc. */
 export function onNativeRestart(fn: () => void) { restartListeners.add(fn); return () => restartListeners.delete(fn) }
+/** Called when the audio process keeps stopping, with why: Native gives up (the
+ *  caller goes back to Studio) rather than restart it over and over */
+const giveUpListeners = new Set<(why: string) => void>()
+export function onNativeGiveUp(fn: (why: string) => void) { giveUpListeners.add(fn); return () => giveUpListeners.delete(fn) }
+let lastExit = 0
 
 window.electronAPI?.onNativeAudioHostExit?.(async (code) => {
   console.warn('[Orfeo Native] audio process exited', code)
   port = null
   _renders.failAll(t`the audio process stopped`)
-  if (!startOpts || useNativeAudio.getState().phase === 'off') return
-  if (await startNative(startOpts)) restartListeners.forEach(fn => fn())
+  const phase = useNativeAudio.getState().phase
+  if (!startOpts || phase === 'off') return
+  const why = t`the sound engine stopped by itself.`
+  // Stopped while starting (it can't load on this system, say): that start failed,
+  // and whoever started it goes back to Studio. Starting it again would only repeat it.
+  if (phase !== 'running') {
+    useNativeAudio.setState({ phase: 'failed', error: why })
+    startedWaiters.forEach(w => w(false)); startedWaiters = []
+    return
+  }
+  // Stopped while playing: start it once more, unless it already did that a minute ago
+  const now = Date.now(), again = now - lastExit < 60_000
+  lastExit = now
+  if (!again && await startNative(startOpts)) { restartListeners.forEach(fn => fn()); return }
+  const error = useNativeAudio.getState().error ?? why
+  useNativeAudio.setState({ phase: 'failed', error })
+  giveUpListeners.forEach(fn => fn(error))
 })

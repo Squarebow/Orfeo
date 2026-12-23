@@ -207,17 +207,24 @@ async function npmSection() {
 }
 
 // ── Which Rust crates are compiled into the add-on, per system ───────────────
+// One or more targets (macOS: Apple Silicon and Intel, in one file): every crate
+// compiled for any of them
 function rustSection(target = 'x86_64-pc-windows-msvc', roots = ['orfeo-audio-node', 'orfeo-review']) {
+  const targets = Array.isArray(target) ? target : [target]
   const cargoHome = process.env.CARGO_HOME ?? join(process.env.USERPROFILE ?? process.env.HOME ?? '', '.cargo')
   const cargo = [join(cargoHome, 'bin', 'cargo.exe'), join(cargoHome, 'bin', 'cargo')].find(existsSync) ?? 'cargo'
-  const raw = execFileSync(cargo, ['metadata', '--format-version', '1', '--filter-platform', target, '--locked'],
+  const byId = new Map()
+  const compiled = new Set()
+  for (const t of targets) {
+  const raw = execFileSync(cargo, ['metadata', '--format-version', '1', '--filter-platform', t, '--locked'],
     { cwd: join(root, 'native'), maxBuffer: 1 << 28, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] })
   const meta = JSON.parse(raw)
-  const byId = new Map(meta.packages.map(p => [p.id, p]))
+  for (const p of meta.packages) byId.set(p.id, p)
   const nodes = new Map(meta.resolve.nodes.map(n => [n.id, n]))
-  const compiled = new Set()
+  const seenHere = new Set()
   const walk = id => {
-    if (compiled.has(id)) return
+    if (seenHere.has(id)) return
+    seenHere.add(id)
     compiled.add(id)
     for (const dep of nodes.get(id).deps) {
       // only what's linked in: not build scripts, tests, or code that only
@@ -228,6 +235,7 @@ function rustSection(target = 'x86_64-pc-windows-msvc', roots = ['orfeo-audio-no
     }
   }
   for (const name of roots) walk(meta.packages.find(p => p.name === name).id)
+  }
   const groups = new Map()
   for (const id of compiled) {
     const p = byId.get(id)
@@ -254,6 +262,7 @@ let after = before.replace(/\r\n/g, '\n')
 after = replaceBetween(after, 'npm-packages', npm.text)
 after = replaceBetween(after, 'rust-crates', rustSection())
 after = replaceBetween(after, 'rust-crates-linux', rustSection('x86_64-unknown-linux-gnu', ['orfeo-audio-node']))
+after = replaceBetween(after, 'rust-crates-mac', rustSection(['aarch64-apple-darwin', 'x86_64-apple-darwin'], ['orfeo-audio-node']))
 if (crlf) after = after.replace(/\n/g, '\r\n')
 
 for (const d of npm.unknown) console.warn(`check by hand: ${d.name}@${d.version} (${d.license}, ${d.copyright})`)

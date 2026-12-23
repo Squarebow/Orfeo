@@ -720,11 +720,13 @@ function bundledSoundfontPath() {
 }
 let audioHost: UtilityProcess | null = null
 function connectAudioHost(): { ok: boolean; reason?: string } {
-  if (process.platform !== 'win32' && process.platform !== 'linux') return { ok: false, reason: 'The native engine runs on Windows and Linux for now.' }
+  if (!['win32', 'linux', 'darwin'].includes(process.platform)) return { ok: false, reason: 'The native engine isn\'t available on this system.' }
   const addon = join(nativeDir(), 'orfeo_audio.node')
   if (!existsSync(addon)) return { ok: false, reason: app.isPackaged ? 'This download of Orfeo doesn\'t include it.' : `Native engine not built (${addon} missing) — run npm run native:build.` }
   if (!audioHost) {
-    audioHost = utilityProcess.fork(join(__dirname, 'audioHost.js'), [], { serviceName: 'Orfeo Audio' })
+    // macOS: start it from the Plugin helper, whose signature lets it load the engine
+    // and FluidSynth (ad-hoc signed, like the app) whatever the main app's rules are
+    audioHost = utilityProcess.fork(join(__dirname, 'audioHost.js'), [], { serviceName: 'Orfeo Audio', allowLoadingUnsignedLibraries: process.platform === 'darwin' })
     audioHost.on('exit', (code) => {
       audioHost = null
       // On quit the window is already gone — nobody left to restart the sound for

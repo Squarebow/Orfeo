@@ -209,7 +209,7 @@ means General MIDI".
 |---|---|---|---|---|
 | **GM Synth** | `useAudioEngine.ts` — lazy-loads `jzz`, `jzz-midi-smf`, `jzz-synth-tiny` | General-MIDI wavetable | Instant, nothing to download | Quick playback, low resource use |
 | **Samples** | `useSamplesEngine.ts` — `spessasynth_lib` `WorkletSynthesizer` running `spessasynth_processor.min.js` as an AudioWorklet | SF2 / SF3 soundfonts | One-time download (~31 MB for GeneralUser GS) | Musical, expressive listening |
-| **Native (beta)**, Windows and Linux | `src/audio/useNativeEngine.ts` → `electron/audioHost.ts` (utility process) → `native/orfeo-audio` (Rust: FluidSynth + WASAPI on Windows, CPAL on Linux) | Same SF2 / SF3 sets | Built with the app (`npm run native:build`) | Playing a MIDI keyboard: ~10 ms key → speaker |
+| **Native (beta)**, Windows, Linux and macOS | `src/audio/useNativeEngine.ts` → `electron/audioHost.ts` (utility process) → `native/orfeo-audio` (Rust: FluidSynth + WASAPI on Windows, CPAL on Linux and macOS) | Same SF2 / SF3 sets | Built with the app (`npm run native:build`) | Playing a MIDI keyboard: ~10 ms key → speaker |
 
 **GM Synth** plays through JZZ's built-in `Tiny` synth. It opens a hardware
 MIDI-out port only when the user picks one in *Settings → MIDI Keyboard →
@@ -242,7 +242,11 @@ channel set to the wrong instrument for the rest of the session.
   add-on (`native/orfeo-audio-node`, napi-rs), loaded only inside an Electron
   **utility process** (`electron/audioHost.ts`). A crash there restarts the
   sound (`nativeClient.ts` re-starts it and re-sends the song); Orfeo itself
-  keeps running. Main only introduces the renderer and the host through a
+  keeps running. A crash while starting, or a second one within a minute, gives
+  up instead: Orfeo goes back to Studio and Settings › Audio says why
+  (`onNativeGiveUp`, `fellBack`). On macOS the process starts from the *Plugin*
+  helper (`allowLoadingUnsignedLibraries`), whose signature may load the ad-hoc
+  signed add-on and FluidSynth. Main only introduces the renderer and the host through a
   `MessageChannelMain`; commands and ~30 Hz status flow over that port. One
   connection is live at a time (`electron/hostConnection.ts`): a reload or a new
   window posts a new `init`, and the *replacement* is what ends the old page's

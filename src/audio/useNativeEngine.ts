@@ -12,7 +12,7 @@ import { NES } from '../utils/noteEditorState'
 import { pushHitEffect, amberHex } from '../utils/hitEffectQueue'
 import { isHomogeneousHandTrack } from '../utils/handColors'
 import { liveHandColor } from './liveHandColor'
-import { startNative, stopNative, nativeCall, isNativeRunning, useNativeAudio, onNativeRestart } from './nativeClient'
+import { startNative, stopNative, nativeCall, isNativeRunning, useNativeAudio, onNativeRestart, onNativeGiveUp } from './nativeClient'
 import { programTimeline } from './programTimeline'
 import { volumeRatio } from './songVolume'
 import type { ControlEvent, ParsedTrack } from '../types'
@@ -374,7 +374,13 @@ export function useNativeEngine() {
       const s = useStore.getState()
       if (s.playbackState === 'playing') { nativeCall('seek', s.currentTime); nativeCall('play'); startVisuals(s.currentTime) }
     })
-    return () => { unsub(); offRestart(); clearVisuals() }
+    // it kept stopping: go back to Studio, as when it can't start
+    const offGiveUp = onNativeGiveUp((why) => {
+      console.error('[Orfeo Native] stopped again — falling back to the Samples engine:', why)
+      useNativeAudio.setState({ fellBack: why })
+      if (useStore.getState().audioEngine === 'native') useStore.getState().setAudioEngine('samples')
+    })
+    return () => { unsub(); offRestart(); offGiveUp(); clearVisuals() }
   }, [])
 }
 

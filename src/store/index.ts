@@ -1625,7 +1625,7 @@ async function restoreLibraryPrefs() {
     if (prefs.audioEngine === 'samples') store.setAudioEngine('samples')
     // before the engine: Native starts with it
     if (prefs.nativeOutput === 'jack') store.setNativeOutput('jack')
-    // Native (beta) runs on Windows and Linux; elsewhere fall back to Samples
+    // Native (beta) runs on Windows, Linux and macOS; elsewhere fall back to Samples
     if (prefs.audioEngine === 'native') store.setAudioEngine(NATIVE_AVAILABLE ? 'native' : 'samples')
     applySamplesIntroducedPref(prefs, store)
     if (typeof prefs.showBarNumbers === 'boolean') store.setShowBarNumbers(prefs.showBarNumbers)

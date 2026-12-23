@@ -1,8 +1,8 @@
 # Orfeo — Installation
 
 *Every release of Orfeo comes for Windows, [macOS](#macos) and [Linux](#linux)
-(experimental). It's the same app on each system, apart from the Native sound
-engine, which comes with Windows and Linux but not yet with macOS. Windows has two builds, Setup and
+(experimental). It's the same app on each system; the Native sound engine is new
+on macOS and still experimental there. Windows has two builds, Setup and
 Portable, which differ only in how they land on your machine and where they
 keep your data.*
 
@@ -198,7 +198,12 @@ move `Orfeo.app` there).
 > blocked*, click **Open Anyway** and confirm. You only do this once per
 > version.
 
-- **Sound:** GM and Studio. The Native engine isn't in the macOS version yet.
+- **Sound:** GM, Studio and Native. Native is **experimental on macOS**: it
+  plays your keyboard with less delay, but it hasn't been heard on many Macs yet.
+  If the sound crackles or comes late, choose Studio again under *Settings ›
+  Audio*. If Native can't start, or keeps stopping, Orfeo goes back to Studio by
+  itself and says why there. *Low latency mode* asks macOS for the smallest sound
+  buffer.
 - **MIDI keyboards:** USB keyboards work straight away. A Bluetooth MIDI
   keyboard has to be connected in *Audio MIDI Setup* first (*Window › Show MIDI
   Studio*, then the Bluetooth button); Orfeo then sees it like a USB one.

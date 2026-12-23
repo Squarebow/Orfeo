@@ -73,7 +73,7 @@ Or squash the whole branch into one commit of your own.
 |---|---|---|
 | [Node.js](https://nodejs.org) | 20 LTS or newer | Electron 42 needs Node 20+ |
 | [Git](https://git-scm.com) | any recent | — |
-| [Rust](https://rustup.rs) (+ MSVC build tools on Windows) | stable | For the Native (beta) sound engine on Windows and Linux — see below |
+| [Rust](https://rustup.rs) (+ MSVC build tools on Windows) | stable | For the Native (beta) sound engine on Windows, Linux and macOS — see below |
 
 The app runs without Rust: General MIDI and Samples need no native code, and
 choosing *Native (beta)* without it built just falls back to Samples. To build
@@ -89,6 +89,12 @@ loads it only when *JACK* is chosen under Settings › Audio. `dist:linux` runs 
 you. The Linux release build makes the engine on Ubuntu 22.04 (`linux.yml`), so it
 loads on that and newer systems; the same file built on a newer system only loads on
 systems as new as that one.
+
+On macOS the same command builds the add-on and FluidSynth for Apple Silicon and
+Intel in one file each (Rust, CMake and the Xcode command-line tools; it adds the two
+Rust targets itself). `dist:mac` runs it for you. `scripts/check-native-mac.sh`
+checks the engine inside a finished `Orfeo.app` and plays a chord through it, as
+`macos.yml` and the release do.
 
 ---
 

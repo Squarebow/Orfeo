@@ -12,13 +12,14 @@
 # 1. Check   — version, tag, package.json and changelog all agree; builds the notes
 # 2. Build   — on Windows, from the tag: installer, portable, latest.yml → draft release;
 #              the Microsoft Store package (.appx) is kept as a run artifact, not on GitHub
-#              On macOS, at the same time: .dmg and .zip for Apple Silicon and Intel →
+#              On macOS, at the same time: .dmg and .zip for Apple Silicon and Intel,
+#              with the Native engine inside, after a check that it plays →
 #              the same draft (ad-hoc signed, not notarized: no Apple account needed)
 #              On Linux, at the same time: AppImage, .deb, .rpm (x64), after a check that
 #              the packaged app opens (linux.yml) → the same draft
 # 3. Publish — adds the notes and publishes (or keeps it a draft / marks it a pre-release).
 #              Windows goes first: it needs only the Windows build. macOS and Linux get up
-#              to 30 minutes to join; after that, or if they fail, the release goes out
+#              to 45 minutes to join; after that, or if they fail, the release goes out
 #              without them and their files join it when they finish (Re-run failed jobs).
 #
 # 4. winget  — a full release (not a draft or pre-release) goes to winget by itself
@@ -215,7 +216,7 @@ jobs:
     name: 2. Build (macOS)
     needs: check
     runs-on: macos-latest
-    timeout-minutes: 45
+    timeout-minutes: 75
     steps:
       - name: Get the code of the tagged version
         uses: actions/checkout@v7
@@ -227,12 +228,23 @@ jobs:
           node-version: 24
           cache: npm
 
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: native
+
+      # FluidSynth and its codecs take a few minutes: rebuilt only when the script changes
+      - uses: actions/cache@v6
+        with:
+          path: native/build/fluidsynth
+          key: fluidsynth-macOS-${{ hashFiles('scripts/build-native-unix.mjs') }}
+
       - name: Install dependencies
         run: npm ci
 
-      # Both architectures from the one Apple Silicon runner: nothing native to
-      # compile — the Native engine is Windows-only. The codesign check catches
-      # an app macOS would call damaged.
+      # Both architectures from the one Apple Silicon runner. dist:mac builds the
+      # Native engine first (one file for both). The codesign check catches an app
+      # macOS would call damaged; check-native-mac.sh plays a chord through the
+      # engine inside the app, started the way Orfeo starts it.
       - name: Build and upload to the draft release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -242,6 +254,7 @@ jobs:
           for app in release/mac/Orfeo.app release/mac-arm64/Orfeo.app; do
             codesign --verify --deep --strict "$app"
           done
+          bash scripts/check-native-mac.sh release/mac-arm64/Orfeo.app release/mac/Orfeo.app
           # --clobber: re-running a failed job replaces what it uploaded before
           gh release upload "$TAG" release/*.dmg release/*.zip --clobber --repo "$GITHUB_REPOSITORY"
 
@@ -290,11 +303,11 @@ jobs:
           name: release-notes
 
       # Normally both are done within minutes and the release goes out complete
-      - name: Give macOS and Linux up to 30 minutes
+      - name: Give macOS and Linux up to 45 minutes
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          for i in $(seq 1 90); do
+          for i in $(seq 1 135); do
             finished=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT/jobs?per_page=100"               --jq '[.jobs[] | select(.name == "2. Build (macOS)" or .name == "2. Upload (Linux)") | select(.status == "completed")] | length')
             [ "$finished" = "2" ] && break
             sleep 20

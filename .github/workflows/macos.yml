@@ -2,7 +2,12 @@
 # packages for macOS (both architectures, ad-hoc signed, as releases are), so a
 # change that breaks the Mac build shows up straight away, not on release day.
 # Read-only and no secrets, so fork pull requests run it as well. Releases build
-# macOS in release.yml.
+# macOS in release.yml, with the same checks.
+#
+# The Native sound engine (Rust add-on + FluidSynth, one file each for Apple
+# Silicon and Intel) is built first and goes into both apps; a check then plays a
+# chord through the engine inside the finished app, started the way Orfeo starts
+# it. The .dmg files are kept as run artifacts, for testing before a release.
 name: macOS build
 
 on:
@@ -18,7 +23,7 @@ jobs:
   build:
     name: Package
     runs-on: macos-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
         with:
@@ -29,12 +34,23 @@ jobs:
           node-version: 24
           cache: npm
 
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: native
+
+      # FluidSynth and its codecs take a few minutes: rebuilt only when the script changes
+      - uses: actions/cache@v6
+        with:
+          path: native/build/fluidsynth
+          key: fluidsynth-macOS-${{ hashFiles('scripts/build-native-unix.mjs') }}
+
       - name: Install dependencies
         run: npm ci
 
       - name: Type check
         run: npm run typecheck
 
+      # dist:mac builds the Native engine first (npm run native:build)
       - name: Package
         env:
           CSC_FOR_PULL_REQUEST: 'true'
@@ -45,3 +61,12 @@ jobs:
           for app in release/mac/Orfeo.app release/mac-arm64/Orfeo.app; do
             codesign --verify --deep --strict "$app"
           done
+
+      - name: Native engine in the package?
+        run: bash scripts/check-native-mac.sh release/mac-arm64/Orfeo.app release/mac/Orfeo.app
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: mac-packages
+          path: release/*.dmg
+          if-no-files-found: error
