@@ -11,9 +11,9 @@ work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 fail() { echo "::error::$1"; exit 1; }
 
-appimage=$(ls "$dir"/*.AppImage)
-deb=$(ls "$dir"/*.deb)
-rpm=$(ls "$dir"/*.rpm)
+appimage=$(realpath "$dir"/*.AppImage)
+deb=$(realpath "$dir"/*.deb)
+rpm=$(realpath "$dir"/*.rpm)
 
 # AppImage: the file system starts where the start-up program's section table ends
 hdr=$(readelf -h "$appimage")
