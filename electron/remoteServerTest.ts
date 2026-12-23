@@ -1,4 +1,5 @@
 import http from 'node:http'
+import net from 'node:net'
 import { mkdtempSync, writeFileSync, mkdirSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -40,6 +41,23 @@ function stream(port: number, path: string, n: number): Promise<{ msgs: string[]
   })
 }
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
+/** a request line exactly as written (a browser or a scanner may send anything) */
+function raw(port: number, line: string): Promise<string> {
+  return new Promise((res) => {
+    const s = net.connect(port, '127.0.0.1', () => s.write(`${line}\r\nHost: x\r\nConnection: close\r\n\r\n`))
+    let out = ''; s.setEncoding('utf8'); s.on('data', (c) => out += c)
+    s.on('end', () => res(out.split('\r\n')[0])); s.on('error', () => res('error'))
+    setTimeout(() => { s.destroy(); res(out.split('\r\n')[0] || 'no answer') }, 1500)
+  })
+}
+function getRange(port: number, path: string, range: string): Promise<{ status: number; body: string; headers: http.IncomingHttpHeaders }> {
+  return new Promise((res, rej) => {
+    http.get({ host: '127.0.0.1', port, path, headers: { range } }, (r) => {
+      let body = ''; r.setEncoding('latin1'); r.on('data', (c) => body += c)
+      r.on('end', () => res({ status: r.statusCode ?? 0, body, headers: r.headers }))
+    }).on('error', rej)
+  })
+}
 
 export async function runRemoteServerTest(): Promise<number> {
   console.group('[remote server] self-check')
@@ -68,6 +86,7 @@ export async function runRemoteServerTest(): Promise<number> {
   writeFileSync(join(root, 'remote.html'), '<!doctype html><p>tablet</p>')
   mkdirSync(join(root, 'assets')); writeFileSync(join(root, 'assets', 'a.js'), 'x=1')
   writeFileSync(join(root, 'index.html'), 'computer page')
+  writeFileSync(join(root, 'awake.mp4'), '0123456789')
   const actions: unknown[] = []
   const counts: number[] = []
   let joined = 0
@@ -92,6 +111,19 @@ export async function runRemoteServerTest(): Promise<number> {
     check((await get(port, '/assets/a.js')).status === 200, 'assets need no key (the page loads them)')
     check((await get(port, '/assets/../index.html')).status === 404, 'no climbing out of the assets folder')
     check((await get(port, '/index.html?k=k123')).status === 404, 'the computer’s own page is never served')
+
+    // anything on the network may send a broken address: answered, never a crash
+    check((await raw(port, 'GET /%ZZ HTTP/1.1')).includes('400'), 'a broken %-code → 400')
+    check((await raw(port, 'GET //[ HTTP/1.1')).includes('400'), 'an address that is no address → 400')
+    check((await get(port, '/time?k=k123')).status === 200, 'and the server still answers afterwards')
+
+    // the keep-awake video: an iPad asks for it in pieces (Range) and needs exactly those bytes
+    const part = await getRange(port, '/awake.mp4', 'bytes=0-1')
+    check(part.status === 206 && part.body === '01' && part.headers['content-range'] === 'bytes 0-1/10', `first two bytes → 206, got ${part.status} ${part.headers['content-range']}`)
+    const rest = await getRange(port, '/awake.mp4', 'bytes=4-')
+    check(rest.status === 206 && rest.body === '456789', 'from byte 4 to the end')
+    check((await getRange(port, '/awake.mp4', 'bytes=50-60')).status === 416, 'past the end → 416')
+    check((await get(port, '/awake.mp4')).body === '0123456789', 'no Range → the whole file')
 
     const t = await get(port, '/time?k=k123')
     check(t.status === 200 && typeof JSON.parse(t.body).at === 'number', 'clock answer')

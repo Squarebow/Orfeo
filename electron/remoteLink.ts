@@ -36,6 +36,8 @@ export function registerRemoteLink(getWin: () => BrowserWindow | null): { stop: 
   let error: string | undefined
 
   const send = (ch: string, ...args: unknown[]) => { const w = getWin(); if (w && !w.isDestroyed()) w.webContents.send(ch, ...args) }
+  // frames (and so the song's clock) keep going while anything follows Orfeo; never on a closed window
+  const throttle = (on: boolean) => { const w = getWin(); if (w && !w.isDestroyed()) w.webContents.setBackgroundThrottling(on) }
   const status = (): RemoteStatus => ({
     on: !!server, port: saved.port, key: saved.key, devices, error,
     addresses: pickAddresses(networkInterfaces()),
@@ -51,8 +53,7 @@ export function registerRemoteLink(getWin: () => BrowserWindow | null): { stop: 
       onAction: (a) => send('remote:action', a),
       onDevices: (d) => {
         devices = d
-        // keep frames (and so the clock) running while anything follows Orfeo
-        getWin()?.webContents.setBackgroundThrottling(d.length === 0)
+        throttle(d.length === 0)
         send('remote:devices', d)
       },
       onJoin: () => send('remote:join'),
@@ -75,7 +76,7 @@ export function registerRemoteLink(getWin: () => BrowserWindow | null): { stop: 
     const s = server
     server = null
     await s?.stop()
-    getWin()?.webContents.setBackgroundThrottling(true)
+    throttle(true)
   }
 
   ipcMain.handle('remote:start', () => start())
@@ -94,7 +95,9 @@ export function registerRemoteLink(getWin: () => BrowserWindow | null): { stop: 
   ipcMain.handle('remote:testWindow', (_e, look: unknown) => {
     if (!server || (look !== 'tablet' && look !== 'phone')) return false
     const [width, height] = look === 'phone' ? [390, 844] : [1024, 768]
-    const w = new BrowserWindow({ width, height, title: `Orfeo test ${look}`, autoHideMenuBar: true, webPreferences: { sandbox: true, contextIsolation: true } })
+    // a child of Orfeo's window: it closes with Orfeo, so it never keeps Orfeo running
+    const main = getWin()
+    const w = new BrowserWindow({ parent: main && !main.isDestroyed() ? main : undefined, width, height, title: `Orfeo test ${look}`, autoHideMenuBar: true, webPreferences: { sandbox: true, contextIsolation: true } })
     void w.loadURL(`http://127.0.0.1:${saved.port}/?k=${encodeURIComponent(saved.key)}&dev=1`)
     return true
   })

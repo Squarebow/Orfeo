@@ -9,7 +9,8 @@ import { useSession } from '../practice/session'
 import { toggleSession } from '../components/Practice/SessionPanel'
 import { useReview } from '../practice/reviewState'
 import { useProgress } from '../components/Practice/PracticeProgress'
-import { setActionRunner, allowedNow, barStartBefore } from './actions'
+import { setActionRunner, allowedNow, barStartBefore, songGoingOn } from './actions'
+import { useWaiting } from '../practice/listen'
 import type { RemoteAction } from './protocol'
 
 const sessionOpen = () => useReview.getState().open || useProgress.getState().open || useSession.getState().cardOpen
@@ -22,7 +23,7 @@ export default function RemoteActions() {
       const p = usePractice.getState()
       if (!allowedNow(a, p)) return
       const s = useStore.getState()
-      const playing = s.playbackState === 'playing'
+      const playing = songGoingOn(s.playbackState, useWaiting.getState().holding)
       switch (a.action) {
         case 'togglePlay': return playPause()
         case 'barStart': {
@@ -51,7 +52,7 @@ export default function RemoteActions() {
       const l = loopOfBars(from, to, s.barStarts, s.midi?.duration ?? 0)
       s.setLoopRegion(l.start, l.end)
       s.setLoopRegionActive(true)
-      if (s.playbackState !== 'playing' && (s.currentTime < l.start - 1e-3 || s.currentTime >= l.end)) seek(l.start)
+      if (!songGoingOn(s.playbackState, useWaiting.getState().holding) && (s.currentTime < l.start - 1e-3 || s.currentTime >= l.end)) seek(l.start)
     }
     return () => setActionRunner(null)
   }, [playPause, back, stepTempo, seek, seekAndPlay])

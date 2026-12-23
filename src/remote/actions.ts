@@ -41,6 +41,11 @@ export function allowedNow(a: RemoteAction, p: PracticeNow): boolean {
   return true
 }
 
+/** Is the song going on? Waiting for your notes counts (the computer's own bar does the same). */
+export function songGoingOn(playbackState: string, holding: boolean): boolean {
+  return playbackState === 'playing' || holding
+}
+
 /** Where "back to the start of the bar" goes: this bar's start, or the bar
  *  before when you are only just past a bar line (a second press goes further back). */
 export function barStartBefore(barStarts: number[], time: number, grace = 0.3): number {

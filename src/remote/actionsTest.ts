@@ -1,4 +1,4 @@
-import { parseAction, allowedNow, barStartBefore, ActionQueue } from './actions'
+import { parseAction, allowedNow, barStartBefore, ActionQueue, songGoingOn } from './actions'
 
 export async function runRemoteActionsTest(): Promise<number> {
   console.group('[remote actions] self-check')
@@ -35,6 +35,9 @@ export async function runRemoteActionsTest(): Promise<number> {
   check(barStartBefore(bars, 4.1) === 2, 'just after bar 3 began → back to bar 2')
   check(barStartBefore(bars, 0.1) === 0, 'first bar → the start')
   check(barStartBefore([], 5) === 0, 'no bars → the start')
+  // a song waiting for your notes counts as going on, as on the computer's own bar
+  check(songGoingOn('paused', true) === true, 'waiting for your notes → still going on')
+  check(songGoingOn('playing', false) === true && songGoingOn('paused', false) === false && songGoingOn('stopped', false) === false, 'playing / paused / stopped')
 
   // ── watch-out 4: presses from two devices at once, one at a time, in order ──
   const done: string[] = []

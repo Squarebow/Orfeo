@@ -57,16 +57,32 @@ export function createRemoteServer(opts: RemoteServerOptions) {
   const listDevices = () => [...clients.values()].map((c) => c.device)
   const keyOk = (url: URL) => url.searchParams.get('k') === key
 
-  function sendFile(res: http.ServerResponse, file: string) {
-    res.writeHead(200, { 'content-type': TYPES[extname(file).toLowerCase()] ?? 'application/octet-stream', 'cache-control': 'no-cache' })
-    createReadStream(file).pipe(res)
+  /** a file, whole or the piece asked for (an iPad plays a video only when it gets pieces) */
+  function sendFile(req: http.IncomingMessage, res: http.ServerResponse, file: string) {
+    const size = statSync(file).size
+    const head = { 'content-type': TYPES[extname(file).toLowerCase()] ?? 'application/octet-stream', 'cache-control': 'no-cache', 'accept-ranges': 'bytes' }
+    let start = 0, end = size - 1
+    const range = /^bytes=(\d*)-(\d*)$/.exec(String(req.headers.range ?? ''))
+    if (range && (range[1] || range[2])) {
+      if (range[1]) { start = Number(range[1]); if (range[2]) end = Math.min(Number(range[2]), size - 1) }
+      else start = Math.max(0, size - Number(range[2]))   // the last N bytes
+      if (start > end || start >= size) { res.writeHead(416, { 'content-range': `bytes */${size}` }); return res.end() }
+      res.writeHead(206, { ...head, 'content-range': `bytes ${start}-${end}/${size}`, 'content-length': end - start + 1 })
+    } else res.writeHead(200, { ...head, 'content-length': size })
+    const rs = createReadStream(file, { start, end })
+    rs.on('error', () => res.destroy())   // the file went away mid-way (an update): end this answer, nothing else
+    rs.pipe(res)
   }
 
   /** dev mode: pass the request through to the Vite dev server */
   function proxy(req: http.IncomingMessage, res: http.ServerResponse, path: string) {
     const target = new URL(path, opts.devUrl)
-    const up = http.request(target, { method: 'GET', headers: { accept: req.headers.accept ?? '*/*' } }, (r) => {
-      res.writeHead(r.statusCode ?? 502, { 'content-type': String(r.headers['content-type'] ?? 'application/octet-stream'), 'cache-control': 'no-cache' })
+    const headers: Record<string, string> = { accept: String(req.headers.accept ?? '*/*') }
+    if (req.headers.range) headers.range = String(req.headers.range)   // the keep-awake video, in pieces
+    const up = http.request(target, { method: 'GET', headers }, (r) => {
+      const out: Record<string, string> = { 'content-type': String(r.headers['content-type'] ?? 'application/octet-stream'), 'cache-control': 'no-cache' }
+      for (const h of ['content-range', 'accept-ranges', 'content-length']) if (r.headers[h]) out[h] = String(r.headers[h])
+      res.writeHead(r.statusCode ?? 502, out)
       r.pipe(res)
     })
     up.on('error', () => { res.writeHead(502); res.end() })
@@ -81,7 +97,15 @@ export function createRemoteServer(opts: RemoteServerOptions) {
     return full.startsWith(root) && existsSync(full) && statSync(full).isFile() ? full : null
   }
 
+  // anything on the home network can send anything: a broken request gets an answer, never
+  // an error that would stop Orfeo itself
   function handle(req: http.IncomingMessage, res: http.ServerResponse) {
+    try { route(req, res) } catch {
+      if (!res.headersSent) { res.writeHead(400, { 'content-type': 'text/plain' }); res.end() } else res.destroy()
+    }
+  }
+
+  function route(req: http.IncomingMessage, res: http.ServerResponse) {
     const url = new URL(req.url ?? '/', 'http://x')
     const path = decodeURIComponent(url.pathname)
     const deny = () => { res.writeHead(403, { 'content-type': 'text/plain' }); res.end('Scan the code on Orfeo again.') }
@@ -90,7 +114,7 @@ export function createRemoteServer(opts: RemoteServerOptions) {
     if (path === '/' || path === '/remote.html') {
       if (opts.devUrl) return proxy(req, res, '/remote.html')
       const f = inRoot('remote.html')
-      return f ? sendFile(res, f) : (res.writeHead(404), res.end())
+      return f ? sendFile(req, res, f) : (res.writeHead(404), res.end())
     }
 
     if (path === '/events') {
@@ -146,7 +170,7 @@ export function createRemoteServer(opts: RemoteServerOptions) {
     if (opts.devUrl && path !== '/index.html') return proxy(req, res, url.pathname + url.search)
     if (path === '/index.html') { res.writeHead(404); return res.end() }
     const f = inRoot(path.replace(/^\/+/, ''))
-    if (f) return sendFile(res, f)
+    if (f) return sendFile(req, res, f)
     res.writeHead(404); res.end()
   }
 

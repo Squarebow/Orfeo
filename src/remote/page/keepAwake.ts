@@ -4,6 +4,11 @@
 // The usual fallback: a tiny silent video playing in a loop, started by a tap.
 let lock: { release: () => Promise<void> } | null = null
 let video: HTMLVideoElement | null = null
+let videoWanted = false
+// a hidden page stops the video: start it again when it's back (a muted video may play without a tap)
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && videoWanted && video?.paused) void video.play().catch(() => {})
+})
 
 export async function keepAwake(): Promise<'lock' | 'video' | 'none'> {
   try {
@@ -23,11 +28,13 @@ export async function keepAwake(): Promise<'lock' | 'video' | 'none'> {
     Object.assign(video.style, { position: 'fixed', width: '1px', height: '1px', opacity: '0.01', pointerEvents: 'none', left: '0', top: '0' })
     if (!video.isConnected) document.body.appendChild(video)
     await video.play()
+    videoWanted = true
     return 'video'
   } catch { return 'none' }
 }
 
 export function letSleep(): void {
   void lock?.release(); lock = null
+  videoWanted = false
   video?.pause()
 }

@@ -10,6 +10,7 @@ import { applyLanguage } from '../../utils/i18n'
 import { decode } from '../mirror'
 import { clockOffset, songTimeAt, retarget, nextCorrection, type ClockMsg, type ClockSample } from '../clock'
 import { MIRRORED } from '../stores'
+import { lockMirrored, applyMirrored, SongVersions } from './viewerStores'
 import type { ToTablet, RemoteAction } from '../protocol'
 
 export type LinkPhase = 'connecting' | 'live' | 'reconnecting' | 'badKey'
@@ -40,6 +41,13 @@ function deviceId(): string {
 const key = remoteKey()
 const q = (path: string) => `${path}${path.includes('?') ? '&' : '?'}k=${encodeURIComponent(key)}`
 
+/** a request that gives up after `ms` (a half-dead Wi-Fi never answers at all) */
+function fetchWithin(url: string, ms: number, init: RequestInit = {}): Promise<Response> {
+  const ctl = new AbortController()
+  const t = setTimeout(() => ctl.abort(), ms)
+  return fetch(url, { ...init, signal: ctl.signal }).finally(() => clearTimeout(t))
+}
+
 export function press(a: RemoteAction): void {
   void fetch(q('/act'), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(a), keepalive: true }).catch(() => {})
 }
@@ -56,7 +64,7 @@ async function measureOffset(rounds = 6): Promise<void> {
   for (let i = 0; i < rounds; i++) {
     const sent = Date.now()
     try {
-      const r = await fetch(q('/time'), { cache: 'no-store' })
+      const r = await fetchWithin(q('/time'), 2000, { cache: 'no-store' })
       if (r.status === 403) { useTabletLink.setState({ phase: 'badKey' }); return }
       const { at } = await r.json()
       got.push({ sent, serverAt: at, received: Date.now() })
@@ -95,19 +103,24 @@ function onClock(next: ClockMsg): void {
 }
 
 // ── Messages ────────────────────────────────────────────────────────────────
-async function loadSong(v: number): Promise<void> {
-  try {
-    const r = await fetch(q('/song'), { cache: 'no-store' })
-    if (r.status === 403) { useTabletLink.setState({ phase: 'badKey' }); return }
-    const body = await r.json() as { v: number; song: unknown }
-    if (body.v < useTabletLink.getState().songVersion) return   // an older one, late
-    useStore.setState({ midi: decode(body.song) as any })
-    useTabletLink.setState({ songVersion: Math.max(v, body.v) })
-  } catch { /* the next song notice or reconnect tries again */ }
-}
+const songs = new SongVersions()
+let songRetry: ReturnType<typeof setTimeout> | null = null
 
-/** Fields written by the computer that this page must never take over */
-const LOCAL_ONLY = new Set(['currentTime', 'keyboardTopY'])
+async function loadSong(v: number, attempt = 0): Promise<void> {
+  if (songRetry) { clearTimeout(songRetry); songRetry = null }
+  try {
+    const r = await fetchWithin(q('/song'), 15_000, { cache: 'no-store' })
+    if (r.status === 403) { useTabletLink.setState({ phase: 'badKey' }); return }
+    if (!r.ok) throw new Error(String(r.status))
+    const body = await r.json() as { v: number; song: unknown }
+    if (!songs.accept(body.v)) return   // an older one, late
+    useStore.setState({ midi: decode(body.song) as any })
+    useTabletLink.setState({ songVersion: songs.current })
+  } catch {
+    // a busy Wi-Fi: try again shortly, until this song (or a newer one) is here
+    if (es && songs.wanted(v)) songRetry = setTimeout(() => { if (songs.wanted(v)) void loadSong(v, attempt + 1) }, Math.min(5000, 500 * 2 ** attempt))
+  }
+}
 
 function onMessage(raw: string): void {
   let msg: ToTablet
@@ -115,15 +128,15 @@ function onMessage(raw: string): void {
   useTabletLink.setState({ lastMsgAt: Date.now() })
   switch (msg.t) {
     case 'hello':
+      // a new link: Orfeo may have restarted, and its song count with it
+      songs.hello()
       if (msg.words || msg.lang) applyLanguage(msg.lang, msg.words)
       return
-    case 'song': void loadSong(msg.v); return
+    case 'song': if (songs.wanted(msg.v)) void loadSong(msg.v); return
     case 'state': {
       const store = MIRRORED[msg.store]
       if (!store) return
-      const patch = decode(msg.patch) as Record<string, unknown>
-      for (const k of LOCAL_ONLY) delete patch[k]
-      store.setState(patch)
+      applyMirrored(msg.store, decode(msg.patch) as Record<string, unknown>)
       return
     }
     case 'clock': onClock(msg.clock); return
@@ -134,31 +147,52 @@ function onMessage(raw: string): void {
 // ── Connecting, and reconnecting by itself ─────────────────────────────────
 let es: EventSource | null = null
 let retryTimer: ReturnType<typeof setTimeout> | null = null
+let connecting = false
 
+/** One connection at a time: a second call while one is on its way does nothing
+ *  (two would share this page's name, and the computer would keep swapping them). */
 async function connect(): Promise<void> {
+  if (connecting) return
   if (!key) { useTabletLink.setState({ phase: 'badKey' }); return }
+  connecting = true
+  if (retryTimer) { clearTimeout(retryTimer); retryTimer = null }
   es?.close()
-  await measureOffset()
+  es = null
+  try { await measureOffset() } finally { connecting = false }
   if (useTabletLink.getState().phase === 'badKey') return
   const src = new EventSource(q(`/events?id=${deviceId()}`))
   es = src
-  src.onopen = () => useTabletLink.setState({ phase: 'live' })
+  src.onopen = () => useTabletLink.setState({ phase: 'live', lastMsgAt: Date.now() })
   src.onmessage = (e) => onMessage(e.data)
   src.onerror = () => {
+    src.close()   // never let the browser bring an old one back by itself
     if (es !== src) return
-    src.close()
-    es = null
-    // a closed stream: stop the notes where they are, try again shortly
-    if (clock) clock = { ...clock, songTime: shownTime(Date.now()), at: Date.now() + offset, playing: false }
-    corr = 0
-    useTabletLink.setState((s) => ({ phase: s.phase === 'badKey' ? 'badKey' : 'reconnecting' }))
-    if (retryTimer) clearTimeout(retryTimer)
-    retryTimer = setTimeout(() => void connect(), 1500)
+    lost()
   }
 }
 
+/** The link is gone: stop the notes where they are, try again shortly. */
+function lost(): void {
+  es?.close()
+  es = null
+  if (clock) clock = { ...clock, songTime: shownTime(Date.now()), at: Date.now() + offset, playing: false }
+  corr = 0
+  useTabletLink.setState((s) => ({ phase: s.phase === 'badKey' ? 'badKey' : 'reconnecting' }))
+  if (retryTimer) clearTimeout(retryTimer)
+  retryTimer = setTimeout(() => void connect(), 1500)
+}
+
+// The computer sends the time at least once a second; four seconds of nothing
+// means the Wi-Fi dropped without saying so
+const SILENT_MS = 4000
+
 export function startTabletLink(): void {
+  lockMirrored()   // what the computer sends is only shown here, never changed (viewerStores.ts)
   requestAnimationFrame(tick)
+  setInterval(() => {
+    const s = useTabletLink.getState()
+    if (s.phase === 'live' && Date.now() - s.lastMsgAt > SILENT_MS) lost()
+  }, 1000)
   void connect()
   // the clocks drift apart slowly: measure again now and then
   setInterval(() => { if (useTabletLink.getState().phase === 'live') void measureOffset(3) }, 10_000)
