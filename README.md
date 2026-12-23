@@ -9,6 +9,8 @@ experience.
 
 Orfeo is free. If it helps your playing, you can support it on [Ko-fi](https://ko-fi.com/squarebow) or [GitHub Sponsors](https://github.com/sponsors/Squarebow).
 
+**Help sign Orfeo for Mac.** The Mac version isn't signed by Apple yet, so macOS asks you to allow it by hand after every update, and it can't update itself. Signing needs an Apple developer account, about $99 a year. If you'd like Orfeo to open on a Mac like any other app, you can help cover it through [GitHub Sponsors](https://github.com/sponsors/Squarebow) or [Ko-fi](https://ko-fi.com/squarebow). Thank you!
+
 ![Orfeo mid-playback: falling notes on the keyboard, keys lit in track colours, the live chord name above](.github/images/orfeo-hero.webp)
 
 ---
