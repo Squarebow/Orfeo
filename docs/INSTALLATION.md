@@ -197,6 +197,10 @@ move `Orfeo.app` there).
 > *System Settings › Privacy & Security*, scroll down to *"Orfeo" was
 > blocked*, click **Open Anyway** and confirm. You only do this once per
 > version.
+>
+> This step goes away once Orfeo is signed by Apple, which costs about $99 a
+> year. You can help cover it via [GitHub Sponsors](https://github.com/sponsors/Squarebow)
+> or [Ko-fi](https://ko-fi.com/squarebow).
 
 - **Sound:** GM and Studio. The Native engine is Windows-only.
 - **MIDI keyboards:** USB keyboards work straight away. A Bluetooth MIDI
