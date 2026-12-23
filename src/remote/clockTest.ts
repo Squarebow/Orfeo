@@ -1,4 +1,4 @@
-import { clockOffset, songTimeAt, retarget, nextCorrection, type ClockMsg } from './clock'
+import { clockOffset, songTimeAt, retarget, nextCorrection, clockNeedsSend, type ClockMsg } from './clock'
 
 export function runRemoteClockTest(): number {
   console.group('[remote clock] self-check')
@@ -47,6 +47,19 @@ export function runRemoteClockTest(): number {
   }
   check(!backwards, 'never backwards while playing')
   check(Math.abs(corr) < 0.05, `ahead by 0.3 s is mostly gone within 1 s, left ${corr}`)
+
+  // ── watch-out 3: the computer says so at once when tempo, place or play changes ──
+  const sent: ClockMsg = { playing: true, songTime: 10, rate: 1, at: 1000 }
+  check(clockNeedsSend(null, sent), 'nothing sent yet → send')
+  check(!clockNeedsSend(sent, { playing: true, songTime: 10.5, rate: 1, at: 1500 }), 'on course → quiet')
+  check(!clockNeedsSend(sent, { playing: true, songTime: 10.53, rate: 1, at: 1500 }), '30 ms off → quiet (eased on the tablet anyway)')
+  check(clockNeedsSend(sent, { playing: true, songTime: 12.5, rate: 1, at: 1500 }), 'seek while playing → send')
+  check(clockNeedsSend(sent, { playing: true, songTime: 10.5, rate: 0.8, at: 1500 }), 'tempo change → send')
+  check(clockNeedsSend(sent, { playing: false, songTime: 10.5, rate: 1, at: 1500 }), 'pause → send')
+  check(clockNeedsSend(sent, { playing: true, songTime: 10.1, rate: 1, at: 1500 }), 'waiting for a note (song held) → send')
+  check(clockNeedsSend(sent, { playing: true, songTime: 11, rate: 1, at: 2000 }), 'once a second anyway')
+  const paused: ClockMsg = { playing: false, songTime: 5, rate: 1, at: 0 }
+  check(clockNeedsSend(paused, { ...paused, songTime: 7, at: 100 }), 'seek while paused → send')
 
   console.log(`remote clock: ${pass} passed, ${fail} failed`)
   console.groupEnd()

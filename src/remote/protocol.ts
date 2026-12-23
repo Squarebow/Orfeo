@@ -13,7 +13,7 @@ export type ToTablet =
   | { t: 'state'; store: StoreName; patch: Record<string, unknown>; full?: boolean }
   | { t: 'clock'; clock: ClockMsg }
   | { t: 'hit'; midi: number; color: string }
-  | { t: 'hello'; theme: string; lang: string; at: number }
+  | { t: 'hello'; theme: string; lang: string; words?: Record<string, string>; at: number }
 
 /** Every button the tablet or phone can press. The computer runs the same code as its own buttons. */
 export type RemoteAction =

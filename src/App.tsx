@@ -17,6 +17,8 @@ import './practice/session'     // every take kept, and how it went in words
 import './practice/keyFingers'  // your fingering on the keyboard
 import './practice/practiceLights'  // a lighted keyboard: the notes you play next
 import './practice/devPlay'     // Dev Tools: playing without a keyboard
+import './remote/computerLink'  // Tablet or phone: practice mode on a tablet, a phone as a remote
+import RemoteActions from './remote/RemoteActions'
 import { usePractice } from './practice/practiceMode'
 import PianoRoll from './components/PianoRoll/PianoRoll'
 import Keyboard from './components/Keyboard/Keyboard'
@@ -98,6 +100,7 @@ export default function App() {
   useEffect(() => { rememberTheme(appTheme) }, [appTheme])
   const presentationMode = useStore((s) => s.presentationMode)
   const practicing = usePractice((s) => s.active)
+  const tabletScreen = useStore((s) => s.tabletScreen)
   const scoreView = usePractice((s) => s.active && s.view === 'score')
   // Split: the score above, the piano roll below it (by the keyboard), half and half
   const splitView = usePractice((s) => s.active && s.view === 'split')
@@ -569,7 +572,7 @@ export default function App() {
       <FirstLessonNotice />
       {practicing ? (
         // ── Practice mode: its own narrow top bar, nothing else around the roll ──
-        <><PracticeTopBar /><PracticePickSong /><ListenPanel /><SessionPanel /><PracticeTrialCard /></>
+        <><PracticeTopBar /><PracticePickSong /><ListenPanel /><SessionPanel /><PracticeTrialCard />{tabletScreen && <RemoteActions />}</>
       ) : presentationMode ? (
         <>
           {/* Hover zone — 8px strip at top edge that reveals the header ────── */}

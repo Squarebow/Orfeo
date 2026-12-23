@@ -97,6 +97,9 @@ let language = currentLanguage
 let catalog = initial.catalog
 
 // The main process has no saved language of its own: it's told at start-up and on change
+/** The language shown now and its words (the tablet page gets the same). */
+export const languageNow = (): { code: string; words: Record<string, string> | undefined } => ({ code: language, words: catalog })
+
 export function applyLanguage(code: string, words?: Record<string, string>) {
   language = code
   catalog = words ?? CATALOGS[code]

@@ -48,3 +48,17 @@ export function nextCorrection(corr: number, dtMs: number, rate: number, playing
   }
   return next
 }
+
+/** Off course by more than this (s): the computer tells the tablet at once. */
+const DRIFT_SEC = 0.04
+/** Said again at least this often (ms), so a lost message never lasts. */
+const HEARTBEAT_MS = 1000
+
+/** Should the computer send its clock now? `last` = what it sent last (null = nothing yet). */
+export function clockNeedsSend(last: ClockMsg | null, now: ClockMsg): boolean {
+  if (!last) return true
+  if (last.playing !== now.playing || last.rate !== now.rate) return true
+  if (now.at - last.at >= HEARTBEAT_MS) return true
+  const predicted = songTimeAt(last, now.at, 0)
+  return Math.abs(now.songTime - predicted) > DRIFT_SEC
+}
