@@ -291,7 +291,9 @@ install it: `sudo apt install libfuse2t64` (Ubuntu 24.04 and newer),
 - **Updating:** no auto-update. When a new version is out, a blinking dot
   appears on the update button at the bottom of the left panel. Click it to open
   the download page, then install the new version over the old one — your
-  settings stay.
+  settings stay. The AppImage can also be updated by an AppImage manager such as
+  AppImageUpdate, Gear Lever or AppManager: it carries the address of Orfeo's
+  releases, and the manager downloads only the parts that changed.
 - **Uninstalling:** `sudo apt remove orfeo`, `sudo dnf remove orfeo` or
   `sudo zypper remove orfeo` (or delete the AppImage); delete the data folder
   above too if you want everything gone.

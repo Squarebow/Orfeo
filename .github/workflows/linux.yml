@@ -5,6 +5,8 @@
 #   • on every push to dev and every pull request, as a check — so a change that
 #     breaks Linux shows up straight away, not on release day;
 #   • by hand: Actions → Linux build → Run workflow (once this file is on main).
+# The AppImage gets update information and a .zsync file, so AppImage managers
+# can update it (scripts/appimage-update-info.sh).
 # The packages and a screenshot of the opened app are kept as run artifacts.
 #
 # Read-only and no secrets: it never uploads to a release itself.
@@ -112,11 +114,12 @@ jobs:
           node-version: 24
           cache: npm
 
-      # rpmbuild for the .rpm; Xvfb + xdotool + ImageMagick for the start-up check
+      # rpmbuild for the .rpm; squashfs-tools + zsync for the AppImage's update
+      # information; Xvfb + xdotool + ImageMagick for the start-up check
       - name: Install packaging and test tools
         run: |
           sudo apt-get update -q
-          sudo apt-get install -y -q rpm xvfb xdotool imagemagick
+          sudo apt-get install -y -q rpm squashfs-tools zsync xvfb xdotool imagemagick
 
       - name: Install dependencies
         run: npm ci
@@ -126,6 +129,15 @@ jobs:
         run: |
           npm run build
           npx electron-builder --linux AppImage deb rpm --x64 --publish never
+
+      # So AppImage managers can find and download new versions (#71): the update
+      # address inside the AppImage, X-AppImage-* lines in its desktop entry, and a
+      # .zsync file for downloading only what changed. Before the start-up check below,
+      # which then opens this finished AppImage.
+      - name: AppImage update information
+        run: |
+          appimage=$(ls release/*.AppImage)
+          bash scripts/appimage-update-info.sh "$appimage" "$(node -p "require('./package.json').version")"
 
       # The engine inside the package, loaded by the packaged app's own runtime,
       # plays a chord with the bundled sound set (offline: no sound card here)
@@ -196,6 +208,7 @@ jobs:
           name: linux-packages
           path: |
             release/*.AppImage
+            release/*.AppImage.zsync
             release/*.deb
             release/*.rpm
             opened.png
