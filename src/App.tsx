@@ -19,6 +19,7 @@ import './practice/practiceLights'  // a lighted keyboard: the notes you play ne
 import './practice/devPlay'     // Dev Tools: playing without a keyboard
 import './remote/computerLink'  // Tablet or phone: practice mode on a tablet, a phone as a remote
 import RemoteActions from './remote/RemoteActions'
+import RemotePopup from './remote/RemotePopup'
 import { usePractice } from './practice/practiceMode'
 import PianoRoll from './components/PianoRoll/PianoRoll'
 import Keyboard from './components/Keyboard/Keyboard'
@@ -658,6 +659,7 @@ export default function App() {
       <ChordExplorer />
       <ScaleExplorer />
       <LockedChordModal />
+      <RemotePopup />
       <QueueEndCard replay={replaySong} />
       <Tour />
 

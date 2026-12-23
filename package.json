@@ -209,6 +209,7 @@
     "pdfkit": "^0.20.2",
     "pixi-filters": "^6.1.5",
     "pixi.js": "^8.23.0",
+    "qrcode-generator": "^2.0.4",
     "soundfont-player": "^0.12.0",
     "spessasynth_core": "^4.3.22",
     "spessasynth_lib": "^4.3.14",

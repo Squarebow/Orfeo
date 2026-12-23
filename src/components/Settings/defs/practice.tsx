@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { openLessonArranger, useArrangerPretend, type ArrangerPretend } from '../../../practice/arrangerHands'
-import { BookOpen, PanelLeftClose, Hand, Activity, Expand, StepForward, MessageSquareText, Minus, Music, Piano, HandMetal, Numbers, Tag } from 'lucide-react'
+import { BookOpen, PanelLeftClose, Hand, Activity, Expand, StepForward, MessageSquareText, Minus, Music, Piano, HandMetal, Numbers, Tag, TabletSmartphone, QrCode } from 'lucide-react'
+import { openRemotePopup } from '../../../remote/RemotePopup'
+import { useRemoteLink } from '../../../remote/computerLink'
 import { useStore } from '../../../store'
 import { Switch, InlineIcon, OptionBtn, FingerStepper } from '../controls'
 import { useDevPractice, pluggedSim, type PianistStyle } from '../../../practice/devPlay'
@@ -270,6 +272,23 @@ export function HandReadingPanel() {
   )
 }
 
+// ── Tablet or phone: the code, and what's connected ──
+function TabletScreenExtra() {
+  const on = useStore(s => s.tabletScreen)
+  const devices = useRemoteLink(s => s.devices)
+  if (!on) return null
+  return (
+    <div style={{ display: 'grid', gridTemplateColumns: 'auto 1fr', gap: 10, alignItems: 'center' }}>
+      <button onClick={() => openRemotePopup()} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '5px 10px', borderRadius: 'var(--radius-md)', border: '1px solid var(--border2)', background: 'transparent', color: 'var(--text-default)', fontSize: 'var(--text-xs)', cursor: 'pointer' }}>
+        <QrCode size={12} />{t`Show the code`}
+      </button>
+      <span style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)' }}>
+        {devices.length ? devices.map(d => d.label).join(', ') : t`Nothing connected yet.`}
+      </span>
+    </div>
+  )
+}
+
 export const PRACTICE_DEFS: SettingDef[] = [
   {
     // dev mode and test builds only until 2.0
@@ -333,6 +352,12 @@ export const PRACTICE_DEFS: SettingDef[] = [
   {
     id: 'practiceSummary', icon: MessageSquareText, kind: 'switch',
     Control: () => { const v = useStore(s => s.practiceSummaryEnabled); return <Switch value={v} onChange={useStore.getState().setPracticeSummaryEnabled} label={t`Session overview`} /> },
+  },
+  {
+    // Tablet or phone (remote/): the home-network link, the code in the footer
+    id: 'tabletScreen', icon: TabletSmartphone, kind: 'switch',
+    Control: () => { const v = useStore(s => s.tabletScreen); return <Switch value={v} onChange={useStore.getState().setTabletScreen} label={t`Tablet or phone`} /> },
+    Extra: TabletScreenExtra,
   },
   {
     id: 'stepThrough', icon: StepForward, kind: 'switch',
