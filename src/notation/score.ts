@@ -256,7 +256,9 @@ export function rollsTogether(notes: ScoreNote[], beatTimes: number[], den = 4):
       const j = Math.max(up, down), roll = steps.slice(i, j + 1).flat(), first = steps[i][0].time, last = steps[j][0].time
       const count = j - i + 1
       const held = Math.max(0.12, (last - first) * 0.5)
-      if (count >= least && roll.every(n => n.time + n.dur - last >= held && (count > 2 || tick(n.time + n.dur) - tick(last) >= 5.5))) {
+      // no more than a hand can hold: a wider sweep is a run
+      const reach = (['R', 'L'] as const).every(h => { const k = roll.filter(n => n.hand === h).map(n => n.midi); return !k.length || Math.max(...k) - Math.min(...k) <= 16 })
+      if (count >= least && reach && roll.every(n => n.time + n.dur - last >= held && (count > 2 || tick(n.time + n.dur) - tick(last) >= 5.5))) {
         const to = off(last) < off(first) - 0.1 ? last : first
         for (const n of roll) out.set(n, to)
         i = j + 1
@@ -370,7 +372,7 @@ export function buildScore(inp: ScoreInput): Score {
       const { n, q } = order[i]
       for (let j = i + 1; j < order.length && order[j].n.time - n.time <= 0.16; j++) {
         const { n: m, q: to } = order[j], step = Math.abs(m.midi - n.midi)
-        if (slides.has(to) || to.s !== q.s || step < 1 || step > 2 || m.time - n.time < 0.02 || n.time + n.dur > m.time + 0.06 || m.dur < n.dur * 2) continue
+        if (slides.has(to) || to.s !== q.s || step < 1 || step > 2 || m.time - n.time < 0.02 || n.time + n.dur > m.time + 0.06 || m.dur < n.dur * 1.4) continue
         to.graces = [n, ...(to.graces ?? [])]
         slides.add(q)
         break
@@ -381,6 +383,9 @@ export function buildScore(inp: ScoreInput): Score {
     const longest = new Map<string, Q>()
     for (const q of placed) if (!slides.has(q)) { const k = `${q.s}:${q.midi}`, o = longest.get(k); if (!o || q.e > o.e) longest.set(k, { ...q, finger: q.finger ?? o?.finger, graces: q.graces ?? o?.graces }) }
     const qs = [...longest.values()]
+    // and a key struck again has been let go: it can't be held in one voice and played in the other
+    const struck = new Map<number, Q>(), rings = new Set<Q>()   // rings: past its own repeat, so its length says nothing
+    for (const q of [...qs].sort((a, b) => a.s - b.s)) { const o = struck.get(q.midi); if (o && o.e > q.s) { o.e = q.s; rings.add(o) } struck.set(q.midi, q) }
 
     // the second voice: notes moving above a held note, or under a tune note held on
     // top. They must really sound together, not just overlap a little in legato
@@ -390,12 +395,17 @@ export function buildScore(inp: ScoreInput): Score {
       const inside = qs.filter(o => o !== q && o.s > q.s && o.s < q.e)
       if (!inside.length || !inside.every(o => Math.min(o.e, q.e) - o.s >= Math.min(6, o.e - o.s))) continue
       if (inside.every(o => o.midi > q.midi)) lower.add(q)
-      else if (inside.every(o => o.midi < q.midi) && !lower.has(q)) {
+      else if (inside.every(o => o.midi < q.midi) && !lower.has(q) && !rings.has(q)) {
         for (const o of inside) lower.add(o)
         // what is struck with the tune note and let go before the others move goes with them
         const first = Math.min(...inside.map(o => o.s))
         for (const o of qs) if (o.s === q.s && o.midi < q.midi && o.e < q.e && o.e <= first + 1) lower.add(o)
       }
+    }
+    // a note struck with the tune and struck again in the second voice starts there too
+    for (const o of qs) {
+      if (lower.has(o) || !qs.some(t => t.s === o.s && t.midi > o.midi && t.e > o.e && !lower.has(t))) continue
+      if ([...lower].some(l => l.midi === o.midi && l.s === o.e) && ![...lower].some(l => l.s < o.e && l.e > o.s)) lower.add(o)
     }
     const upper = qs.filter(q => !lower.has(q))
 
