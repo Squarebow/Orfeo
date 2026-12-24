@@ -77,6 +77,8 @@ export default defineConfig({
       rollupOptions: {
         input: {
           index: resolve(__dirname, 'index.html'),
+          // the tablet or phone page (src/remote/page), served by Orfeo on the home network
+          remote: resolve(__dirname, 'remote.html'),
         },
       },
     },

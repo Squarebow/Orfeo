@@ -17,6 +17,7 @@
   ": opens the Lesson arranger, which takes you through it step by step.": "Explains the option \"Make it a lesson\", whose name stands before the colon.",
   ": outside practice mode, where the song simply plays.": "Explains the option \"Play in Playback Editor\", whose name stands before the colon.",
   ": song {{v0}} of {{v1}}": "After the heading \"Practice queue\": which song of how many. Both are numbers.",
+  "Orfeo couldn't open the connection: {{v0}}": "{{v0}} = the computer's own error message, in English (not translated).",
   "“{{v0}}” goes to the bin. The song as written and its other versions stay as they are.": "{{v0}} = file name. The bin = the computer's Recycle Bin or Trash.",
   "({{v0}} start)": "A chord progression that starts on another chord. {{v0}} = Roman numeral, such as vi.",
   "{{v0}} — click to open the download page": "{{v0}} = an error message.",

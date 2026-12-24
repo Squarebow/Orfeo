@@ -22,6 +22,7 @@ keep your data.*
   - [Updating](#updating)
   - [Uninstalling](#uninstalling)
   - [Switching between the two builds](#switching-between-the-two-builds)
+- [Second screen: a tablet or phone](#second-screen-a-tablet-or-phone)
 - [macOS](#macos)
 - [Linux](#linux)
 
@@ -174,6 +175,49 @@ Your MIDI files and their full edit history are unaffected: that history is
 embedded in each `.mid` file itself (see
 [ARCHITECTURE.md → Metadata](ARCHITECTURE.md#metadata-embedded-in-the-midi-file)),
 so it travels with the file no matter which build opens it.
+
+---
+
+## Second screen: a tablet or phone
+
+Practice mode can show on a tablet, or a phone can work as a remote
+(Settings › Practice › *Second screen*). The tablet or phone opens a page that
+Orfeo serves on your home network; nothing goes through the internet.
+
+- **Same home network.** The computer and the tablet or phone must be on the same
+  home network, behind the same router. The computer can be on a cable and the
+  tablet or phone on the Wi-Fi; the timing is just as good. It won't connect from
+  a guest Wi-Fi (use the main one), from a second router that makes its own
+  network, or if the router keeps Wi-Fi devices apart ("AP isolation" or "client
+  isolation", usually off at home).
+- **The firewall.** The first time you turn it on, Windows asks whether Orfeo may
+  use the network. Allow it on **private networks**. If you said no, allow Orfeo
+  in *Windows Security › Firewall & network protection › Allow an app through
+  firewall*. On a Mac, allow incoming connections for Orfeo in *System Settings ›
+  Network › Firewall* if it's on. On Linux, open TCP port 47613 if your firewall
+  blocks it (Orfeo uses another port if that one is taken; the address under the
+  code shows which).
+- **No camera?** Type the address shown under the code into the browser (for
+  example `192.168.1.23:47613`), then the six numbers shown below it. After five
+  wrong tries Orfeo waits a minute before taking numbers again.
+- **Works with any ordinary home router**, with nothing to set up. The router may
+  now and then give the computer a new address (after a router restart, say);
+  then scan the code again, or type the new address with the same six numbers.
+  If you'd like the address never to change, most routers can reserve it for
+  the computer ("address reservation" or "static lease"), but you don't need to.
+- **Any browser.** Safari, Chrome, Edge, Firefox and Samsung Internet all work. On
+  an iPhone or iPad every browser uses Safari's engine, so they behave the same.
+- **"Not secure" in the address bar** is normal for a page on your own home
+  network: the page isn't sent through the internet, and the code or the six
+  numbers keep other devices out.
+- **The screen stays on** while you practise. Low Power Mode on an iPhone or iPad
+  (or battery saving on Android) can still turn it off; the page says so when
+  that happens. Turn it off to keep the screen on.
+- **On the tablet**, add the page to the home screen to open it full screen with
+  one tap: on an iPhone or iPad, Share › Add to Home Screen (in Safari, Chrome,
+  Edge or Firefox); on Android, the browser's menu › Add to Home screen.
+- **Forget connected devices** in the code window makes a new code: the old one
+  stops working on every device.
 
 ---
 

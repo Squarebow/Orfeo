@@ -1,0 +1,128 @@
+// ── The page's frame: connecting, a tap to start, and which screen to show ──
+import { useEffect, useState, type ReactNode } from 'react'
+import { useStore } from '../../store'
+import { usePractice } from '../../practice/practiceMode'
+import { useReview } from '../../practice/reviewState'
+import { useSession } from '../../practice/session'
+import { useProgress } from '../../components/Practice/PracticeProgress'
+import { applyTheme } from '../../theme/applyTheme'
+import { songTitle } from '../../utils/songTitle'
+import { t } from '../../utils/i18n'
+import { useTabletLink, pairWith } from './tabletLink'
+import { cleanPin, PIN_LEN } from '../pin'
+import { keepAwake, useAwake } from './keepAwake'
+import { isAppleTouch } from './awakeRules'
+import TabletScreen from './TabletScreen'
+import PhoneRemote from './PhoneRemote'
+
+type Look = 'full' | 'remote'
+const LOOK_STORE = 'orfeo-remote-look'
+const sizeGuess = (): Look => (Math.min(window.innerWidth, window.innerHeight) < 600 ? 'remote' : 'full')
+function savedLook(): Look | null { try { const v = localStorage.getItem(LOOK_STORE); return v === 'full' || v === 'remote' ? v : null } catch { return null } }
+
+// opened from Dev Tools › Tablet screen (the test window on the computer)
+const DEV_WINDOW = new URLSearchParams(location.search).get('dev') === '1'
+const APPLE = isAppleTouch(navigator.userAgent, navigator.platform, navigator.maxTouchPoints ?? 0)
+
+// typed instead of scanned (a device without a camera)
+function PinForm() {
+  const [typed, setTyped] = useState('')
+  const [note, setNote] = useState('')
+  const [busy, setBusy] = useState(false)
+  const submit = async () => {
+    const pin = cleanPin(typed)
+    if (!pin) { setNote(t`Type all six numbers.`); return }
+    setBusy(true)
+    const r = await pairWith(pin)
+    setBusy(false)
+    if (r === 'wrong') setNote(t`Those numbers don't match. Check them on Orfeo.`)
+    else if (r === 'wait') setNote(t`Too many tries. Wait a minute, then try again.`)
+    else if (r === 'offline') setNote(t`Orfeo doesn't answer. Is it running, with Second screen on?`)
+  }
+  return (
+    <form onSubmit={(e) => { e.preventDefault(); void submit() }} style={{ display: 'grid', gap: 10, justifyItems: 'center', marginTop: 8 }}>
+      <input value={typed} onChange={(e) => { setTyped(e.target.value); setNote('') }} inputMode="numeric" autoComplete="one-time-code"
+        maxLength={PIN_LEN + 2} placeholder="000 000" aria-label={t`The six numbers shown on Orfeo`}
+        style={{ fontSize: 28, letterSpacing: 4, textAlign: 'center', width: 200, padding: '10px 12px', borderRadius: 12, border: '1px solid var(--border2)', background: 'var(--bg-raised, #222)', color: 'var(--text-primary)', fontFamily: 'monospace' }} />
+      <button type="submit" disabled={busy} style={{ fontSize: 18, padding: '12px 26px', borderRadius: 14, border: 'none', background: 'var(--accent-amber-tint-bg)', color: 'var(--text-amber)', fontWeight: 600 }}>{t`Connect`}</button>
+      <div style={{ minHeight: 20, color: 'var(--text-amber)', fontSize: 14 }}>{note}</div>
+    </form>
+  )
+}
+
+function Center({ children }: { children: ReactNode }) {
+  return <div style={{ height: '100%', display: 'grid', placeItems: 'center', textAlign: 'center', padding: 24, boxSizing: 'border-box' }}><div style={{ display: 'grid', gap: 12, maxWidth: 420 }}>{children}</div></div>
+}
+
+export default function TabletApp() {
+  const phase = useTabletLink((s) => s.phase)
+  const offsetMs = useTabletLink((s) => s.offsetMs)
+  const appTheme = useStore((s) => s.appTheme)
+  const midi = useStore((s) => s.midi)
+  const practising = usePractice((s) => s.active)
+  const reviewOpen = useReview((s) => s.open), progressOpen = useProgress((s) => s.open), cardOpen = useSession((s) => s.cardOpen)
+  const logOpen = reviewOpen || progressOpen || cardOpen
+  const [started, setStarted] = useState(false)
+  const [look, setLook] = useState<Look>(() => savedLook() ?? sizeGuess())
+  const awakeStopped = useAwake((s) => s.stopped)
+  const [awakeNoteClosed, setAwakeNoteClosed] = useState(false)
+  useEffect(() => { if (!awakeStopped) setAwakeNoteClosed(false) }, [awakeStopped])
+
+  useEffect(() => { if (appTheme) applyTheme(appTheme as any) }, [appTheme])
+  useEffect(() => {
+    if (savedLook()) return
+    const onResize = () => setLook(sizeGuess())
+    window.addEventListener('resize', onResize)
+    return () => window.removeEventListener('resize', onResize)
+  }, [])
+
+  const chooseLook = (l: Look) => { try { localStorage.setItem(LOOK_STORE, l) } catch {} ; setLook(l) }
+  const start = () => {
+    setStarted(true)
+    void keepAwake()
+    // Android: full screen on the first tap (an iPad does this from the home-screen icon)
+    const el = document.documentElement as any
+    if (look === 'full') void el.requestFullscreen?.().catch?.(() => {})
+  }
+
+  let body: ReactNode
+  if (phase === 'badKey') body = <Center><div style={{ fontSize: 18 }}>{t`Scan the code on Orfeo, or type the six numbers shown under it.`}</div><div style={{ color: 'var(--text-secondary)' }}>{t`In Orfeo, click the code button next to Presentation mode.`}</div><PinForm /></Center>
+  else if (phase === 'connecting') body = <Center><div style={{ fontSize: 18 }}>{t`Connecting to Orfeo…`}</div></Center>
+  else if (!started) body = (
+    <Center>
+      <div style={{ fontSize: 20, fontWeight: 600 }}>{t`Connected to Orfeo`}</div>
+      <button onClick={start} style={{ fontSize: 18, padding: '16px 28px', borderRadius: 14, border: 'none', background: 'var(--accent-amber-tint-bg)', color: 'var(--text-amber)', fontWeight: 600 }}>{t`Tap to start`}</button>
+      <div style={{ color: 'var(--text-secondary)', fontSize: 14 }}>{t`The screen stays on while you practise.`}</div>
+      {APPLE && <div style={{ color: 'var(--text-secondary)', fontSize: 13 }}>{t`On iPhone and iPad, Low Power Mode can still turn the screen off.`}</div>}
+    </Center>
+  )
+  else if (!practising) body = <Center><div style={{ fontSize: 18 }}>{t`Open practice mode on Orfeo`}</div>{midi && <div style={{ color: 'var(--text-secondary)' }}>{songTitle(midi.fileName)}</div>}</Center>
+  else body = look === 'remote' ? <PhoneRemote /> : <TabletScreen />
+
+  const showSwitch = started && practising && phase !== 'badKey'
+  return (
+    <div style={{ position: 'fixed', inset: 0, background: 'var(--bg-deep)', color: 'var(--text-primary)', fontFamily: 'Inter, system-ui, sans-serif', userSelect: 'none', WebkitUserSelect: 'none' }}>
+      {body}
+      {DEV_WINDOW && <div style={{ position: 'absolute', left: 6, bottom: 6, fontSize: 11, opacity: 0.6, fontFamily: 'monospace' }}>{`clock offset ${Math.round(offsetMs)} ms · ${phase}`}</div>}
+      {phase === 'reconnecting' && (
+        <div style={{ position: 'absolute', top: 'calc(6px + env(safe-area-inset-top))', left: '50%', transform: 'translateX(-50%)', padding: '4px 12px', borderRadius: 8, background: 'var(--bg-raised, #222)', fontSize: 13, color: 'var(--text-amber)' }}>{t`Reconnecting…`}</div>
+      )}
+      {practising && started && logOpen && look === 'full' && (
+        <div style={{ position: 'absolute', top: 44, left: '50%', transform: 'translateX(-50%)', padding: '6px 14px', borderRadius: 8, background: 'var(--bg-raised, #222)', fontSize: 14 }}>{t`How it went is on the computer.`}</div>
+      )}
+      {started && awakeStopped && !awakeNoteClosed && (
+        <button onClick={() => setAwakeNoteClosed(true)}
+          style={{ position: 'absolute', bottom: 'calc(10px + env(safe-area-inset-bottom))', left: '50%', transform: 'translateX(-50%)', width: 'min(92vw, 440px)', padding: '10px 14px', borderRadius: 10, border: 'none', background: 'var(--bg-raised, #222)', color: 'var(--text-amber)', fontSize: 14, lineHeight: 1.35, textAlign: 'center', boxShadow: '0 4px 18px rgba(0,0,0,0.45)' }}>
+          {APPLE ? t`Low Power Mode lets the screen turn off. Turn it off in Settings › Battery to keep the screen on.` : t`Battery saving lets the screen turn off. Turn it off to keep the screen on.`}
+          <span style={{ display: 'block', marginTop: 4, fontSize: 12, color: 'var(--text-secondary)' }}>{t`Tap to close`}</span>
+        </button>
+      )}
+      {showSwitch && (
+        <button onClick={() => chooseLook(look === 'full' ? 'remote' : 'full')}
+          style={{ position: 'absolute', top: 'calc(6px + env(safe-area-inset-top))', right: 8, fontSize: 12, padding: '4px 10px', borderRadius: 8, border: 'none', background: 'transparent', color: 'var(--text-secondary)' }}>
+          {look === 'full' ? t`Remote` : t`Full screen`}
+        </button>
+      )}
+    </div>
+  )
+}

@@ -2,6 +2,7 @@ import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSP
 import { Play, Pause, Square, SkipBack, SlidersVertical, Volume2, VolumeX, ChevronUp, ChevronDown, WandSparkles, SquareArrowRightExit, Piano, Eye, EyeOff, Drum, UserRoundStar } from 'lucide-react'
 import { useStore } from '../../store'
 import { usePlayback } from '../../hooks/usePlayback'
+import { usePracticeControls } from '../../practice/practiceControls'
 import { formatTime } from '../../utils/midiParser'
 import { formatKey, transposeDetectedKey } from '../../utils/keyDetection'
 import { stepDisplayedBpm, typedBpm, typedSpeed } from '../../utils/bpmStep'
@@ -10,8 +11,6 @@ import { t } from '../../utils/i18n'
 import { useWaiting } from '../../practice/listen'
 import { levelName } from '../../practice/levelNames'
 import { endHold } from '../../practice/waiting'
-import { reviewing } from '../../practice/reviewState'
-import { togglePassage } from '../../practice/review'
 import Tooltip from '../Tooltip'
 import { HAND_ASSIGN_GROUPS } from '../../utils/keyboardGroups'
 import OrfeoLogo from '../OrfeoLogo'
@@ -89,7 +88,7 @@ export default function PracticeTopBar() {
   // dimmed only while the song has nothing in its log yet (never played)
   const hasLog = useSession(s => s.hasLog)
   usePractice(s => s.hand)   // the hand rows follow your choice
-  const { play, pause, seek, seekAndPlay } = usePlayback()
+  const { playPause, back, stepTempo: stepTempoNow, pause, seek } = usePracticeControls()
   const [open, setOpen] = useState<'' | 'tracks'>('')
   const [tempoMenu, setTempoMenu] = useState<{ x: number; y: number } | null>(null)
   const [metroMenu, setMetroMenu] = useState<{ x: number; y: number } | null>(null)
@@ -120,11 +119,7 @@ export default function PracticeTopBar() {
     const o = useStore.getState().originalBpm
     useStore.getState().setBpm(Math.max(o * lim.min / 100, Math.min(o * lim.max / 100, next)))
   }
-  const stepTempo = (dir: 1 | -1) => {
-    if (asPercent) { setSpeedPercent(pct + dir); return }
-    const s = useStore.getState()
-    setBpmWithin(stepDisplayedBpm(s.bpm, s.originalBpm, fileBpm, dir))
-  }
+  const stepTempo = (dir: 1 | -1) => stepTempoNow(dir)   // practice/practiceControls.ts (a tablet presses the same)
   const levelRule = way === 'wait'
     ? t`Wait for me always plays at the song's own tempo: the waiting takes care of your pace.`
     : way === 'perform' && level === 3 ? t`${levelName(3)} plays at the song's own tempo.`
@@ -142,16 +137,7 @@ export default function PracticeTopBar() {
     ? sigMap.reduce((acc, e) => (e.time <= currentTime ? e : acc), sigMap[0])
     : { num: midi?.timeSignatureNumerator ?? 4, den: midi?.timeSignatureDenominator ?? 4 }
 
-  const playPause = () => {
-    if (isCountingIn()) { cancelCountIn(); return }
-    if (holding) { endHold(false); return }
-    if (reviewing()) { togglePassage(); return }   // the review: its bars go round
-    if (playing) pause(); else play()
-  }
-  const back = () => {
-    const to = hasLoop && loopActive ? loopStart! : 0
-    if (playing) seekAndPlay(to); else seek(to)
-  }
+  // play/pause and back: practice/practiceControls.ts (a tablet or phone presses the same)
   // Stop, the way a pianist means it (5. 12. review): the run ends, back to the
   // start (of the loop), and how it went opens. Pause stays "I'll be right back".
   const stop = () => {

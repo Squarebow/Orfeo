@@ -64,10 +64,19 @@ function resolveCssColor(color: string): string {
 // entirely when the setting is off — "skip all effect instantiation, not
 // just hide it" — so there's a single gate here rather than one at every
 // call site.
+// The tablet link (remote/computerLink.ts) passes each hit on to a tablet
+let _onHit: ((e: HitEffectEvent) => void) | null = null
+export function onHitEffect(fn: ((e: HitEffectEvent) => void) | null): void { _onHit = fn }
+
 export function pushHitEffect(midi: number, color: string): void {
   if (!useStore.getState().hitEffectsEnabled) return
-  _queue.push({ midi, color: resolveCssColor(color) })
+  const e = { midi, color: resolveCssColor(color) }
+  _queue.push(e)
+  _onHit?.(e)
 }
+
+/** The tablet page: a hit the computer saw, drawn here too. */
+export function pushRemoteHit(e: HitEffectEvent): void { _queue.push(e) }
 
 // Drained once per PianoRoll frame — returns and clears all pending events.
 export function drainHitEffects(): HitEffectEvent[] {

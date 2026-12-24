@@ -114,6 +114,9 @@ interface OrfeoStore {
   devTheme: ThemeKey | ThemeBase | null
   setDevTheme: (t: ThemeKey | ThemeBase | null) => void
   showBarNumbers: boolean
+  // Second screen (Settings › Practice): practice mode on a tablet, a phone as a remote (remote/)
+  tabletScreen: boolean
+  setTabletScreen: (on: boolean) => void
   setNoteNaming: (naming: NoteNaming) => void
   // Sargam: where Sa sits ('auto' = the song's key as heard, or a pitch class 0–11 set by hand) and the script
   sargam: { sa: 'auto' | number; script: SargamScript }
@@ -907,6 +910,8 @@ export const useStore = create<OrfeoStore>((set, get) => ({
   devTheme: null,
   setDevTheme: (devTheme) => set({ devTheme }),
   showBarNumbers: true,
+  tabletScreen: false,
+  setTabletScreen: (tabletScreen) => set({ tabletScreen }),
   setNoteNaming: (noteNaming) => set({ noteNaming }),
   sargam: { sa: 'auto', script: 'latin' },
   setSargam: (p) => set(s => ({ sargam: { ...s.sargam, ...p } })),
@@ -1629,6 +1634,7 @@ async function restoreLibraryPrefs() {
     if (prefs.audioEngine === 'native') store.setAudioEngine(NATIVE_AVAILABLE ? 'native' : 'samples')
     applySamplesIntroducedPref(prefs, store)
     if (typeof prefs.showBarNumbers === 'boolean') store.setShowBarNumbers(prefs.showBarNumbers)
+    if (typeof prefs.tabletScreen === 'boolean') store.setTabletScreen(prefs.tabletScreen)
     if (typeof prefs.noteEditorEnabled === 'boolean') store.setNoteEditorEnabled(prefs.noteEditorEnabled)
     if (typeof prefs.practiceModeEnabled === 'boolean') store.setPracticeModeEnabled(prefs.practiceModeEnabled)
     if (typeof prefs.practiceSummaryEnabled === 'boolean') store.setPracticeSummaryEnabled(prefs.practiceSummaryEnabled)
@@ -1881,6 +1887,7 @@ let _prevMasterVolume: number | null = null
 let _prevAudioEngine: string | null = null
 let _prevNativeOutput: string | null = null
 let _prevShowBarNumbers: boolean | null = null
+let _prevTabletScreen: boolean | null = null
 let _prevNoteEditorEnabled:    boolean | null = null
 let _prevPracticeModeEnabled:  boolean | null = null
 let _prevPracticeSummaryEnabled: boolean | null = null
@@ -1978,6 +1985,7 @@ const _unsubPrefs = useStore.subscribe((state) => {
     _prevAudioEngine = state.audioEngine
     _prevNativeOutput = state.nativeOutput
     _prevShowBarNumbers = state.showBarNumbers
+    _prevTabletScreen = state.tabletScreen
     _prevNoteEditorEnabled = state.noteEditorEnabled
     _prevPracticeModeEnabled = state.practiceModeEnabled
     _prevPracticeSummaryEnabled = state.practiceSummaryEnabled
@@ -2078,6 +2086,7 @@ const _unsubPrefs = useStore.subscribe((state) => {
     state.audioEngine !== _prevAudioEngine ||
     state.nativeOutput !== _prevNativeOutput ||
     state.showBarNumbers !== _prevShowBarNumbers ||
+    state.tabletScreen !== _prevTabletScreen ||
     state.noteEditorEnabled !== _prevNoteEditorEnabled ||
     state.practiceModeEnabled !== _prevPracticeModeEnabled ||
     state.practiceSummaryEnabled !== _prevPracticeSummaryEnabled ||
@@ -2170,6 +2179,7 @@ const _unsubPrefs = useStore.subscribe((state) => {
     _prevAudioEngine = state.audioEngine
     _prevNativeOutput = state.nativeOutput
     _prevShowBarNumbers = state.showBarNumbers
+    _prevTabletScreen = state.tabletScreen
     _prevNoteEditorEnabled = state.noteEditorEnabled
     _prevPracticeModeEnabled = state.practiceModeEnabled
     _prevPracticeSummaryEnabled = state.practiceSummaryEnabled
@@ -2268,6 +2278,7 @@ const _unsubPrefs = useStore.subscribe((state) => {
       audioEngine: state.audioEngine,
       nativeOutput: state.nativeOutput,
       showBarNumbers: state.showBarNumbers,
+      tabletScreen: state.tabletScreen,
       noteEditorEnabled: state.noteEditorEnabled,
       practiceModeEnabled: state.practiceModeEnabled,
       practiceSummaryEnabled: state.practiceSummaryEnabled,

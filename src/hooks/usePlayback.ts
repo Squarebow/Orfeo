@@ -2,6 +2,8 @@ import { useEffect, useRef, useCallback } from 'react'
 import { useStore } from '../store'
 import { startCountIn } from '../utils/countInRunner'
 import { gmJumped } from './useAudioEngine'
+// the screen's refresh, with a backup tick while a tablet or phone follows (remote/)
+import { nextFrame, cancelFrame } from '../utils/frameClock'
 
 export function usePlayback() {
   const rafRef = useRef<number | null>(null)
@@ -15,7 +17,7 @@ export function usePlayback() {
   const ratioRef = useRef(1)
 
   const stopRaf = useCallback(() => {
-    if (rafRef.current) cancelAnimationFrame(rafRef.current)
+    if (rafRef.current) cancelFrame(rafRef.current)
     rafRef.current = null
     isRunningRef.current = false
   }, [])
@@ -52,7 +54,7 @@ export function usePlayback() {
               fallbackStartTimeRef.current = loopStart
               useStore.setState({ currentTime: loopStart })
               gmJumped()   // the key lights start over with the music
-              rafRef.current = requestAnimationFrame(tick)
+              rafRef.current = nextFrame(tick)
               return
             }
 
@@ -64,14 +66,14 @@ export function usePlayback() {
                 fallbackStartTimeRef.current = 0
                 useStore.setState({ currentTime: 0 })
                 gmJumped()   // the key lights start over with the music
-                rafRef.current = requestAnimationFrame(tick)
+                rafRef.current = nextFrame(tick)
                 return
               }
               useStore.setState({ currentTime: duration, playbackState: 'stopped', songEndedAt: Date.now() }) // played to its end (the queue listens)
               stopRaf(); return
             }
             useStore.setState({ currentTime: secs })
-            rafRef.current = requestAnimationFrame(tick)
+            rafRef.current = nextFrame(tick)
             return
           }
         } catch {}
@@ -103,10 +105,10 @@ export function usePlayback() {
         stopRaf(); return
       }
       useStore.setState({ currentTime: newTime })
-      rafRef.current = requestAnimationFrame(tick)
+      rafRef.current = nextFrame(tick)
     }
 
-    rafRef.current = requestAnimationFrame(tick)
+    rafRef.current = nextFrame(tick)
   }, [stopRaf])
 
   const play = useCallback(async () => {

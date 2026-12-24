@@ -1,6 +1,7 @@
 import { useMemo, useState, useEffect, useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'react'
 import { useStore } from '../../store'
-import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react'
+import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, QrCode } from 'lucide-react'
+import { openRemotePopup } from '../../remote/RemotePopup'
 import { stepEvents } from '../../utils/stepThrough'
 import { t } from '../../utils/i18n'
 import Tooltip from '../Tooltip'
@@ -204,6 +205,10 @@ export default function KeyboardControls() {
       {/* ── Note counter ───────────────────────────────────────────────────── */}
       {!presentationMode && !portableNow && <NoteCounter />}
 
+      {/* ── Second screen (Settings › Practice): the code to scan. Its place is
+          kept while the setting is off, so turning it on moves nothing ── */}
+      <TabletCodeButton />
+
       {/* ── Presentation Mode toggle — replaces Docked/NoteCounter in PM footer ─ */}
       <Tooltip
         title={presentationMode ? t`Exit Presentation Mode` : t`Presentation Mode`}
@@ -349,5 +354,23 @@ function StepArrow({ dir, enabled }: { dir: 1 | -1; enabled: boolean }) {
         <Icon size={14} strokeWidth={1.8} />
       </button>
     </Tooltip>
+  )
+}
+
+// ── Second screen: opens the code to scan (remote/RemotePopup.tsx) ─────────
+function TabletCodeButton() {
+  const on = useStore((s) => s.tabletScreen)
+  const presentationMode = useStore((s) => s.presentationMode)
+  const hidden = !on || presentationMode
+  return (
+    <span style={{ display: 'inline-flex', width: 21, visibility: hidden ? 'hidden' : 'visible' }} aria-hidden={hidden}>
+      <Tooltip title={t`Second screen`} description={t`Show the code to scan, reconnect, or see what's connected.`}>
+        <button onClick={() => openRemotePopup()} disabled={hidden} tabIndex={hidden ? -1 : 0} aria-label={t`Second screen`}
+          style={{ display: 'flex', alignItems: 'center', background: 'transparent', border: 'none', cursor: 'pointer', color: 'var(--text-amber)', padding: '2px 4px', borderRadius: 4, opacity: 0.65, position: 'relative', zIndex: 3 }}
+          onMouseEnter={(e) => { e.currentTarget.style.opacity = '1' }} onMouseLeave={(e) => { e.currentTarget.style.opacity = '0.65' }}>
+          <QrCode size={13} strokeWidth={2} />
+        </button>
+      </Tooltip>
+    </span>
   )
 }

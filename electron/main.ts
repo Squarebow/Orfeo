@@ -36,6 +36,7 @@ import { t, applyLanguage, chooseStartup, defaultChoice } from '../src/utils/i18
 import { bootState, refresh, download, rememberReady, hasDevOverrides, devDownloadDeps, mayRemember, type DevOverrides } from './translations'
 import bundledTranslations from '../src/i18n/translations.json'
 import type { Snapshot } from '../src/i18n/readiness'
+import { registerRemoteLink } from './remoteLink'
 
 // ── Electron defaults app.getName() to package.json's "name" ("orfeo"),
 // not "productName" ("Orfeo") — that name feeds app.getPath('userData'),
@@ -749,6 +750,10 @@ ipcMain.handle('audio:soundfontPaths', (_e, extraId: string | null) => {
   return paths
 })
 app.on('before-quit', () => { try { audioHost?.kill() } catch {} })
+
+// ── Second screen (Settings › Practice): the small home-network server ──
+const remoteLink = registerRemoteLink(() => mainWin)
+app.on('before-quit', () => { void remoteLink.stop() })
 
 ipcMain.handle('soundfont:list', () => {
   const catalogEntries = Object.entries(SOUNDFONT_CATALOG).map(([id, entry]) => ({

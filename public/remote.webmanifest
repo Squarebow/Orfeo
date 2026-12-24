@@ -1,0 +1,10 @@
+{
+  "name": "Orfeo",
+  "short_name": "Orfeo",
+  "display": "fullscreen",
+  "orientation": "any",
+  "background_color": "#121212",
+  "theme_color": "#121212",
+  "start_url": "/",
+  "icons": [{ "src": "/remote-icon.png", "sizes": "310x310", "type": "image/png" }]
+}

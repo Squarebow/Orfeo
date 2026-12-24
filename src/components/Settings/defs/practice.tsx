@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { openLessonArranger, useArrangerPretend, type ArrangerPretend } from '../../../practice/arrangerHands'
-import { BookOpen, PanelLeftClose, Hand, Activity, Expand, StepForward, MessageSquareText, Minus, Music, Piano, HandMetal, Numbers, Tag } from 'lucide-react'
+import { BookOpen, PanelLeftClose, Hand, Activity, Expand, StepForward, MessageSquareText, Minus, Music, Piano, HandMetal, Numbers, Tag, TabletSmartphone, QrCode } from 'lucide-react'
+import { openRemotePopup } from '../../../remote/RemotePopup'
+import { useRemoteLink, setFakeDelay, stallFor, sentCounts } from '../../../remote/computerLink'
 import { useStore } from '../../../store'
 import { Switch, InlineIcon, OptionBtn, FingerStepper } from '../controls'
 import { useDevPractice, pluggedSim, type PianistStyle } from '../../../practice/devPlay'
@@ -270,6 +272,59 @@ export function HandReadingPanel() {
   )
 }
 
+// ── Second screen: the code, and what's connected ──
+function TabletScreenExtra() {
+  const on = useStore(s => s.tabletScreen)
+  const devices = useRemoteLink(s => s.devices)
+  if (!on) return null
+  return (
+    <div style={{ display: 'grid', gridTemplateColumns: 'auto 1fr', gap: 10, alignItems: 'center' }}>
+      <button onClick={() => openRemotePopup()} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '5px 10px', borderRadius: 'var(--radius-md)', border: '1px solid var(--border2)', background: 'transparent', color: 'var(--text-default)', fontSize: 'var(--text-xs)', cursor: 'pointer' }}>
+        <QrCode size={12} />{t`Show the code`}
+      </button>
+      <span style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)' }}>
+        {devices.length ? devices.map(d => d.label).join(', ') : t`Nothing connected yet.`}
+      </span>
+    </div>
+  )
+}
+
+// ── Dev Tools › Tablet screen: the tablet page here, and a pretend slow Wi-Fi (saves nothing) ──
+const FAKE_DELAYS = [0, 100, 300, 1000]
+export function TabletTestPanel() {
+  const on = useStore(s => s.tabletScreen)
+  const devices = useRemoteLink(s => s.devices)
+  const [delay, setDelay] = useState(0)
+  const [rates, setRates] = useState('')
+  useEffect(() => () => setFakeDelay(0), [])   // leaving the card: back to a normal Wi-Fi
+  useEffect(() => {
+    let last = { ...sentCounts }
+    const id = setInterval(() => {
+      const now = { ...sentCounts }
+      setRates(`state ${now.state - last.state}/s · clock ${now.clock - last.clock}/s · played notes ${now.hit - last.hit}/s · songs sent ${now.song}`)
+      last = now
+    }, 1000)
+    return () => clearInterval(id)
+  }, [])
+  if (!on) return <div style={{ fontSize: 11, color: 'var(--text-dim)' }}>Turn on Settings › Practice › Second screen first.</div>
+  const open = (look: 'tablet' | 'phone') => { void window.electronAPI?.remoteTestWindow?.(look) }
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}>
+      <div style={{ display: 'flex', gap: 'var(--space-1)' }}>
+        <OptionBtn active={false} onClick={() => open('tablet')}>Open as tablet</OptionBtn>
+        <OptionBtn active={false} onClick={() => open('phone')}>Open as phone</OptionBtn>
+      </div>
+      <div style={{ display: 'flex', gap: 'var(--space-1)', alignItems: 'center' }}>
+        <span style={{ fontSize: 11, color: 'var(--text-dim)' }}>Wi-Fi delay</span>
+        {FAKE_DELAYS.map(ms => <OptionBtn key={ms} active={delay === ms} onClick={() => { setDelay(ms); setFakeDelay(ms) }}>{ms ? `${ms} ms` : 'None'}</OptionBtn>)}
+        <OptionBtn active={false} onClick={() => stallFor(1000)}>Drop out 1 s</OptionBtn>
+      </div>
+      <div style={{ fontSize: 11, color: 'var(--text-dim)' }}>{`${devices.length} connected${devices.length ? ': ' + devices.map(d => d.label).join(', ') : ''}`}</div>
+      <div style={{ fontSize: 11, color: 'var(--text-dim)', fontFamily: 'var(--font-mono)' }}>{rates || 'Counting…'}</div>
+    </div>
+  )
+}
+
 export const PRACTICE_DEFS: SettingDef[] = [
   {
     // dev mode and test builds only until 2.0
@@ -333,6 +388,12 @@ export const PRACTICE_DEFS: SettingDef[] = [
   {
     id: 'practiceSummary', icon: MessageSquareText, kind: 'switch',
     Control: () => { const v = useStore(s => s.practiceSummaryEnabled); return <Switch value={v} onChange={useStore.getState().setPracticeSummaryEnabled} label={t`Session overview`} /> },
+  },
+  {
+    // Second screen (remote/): the home-network link, the code in the footer
+    id: 'tabletScreen', icon: TabletSmartphone, kind: 'switch',
+    Control: () => { const v = useStore(s => s.tabletScreen); return <Switch value={v} onChange={useStore.getState().setTabletScreen} label={t`Second screen`} /> },
+    Extra: TabletScreenExtra,
   },
   {
     id: 'stepThrough', icon: StepForward, kind: 'switch',
