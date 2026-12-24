@@ -133,6 +133,12 @@ export async function runWrittenTest(): Promise<number> {
       note('C5', 16) + back(16) + note('C3', 16, 2, 2)]), 'musicxml'))
     check(!!file!.L[0] && score.bars[0].L.some(e => e.graces?.length === 1), 'a lone grace note is written', [file!.why, score.bars[0].L])
   }
+  // under a trill many notes sound: only the trill's own are excused
+  {
+    const tr = await convertForeignFileToMidiBuffer(xml([note('C5', 16, 1, 1, '<notations><ornaments><trill-mark/></ornaments></notations>') + back(16) + note('C3', 16, 2, 2), note('C5', 16) + back(16) + note('C3', 16, 2, 2)]), 'musicxml')
+    const at = (midi: number, dur: number) => !!open(tr, ns => [...ns, { midi, time: 0.53, dur, hand: 'R' }]).file!.R[0]
+    check(!!open(tr).file!.R[0] && at(74, 0.05) && !at(79, 0.05) && !at(74, 0.8), 'a trill as written; another note added under it is seen', [at(74, 0.05), at(79, 0.05), at(74, 0.8)])
+  }
   // a tie the file never ends holds only its own note, and later ones keep their length
   {
     const { m, file } = open(await convertForeignFileToMidiBuffer(xml([

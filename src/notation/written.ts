@@ -298,21 +298,21 @@ export function matchWritten(w: WrittenScore, song: {
     const part = w.parts[best[h]], exp = staves[best[h]]
     const bad = new Map<number, string>()       // played bar → why not
     const used = new Set<Played>(), finger = new Map<string, number>()
-    const busy: { q: number; end: number }[] = []   // under a trill or turn: more notes sound than are written
+    const busy: { midi: number; q: number; end: number }[] = []   // under a trill or turn: more notes sound than are written
     for (const e of exp) {
       // its own note first (a grace note on the same key as its main note has another)
-      const p = near(byKey[h].get(e.midi + best.shift), e.q, e.loose, used) ?? near(byKey[h].get(e.midi + best.shift), e.q, e.loose)
+      const p = near(byKey[h].get(e.midi + best.shift), e.q, e.loose, used) ?? (shared(e) ? near(byKey[h].get(e.midi + best.shift), e.q, e.loose) : undefined)
       if (!p) { bad.set(e.bar, 'note missing'); continue }
       if (!e.free && !shared(e) && (p.len > e.len * 1.3 + 0.15 || p.len < e.len * 0.35)) bad.set(e.bar, 'length changed')
       used.add(p)
       if (p.note.finger) finger.set(`${e.bar}:${e.midi}:${Math.round((e.q - starts[e.bar]) * 100)}`, p.note.finger)
-      if (e.trill) busy.push({ q: e.q - 0.1, end: e.q + Math.max(e.len, 0.1) + 0.1 })
+      if (e.trill) busy.push({ midi: e.midi + best.shift, q: e.q - 0.1, end: e.q + Math.max(e.len, 0.1) + 0.1 })
     }
     let p = 0
     for (const n of hands[h]) {
       while (p + 1 < starts.length && starts[p + 1] <= n.q + 0.03) p++
       if (used.has(n)) continue
-      if (near(byKey[h].get(n.midi), n.q, 0.02) !== n || busy.some(b => n.q >= b.q && n.q <= b.end)) continue   // the same key twice at once, or part of an ornament
+      if (near(byKey[h].get(n.midi), n.q, 0.02) !== n || busy.some(b => n.q >= b.q && n.q <= b.end && Math.abs(n.midi - b.midi) <= 3 && (n.len <= 0.5 || n.midi === b.midi))) continue   // the same key twice at once, or part of an ornament
       bad.set(p, 'note added')
     }
     w.play.forEach((wi, pb) => {
