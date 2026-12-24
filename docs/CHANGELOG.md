@@ -23,6 +23,8 @@
 - **Common syncopations are written as printed music writes them.** Eighth, quarter, eighth is three notes instead of a quarter split into two tied eighths, a dotted half can start on beat 1, and in 3/4 a half note on beat 2; the middle of a 4/4 bar always stays visible, and rests always show the beats. Settings › Score › *Syncopation* › *Show every beat* ties every note over each beat instead, easier for counting.
 - **The score writes fast notes.** Thirty-seconds, sixty-fourths and fast triplets are now written as such; until now the shortest note was a sixteenth. Triplets also work in 2/2.
 - **Fewer little rests.** A short, detached note is written at its full value instead of half of it and a rest.
+- **Rolled chords are written as one chord**, not as a string of tiny tied notes.
+- **Quick slides are grace notes.** A short note sliding into the next key is written small before it, instead of inside the chord.
 - **More held notes get their own stems:** a long note over moving ones, a chord held under the next note, not only a bass note under several.
 - **Better sharps and flats around passing notes.** A note a half step away and back again is written the way printed music does (D, C♯, E), and E♯ or B♯ is used where it leads up to the next note.
 - **Clef changes where a hand moves.** When the left hand plays high (or the right hand low) for two bars or more, the score changes the clef just before that bar, as printed piano music does, instead of changing it for a whole line. One high bar keeps its clef. Turn it off in Settings › Score › *Clef changes*.

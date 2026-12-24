@@ -58,6 +58,28 @@ export function runScoreTest(): number {
     const tune = one([N(76, 0, 2), N(60, 0.5, 0.5), N(64, 1, 0.5), N(60, 1.5, 0.5)]).bars[0]
     check(show(tune.R) === '76:48' && !!tune.R2, 'a tune note held on top, the others moving under it', [show(tune.R), show(tune.R2)])
   }
+  {
+    const s = one([N(76, 0, 2), N(60, 0, 0.5), N(64, 0.5, 0.5), N(60, 1, 0.5), N(64, 1.5, 0.5)]).bars[0]
+    check(show(s.R) === '76:48' && show(s.R2) === '60:12 64:12 60:12 64:12', 'an accompaniment starting with the held tune note', [show(s.R), show(s.R2)])
+    check(!one([N(60, 0, 2), N(60, 0, 0.25), N(67, 0, 2), N(55, 1, 0.5)]).bars[0].R2?.some(e => e.keys?.includes(60)), 'a note doubled in the file is written once')
+    check(show(one([N(60, 0, 0.125), N(62, 0.125, 0.375), N(64, 0.5, 0.5)]).bars[0].R).startsWith('60:3 62:9 64:12'), 'sixteenth, dotted eighth: one note, no tie')
+  }
+  // ── a slide from the next key is a grace note ──
+  {
+    const e = one([N(63, 0.92, 0.08), N(64, 1, 0.5), N(67, 1, 0.5)], { grid: 2 }).bars[0].R.find(e => e.keys)
+    check(e?.keys?.join() === '64,67' && e.graces?.length === 1 && e.graces[0].names?.join() === 'd#/4', 'D♯ into E: a grace note before the chord', e)
+    check(!one([N(63, 0, 0.25), N(64, 0.25, 0.25)]).bars[0].R[0].graces, 'two ordinary sixteenths are not')
+  }
+  // ── a rolled chord is one chord ──
+  {
+    const roll = one([N(48, 0, 2, 'L'), N(55, 0.06, 1.9, 'L'), N(60, 0.12, 1.85, 'L'), N(64, 0.18, 1.8), N(67, 0.24, 1.75), N(72, 0.3, 1.7)]).bars[0]
+    check(show(roll.L) === '48+55+60:48' && show(roll.R) === '64+67+72:48', 'rolled through both hands: one chord in each, on the beat', [show(roll.L), show(roll.R)])
+    const before = one([N(60, 0.88, 1.1), N(64, 0.94, 1.05), N(67, 1, 1)]).bars[0].R
+    check(show(before) === 'r:24 60+64+67:24', 'rolled into the beat: on the beat', show(before))
+    const tune = one([N(84, 0, 2), N(60, 0, 2), N(64, 0.0625, 1.9), N(67, 0.125, 1.85)]).bars[0].R
+    check(show(tune) === '60+64+67+84:48', 'rolled under a tune note', show(tune))
+    check(one([N(60, 0, 0.06), N(62, 0.0625, 0.06), N(64, 0.125, 0.06), N(65, 0.1875, 0.06), N(67, 0.25, 0.25)]).bars[0].R.filter(e => e.keys).length === 5, 'a fast run is not a roll')
+  }
   // ── fast notes (a beat is half a second) ──
   {
     const run = (n: number, len: number) => Array.from({ length: n }, (_, i) => N(60 + i, i * len, len))

@@ -191,6 +191,7 @@ function fits(v: number, pos: number, barUnits: number, compound: boolean, commo
   const inside = (size: number) => Math.floor(pos / size) === Math.floor((pos + v - 0.01) / size)
   if (v === 1) return pos % 0.5 === 0 && inside(2)
   if (v === 2) return pos % 1 === 0 && inside(4)
+  if (v === 3) return pos % 1 === 0 && inside(4)     // sixteenth–dotted eighth
   if (v === 4 || v === 6) return pos % 2 === 0 && inside(group)
   if (v === 8) return pos % 4 === 0 && inside(group)
   if (v === 12) return pos === 0 && barUnits === 16
@@ -230,8 +231,42 @@ export function spell(midi: number, fifths: number): string {
 }
 
 // ── The score ────────────────────────────────────────────────────────────────
-interface Q { s: number; e: number; midi: number; finger?: number }
+interface Q { s: number; e: number; midi: number; finger?: number; graces?: ScoreNote[] }
 type VoiceKey = 'R' | 'L' | 'R2' | 'L2'
+
+/** A rolled chord (its notes one after another, up or down, all held on) starts
+ *  together on the score: on the first note or the last, whichever is on the beat */
+export function rollsTogether(notes: ScoreNote[], beatTimes: number[], den = 4): ScoreNote[] {
+  const out = new Map<ScoreNote, number>()
+  const tick = (t: number) => beatAt(beatTimes, t) * TPW / den
+  const off = (t: number) => { const u = tick(t) / 6; return Math.abs(u - Math.round(u)) }
+  const scan = (list: ScoreNote[], least: number) => {
+    // the notes struck together, in order (a tune note may sound with the first of the roll)
+    const steps: ScoreNote[][] = []
+    for (const n of list.filter(n => !out.has(n)).sort((a, b) => a.time - b.time)) {
+      const now = steps[steps.length - 1]
+      if (now && n.time - now[0].time < 0.012) now.push(n); else steps.push([n])
+    }
+    const low = steps.map(g => Math.min(...g.map(n => n.midi))), high = steps.map(g => Math.max(...g.map(n => n.midi)))
+    const near = (j: number) => { const a = steps[j][0].time, b = steps[j + 1]?.[0].time ?? Infinity; return b - a <= 0.13 && tick(b) - tick(a) <= 1.8 }
+    for (let i = 0; i < steps.length;) {
+      let up = i, down = i
+      while (near(up) && low[up + 1] > low[up]) up++
+      while (near(down) && high[down + 1] < high[down]) down++
+      const j = Math.max(up, down), roll = steps.slice(i, j + 1).flat(), first = steps[i][0].time, last = steps[j][0].time
+      const count = j - i + 1
+      const held = Math.max(0.12, (last - first) * 0.5)
+      if (count >= least && roll.every(n => n.time + n.dur - last >= held && (count > 2 || tick(n.time + n.dur) - tick(last) >= 5.5))) {
+        const to = off(last) < off(first) - 0.1 ? last : first
+        for (const n of roll) out.set(n, to)
+        i = j + 1
+      } else i++
+    }
+  }
+  scan(notes, 3)                               // through both hands, then in each
+  for (const h of ['R', 'L']) scan(notes.filter(n => n.hand === h), 2)
+  return out.size ? notes.map(n => { const t = out.get(n); return t === undefined ? n : { ...n, time: t, dur: n.time + n.dur - t } }) : notes
+}
 
 export function buildScore(inp: ScoreInput): Score {
   const grid = inp.grid ?? 1
@@ -248,7 +283,7 @@ export function buildScore(inp: ScoreInput): Score {
     bars[0].pickup = true
     bars[0].shown = { num: bars[1].num, den: bars[1].den }
   }
-  const notes = inp.notes
+  const notes = rollsTogether(inp.notes, inp.beatTimes, inp.timeSigs[0]?.den ?? 4)
   const swing = inp.swing !== false && isSwung(notes, beats)
   if (!bars.length) return { bars, keyFifths: inp.keyFifths, grid, swing }
 
@@ -322,10 +357,30 @@ export function buildScore(inp: ScoreInput): Score {
       return offsets[bi] + Math.max(0, Math.round(inBar / g) * g)
     }
     const minLen = 3 * grid
-    const qs: Q[] = mine.map(n => {
+    const placed: Q[] = mine.map(n => {
       const s = Math.min(place(n.time), total - minLen)
       return { s, e: Math.max(s + (tripletBeats.has(beatKey(s)) ? 4 : fineAt(s) ?? minLen), Math.min(place(n.time + n.dur), total)), midi: n.midi, finger: n.finger }
     })
+
+    // a quick slide from the key next door (D♯ into E) that would land on its main
+    // note's place is a grace note before it, not one more note in the chord
+    const slides = new Set<Q>()
+    const order = mine.map((n, i) => ({ n, q: placed[i] })).sort((a, b) => a.n.time - b.n.time)
+    for (let i = order.length - 1; i >= 0; i--) {
+      const { n, q } = order[i]
+      for (let j = i + 1; j < order.length && order[j].n.time - n.time <= 0.16; j++) {
+        const { n: m, q: to } = order[j], step = Math.abs(m.midi - n.midi)
+        if (slides.has(to) || to.s !== q.s || step < 1 || step > 2 || m.time - n.time < 0.02 || n.time + n.dur > m.time + 0.06 || m.dur < n.dur * 2) continue
+        to.graces = [n, ...(to.graces ?? [])]
+        slides.add(q)
+        break
+      }
+    }
+
+    // a key struck twice at once (doubled in the file) is one note, the longer one
+    const longest = new Map<string, Q>()
+    for (const q of placed) if (!slides.has(q)) { const k = `${q.s}:${q.midi}`, o = longest.get(k); if (!o || q.e > o.e) longest.set(k, { ...q, finger: q.finger ?? o?.finger, graces: q.graces ?? o?.graces }) }
+    const qs = [...longest.values()]
 
     // the second voice: notes moving above a held note, or under a tune note held on
     // top. They must really sound together, not just overlap a little in legato
@@ -335,7 +390,12 @@ export function buildScore(inp: ScoreInput): Score {
       const inside = qs.filter(o => o !== q && o.s > q.s && o.s < q.e)
       if (!inside.length || !inside.every(o => Math.min(o.e, q.e) - o.s >= Math.min(6, o.e - o.s))) continue
       if (inside.every(o => o.midi > q.midi)) lower.add(q)
-      else if (inside.every(o => o.midi < q.midi) && !lower.has(q)) for (const o of inside) lower.add(o)
+      else if (inside.every(o => o.midi < q.midi) && !lower.has(q)) {
+        for (const o of inside) lower.add(o)
+        // what is struck with the tune note and let go before the others move goes with them
+        const first = Math.min(...inside.map(o => o.s))
+        for (const o of qs) if (o.s === q.s && o.midi < q.midi && o.e < q.e && o.e <= first + 1) lower.add(o)
+      }
     }
     const upper = qs.filter(q => !lower.has(q))
 
@@ -343,6 +403,8 @@ export function buildScore(inp: ScoreInput): Score {
       const chords = new Map<number, { keys: Set<number>; end: number }>()
       const fingerAt = new Map<string, number>()   // start:key → finger
       for (const q of voice) { const c = chords.get(q.s) ?? { keys: new Set<number>(), end: q.s }; c.keys.add(q.midi); c.end = Math.max(c.end, q.e); chords.set(q.s, c); if (q.finger) fingerAt.set(`${q.s}:${q.midi}`, q.finger) }
+      const slidesAt = new Map<number, ScoreNote[]>()
+      for (const q of voice) if (q.graces) slidesAt.set(q.s, [...(slidesAt.get(q.s) ?? []), ...q.graces].sort((a, b) => a.time - b.time))
       const starts = [...chords.keys()].sort((a, b) => a - b)
       const spans: { s: number; e: number; keys: number[] | null }[] = []
       let at = 0
@@ -397,6 +459,11 @@ export function buildScore(inp: ScoreInput): Score {
             const last = j === parts.length - 1 && upto === sp.e
             const ev: ScoreEvent = { pos: p, len, keys: sp.keys, tie: !!sp.keys && !last, time: tickTime(offsets[bi] + p) }
             if (sp.keys && u === sp.s && j === 0) { const f = sp.keys.map(k => fingerAt.get(`${sp.s}:${k}`)); if (f.some(Boolean)) ev.fingers = f }
+            if (sp.keys && u === sp.s && j === 0 && slidesAt.has(sp.s)) {
+              const groups: ScoreNote[][] = []
+              for (const n of slidesAt.get(sp.s)!) { const g = groups[groups.length - 1]; if (g && n.time - g[0].time < 0.02) g.push(n); else groups.push([n]) }
+              ev.graces = groups.map(g => ({ keys: [...new Set(g.map(n => n.midi))].sort((a, b) => a - b), value: groups.length > 1 ? '16' : '8', slash: true }))
+            }
             if (trip !== undefined) ev.triplet = trip
             if (!sp.keys && ghostRests) ev.ghost = true
             bar[key]!.push(ev)
@@ -445,6 +512,7 @@ export function buildScore(inp: ScoreInput): Score {
       while (j < evs.length && evs[j - 1].tie && evs[j].keys!.join() === evs[j - 1].keys!.join()) j++
       const chord = chordAt(ev.time)
       const f = keyAt.get(ev), here = f === undefined || f === inp.keyFifths ? ctx : { ...ctx, fifths: f, tonic: ((f * 7 + (ctx.minor ? 9 : 0)) % 12 + 12) % 12 }
+      for (const g of ev.graces ?? []) g.names ??= g.keys.map(k => vexKey(spellNote(k, here, { next: ev.keys! })))
       ev.names = ev.keys!.map(k => vexKey(spellNote(k, here, { chord, next: evs[j]?.keys ?? undefined, prev: prev?.keys ?? undefined })))
     })
   }

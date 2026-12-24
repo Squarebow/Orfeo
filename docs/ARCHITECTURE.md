@@ -878,8 +878,10 @@ places, looped one by one on the main piano roll), listening through
   second voice, and *As written* / *Simplified* quantising. Pure and tested.
   Every half beat gets the coarsest grid its notes sit on (sixteenths, sixteenth
   triplets, thirty-seconds, sixty-fourths), strictly, so grace notes and
-  hand-played notes don't turn into fast ones. The rules were measured against
-  printed piano sonatas.
+  hand-played notes don't turn into fast ones. Rolled chords start together
+  (`rollsTogether`), and a quick slide from the next key is a grace note. The
+  rules were measured against printed piano sonatas and pop, rock, jazz and film
+  scores.
 - **Imported scores** (`src/notation/written.ts`): opening MusicXML, Guitar Pro
   or Capella keeps the file's own notation (names, values, voices, clefs, keys,
   grace notes, articulations, and slurs, dynamics, fingering and pedal for later)
