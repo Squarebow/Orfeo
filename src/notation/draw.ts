@@ -1,5 +1,6 @@
-import { Renderer, Stave, StaveNote, GhostNote, Voice, Formatter, Accidental, StaveConnector, Beam, StaveTie, Dot, Tuplet, PedalMarking, Stem, Annotation, type Note } from 'vexflow/bravura'
+import { Renderer, Stave, StaveNote, GhostNote, Voice, Formatter, Accidental, StaveConnector, Beam, StaveTie, Dot, Tuplet, PedalMarking, Stem, Annotation, Articulation, GraceNote, GraceNoteGroup, type Note } from 'vexflow/bravura'
 import type { Score, ScoreBar, ScoreEvent } from './score'
+import { keyAlters } from './spelling'
 import { keySpecOf, spell, shownTime, SUGGESTED_FINGER } from './score'
 
 // ── Drawing one line of the score (practice stage 8) ─────────────────────────
@@ -21,6 +22,9 @@ export interface PageLayout { upperTop: number; lowerTop: number; height: number
 // 48ths of a whole note → [VexFlow duration, dots]; in a triplet the written value
 const DUR: Record<number, [string, number]> = { 48: ['w', 0], 36: ['h', 1], 24: ['h', 0], 18: ['q', 1], 12: ['q', 0], 9: ['8', 1], 6: ['8', 0], 3: ['16', 0] }
 const TRIPLET_DUR: Record<number, string> = { 8: 'q', 4: '8' }
+// what the file marks on a note (written.ts) → VexFlow's sign
+const SIGN: Record<string, string> = { staccato: 'a.', tenuto: 'a-', accent: 'a>', strongAccent: 'a^', fermata: 'a@a' }
+const voicesOf = (b: ScoreBar, hand: 'L' | 'R') => hand === 'R' ? [b.R, b.R2, b.R3] : [b.L, b.L2, b.L3]
 const STAFF = 40            // a staff's height: four spaces of 10
 const STEP = 5              // one note step (line to space)
 const ABOVE_STAFF = 40      // VexFlow puts a staff's top line this far below the y it's given
@@ -33,7 +37,7 @@ function clefFor(bars: ScoreBar[], hand: 'L' | 'R'): 'treble' | 'bass' {
   if (hand === 'R') return mid < 55 ? 'bass' : 'treble'
   return mid > 64 ? 'treble' : 'bass'
 }
-const keysOf = (bars: ScoreBar[], hand: 'L' | 'R') => bars.flatMap(b => [...b[hand], ...(b[hand === 'R' ? 'R2' : 'L2'] ?? [])].flatMap(e => e.keys ?? []))
+const keysOf = (bars: ScoreBar[], hand: 'L' | 'R') => bars.flatMap(b => voicesOf(b, hand).flatMap(v => v ?? []).flatMap(e => e.keys ?? []))
 
 // a note's step on the staff (C4 = 35), and each clef's top and bottom lines
 const dia = (m: number) => Math.floor(m / 12) * 7 + [0, 0, 1, 1, 2, 3, 3, 4, 4, 5, 5, 6][m % 12]
@@ -57,7 +61,7 @@ function reach(bars: ScoreBar[], hand: 'L' | 'R', line: ScoreBar[], finger: numb
   for (const bar of bars) {
     const l = LINES[bar.clef?.[hand] ?? lineClef]
     const second = bar[hand === 'R' ? 'R2' : 'L2']
-    for (const [events, voice] of [[bar[hand], 1], [second ?? [], 2]] as const) for (const ev of events) {
+    for (const [events, voice] of [[bar[hand], 1], [second ?? [], 2], [(hand === 'R' ? bar.R3 : bar.L3) ?? [], 1]] as const) for (const ev of events) {
       if (!ev.keys) continue
       // steps from the staff's middle line, up is +
       const steps = ev.keys.map(k => (dia(k) - (l.top + l.bottom) / 2) * STEP)
@@ -71,6 +75,9 @@ function reach(bars: ScoreBar[], hand: 'L' | 'R', line: ScoreBar[], finger: numb
       const n = finger && ev.fingers?.some(Boolean) ? 1 : 0
       if (n && hand === 'R') a = Math.max(a, 8) + n * finger + 12   // a little air under the first number
       if (n && hand === 'L') b = Math.max(b, 8) + n * finger + 8
+      // signs the file puts on it: on the head's side, a fermata always above
+      if (ev.marks?.length) { const k = ev.marks.length * 11; if (stemUp && !beamed) b = Math.max(b, 0) + k; else a = Math.max(a, 0) + k; if (ev.marks.includes('fermata')) a = Math.max(a, 0) + 18 }
+      if (ev.graces) { const g = ev.graces.flatMap(x => x.keys).map(x => (dia(x) - (l.top + l.bottom) / 2) * STEP); a = Math.max(a, Math.max(...g) + 26 - STAFF / 2); b = Math.max(b, -Math.min(...g) + 5 - STAFF / 2) }
       if (ev.triplet !== undefined) { if (stemUp) a = Math.max(a, 0) + 14; else b = Math.max(b, 0) + 14 }
       above = Math.max(above, a); below = Math.max(below, b)
     }
@@ -127,20 +134,28 @@ export function fitPage(score: Score, lines: [number, number][], opts: Omit<Page
   return { ...page, scale: Math.min(scale, height / page.height) }
 }
 
-interface Made { hand: 'L' | 'R'; voice: 1 | 2; ev: ScoreEvent; note: Note }
+interface Made { hand: 'L' | 'R'; voice: 1 | 2 | 3; ev: ScoreEvent; note: Note }
 
 /** A tie joins only the notes both chords have (a note let go or added in
  *  between isn't tied) */
 function tie(ties: StaveTie[], a: { ev: ScoreEvent; note: Note }, b: { ev: ScoreEvent; note: Note }) {
   const ak = a.ev.keys ?? [], bk = b.ev.keys ?? []
   const first: number[] = [], lastIdx: number[] = []
-  ak.forEach((k, i) => { const j = bk.indexOf(k); if (j >= 0) { first.push(i); lastIdx.push(j) } })
+  ak.forEach((k, i) => { if (a.ev.tied && !a.ev.tied.includes(k)) return; const j = bk.indexOf(k); if (j >= 0) { first.push(i); lastIdx.push(j) } })
   if (first.length) ties.push(new StaveTie({ firstNote: a.note, lastNote: b.note, firstIndexes: first, lastIndexes: lastIdx }))
+}
+
+/** The sign a named note needs in this key ("f#/4" in C: #), or none */
+function signFor(name: string, fifths: number): string | null {
+  const head = name.split('/')[0], letter = 'cdefgab'.indexOf(head[0]), acc = head.slice(1)
+  const alter = acc.startsWith('#') ? acc.length : -acc.length
+  return alter === keyAlters(fifths)[letter] ? null : acc || 'n'
 }
 
 export function drawSystem(el: HTMLDivElement, bars: ScoreBar[], opts: {
   width: number; fifths: number; showTime: (bar: ScoreBar, i: number) => boolean
-  tieIn: { R: boolean; L: boolean }; pedalIn: boolean; page: PageLayout
+  tieIn: { R: number[]; L: number[] };   // the keys tied over from the line before
+  pedalIn: boolean; page: PageLayout
   chords: 'off' | 'main' | 'all'; pedal: boolean; fingering?: boolean
   barNumbers?: 'line' | 'every' | 'off'   // above the treble staff: at the start of each line (not bar 1), every bar, or none
   ink: string; dim: string; chordInk: string; font: string
@@ -152,7 +167,6 @@ export function drawSystem(el: HTMLDivElement, bars: ScoreBar[], opts: {
   renderer.resize(opts.width, page.height)
   const ctx = renderer.getContext()
   ctx.setFillStyle(opts.ink); ctx.setStrokeStyle(opts.ink)
-  const keySpec = keySpecOf(opts.fifths)
   const lineClefs = { R: clefFor(bars, 'R'), L: clefFor(bars, 'L') }
   // each bar's clef (score.ts clefPlan); a change inside the line is drawn small, before the bar line
   const clefOf = (i: number, h: 'R' | 'L') => bars[i].clef?.[h] ?? lineClefs[h]
@@ -162,13 +176,17 @@ export function drawSystem(el: HTMLDivElement, bars: ScoreBar[], opts: {
   const hands = ['R', 'L'] as const
 
   // the first bar carries the clef and key: allow for it, then share out the rest
-  const startExtra = 58 + Math.abs(opts.fifths) * 10
+  const fifthsAt = (i: number) => bars[i].fifths ?? opts.fifths
+  const keyChange = (i: number) => i > 0 && i < bars.length && fifthsAt(i) !== fifthsAt(i - 1)
+  const startExtra = 58 + Math.abs(fifthsAt(0)) * 10
   const timeExtra = (i: number) => (opts.showTime(bars[i], i) ? 26 : 0) + (clefChange(i + 1, 'R') || clefChange(i + 1, 'L') ? 24 : 0)
-  const weights = bars.map(b => Math.max(1, b.R.length, b.L.length, b.R2?.length ?? 0, b.L2?.length ?? 0) ** 0.6 + 1.2)
+    + (keyChange(i) ? 14 + (Math.abs(fifthsAt(i)) || Math.abs(fifthsAt(i - 1))) * 10 : 0)
+  const graceRoom = (b: ScoreBar) => Math.max(...(['R', 'L'] as const).map(h => (b[h] ?? []).reduce((a, e) => a + (e.graces?.length ?? 0), 0))) * 0.25
+  const weights = bars.map(b => Math.max(1, b.R.length, b.L.length, b.R2?.length ?? 0, b.L2?.length ?? 0, b.R3?.length ?? 0, b.L3?.length ?? 0) ** 0.6 + 1.2 + graceRoom(b))
   const fixed = startExtra + bars.reduce((a, _, i) => a + timeExtra(i), 0)
   const per = (usable - fixed) / weights.reduce((a, b) => a + b, 0)
   const layout: SystemLayout = { height: page.height, bars: [], notes: [] }
-  const last: Record<'R' | 'L', { note: Note; ev: ScoreEvent } | null> = { R: null, L: null }
+  const last: Record<'R' | 'L', { note: Note; ev: ScoreEvent }[]> = { R: [], L: [] }   // each voice's last note, for ties over the bar line
   const allLow: { ev: ScoreEvent; note: Note }[] = []   // the left hand's first voice, for the pedal
   const chordSpots: { x: number; name: string; weight: number }[] = []
 
@@ -177,38 +195,64 @@ export function drawSystem(el: HTMLDivElement, bars: ScoreBar[], opts: {
     const w = weights[i] * per + (i === 0 ? startExtra : 0) + timeExtra(i)
     const staves = { R: new Stave(x, page.upperTop - ABOVE_STAFF, w), L: new Stave(x, page.lowerTop - ABOVE_STAFF, w) }
     for (const h of hands) {
-      if (i === 0) staves[h].addClef(clefOf(0, h)).addKeySignature(keySpec)
+      if (i === 0) staves[h].addClef(clefOf(0, h)).addKeySignature(keySpecOf(fifthsAt(0)))
+      else if (keyChange(i)) staves[h].addKeySignature(keySpecOf(fifthsAt(i)), keySpecOf(fifthsAt(i - 1)))
       // a change inside the line goes at the end of the bar before, as printed music has it
       if (clefChange(i + 1, h)) staves[h].addEndClef(clefOf(i + 1, h), 'small')
       if (opts.showTime(bar, i)) { const ts = shownTime(bar); staves[h].addTimeSignature(`${ts.num}/${ts.den}`) }
     }
     // the bar number, small, above the start of the bar
     const numbered = opts.barNumbers === 'every' ? bar.n > 1 : (opts.barNumbers ?? 'line') === 'line' ? i === 0 && bar.n > 1 : false
-    if (numbered) staves.R.setMeasure(bar.n).setFont(opts.font, Math.min(14, Math.max(8, 6.5 / (opts.textScale ?? 1))), 'normal', 'italic')
     const startX = Math.max(...hands.map(h => staves[h].getNoteStartX()))
     for (const h of hands) { staves[h].setNoteStartX(startX); staves[h].setContext(ctx).draw() }
+    if (numbered) {   // by hand: the library's own bar number throws a clef change in the same bar off its place
+      ctx.save()
+      ctx.setFont(opts.font, Math.min(14, Math.max(8, 6.5 / (opts.textScale ?? 1))), 'normal', 'italic')
+      const n = String(bar.n)
+      ctx.fillText(n, x - ctx.measureText(n).width / 2, staves.R.getYForTopText(0) + 3)
+      ctx.restore()
+    }
     if (i === 0) {
       new StaveConnector(staves.R, staves.L).setType('brace').setContext(ctx).draw()
       new StaveConnector(staves.R, staves.L).setType('singleLeft').setContext(ctx).draw()
     }
     new StaveConnector(staves.R, staves.L).setType('singleRight').setContext(ctx).draw()
 
-    const voices: Voice[] = [], beams: Beam[] = [], ties: StaveTie[] = [], tuplets: Tuplet[] = []
+    const voices: Voice[] = [], beams: Beam[] = [], ties: StaveTie[] = [], tuplets: { t: Tuplet; notes: Note[]; own: boolean }[] = []
     const made: Made[] = []
     const byStave: Record<'R' | 'L', Voice[]> = { R: [], L: [] }
     for (const hand of hands) {
       const clef = clefOf(i, hand)
       const second = bar[hand === 'R' ? 'R2' : 'L2']
-      const layers: [ScoreEvent[], 1 | 2][] = second ? [[bar[hand], 1], [second, 2]] : [[bar[hand], 1]]
+      const third = hand === 'R' ? bar.R3 : bar.L3
+      const layers: [ScoreEvent[], 1 | 2 | 3][] = second ? [[bar[hand], 1], [second, 2]] : [[bar[hand], 1]]
+      if (third) layers.push([third, 3])
+      const ending: { note: Note; ev: ScoreEvent }[] = []
       for (const [events, v] of layers) {
-        const stem = second ? (v === 1 ? Stem.UP : Stem.DOWN) : undefined
+        const stem = second ? (v === 2 ? Stem.DOWN : Stem.UP) : undefined
+        const signs: { sign: Articulation; note: StaveNote }[] = []
         const notes: Note[] = events.map(ev => {
-          const [d, dots] = ev.triplet !== undefined ? [TRIPLET_DUR[ev.len] ?? '8', 0] : DUR[ev.len] ?? ['16', 0]
+          // nothing in the whole bar: a whole rest, whatever the time
+          const emptyBar = !ev.keys && !ev.ghost && ev.len === bar.units
+          const [d, dots] = emptyBar ? ['w', 0] as [string, number] : ev.value ? [ev.value.d, ev.value.dots] : ev.triplet !== undefined ? [TRIPLET_DUR[ev.len] ?? '8', 0] : DUR[ev.len] ?? ['16', 0]
           let note: Note
           if (ev.ghost) note = new GhostNote({ duration: d, dots })
-          else if (ev.keys) note = new StaveNote({ keys: ev.names ?? ev.keys.map(k => spell(k, opts.fifths)), duration: d, dots, clef, ...(stem !== undefined ? { stemDirection: stem } : { autoStem: true }) })
-          else note = new StaveNote({ keys: [clef === 'treble' ? (v === 2 ? 'e/4' : 'b/4') : (v === 2 ? 'f/2' : 'd/3')], duration: d + 'r', dots, clef, alignCenter: ev.len === bar.units && bar.units !== 48 })
-          if (dots && !ev.ghost) Dot.buildAndAttach([note as StaveNote], { all: true })
+          else if (ev.keys) note = new StaveNote({ keys: ev.names ?? ev.keys.map(k => spell(k, fifthsAt(i))), duration: d, dots, clef, ...(stem !== undefined ? { stemDirection: stem } : { autoStem: true }) })
+          else note = new StaveNote({ keys: [emptyBar && !second ? (clef === 'treble' ? 'd/5' : 'f/3') : clef === 'treble' ? (v === 2 ? 'e/4' : 'b/4') : (v === 2 ? 'f/2' : 'd/3')], duration: d + 'r', dots, clef, alignCenter: emptyBar && !ev.graces })
+          if (!ev.ghost) for (let k = 0; k < dots; k++) Dot.buildAndAttach([note as StaveNote], { all: true })
+          if (ev.graces && !ev.ghost) {
+            const graces = ev.graces.map(g => new GraceNote({ keys: g.names ?? g.keys.map(k => spell(k, fifthsAt(i))), duration: g.value, clef, slash: g.slash && ev.graces!.length === 1, stemDirection: v === 2 ? Stem.DOWN : Stem.UP }))
+            const group = new GraceNoteGroup(graces)
+            // the grace notes' own sharps and flats, where the key hasn't them (or the bar changed them)
+            graces.forEach((g, k) => (ev.graces![k].names ?? []).forEach((name, j) => { const sign = signFor(name, fifthsAt(i)); if (sign) g.addModifier(new Accidental(sign), j) }))
+            if (graces.length > 1) group.beamNotes()
+            ;(note as StaveNote).addModifier(group, 0)
+          }
+          if (ev.marks && ev.keys) for (const m of ev.marks) {
+            const sign = new Articulation(SIGN[m]).setPosition(3)
+            ;(note as StaveNote).addModifier(sign, 0)
+            if (m !== 'fermata') signs.push({ sign, note: note as StaveNote })
+          }
           // the fingering: above the right hand's notes, below the left's. A
           // chord's numbers stand side by side in one row, lowest key first
           // (21. 12., the user: stacked one above another they took so much room
@@ -233,38 +277,46 @@ export function drawSystem(el: HTMLDivElement, bars: ScoreBar[], opts: {
         // triplet brackets: the events sharing a number
         const groups = new Map<number, Note[]>()
         events.forEach((ev, k) => { if (ev.triplet !== undefined) groups.set(ev.triplet, [...(groups.get(ev.triplet) ?? []), notes[k]]) })
-        for (const g of groups.values()) tuplets.push(new Tuplet(g, { numNotes: 3, notesOccupied: 2, bracketed: true }))
+        for (const [id, g] of groups) {
+          const own = events.find(ev => ev.triplet === id)!.tuplet
+          tuplets.push({ t: new Tuplet(g, { numNotes: own?.n ?? 3, notesOccupied: own?.m ?? 2, bracketed: true, ratioed: false }), notes: g, own: !!own })
+        }
         const voice = new Voice({ numBeats: bar.num, beatValue: bar.den }).setMode(Voice.Mode.SOFT).addTickables(notes)
         voices.push(voice); byStave[hand].push(voice)
-        const real = notes.filter((n, k) => events[k].keys) as StaveNote[]
-        beams.push(...Beam.generateBeams(real, { groups: Beam.getDefaultBeamGroups(`${bar.num}/${bar.den}`), ...(stem !== undefined ? { stemDirection: stem, maintainStemDirections: true } : {}) }))
+        // rests and gaps too: a beam never runs over them, and each beat's notes stay together
+        beams.push(...Beam.generateBeams(notes as StaveNote[], { groups: Beam.getDefaultBeamGroups(`${bar.num}/${bar.den}`), ...(stem !== undefined ? { stemDirection: stem, maintainStemDirections: true } : {}) }))
+        // staccato, accents: on the head's side, now the beams have settled the stems (two voices: outside)
+        for (const { sign, note } of signs) sign.setPosition((stem !== undefined ? stem === Stem.UP : note.getStemDirection() === Stem.DOWN) ? 3 : 4)
         if (v === 1 && hand === 'L') events.forEach((ev, k) => { if (!ev.ghost) allLow.push({ ev, note: notes[k] }) })
 
         // ties, from the last bar (or line) and inside this one; the second voice keeps its own
         const mine = made.filter(m => m.hand === hand && m.voice === v)
         mine.forEach((m, k) => {
           const idx = (m.ev.keys ?? []).map((_, j) => j)
-          if (k === 0 && m.ev.keys && v === 1) {
-            if (last[hand]?.ev.tie) tie(ties, last[hand]!, m)
-            else if (i === 0 && opts.tieIn[hand]) ties.push(new StaveTie({ lastNote: m.note, firstIndexes: idx, lastIndexes: idx }))   // from the line before
+          if (k === 0 && m.ev.keys) {
+            for (const l of last[hand]) if (l.ev.tie) tie(ties, l, m)
+            const from = i === 0 ? idx.filter(j => opts.tieIn[hand].includes(m.ev.keys![j])) : []
+            if (from.length) ties.push(new StaveTie({ lastNote: m.note, firstIndexes: from, lastIndexes: from }))   // from the line before
           }
           const next = mine[k + 1]
           if (m.ev.tie && next?.ev.keys) tie(ties, m, next)
         })
-        if (v === 1) {
+        {
           const lastEv = mine[mine.length - 1]
-          last[hand] = lastEv?.ev.keys ? { note: lastEv.note, ev: lastEv.ev } : null
-          if (i === bars.length - 1 && lastEv?.ev.tie && lastEv.ev.keys) { const idx = lastEv.ev.keys.map((_, j) => j); ties.push(new StaveTie({ firstNote: lastEv.note, firstIndexes: idx, lastIndexes: idx })) }   // on to the next line
+          if (lastEv?.ev.keys) ending.push({ note: lastEv.note, ev: lastEv.ev })
+          if (i === bars.length - 1 && lastEv?.ev.tie && lastEv.ev.keys) { const idx = lastEv.ev.keys.map((_, j) => j).filter(j => !lastEv.ev.tied || lastEv.ev.tied.includes(lastEv.ev.keys![j])); ties.push(new StaveTie({ firstNote: lastEv.note, firstIndexes: idx, lastIndexes: idx })) }   // on to the next line
         }
       }
-      Accidental.applyAccidentals(byStave[hand], keySpec)
+      last[hand] = ending
+      Accidental.applyAccidentals(byStave[hand], keySpecOf(fifthsAt(i)))
     }
     const f = new Formatter()
     for (const h of hands) f.joinVoices(byStave[h])
     f.format(voices, Math.max(20, x + w - startX - 12))
     for (const h of hands) for (const v of byStave[h]) v.draw(ctx, staves[h])
     for (const b of beams) b.setContext(ctx).draw()
-    for (const t of tuplets) t.setContext(ctx).draw()
+    // as printed: a beamed group from the file shows only its number
+    for (const { t, notes, own } of tuplets) { if (own) t.setBracketed(notes.some(n => !n.hasBeam())); t.setContext(ctx).draw() }
     for (const t of ties) t.setContext(ctx).draw()
     // where each chord name goes: at the note (either hand) where it starts
     if (opts.chords !== 'off') for (const c of bar.chords ?? []) {

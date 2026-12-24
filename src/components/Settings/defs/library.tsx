@@ -1,3 +1,4 @@
+import { askAboutOldImport } from '../../../utils/foreignFormatImport'
 import { useState, type CSSProperties } from 'react'
 import { FolderOpen, FileMusic, MousePointerClick, MicVocal, Tags, X, ListOrdered } from 'lucide-react'
 import type { QueueEndAction } from '../../../utils/practiceQueue'
@@ -212,6 +213,9 @@ export function OpenWithTestPanel() {
       <button onClick={() => { void pick() }}
         style={{ padding: '3px 6px', borderRadius: 4, border: '1px dashed var(--border2)', background: 'transparent', color: 'var(--text-inactive)',
           fontSize: 10, fontFamily: 'var(--font-ui)', cursor: 'pointer' }}>{t`Open a song as if double-clicked…`}</button>
+      <button onClick={askAboutOldImport} title="Then open the original of a song you've imported before. Changes nothing."
+        style={{ marginLeft: 6, padding: '3px 6px', borderRadius: 4, border: '1px dashed var(--border2)', background: 'transparent', color: 'var(--text-inactive)',
+          fontSize: 10, fontFamily: 'var(--font-ui)', cursor: 'pointer' }}>Ask to update the next import</button>
     </div>
   )
 }

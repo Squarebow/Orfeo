@@ -5,6 +5,9 @@ import { t } from './i18n'
 // audio engine). Loaded lazily via dynamic import() to keep it out of the
 // startup bundle.
 
+import { extractWritten, writtenTexts, readWritten, timeForLength, attachWritten, attachedWritten, SCORE_PREFIX, type WrittenScore } from '../notation/written'
+import { detectKeyFromTracks } from './keyDetection'
+import { readMidi } from './midiBytes'
 import { useStore } from '../store';
 import { confirmDialog } from './confirmController';
 
@@ -165,7 +168,7 @@ function arrangeChannels(score: any, midiFile: any, format: ForeignFormat, at: a
 // (ORFEO_SOURCE:guitarpro …), which Orfeo's saves keep and the lesson check
 // reads: a piano part from Guitar Pro was written out on a guitar's strings.
 export const SOURCE_PREFIX = 'ORFEO_SOURCE:'
-function withNamesAndSource(smf: Uint8Array, names: string[], format: ForeignFormat): Uint8Array {
+function withNamesAndSource(smf: Uint8Array, names: string[], format: ForeignFormat, texts: string[] = []): Uint8Array {
   // one byte a character, as MIDI readers (and Orfeo's own saves) read text;
   // a no-break space is a space, anything past Latin-1 a question mark
   const latin1 = (text: string) => Array.from(text.replace(/ /g, ' '), c => (c.charCodeAt(0) <= 0xff ? c.charCodeAt(0) : 0x3f))
@@ -177,7 +180,7 @@ function withNamesAndSource(smf: Uint8Array, names: string[], format: ForeignFor
     while ((v >>= 7)) len.unshift((v & 0x7f) | 0x80)
     return [0x00, 0xff, type, ...len, ...data]   // at the chunk's start (delta 0)
   }
-  const out: number[] = Array.from(smf.subarray(0, 14))
+  const out: Uint8Array[] = [smf.subarray(0, 14)]
   let p = 14, k = 0
   while (p + 8 <= smf.length) {
     const len = ((smf[p + 4] << 24) | (smf[p + 5] << 16) | (smf[p + 6] << 8) | smf[p + 7]) >>> 0
@@ -186,15 +189,110 @@ function withNamesAndSource(smf: Uint8Array, names: string[], format: ForeignFor
     if (isTrack) {
       const name = (names[k] ?? '').trim()
       if (name) extra.push(...meta(0x03, name))
-      if (k === 0) extra.push(...meta(0x01, `${SOURCE_PREFIX}${format}`))
+      if (k === 0) for (const text of [`${SOURCE_PREFIX}${format}`, ...texts]) for (const b of meta(0x01, text)) extra.push(b)
       k++
     }
     const n = len + extra.length
-    out.push(smf[p], smf[p + 1], smf[p + 2], smf[p + 3], (n >>> 24) & 0xff, (n >>> 16) & 0xff, (n >>> 8) & 0xff, n & 0xff, ...extra)
-    for (let i = p + 8; i < p + 8 + len; i++) out.push(smf[i])
+    out.push(smf.subarray(p, p + 4), Uint8Array.of((n >>> 24) & 0xff, (n >>> 16) & 0xff, (n >>> 8) & 0xff, n & 0xff), Uint8Array.from(extra), smf.subarray(p + 8, p + 8 + len))
     p += 8 + len
   }
-  return Uint8Array.from(out)
+  const all = new Uint8Array(out.reduce((a, b) => a + b.length, 0))
+  let at = 0
+  for (const part of out) { all.set(part, at); at += part.length }
+  return all
+}
+
+// ── Bar lines and key, as written ────────────────────────────────────────
+// The import library plays an upbeat at its short length but writes the full
+// time signature over it, so every bar line after it came out late; and it
+// writes no key at all, so Orfeo guessed one. Here each played bar gets the
+// time its length needs (the score still prints the written one), and the song
+// its written key.
+function writeTimesAndKey(midiFile: any, written: WrittenScore, notes: { midi: number; duration: number; velocity: number }[], format: ForeignFormat, at: any): void {
+  for (const tr of midiFile.tracks) tr.events = tr.events.filter((e: any) => !(e instanceof at.midi.TimeSignatureEvent))
+  const track = midiFile.tracks[0]
+  if (!track) return
+  const early: any[] = []
+  let tick = 0, last = ''
+  written.play.forEach((wb, i) => {
+    const bar = written.bars[wb], sig = timeForLength(bar.n, bar.d, written.len[i])
+    if (`${sig.n}/${sig.d}` !== last) {
+      const e = new at.midi.TimeSignatureEvent(0, tick, sig.n, Math.round(Math.log2(sig.d)), 24, 8)
+      if (tick === 0) early.push(e); else track.addEvent(e)
+      last = `${sig.n}/${sig.d}`
+    }
+    tick += written.len[i]
+  })
+  const first = written.bars[written.play[0]]
+  if (first) {
+    // many files give the sharps and flats but not major or minor (the library
+    // says major): minor when the notes themselves say it's the relative minor
+    const guess = detectKeyFromTracks([{ notes }]), major = (((first.k * 7) % 12) + 12) % 12
+    // Guitar Pro says C where the key was never set: when the notes say otherwise, no key
+    if (format === 'guitarpro' && written.bars.every(b => !b.k) && (guess.isMinor ? (guess.semitone + 3) % 12 : guess.semitone) !== 0) written.noKey = 1
+    const minor = !!first.m || (guess.isMinor && (guess.semitone + 3) % 12 === major)
+    const key = new at.midi.TimeSignatureEvent(0, 0, 0, 0, 0, 0)
+    key.writeTo = (s: any) => { for (const b of [0xff, 0x59, 2, first.k & 0xff, minor ? 1 : 0]) s.writeByte(b) }
+    if (!written.noKey) early.push(key)
+  }
+  track.events.unshift(...early)
+}
+
+// ── A bar that starts with an empty voice ────────────────────────────────
+// In MusicXML a bar's voices are written one after another, with a step back
+// between them. The import library (1.9.0) ignores a step back until the bar
+// has had a note, so where the first voice is empty (skip ahead, step back,
+// how Finale saves many piano parts) the next one came in a whole bar late,
+// played and written. The importer isn't public: it's caught as it starts.
+function fixStepBack(at: any): void {
+  const base = at.importer?.ScoreImporter?.prototype
+  if (!base?.init || base._orfeoStepBack) return
+  base._orfeoStepBack = true
+  const init = base.init
+  base.init = function (this: any, ...args: unknown[]) {
+    const proto = Object.getPrototypeOf(this), back = proto?._parseBackup
+    if (typeof back === 'function' && !back.orfeo) {
+      const fixed: any = function (this: any, element: any) {
+        if (this._lastBeat) return back.call(this, element)
+        for (const c of element.childElements()) if (c.localName === 'duration') {
+          this._musicalPosition = Math.max(0, this._musicalPosition - this._musicXmlDivisionsToAlphaTabTicks(Number.parseFloat(c.innerText)))
+        }
+      }
+      fixed.orfeo = true
+      proto._parseBackup = fixed
+    }
+    return init.apply(this, args)
+  }
+}
+
+// ── Ties that lead nowhere ───────────────────────────────────────────────
+// A tie started and never ended in the file is joined to the next note on that
+// key, however many bars away, and sounds all the way there. A tie holds only
+// into the note right after it; the other one is struck on its own.
+function cutLooseTies(score: any): void {
+  const notes: any[] = score.tracks.flatMap((t: any) => t.staves.flatMap((s: any) => s.bars.flatMap((b: any) => b.voices.flatMap((v: any) => v.beats.flatMap((x: any) => x.notes)))))
+  const follows = (a: any, b: any) => Math.abs(b.beat.absoluteDisplayStart - a.beat.absoluteDisplayStart - a.beat.displayDuration) <= 480
+  for (const n of notes) if (n.tieDestination && !follows(n, n.tieDestination)) n.tieDestination = null
+  for (const n of notes) if (n.isTieDestination && n.tieOrigin && n.tieOrigin.tieDestination !== n) {
+    if (!n.tieOrigin.tieDestination && follows(n.tieOrigin, n)) n.tieOrigin.tieDestination = n
+    else { n.isTieDestination = false; n.tieOrigin = null }
+  }
+}
+
+// ── Grace notes that push the music around ───────────────────────────────
+// A song that begins with a grace note: the library starts everything later by
+// its length, so every note sounds late against its bar. Here only the first
+// notes of that hand wait. And a note whose grace notes take more than its own
+// length would end before it starts, and sound until the next one on its key.
+function keepInTime(handler: any): void {
+  const add = handler.addNote.bind(handler), late = new Set<number>()
+  let shift = 0
+  handler.addTickShift = (ticks: number) => { shift = ticks }
+  handler.addNote = (track: number, start: number, length: number, ...rest: unknown[]) => {
+    if (start < 0) { late.add(track); start += shift }
+    else if (start === 0 && late.has(track)) { start = shift; length -= shift }
+    add(track, Math.max(0, start), Math.max(60, length), ...rest)
+  }
 }
 
 // ── Convert foreign bytes → Standard MIDI File ArrayBuffer ───────────────
@@ -213,6 +311,7 @@ export async function convertForeignFileToMidiBuffer(
     (settings.core as any).engine = 'none';
   }
 
+  fixStepBack(at);
   let score: any;
   try {
     score = (at as any).importer.ScoreLoader.loadScoreFromBytes(bytes, settings);
@@ -223,6 +322,7 @@ export async function convertForeignFileToMidiBuffer(
   }
 
   splitMultiStaffKeyboardTracks(score, at);
+  cutLooseTies(score);
 
   const midiFile = new (at as any).midi.MidiFile();
   // alphaTab defaults to SMF Type 0 (one physical track, channels
@@ -238,7 +338,9 @@ export async function convertForeignFileToMidiBuffer(
   midiFile.format = (at as any).midi.MidiFileFormat.MultiTrack;
   const handler  = new (at as any).midi.AlphaSynthMidiFileHandler(midiFile);
   const gen      = new (at as any).midi.MidiFileGenerator(score, settings, handler);
+  keepInTime(handler);
   gen.generate();
+  for (const track of midiFile.tracks) for (const e of track.events) if (e.tick < 0) e.tick = 0;
 
   // ── Filter NoteBendEvent (MIDI 2.0 per-note pitch bend) before serialising ─
   // alphaTab 1.8.4 emits a NoteBendEvent per note (neutral center value) even
@@ -254,10 +356,21 @@ export async function convertForeignFileToMidiBuffer(
 
   arrangeChannels(score, midiFile, format, at);
 
+  // how the file is written, kept beside the notes (notation/written.ts); an
+  // import never fails for its notation
+  let texts: string[] = [];
+  try {
+    const played = gen.tickLookup.masterBars.map((b: any) => ({ bar: b.masterBar.index, len: b.end - b.start }));
+    const written = extractWritten(score, played);
+    const quarters = written.parts.flatMap(p => p.bars.flatMap(b => b.v.flatMap(v => v.flatMap(x => (x.n ?? []).map(n => ({ midi: n[0], duration: 4 / Math.max(1, x.d), velocity: 1 }))))));
+    writeTimesAndKey(midiFile, written, quarters, format, at);
+    texts = writtenTexts(written);
+  } catch (e) { console.warn('[import] the notation could not be kept', e); }
+
   // Serialise to Standard MIDI File bytes.
   // Confirmed in docs/RESEARCH_alphatab-import.md: correct method is toBinary().
   // toUInt8Array() does NOT exist in alphaTab 1.8.4.
-  const bytes_out: Uint8Array = withNamesAndSource((midiFile as any).toBinary(), score.tracks.map((t: any) => t.name ?? ''), format);
+  const bytes_out: Uint8Array = withNamesAndSource((midiFile as any).toBinary(), score.tracks.map((t: any) => t.name ?? ''), format, [IMPORT_PREFIX + IMPORT_VERSION, ...texts]);
 
   if (!bytes_out || bytes_out.length === 0) {
     throw new Error(
@@ -305,6 +418,58 @@ export function getCachePath(sourcePath: string, libraryFolder: string | null): 
   return `${dir}/${stem}_ORFEO_IMPORTED.mid`;
 }
 
+// ── Songs converted by an earlier Orfeo ──────────────────────────────────
+// The converted copy is reused, so a song imported before an import fix keeps
+// the old fault. Opening the original reads it again: with the same music the
+// copy only gets its notation (for this session, the file isn't touched); with
+// other notes or bar lines the player is asked. The earlier copy is never
+// thrown away. Raise IMPORT_VERSION when a fix changes what a file turns into.
+export const IMPORT_VERSION = 2
+export const IMPORT_PREFIX = 'ORFEO_IMPORT:'
+
+/** Same notes at the same places, and the same bar lines? */
+export function sameMusic(a: Uint8Array, b: Uint8Array): boolean {
+  const of = (bytes: Uint8Array) => {
+    const m = readMidi(bytes), q = (ticks: number) => Math.round(ticks / m.header.ppq * 16)
+    const notes = m.tracks.flatMap(t => t.notes.map(n => `${n.midi}:${q(n.ticks)}:${q(n.durationTicks)}`)).sort()
+    const times = m.header.timeSignatures.map(s => [q(s.ticks), s.timeSignature.join('/')] as const).filter((s, i, l) => s[1] !== l[i - 1]?.[1])
+    return JSON.stringify([notes, times])
+  }
+  return of(a) === of(b)
+}
+
+let previewOldImport = false
+/** Dev Tools: ask the question at the next opening of an imported song, and change nothing */
+export const askAboutOldImport = () => { previewOldImport = true }
+
+async function refreshOldImport(cached: string, cachePath: string, originalBase64: string, format: ForeignFormat): Promise<string> {
+  const preview = previewOldImport
+  previewOldImport = false
+  const stamp = atob(cached).match(/ORFEO_IMPORT:(\d+)/)
+  if (!preview && stamp && +stamp[1] >= IMPORT_VERSION) return cached
+  try {
+    const fresh = new Uint8Array(await convertForeignFileToMidiBuffer(base64ToBytes(originalBase64), format))
+    const api = window.electronAPI as any, name = baseName(cachePath)
+    const kept = ((await api.getPrefs?.())?.importsKept ?? {}) as Record<string, number>
+    if (preview || ((kept[cachePath] ?? 0) < IMPORT_VERSION && !sameMusic(base64ToBytes(cached), fresh))) {
+      const choice = await confirmDialog({
+        message: t`Update "${name}"?`,
+        detail: t`An earlier version of Orfeo made this MIDI copy. Orfeo now reads the original file more accurately: some notes or bar lines were in the wrong place.\n\nUpdating makes the copy again. Hands and finger numbers you set in it have to be set again. The earlier copy stays beside it, with "earlier import" in its name, and versions you edited stay as they are.`,
+        buttons: [t`Update`, t`Keep the earlier copy`],
+      })
+      if (!preview && choice === 0) {
+        const base64 = bytesToBase64(fresh)
+        if (await api.updateCachedImport(cachePath, base64)) { useStore.getState().notifyLibrarySaved(cachePath); return base64 }
+      } else if (!preview) await api.setPrefs?.({ importsKept: { ...kept, [cachePath]: IMPORT_VERSION } })
+    }
+    if (!atob(cached).includes(SCORE_PREFIX) && !attachedWritten(cachePath)) {
+      const w = readWritten(readMidi(fresh).header.meta)
+      if (w) attachWritten(cachePath, w)
+    }
+  } catch (e) { console.warn('[import] the original could not be read again', e) }
+  return cached
+}
+
 // ── Resolve source file to playable MIDI base64 ───────────────────────────
 // Native MIDI/KAR: pass through unchanged, isPendingSave = false.
 // Foreign format with valid on-disk cache: load it, isPendingSave = false.
@@ -326,7 +491,7 @@ export async function resolveToMidiBase64(
   // Cast via any to avoid type errors in this task.
   const cached = await (window.electronAPI as any).getCachedImport(filePath, cachePath);
   if (cached) {
-    return { base64: cached, resolvedPath: cachePath, isPendingSave: false };
+    return { base64: await refreshOldImport(cached, cachePath, originalBase64, format), resolvedPath: cachePath, isPendingSave: false };
   }
 
   const srcBytes   = base64ToBytes(originalBase64);

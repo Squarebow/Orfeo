@@ -1055,6 +1055,23 @@ ipcMain.handle('fs:writeCachedImport',
   appendFileLogEvent(destPath, { type: 'import', timestamp: Date.now(), summary: 'Imported and converted to MIDI' })
 })
 
+// A song imported by an earlier Orfeo, converted again: the earlier copy is put
+// beside it first ("… (earlier import).mid"), with its practice history; the new
+// one goes on with a copy of that history.
+ipcMain.handle('fs:updateCachedImport', async (_e, destPath: string, base64: string): Promise<boolean> => {
+  try {
+    if (!/_ORFEO_IMPORTED\.mid$/i.test(destPath)) return false
+    const stem = destPath.replace(/_ORFEO_IMPORTED\.mid$/i, '')
+    let old = `${stem} (earlier import).mid`
+    for (let n = 2; existsSync(old); n++) old = `${stem} (earlier import ${n}).mid`
+    await copyFile(destPath, old)
+    carryPracticeHistory(destPath, old)
+    writeFileSync(destPath, Buffer.from(base64, 'base64'))
+    appendFileLogEvent(destPath, { type: 'import', timestamp: Date.now(), summary: 'Imported again; the earlier copy is kept beside it' })
+    return true
+  } catch { return false }
+})
+
 // ── Copy a MIDI file into the library folder with collision-safe renaming ──────
 // Never moves or overwrites — source file is always left intact.
 // Returns the final destination path so the renderer can load it directly.

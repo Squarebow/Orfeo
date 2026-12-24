@@ -1,4 +1,4 @@
-import { FileMusic, MessageSquareText, Divide, Music4, Layers, Footprints, Numbers, Hash, Link2, Music2, ListOrdered } from 'lucide-react'
+import { FileMusic, FileText, MessageSquareText, Divide, Music4, Layers, Footprints, Numbers, Hash, Link2, Music2, ListOrdered } from 'lucide-react'
 import { useStore } from '../../../store'
 import { Switch, OptionBtn, ButtonRow } from '../controls'
 import type { SettingDef } from '../types'
@@ -13,7 +13,7 @@ function useOpt<K extends keyof ScoreOptions>(k: K): [ScoreOptions[K], (v: Score
   return [v, (nv) => useStore.getState().setScoreOptions({ [k]: nv } as Partial<ScoreOptions>)]
 }
 
-function Choice<K extends 'writing' | 'chords' | 'accidentals' | 'syncopation' | 'barNumbers'>({ k, options }: { k: K; options: [ScoreOptions[K], string][] }) {
+function Choice<K extends 'source' | 'writing' | 'chords' | 'accidentals' | 'syncopation' | 'barNumbers'>({ k, options }: { k: K; options: [ScoreOptions[K], string][] }) {
   const [v, set] = useOpt(k)
   return <ButtonRow>{options.map(([value, label]) => <OptionBtn key={String(value)} active={v === value} onClick={() => set(value)}>{label}</OptionBtn>)}</ButtonRow>
 }
@@ -23,6 +23,8 @@ function Toggle({ k, label }: { k: 'triplets' | 'swing' | 'voices' | 'pedal' | '
 }
 
 export const SCORE_DEFS: SettingDef[] = [
+  { id: 'scoreSource', icon: FileText, kind: 'choice',
+    Control: () => <Choice k="source" options={[['file', t`As the file has it`], ['orfeo', t`Written by Orfeo`]]} /> },
   { id: 'scoreWriting', icon: FileMusic, kind: 'choice',
     Control: () => <Choice k="writing" options={[['auto', t`Orfeo chooses`], ['full', t`As written`], ['simple', t`Simplified`]]} /> },
   { id: 'scoreChords', icon: MessageSquareText, kind: 'choice',

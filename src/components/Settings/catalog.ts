@@ -37,7 +37,7 @@ export type SettingId =
   | 'midiKeyboards' | 'midiReconnect' | 'liveResponse' | 'latencyOffset' | 'gmOutput' | 'touchResponse' | 'duplicateFilter'
   | 'pedalsControls' | 'delayCheck' | 'midiTools'
   | 'resetSettings' | 'devReset' | 'devFreshWindow'
-  | 'keyLights' | 'devKeyboard' | 'devKeyRange' | 'devKeyLights' | 'devExplorers' | 'devClosingWarning' | 'devQueue' | 'devLyrics' | 'devOpenWith' | 'devSupportNote' | 'devTranslations' | 'devPracticeKeys' | 'devPianist' | 'devListen' | 'devPracticeHistory' | 'devScore' | 'devHands' | 'devShareHands' | 'devArranger' | 'devLessonArranger' | 'devMovedSongs' | 'devChoppedNotes' | 'devTheme' | 'devTablet' | 'devWindowFit' | 'scoreAccidentals' | 'scoreSyncopation' | 'scoreClefChanges' | 'scoreBarNumbers'
+  | 'keyLights' | 'devKeyboard' | 'devKeyRange' | 'devKeyLights' | 'devExplorers' | 'devClosingWarning' | 'devQueue' | 'devLyrics' | 'devOpenWith' | 'devSupportNote' | 'devTranslations' | 'devPracticeKeys' | 'devPianist' | 'devListen' | 'devPracticeHistory' | 'devScore' | 'devHands' | 'devShareHands' | 'devArranger' | 'devLessonArranger' | 'devMovedSongs' | 'devChoppedNotes' | 'devTheme' | 'devTablet' | 'devWindowFit' | 'scoreSource' | 'scoreAccidentals' | 'scoreSyncopation' | 'scoreClefChanges' | 'scoreBarNumbers'
 
 export interface SettingInfo {
   id: SettingId
@@ -65,7 +65,7 @@ export const GROUPS: GroupInfo[] = [
     tabs: [
       { key: 'practice-mode', name: t`Practice mode`, ids: ['practiceMode', 'practiceSummary', 'practicePlaybar', 'toPlayShows', 'handsApart', 'octaveIn', 'tabletScreen'] },
       { key: 'tools', name: t`Practice tools`, ids: ['stepThrough', 'chordPrompter', 'closePanels', 'handTags', 'maxFingers', 'reflectPianoRoll', 'starmap'] },
-      { key: 'score', name: t`Score`, ids: ['scoreWriting', 'scoreChords', 'scoreAccidentals', 'scoreSyncopation', 'scoreTriplets', 'scoreSwing', 'scoreVoices', 'scoreClefChanges', 'scoreBarNumbers', 'scorePedal'] },
+      { key: 'score', name: t`Score`, ids: ['scoreSource', 'scoreWriting', 'scoreChords', 'scoreAccidentals', 'scoreSyncopation', 'scoreTriplets', 'scoreSwing', 'scoreVoices', 'scoreClefChanges', 'scoreBarNumbers', 'scorePedal'] },
       { key: 'fingering', name: t`Fingering`, ids: ['fingerHints', 'handSize', 'practiceFingering', 'scoreFingering'] },
     ] },
   { id: 'editing', name: t`Editing`, intro: t`Edit your songs`, manualUrl: 'https://orfeo.cc/docs/editing-midi-files',
@@ -167,6 +167,9 @@ Speed up, in practice mode under Mode, makes the song faster each time you play 
     description: t`Turn on to use a tablet or phone on your home network: the computer can be on a cable, the tablet or phone on the Wi-Fi. A tablet shows practice mode full screen, with the falling notes, the keyboard or the score and the practice buttons, so you can put it on the music stand. A phone becomes a remote with big buttons: play and pause, back to the start of the bar, tempo, hands, Wait and Loop. Click the code button next to Presentation mode and scan the code. Orfeo keeps the sound and hears your keyboard.`,
     keywords: 'tablet phone ipad android remote second screen music stand qr code wifi' },
   // ── Practice mode's score
+  { id: 'scoreSource', group: 'practice', name: t`Imported scores`, summary: t`Songs from MusicXML, Guitar Pro or Capella: the file's own notation.`,
+    description: t`As the file has it shows a song from MusicXML, Guitar Pro or Capella the way it was written there: note values, sharps and flats, voices, grace notes, clefs and key changes. Bars you've changed since are written by Orfeo. Written by Orfeo uses the settings below for the whole song. MIDI files have no notation of their own, so they always use the settings below.`,
+    keywords: 'score notation musicxml mxl guitar pro capella import original' },
   { id: 'scoreWriting', group: 'practice', name: t`How it's written`, summary: t`Every note as written, or rounded to read easily.`,
     description: t`As written puts every note where it falls, to the sixteenth, with triplets where the music moves in three. Simplified rounds the timing to eighths, easier to read for a song played in by hand. Orfeo chooses picks one for each song.`,
     keywords: 'score notation written simplified rounded timing quantize sixteenth eighth' },

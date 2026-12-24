@@ -7,7 +7,10 @@ export type ScoreAccidentals = 'harmony' | 'sharps' | 'flats'   // notes outside
 export type ScoreSyncopation = 'common' | 'beats'      // common syncopations as one note, or every beat shown
 export type ScoreBarNumbers = 'line' | 'every' | 'off'
 
+export type ScoreSource = 'file' | 'orfeo'              // a song that brings its own notation: as the file has it, or by these settings
+
 export interface ScoreOptions {
+  source: ScoreSource
   writing: ScoreWriting
   chords: ScoreChords
   triplets: boolean       // a beat in three written as a triplet
@@ -21,13 +24,14 @@ export interface ScoreOptions {
   barNumbers: ScoreBarNumbers
 }
 
-export const DEFAULT_SCORE_OPTIONS: ScoreOptions = { writing: 'auto', chords: 'main', triplets: true, swing: true, voices: true, pedal: true, fingering: false, accidentals: 'harmony', syncopation: 'common', clefChanges: true, barNumbers: 'line' }
+export const DEFAULT_SCORE_OPTIONS: ScoreOptions = { source: 'file', writing: 'auto', chords: 'main', triplets: true, swing: true, voices: true, pedal: true, fingering: false, accidentals: 'harmony', syncopation: 'common', clefChanges: true, barNumbers: 'line' }
 
 /** Saved choices on top of the defaults, anything unknown dropped */
 export function readScoreOptions(raw: unknown): ScoreOptions {
   const o = { ...DEFAULT_SCORE_OPTIONS }
   if (!raw || typeof raw !== 'object') return o
   const r = raw as Record<string, unknown>
+  if (r.source === 'file' || r.source === 'orfeo') o.source = r.source
   if (r.writing === 'auto' || r.writing === 'full' || r.writing === 'simple') o.writing = r.writing
   if (r.chords === 'off' || r.chords === 'main' || r.chords === 'all') o.chords = r.chords
   if (r.accidentals === 'harmony' || r.accidentals === 'sharps' || r.accidentals === 'flats') o.accidentals = r.accidentals

@@ -5,6 +5,7 @@ import { t } from '../../utils/i18n'
 import { useWaiting } from '../../practice/listen'
 import { usePractice } from '../../practice/practiceMode'
 import { buildScore, onTheGrid, fifthsOf, timeChangesAt, SUGGESTED_FINGER, type Score, type ScoreNote } from '../../notation/score'
+import { matchWritten, type WrittenScore } from '../../notation/written'
 import { shownFinger, useFingerHints } from '../../practice/fingerHints'
 import { drawSystem, fitPage, type PageLayout, type SystemLayout } from '../../notation/draw'
 import type { ScoreOptions } from '../../notation/scoreOptions'
@@ -26,7 +27,7 @@ import type { ScoreOptions } from '../../notation/scoreOptions'
 const PAGE = { paper: '#e8e7e4', ink: '#13131c', dim: '#7c7c86', muted: '#5c5c66', chord: '#13131c', now: '#e8a027', lit: 'rgba(232,160,39,0.24)' }
 
 /** The practised song as a score (both hands, the chords above), and how it's written */
-export function useSongScore(): { score: Score | null; tight: number; simple: boolean; options: ScoreOptions } {
+export function useSongScore(): { score: Score | null; tight: number; simple: boolean; options: ScoreOptions; written: 'all' | 'some' | null } {
   const midi = useStore(s => s.midi)
   const tracks = useStore(s => s.tracks)
   const key = useStore(s => s.detectedKey)
@@ -35,7 +36,7 @@ export function useSongScore(): { score: Score | null; tight: number; simple: bo
   const hints = useFingerHints(s => s.v)          // suggested fingering worked out again
   const hintsOn = useStore(s => s.fingerHints)
   return useMemo(() => {
-    if (!midi) return { score: null, tight: 1, simple: false, options }
+    if (!midi) return { score: null, tight: 1, simple: false, options, written: null }
     const m = midi as any
     const shift = key?.transpose ?? 0
     const notes: ScoreNote[] = []
@@ -62,15 +63,24 @@ export function useSongScore(): { score: Score | null; tight: number; simple: bo
     const tight = onTheGrid(notes, beatTimes, timeSigs[0]?.den ?? 4)
     const simple = options.writing === 'simple' || (options.writing === 'auto' && tight < 0.85)
     const tonic = key ? (((key.semitone + shift) % 12) + 12) % 12 : 0
-    const score = buildScore({
-      notes, beatTimes, barStarts: m._barStarts ?? [], timeSigs, duration: midi.duration,
+    // the notation the song came with (MusicXML …), wherever its notes still match
+    const barStarts: number[] = m._barStarts ?? []
+    const sigAt = (at: number) => { let s = timeSigs[0]; for (const x of timeSigs) if (x.time <= at + 1e-6) s = x; return s }
+    let fromFile: ReturnType<typeof matchWritten> = null
+    if (options.source === 'file' && m._written) try {
+      fromFile = matchWritten(m._written as WrittenScore, { notes, beatTimes, bars: barStarts.map(start => ({ start, num: sigAt(start).num, den: sigAt(start).den })), shift })
+    } catch (e) { console.error('[score] the file\'s notation could not be used', e) }
+    const score = buildScore({ fromFile,
+      notes, beatTimes, barStarts, timeSigs, duration: midi.duration,
       keyFifths: key ? fifthsOf(tonic, key.isMinor) : 0, grid: simple ? 2 : 1,
       pedal: options.pedal ? pedal : [], chords: options.chords === 'off' ? [] : chords,
       triplets: options.triplets, swing: options.swing, voices: options.voices,
       keyTonic: tonic, keyMinor: !!key?.isMinor, harmony: chords.map(c => ({ time: c.time, notes: c.notes ?? [] })).filter(c => c.notes.length),
       accidentals: options.accidentals, syncopation: options.syncopation, clefChanges: options.clefChanges,
     })
-    return { score, tight, simple, options }
+    const theirs = fromFile ? score.bars.flatMap((b, i) => (['R', 'L'] as const).map(h => !!fromFile![h][i] || b[h].every(e => !e.keys))) : []
+    const any = !!fromFile && (fromFile.R.some(Boolean) || fromFile.L.some(Boolean))
+    return { score, tight, simple, options, written: !any ? null : theirs.every(Boolean) ? 'all' as const : 'some' as const }
   }, [midi, tracks, key, chords, options, hints, hintsOn])
 }
 
@@ -90,14 +100,14 @@ function Line({ score, from, to, width, scale, first, page, options, onLayout }:
     if (!ref.current || width < 100) return
     const bars = score.bars.slice(from, to)
     const prev = score.bars[from - 1]
-    const lastOf = (h: 'R' | 'L') => prev?.[h][prev[h].length - 1]
+    const tiedOver = (h: 'R' | 'L') => (h === 'R' ? [prev?.R, prev?.R2, prev?.R3] : [prev?.L, prev?.L2, prev?.L3]).flatMap(v => { const e = v?.[v.length - 1]; return e?.tie ? e.tied ?? e.keys ?? [] : [] })
     const colours = PAGE
     try {
       const l = drawSystem(ref.current, bars, {
-        width: width / scale, fifths: score.keyFifths, pedalIn: pedalDownAt(score, from), page,
+        width: width / scale, fifths: bars[0]?.fifths ?? score.keyFifths, pedalIn: pedalDownAt(score, from), page,
         chords: options.chords, pedal: options.pedal, fingering: options.fingering, barNumbers: options.barNumbers, textScale: scale,
         showTime: (_b, i) => timeChangesAt(score.bars, from + i),
-        tieIn: { R: !!lastOf('R')?.tie, L: !!lastOf('L')?.tie },
+        tieIn: { R: tiedOver('R'), L: tiedOver('L') },
         ink: colours.ink, dim: colours.dim, chordInk: colours.chord, font: getComputedStyle(document.documentElement).getPropertyValue('--font-ui').trim() || 'sans-serif',
       })
       onLayout(l)
@@ -107,7 +117,7 @@ function Line({ score, from, to, width, scale, first, page, options, onLayout }:
 }
 
 export default function ScoreView() {
-  const { score, simple, options } = useSongScore()
+  const { score, simple, options, written } = useSongScore()
   // three lines on a page of its own, two in Split (half the height)
   const wanted = usePractice(s => s.view === 'split') ? 2 : 3
   const currentTime = useStore(s => s.currentTime)
@@ -189,7 +199,9 @@ export default function ScoreView() {
           <Settings2 size={13} color={PAGE.now} /> {t`Score settings`}
         </button>
         {score.swing && <span style={{ ...note, color: PAGE.ink }}>{t`Swing: the eighths are written straight and played long-short.`}</span>}
-        {simple && <span style={note}>{t`Many notes here fall between the sixteenths (played in by hand), so the timing is rounded to eighths to read clearly: the score won't match every note exactly.`}</span>}
+        {written === 'all' && <span style={note}>{t`Written as in the imported file.`}</span>}
+        {written === 'some' && <span style={note}>{t`Written as in the imported file, except the bars that have changed since.`}</span>}
+        {simple && !written && <span style={note}>{t`Many notes here fall between the sixteenths (played in by hand), so the timing is rounded to eighths to read clearly: the score won't match every note exactly.`}</span>}
       </div>
       <div ref={box} className="score-sheet" data-score-sheet style={{ flex: 1, minHeight: 0, position: 'relative', overflow: 'hidden', borderTop: `1px solid ${PAGE.dim}55` }}>
         {fit && slots.map((j, k) => {

@@ -1,4 +1,5 @@
 import { buildFileGrid } from './beatGridBuild'
+import { readWritten, attachedWritten } from '../notation/written'
 import { arrangedIn } from '../practice/arrangedMark'
 import { keyFromBroken } from './midiBytes'
 import { Midi } from '@tonejs/midi'
@@ -317,6 +318,8 @@ export function parseMidiBuffer(buffer: ArrayBuffer, fileName: string, filePath 
     _handTagsRestored: handTagsRestored,
     // where a converted file came from (foreignFormatImport.ts writes
     // ORFEO_SOURCE:guitarpro …; saves keep it): 'guitarpro', 'musicxml', 'capella'
+    // the notation it came with (notation/written.ts)
+    _written: readWritten((midi.header as any).meta) ?? attachedWritten(filePath),
     _source: (((midi.header as any).meta ?? []) as { text?: string }[]).find(m => typeof m.text === 'string' && m.text.startsWith('ORFEO_SOURCE:'))?.text?.slice('ORFEO_SOURCE:'.length),
   }
 

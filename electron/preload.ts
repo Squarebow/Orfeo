@@ -110,6 +110,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
   // Foreign format import cache
   getCachedImport:    (sourcePath: string, cachePath: string) => ipcRenderer.invoke('fs:getCachedImport', sourcePath, cachePath),
   writeCachedImport:  (destPath: string, base64: string) => ipcRenderer.invoke('fs:writeCachedImport', destPath, base64),
+  updateCachedImport: (destPath: string, base64: string) => ipcRenderer.invoke('fs:updateCachedImport', destPath, base64),
   // Downloadable extra soundfonts
   listSoundfonts:     () => ipcRenderer.invoke('soundfont:list'),
   downloadSoundfont:  (id: string) => ipcRenderer.invoke('soundfont:download', id),

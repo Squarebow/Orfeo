@@ -1,4 +1,5 @@
 import { spellNote, vexKey, type AccidentalMode } from './spelling'
+import type { FileBars } from './written'
 
 // ── From MIDI to a readable score (practice stage 8) ─────────────────────────
 // A MIDI file says when each key goes down and up, in seconds; a score says
@@ -18,6 +19,8 @@ import { spellNote, vexKey, type AccidentalMode } from './spelling'
 //   pedal under it; the chord names above, each with a weight (how long it
 //   lasts, and whether it falls on a strong beat), so a crowded line can keep
 //   only the main harmony.
+// A song from MusicXML brings its own writing: its bars are drawn as the file has
+// them where the notes still match (written.ts), the rest by these rules.
 // Each of these can be switched off (Settings › Score). Positions are in 48ths
 // of a whole note, so sixteenths (3) and triplet eighths (4) both fit. Pure: no
 // store, no drawing (draw.ts).
@@ -43,6 +46,7 @@ export interface ScoreInput {
   harmony?: { time: number; notes: string[] }[]   // the chords sounding, root first: for sharps and flats
   accidentals?: AccidentalMode // sharps and flats: by the harmony (default), always sharps, always flats
   syncopation?: 'common' | 'beats'   // common syncopations as one note (default), or every beat shown
+  fromFile?: FileBars | null   // the file's own writing, bar by bar (written.ts)
   clefChanges?: boolean        // a clef change where a hand moves high or low for a while (default yes)
 }
 
@@ -56,6 +60,12 @@ export interface ScoreEvent {
   triplet?: number             // the triplet it belongs to (same number = same bracket)
   ghost?: boolean              // a gap in the second voice: takes time, draws nothing
   fingers?: (number | undefined)[]   // the player's fingering, one per key (where a note starts, not on a tie)
+  // only in a bar written as its file has it (written.ts):
+  value?: { d: string; dots: number }   // its value as written (32nds, double dots), else from `len`
+  tuplet?: { n: number; m: number }     // n in the time of m, else 3 in the time of 2
+  tied?: number[]              // which of its keys are tied on, else every one the next event shares
+  graces?: { keys: number[]; names?: string[]; value: string; slash: boolean }[]   // grace notes before it
+  marks?: string[]             // staccato, tenuto, accent, strongAccent, fermata
   names?: string[]             // each key as written ("f#/4"), by the key and the harmony (spelling.ts)
 }
 export interface ScoreBar {
@@ -65,10 +75,12 @@ export interface ScoreBar {
   start: number; end: number   // seconds
   R: ScoreEvent[]; L: ScoreEvent[]
   R2?: ScoreEvent[]; L2?: ScoreEvent[]   // a second voice (held notes under moving ones)
+  R3?: ScoreEvent[]; L3?: ScoreEvent[]   // a third, only where the file has one (written.ts)
   pedal?: { time: number; down: boolean }[]
   chords?: { pos: number; name: string; time: number; weight: number }[]
   pickup?: boolean             // the upbeat before bar 1, shorter than a full bar
   shown?: { num: number; den: number }   // the time printed, where it isn't the bar's own (a pickup's)
+  fifths?: number              // the key signature here, where the file changes key
   clef?: { R: Clef; L: Clef }   // each staff's clef in this bar (clefPlan)
 }
 export type Clef = 'treble' | 'bass'
@@ -115,7 +127,7 @@ export function timeChangesAt(bars: ScoreBar[], i: number): boolean {
 }
 
 // ── Reading seconds as beats ─────────────────────────────────────────────────
-function beatAt(beats: number[], t: number): number {
+export function beatAt(beats: number[], t: number): number {
   if (beats.length < 2) return 0
   let lo = 0, hi = beats.length - 1
   if (t <= beats[0]) return (t - beats[0]) / (beats[1] - beats[0])
@@ -123,7 +135,7 @@ function beatAt(beats: number[], t: number): number {
   while (hi - lo > 1) { const m = (lo + hi) >> 1; if (beats[m] <= t) lo = m; else hi = m }
   return lo + (t - beats[lo]) / (beats[lo + 1] - beats[lo])
 }
-function timeAt(beats: number[], b: number): number {
+export function timeAt(beats: number[], b: number): number {
   if (beats.length < 2) return 0
   const i = Math.max(0, Math.min(beats.length - 2, Math.floor(b)))
   return beats[i] + (b - i) * (beats[i + 1] - beats[i])
@@ -356,25 +368,42 @@ export function buildScore(inp: ScoreInput): Score {
     for (const bar of bars) if (bar[hand].every(e => !e.keys)) bar[hand] = [{ pos: 0, len: bar.units, keys: null, tie: false, time: bar.start }]
   }
 
+  // the file's own writing, wherever the song still plays it
+  const file = inp.fromFile
+  if (file) bars.forEach((b, i) => {
+    if (file.fifths[i] !== undefined) b.fifths = file.fifths[i]
+    if (file.shown[i]) b.shown = file.shown[i]
+    for (const hand of ['R', 'L'] as const) {
+      const f = file[hand][i], second = hand === 'R' ? 'R2' : 'L2'
+      if (!f) continue
+      b[hand] = f.events
+      if (f.second) b[second] = f.second; else delete b[second]
+      if (f.third) b[hand === 'R' ? 'R3' : 'L3'] = f.third
+    }
+  })
+
   // sharps and flats: every key written by the key, the chord and where it goes next
   const ctx = { fifths: inp.keyFifths, tonic: inp.keyTonic ?? (((inp.keyFifths * 7) % 12) + 12) % 12, minor: !!inp.keyMinor, mode: inp.accidentals ?? 'harmony' }
   const harmony = (inp.harmony ?? []).slice().sort((a, b) => a.time - b.time)
   const chordAt = (t: number) => { let c: string[] | undefined; for (const h of harmony) { if (h.time <= t + 0.03) c = h.notes; else break } return c }
-  for (const key of ['R', 'L', 'R2', 'L2'] as const) {
+  for (const key of ['R', 'L', 'R2', 'L2', 'R3', 'L3'] as const) {
     const evs = bars.flatMap(b => b[key] ?? []).filter(e => e.keys && !e.ghost)
+    const keyAt = new Map(bars.flatMap(b => (b[key] ?? []).map(e => [e, b.fifths] as const)))
     evs.forEach((ev, i) => {
+      if (ev.names) return   // named by the file
       const prev = evs[i - 1]
       if (prev?.tie && prev.names && prev.keys!.join() === ev.keys!.join()) { ev.names = prev.names; return }   // tied on: as it began
       let j = i + 1
       while (j < evs.length && evs[j - 1].tie && evs[j].keys!.join() === evs[j - 1].keys!.join()) j++
       const chord = chordAt(ev.time)
-      ev.names = ev.keys!.map(k => vexKey(spellNote(k, ctx, { chord, next: evs[j]?.keys ?? undefined })))
+      const f = keyAt.get(ev), here = f === undefined || f === inp.keyFifths ? ctx : { ...ctx, fifths: f, tonic: ((f * 7 + (ctx.minor ? 9 : 0)) % 12 + 12) % 12 }
+      ev.names = ev.keys!.map(k => vexKey(spellNote(k, here, { chord, next: evs[j]?.keys ?? undefined })))
     })
   }
 
   // each staff's clef, bar by bar
   const clefR = clefPlan(bars, 'R', inp.clefChanges !== false), clefL = clefPlan(bars, 'L', inp.clefChanges !== false)
-  bars.forEach((b, i) => { b.clef = { R: clefR[i], L: clefL[i] } })
+  bars.forEach((b, i) => { b.clef = { R: file?.R[i]?.clef ?? clefR[i], L: file?.L[i]?.clef ?? clefL[i] } })
 
   // the sustain pedal, bar by bar
   for (const p of inp.pedal ?? []) {
@@ -399,5 +428,7 @@ export function buildScore(inp: ScoreInput): Score {
     const weight = lasts + (pos === 0 ? 24 : pos % beatTicks(bi) === 0 ? 6 : 0)
     ;(bars[bi].chords ??= []).push({ pos, name: c.name, time: c.time, weight })
   })
-  return { bars, keyFifths: inp.keyFifths, grid, swing }
+  // written as the file has it: no swing mark of Orfeo's, unless its own bars need it
+  const ours = !file || bars.some((b, i) => (['R', 'L'] as const).some(h => !file[h][i] && b[h].some(e => e.keys)))
+  return { bars, keyFifths: bars[0]?.fifths ?? inp.keyFifths, grid, swing: swing && ours }
 }

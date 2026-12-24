@@ -705,5 +705,6 @@
   "Your own": "Label: colours the user picks.",
   "Your version": "A version the player saved, not one Orfeo arranged.",
   "Zoom {{v0}}%": "{{v0}} = zoom level as a number.",
-  "Zoom {{v0}}% (max)": "{{v0}} = zoom level as a number."
+  "Zoom {{v0}}% (max)": "{{v0}} = zoom level as a number.",
+  "Update \"{{v0}}\"?": "v0 is a file name; a question with the buttons Update and Keep the earlier copy"
 }

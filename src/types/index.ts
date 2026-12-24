@@ -321,6 +321,7 @@ declare global {
       // Foreign format import cache
       getCachedImport:     (sourcePath: string, cachePath: string) => Promise<string | null>
       writeCachedImport:   (destPath: string, base64: string) => Promise<void>
+      updateCachedImport:  (destPath: string, base64: string) => Promise<boolean>
       // Auto-update (GitHub Releases)
       getUpdateInfo:       () => Promise<UpdateInfo>
       checkForUpdates:     () => Promise<void>

@@ -876,6 +876,13 @@ places, looped one by one on the main piano roll), listening through
 - **MIDI to score** (`src/notation/score.ts`): note places are read in beats, so
   tempo changes don't matter; swing written straight, triplets, held notes as a
   second voice, and *As written* / *Simplified* quantising. Pure and tested.
+- **Imported scores** (`src/notation/written.ts`): opening MusicXML, Guitar Pro
+  or Capella keeps the file's own notation (names, values, voices, clefs, keys,
+  grace notes, articulations, and slurs, dynamics, fingering and pedal for later)
+  in the converted MIDI as `ORFEO_SCORE:i/n:json` text marks, so every saved
+  version still has it. `matchWritten` compares it with the song's notes as they
+  are now, bar by bar and hand by hand (tempo and key may have changed): bars that
+  match are drawn as the file writes them, the rest by the rules above.
 - **Drawing** (`src/notation/draw.ts`, VexFlow): one system per line, both
   hands braced. `fitPage` gives each line only the room its own notes need and
   scales the page to fit. A chord's finger numbers stand in one row above (right
