@@ -1613,5 +1613,7 @@
   "Clicks 1–4 bars at the song's tempo before Play, skipping empty bars at the start, so you come in on time.\nAlso in the metronome's right-click menu.": "Hace clics en 1 a 4 compases al ritmo de la canción antes de reproducir, saltando los compases vacíos al inicio, para que entre a tiempo.\nTambién en el menú contextual del metrónomo.",
   "Every non-drum track pooled together, including melody.\nFor dense textures where no one instrument holds the chords.": "Todas las pistas que no sean de batería agrupadas juntas, incluyendo la melodía.\nPara texturas densas donde ningún instrumento lleva los acordes.",
   "Follows the chord instruments (piano, keys, guitar, strings), ignoring melody and ornament lines.\nBest for most songs.": "Sigue los instrumentos de acordes (piano, teclados, guitarra, cuerdas), ignorando la melodía y las líneas ornamentales.\nMejor para la mayoría de las canciones.",
-  "Keyboard → speaker": "Teclado → altavoz"
+  "Keyboard → speaker": "Teclado → altavoz",
+  " (the original isn't where it was)": " (el original no está donde estaba)",
+  " and ": " y "
 }
