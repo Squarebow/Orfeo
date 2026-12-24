@@ -50,7 +50,24 @@ export function runScoreTest(): number {
   // ── played in by hand: a little early or late still lands on the beat ──
   check(show(one([N(60, 0.02, 0.45), N(62, 0.48, 0.5), N(64, 1.03, 0.95)]).bars[0].R).startsWith('60:12 62:12 64:'), 'loose timing rounded to the beat')
   // ── chords, and a held note cut where the next one starts ──
-  check(show(one([N(60, 0, 2), N(64, 0, 2), N(67, 0, 2), N(72, 1, 1)]).bars[0].R) === '60+64+67:24 72:24', 'a chord, then the next note: one voice')
+  {
+    const held = one([N(60, 0, 2), N(64, 0, 2), N(67, 0, 2), N(72, 1, 1)]).bars[0]
+    check(show(held.R) === 'r:24 72:24' || show(held.R2).startsWith('60+64+67:48'), 'a chord held under the next note: its own voice, at full length', [show(held.R), show(held.R2)])
+    const legato = one([N(60, 0, 1.1), N(64, 1, 1)]).bars[0]
+    check(!legato.R2 && show(legato.R) === '60:24 64:24', 'a legato overlap is still one voice', [show(legato.R), show(legato.R2)])
+    const tune = one([N(76, 0, 2), N(60, 0.5, 0.5), N(64, 1, 0.5), N(60, 1.5, 0.5)]).bars[0]
+    check(show(tune.R) === '76:48' && !!tune.R2, 'a tune note held on top, the others moving under it', [show(tune.R), show(tune.R2)])
+  }
+  // ── fast notes (a beat is half a second) ──
+  {
+    const run = (n: number, len: number) => Array.from({ length: n }, (_, i) => N(60 + i, i * len, len))
+    check(show(one(run(8, 1 / 16)).bars[0].R).startsWith(run(8, 0).map(n => `${n.midi}:1.5`).join(' ')), 'eight in a beat: thirty-seconds', show(one(run(8, 1 / 16)).bars[0].R))
+    const six = one(run(6, 1 / 12)).bars[0].R
+    check(six.slice(0, 6).every(e => e.len === 2 && e.triplet !== undefined) && new Set(six.slice(0, 6).map(e => e.triplet)).size === 2, 'six in a beat: two sixteenth triplets', show(six))
+    check(show(one([N(60, 0, 3 / 16), N(62, 3 / 16, 1 / 16), N(64, 0.25, 0.25)]).bars[0].R).startsWith('60:4.5 62:1.5 64:6'), 'a dotted sixteenth and a thirty-second', show(one([N(60, 0, 3 / 16), N(62, 3 / 16, 1 / 16), N(64, 0.25, 0.25)]).bars[0].R))
+    check(one([N(60, 0, 0.04), N(62, 0.047, 0.45), N(64, 0.5, 0.5)]).bars[0].R.every(e => e.len >= 3), 'a grace note is no thirty-second')
+    check(show(one([N(60, 0, 0.12), N(62, 0.25, 0.12), N(64, 0.5, 0.5)]).bars[0].R).startsWith('60:6 62:6 64:12'), 'short eighths stay eighths, without little rests', show(one([N(60, 0, 0.12), N(62, 0.25, 0.12), N(64, 0.5, 0.5)]).bars[0].R))
+  }
   // ── over the bar line: tied ──
   {
     const s = one([N(60, 1.5, 1)])

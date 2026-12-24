@@ -876,6 +876,10 @@ places, looped one by one on the main piano roll), listening through
 - **MIDI to score** (`src/notation/score.ts`): note places are read in beats, so
   tempo changes don't matter; swing written straight, triplets, held notes as a
   second voice, and *As written* / *Simplified* quantising. Pure and tested.
+  Every half beat gets the coarsest grid its notes sit on (sixteenths, sixteenth
+  triplets, thirty-seconds, sixty-fourths), strictly, so grace notes and
+  hand-played notes don't turn into fast ones. The rules were measured against
+  printed piano sonatas.
 - **Imported scores** (`src/notation/written.ts`): opening MusicXML, Guitar Pro
   or Capella keeps the file's own notation (names, values, voices, clefs, keys,
   grace notes, articulations, and slurs, dynamics, fingering and pedal for later)

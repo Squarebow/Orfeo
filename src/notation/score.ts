@@ -150,7 +150,8 @@ export function onTheGrid(notes: ScoreNote[], beatTimes: number[], den = 4): num
   let on = 0
   for (const n of notes) {
     const b = beatAt(beatTimes, n.time), u = b * per, f = frac(b)
-    if (Math.abs(u - Math.round(u)) <= 0.12 || (den === 4 && Math.min(Math.abs(f - 1 / 3), Math.abs(f - 2 / 3)) <= 0.04)) on++
+    if (Math.abs(u - Math.round(u)) <= 0.12 || (den === 4 && Math.min(Math.abs(f - 1 / 3), Math.abs(f - 2 / 3)) <= 0.04)
+      || [1.5, 2].some(g => Math.abs(f * TPW / den - Math.round(f * TPW / den / g) * g) <= 0.15)) on++   // thirty-seconds, sixteenth triplets
   }
   return on / notes.length
 }
@@ -172,12 +173,13 @@ export function isSwung(notes: ScoreNote[], beatTimes: number[]): boolean {
 // Biggest value first that starts where such a value may start, so the beats
 // stay visible: a half note on beat 1 or 3, a quarter on a beat, and so on.
 // (In sixteenths, like the rest of the score's straight values.)
-const VALUES = [16, 12, 8, 6, 4, 3, 2, 1]
-const ALIGN: Record<number, number> = { 16: 16, 8: 8, 4: 4, 2: 2, 1: 1 }
+const VALUES = [16, 12, 8, 6, 4, 3, 2, 1.5, 1, 0.75, 0.5, 0.25]   // down to a sixty-fourth
+const ALIGN: Record<number, number> = { 16: 16, 8: 8, 4: 4, 2: 2, 1: 1, 0.5: 0.5, 0.25: 0.25 }
 function fits(v: number, pos: number, barUnits: number, compound: boolean, common: boolean): boolean {
   if (pos + v > barUnits) return false
   if (ALIGN[v] && pos % ALIGN[v] === 0) return true
   if (v === 12 && pos === 0 && barUnits === 12) return true
+  if (v < 2 && !ALIGN[v]) return pos % ((v / 3) * 4) === 0
   if (compound) return !ALIGN[v] && v !== 12 && pos % v === 0
   if (!ALIGN[v] && v !== 12 && pos % ((v / 3) * 4) === 0) return true
   if (!common) return false
@@ -186,8 +188,9 @@ function fits(v: number, pos: number, barUnits: number, compound: boolean, commo
   // dotted quarter, sixteenth–eighth–sixteenth inside a beat, a dotted half on
   // beat 1, and in 3/4 a half note on beat 2
   const group = barUnits <= 12 ? barUnits : barUnits % 8 === 0 ? 8 : 4
-  const inside = (size: number) => Math.floor(pos / size) === Math.floor((pos + v - 1) / size)
-  if (v === 2) return inside(4)
+  const inside = (size: number) => Math.floor(pos / size) === Math.floor((pos + v - 0.01) / size)
+  if (v === 1) return pos % 0.5 === 0 && inside(2)
+  if (v === 2) return pos % 1 === 0 && inside(4)
   if (v === 4 || v === 6) return pos % 2 === 0 && inside(group)
   if (v === 8) return pos % 4 === 0 && inside(group)
   if (v === 12) return pos === 0 && barUnits === 16
@@ -196,7 +199,7 @@ function fits(v: number, pos: number, barUnits: number, compound: boolean, commo
 function split(pos: number, len: number, barUnits: number, compound: boolean, common: boolean): number[] {
   const out: number[] = []
   while (len > 0) {
-    const v = VALUES.find(v => v <= len && fits(v, pos, barUnits, compound, common)) ?? 1
+    const v = VALUES.find(v => v <= len && fits(v, pos, barUnits, compound, common)) ?? Math.min(0.25, len)
     out.push(v); pos += v; len -= v
   }
   return out
@@ -257,7 +260,7 @@ export function buildScore(inp: ScoreInput): Score {
   const barOfBeat = (b: number) => { let lo = 0, hi = bars.length - 1; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (barBeat[m] <= b + 1e-6) lo = m; else hi = m - 1 } return lo }
   const beatTicks = (bi: number) => TPW / bars[bi].den
   const tickTime = (u: number) => { const bi = barOf(u); return timeAt(beats, barBeat[bi] + (u - offsets[bi]) / beatTicks(bi)) }
-  const beatKey = (u: number) => { const bi = barOf(u); return `${bi}:${Math.floor((u - offsets[bi]) / beatTicks(bi))}` }
+  const beatKey = (u: number) => { const bi = barOf(u); return `${bi}:${Math.floor((u - offsets[bi]) / 12)}` }   // the quarter it's in
 
   // a swung off-beat (two thirds in) is read as the half
   const unswing = (b: number) => {
@@ -273,8 +276,8 @@ export function buildScore(inp: ScoreInput): Score {
     const byBeat = new Map<string, number[]>()
     for (const n of mine) {
       const b = unswing(beatAt(beats, n.time)), bi = barOfBeat(b)
-      if (bars[bi].den !== 4 || inp.triplets === false) continue
-      const inBar = b - barBeat[bi] + 1e-6
+      if ((bars[bi].den !== 4 && bars[bi].den !== 2) || inp.triplets === false) continue
+      const inBar = (b - barBeat[bi]) * beatTicks(bi) / 12 + 1e-6   // in quarters, also in 2/2
       const k = `${bi}:${Math.floor(inBar)}`
       byBeat.set(k, [...(byBeat.get(k) ?? []), frac(inBar)])
     }
@@ -285,25 +288,54 @@ export function buildScore(inp: ScoreInput): Score {
       const err = (g: number) => fs.reduce((a, f) => a + Math.abs(f - Math.round(f / g) * g), 0)
       if (err(1 / 3) < err(step) * 0.6) tripletBeats.add(k)
     }
+    // the finest value of each half beat (an eighth): sixteenths, unless its notes
+    // sit just as cleanly on a sixteenth triplet, thirty-seconds or sixty-fourths.
+    // Strict, so a grace note or a hand-played note never turns into one
+    const fine = new Map<string, number>()       // bar:half beat → 2 (triplet), 1.5 or 0.75
+    const cells = new Map<string, number[]>()    // where its notes start, in ticks
+    if (grid === 1 && !swing) {
+      for (const n of mine) {
+        const b = beatAt(beats, n.time)
+        let bi = barOfBeat(b), at = (b - barBeat[bi]) * beatTicks(bi)
+        if (at > bars[bi].units - 0.3 && bi + 1 < bars.length) { bi++; at = 0 }
+        const cell = Math.floor((at + 0.3) / 6), k = `${bi}:${cell}`
+        if (tripletBeats.has(`${bi}:${cell >> 1}`)) continue
+        cells.set(k, [...(cells.get(k) ?? []), at - cell * 6])
+      }
+      for (const [k, at] of cells) {
+        const on = (g: number, tol: number) => at.every(p => Math.abs(p - Math.round(p / g) * g) <= tol), n = new Set(at.map(p => Math.round(p * 4))).size
+        if (on(3, 0.35)) continue
+        if (inp.triplets !== false && n > 1 && on(2, 0.3)) fine.set(k, 2)
+        else if (on(1.5, n > 1 ? 0.25 : 0.05)) fine.set(k, 1.5)
+        else if (n > 3 && on(0.75, 0.15)) fine.set(k, 0.75)
+      }
+    }
+    // swung sixteenths (long-short all the way) are written straight, like swung eighths
+    const longShort = [...fine].filter(([k, g]) => g === 2 && !cells.get(k)!.some(p => Math.abs(p - 2) < 0.4)).map(([k]) => k)
+    if (longShort.length >= 8 && longShort.length >= 2 * ([...fine.values()].filter(g => g === 2).length - longShort.length)) for (const k of longShort) fine.delete(k)
+    const fineAt = (u: number) => { const bi = barOf(u); return fine.get(`${bi}:${Math.floor((u - offsets[bi]) / 6)}`) }
     // a place in the song, in ticks from bar 1, rounded to its beat's grid
     const place = (t: number): number => {
       const b = unswing(beatAt(beats, t)), bi = barOfBeat(b)
       const inBar = (b - barBeat[bi]) * beatTicks(bi)
-      const g = tripletBeats.has(`${bi}:${Math.floor(b - barBeat[bi] + 1e-6)}`) ? beatTicks(bi) / 3 : 3 * grid
+      const g = tripletBeats.has(`${bi}:${Math.floor(inBar / 12 + 1e-6)}`) ? 4 : fine.get(`${bi}:${Math.floor((inBar + 0.3) / 6)}`) ?? 3 * grid
       return offsets[bi] + Math.max(0, Math.round(inBar / g) * g)
     }
     const minLen = 3 * grid
     const qs: Q[] = mine.map(n => {
       const s = Math.min(place(n.time), total - minLen)
-      return { s, e: Math.max(s + (tripletBeats.has(beatKey(s)) ? 4 : minLen), Math.min(place(n.time + n.dur), total)), midi: n.midi, finger: n.finger }
+      return { s, e: Math.max(s + (tripletBeats.has(beatKey(s)) ? 4 : fineAt(s) ?? minLen), Math.min(place(n.time + n.dur), total)), midi: n.midi, finger: n.finger }
     })
 
-    // the second voice: a note held on under at least two later notes, all above it
+    // the second voice: notes moving above a held note, or under a tune note held on
+    // top. They must really sound together, not just overlap a little in legato
     const lower = new Set<Q>()
     if (inp.voices !== false) for (const q of qs) {
       if (q.e - q.s < 12) continue
       const inside = qs.filter(o => o !== q && o.s > q.s && o.s < q.e)
-      if (new Set(inside.map(o => o.s)).size >= 2 && inside.every(o => o.midi > q.midi)) lower.add(q)
+      if (!inside.length || !inside.every(o => Math.min(o.e, q.e) - o.s >= Math.min(6, o.e - o.s))) continue
+      if (inside.every(o => o.midi > q.midi)) lower.add(q)
+      else if (inside.every(o => o.midi < q.midi) && !lower.has(q)) for (const o of inside) lower.add(o)
     }
     const upper = qs.filter(q => !lower.has(q))
 
@@ -317,7 +349,12 @@ export function buildScore(inp: ScoreInput): Score {
       starts.forEach((s, i) => {
         if (s > at) spans.push({ s: at, e: s, keys: null })
         const c = chords.get(s)!
-        const e = Math.min(c.end, starts[i + 1] ?? total)
+        const next = starts[i + 1] ?? total
+        let e = Math.min(c.end, next)
+        // a short note (staccato, or let go early) is printed as a full value, not as
+        // half of it and a little rest: up to the next note, or to the end of its eighth
+        const inBar = s - offsets[barOf(s)], cell = s - (inBar % 6) + 6, to = inBar % 6 === 0 ? Math.min(next, cell) : next
+        if (e < to && to <= cell && e - s >= (to - s) * 0.45) e = to
         spans.push({ s, e, keys: [...c.keys].sort((a, b) => a - b) })
         at = e
       })
@@ -326,12 +363,21 @@ export function buildScore(inp: ScoreInput): Score {
       for (const sp of spans) {
         let u = sp.s
         while (u < sp.e) {
-          const bi = barOf(u), bar = bars[bi], bt = beatTicks(bi)
+          const bi = barOf(u), bar = bars[bi], bt = 12
           const barEnd = offsets[bi] + bar.units
           const pos = u - offsets[bi]
           const beatNo = Math.floor(pos / bt)
           let upto: number, parts: number[], trip: number | undefined
-          if (tripletBeats.has(`${bi}:${beatNo}`)) {
+          const end = sp.e - offsets[bi]
+          const inThree = (b: number) => tripletBeats.has(`${bi}:${b}`), half = Math.floor(pos / 6)
+          // a group of three is only written where the note starts or ends inside it
+          const cuts = (from: number, size: number) => pos > from || (end > from && end < from + size)
+          if (fine.get(`${bi}:${half}`) === 2 && !inThree(beatNo) && cuts(half * 6, 6)) {
+            upto = Math.min(sp.e, offsets[bi] + (half + 1) * 6)
+            const len = upto - u
+            parts = len === 4 ? [4] : Array.from({ length: Math.max(1, Math.round(len / 2)) }, () => 2)
+            trip = bi * 1000 + 500 + half
+          } else if (inThree(beatNo) && cuts(beatNo * bt, bt)) {
             // inside a beat in three: triplet eighths, or a quarter of the triplet
             upto = Math.min(sp.e, offsets[bi] + (beatNo + 1) * bt)
             const len = upto - u, at3 = pos % bt
@@ -340,7 +386,9 @@ export function buildScore(inp: ScoreInput): Score {
           } else {
             // straight values up to the next beat in three (or the bar line)
             let stop = barEnd
-            for (let b = beatNo + 1; offsets[bi] + b * bt < barEnd; b++) if (tripletBeats.has(`${bi}:${b}`)) { stop = offsets[bi] + b * bt; break }
+            for (let b = beatNo; offsets[bi] + b * bt < barEnd; b++) if (inThree(b) && end > b * bt && end < (b + 1) * bt) { stop = offsets[bi] + b * bt; break }
+            const last = Math.floor(end / 6)
+            if (end > last * 6 && end < bar.units && last > half && fine.get(`${bi}:${last}`) === 2 && !inThree(last >> 1)) stop = Math.min(stop, offsets[bi] + last * 6)
             upto = Math.min(sp.e, stop)
             parts = splitLength(pos / 3, (upto - u) / 3, bar.units / 3, bar.den === 8 && bar.num % 3 === 0, !!sp.keys && inp.syncopation !== 'beats').map(x => x * 3)   // rests always show the beats
           }
@@ -397,7 +445,7 @@ export function buildScore(inp: ScoreInput): Score {
       while (j < evs.length && evs[j - 1].tie && evs[j].keys!.join() === evs[j - 1].keys!.join()) j++
       const chord = chordAt(ev.time)
       const f = keyAt.get(ev), here = f === undefined || f === inp.keyFifths ? ctx : { ...ctx, fifths: f, tonic: ((f * 7 + (ctx.minor ? 9 : 0)) % 12 + 12) % 12 }
-      ev.names = ev.keys!.map(k => vexKey(spellNote(k, here, { chord, next: evs[j]?.keys ?? undefined })))
+      ev.names = ev.keys!.map(k => vexKey(spellNote(k, here, { chord, next: evs[j]?.keys ?? undefined, prev: prev?.keys ?? undefined })))
     })
   }
 

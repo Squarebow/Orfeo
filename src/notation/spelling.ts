@@ -13,8 +13,8 @@ import { Interval, Note } from 'tonal'
 //    4th, the lowered 3rd, 6th and 7th; in minor the lowered 2nd, the raised
 //    3rd, 4th, 6th and 7th.
 // "Always sharps" / "always flats" write every note outside the key one way.
-// Never a double sharp or flat; E♯, B♯, C♭ and F♭ only where the key or the
-// chord asks for them. Pure: no store, no drawing.
+// Never a double sharp or flat; E♯, B♯, C♭ and F♭ only where the key asks for
+// them or they lead a semitone up to the next note. Pure: no store, no drawing.
 
 export type AccidentalMode = 'harmony' | 'sharps' | 'flats'
 export interface Spelled { letter: number; alter: -1 | 0 | 1; octave: number }   // letter 0 = C … 6 = B
@@ -22,6 +22,7 @@ export interface KeyContext { fifths: number; tonic: number; minor: boolean; mod
 export interface SpellHints {
   chord?: string[]            // the sounding chord's notes, root first (any spelling)
   next?: number[]             // the notes that come next in the same hand (MIDI)
+  prev?: number[]             // and the ones just before
 }
 
 const NATURAL = [0, 2, 4, 5, 7, 9, 11]           // C D E F G A B
@@ -92,6 +93,8 @@ export function spellNote(midi: number, k: KeyContext, hints: SpellHints = {}): 
         const num = Interval.get(Interval.distance(hints.chord[0], n)).num
         if (!root || !num) break
         const c = byLetter(root.letter + num - 1)
+        // a white key keeps its plain name: a chord reading alone is no reason for C♭ or E♯
+        if (c && c.alter !== 0 && cands.some(x => x.alter === 0)) break
         if (c) return withOctave(midi, c)
       }
     }
@@ -102,8 +105,15 @@ export function spellNote(midi: number, k: KeyContext, hints: SpellHints = {}): 
     if (c) return withOctave(midi, c)
   }
   // 3. a semitone step to the next note
+  // (up to F♯ in D major comes E♯: the letter below, even on a white key)
+  const leading = () => { const to = candidates(mod(pc + 1, 12)).find(c => c.alter === alters[c.letter]); return (to && byLetter(to.letter - 1)) ?? up }
   for (const n of hints.next ?? []) {
-    if (n === midi + 1) return withOctave(midi, up)
+    if (n === midi + 1) return withOctave(midi, leading())
+    if (n === midi - 1) return withOctave(midi, down)
+  }
+  // or a semitone away and back again (D C♯ E, A B♭ G)
+  for (const n of hints.prev ?? []) {
+    if (n === midi + 1) return withOctave(midi, leading())
     if (n === midi - 1) return withOctave(midi, down)
   }
   // 4. the usual outside notes of the key

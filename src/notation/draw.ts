@@ -20,8 +20,8 @@ export interface SystemLayout { height: number; bars: { n: number; x: number; w:
 export interface PageLayout { upperTop: number; lowerTop: number; height: number; pedalLine: number; chordY: number }
 
 // 48ths of a whole note → [VexFlow duration, dots]; in a triplet the written value
-const DUR: Record<number, [string, number]> = { 48: ['w', 0], 36: ['h', 1], 24: ['h', 0], 18: ['q', 1], 12: ['q', 0], 9: ['8', 1], 6: ['8', 0], 3: ['16', 0] }
-const TRIPLET_DUR: Record<number, string> = { 8: 'q', 4: '8' }
+const DUR: Record<number, [string, number]> = { 48: ['w', 0], 36: ['h', 1], 24: ['h', 0], 18: ['q', 1], 12: ['q', 0], 9: ['8', 1], 6: ['8', 0], 4.5: ['16', 1], 3: ['16', 0], 2.25: ['32', 1], 1.5: ['32', 0], 0.75: ['64', 0] }
+const TRIPLET_DUR: Record<number, string> = { 8: 'q', 4: '8', 2: '16' }
 // what the file marks on a note (written.ts) → VexFlow's sign
 const SIGN: Record<string, string> = { staccato: 'a.', tenuto: 'a-', accent: 'a>', strongAccent: 'a^', fermata: 'a@a' }
 const voicesOf = (b: ScoreBar, hand: 'L' | 'R') => hand === 'R' ? [b.R, b.R2, b.R3] : [b.L, b.L2, b.L3]
