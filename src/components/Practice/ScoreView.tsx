@@ -4,7 +4,7 @@ import { useStore } from '../../store'
 import { t } from '../../utils/i18n'
 import { useWaiting } from '../../practice/listen'
 import { usePractice } from '../../practice/practiceMode'
-import { buildScore, onTheGrid, fifthsOf, SUGGESTED_FINGER, type Score, type ScoreNote } from '../../notation/score'
+import { buildScore, onTheGrid, fifthsOf, timeChangesAt, SUGGESTED_FINGER, type Score, type ScoreNote } from '../../notation/score'
 import { shownFinger, useFingerHints } from '../../practice/fingerHints'
 import { drawSystem, fitPage, type PageLayout, type SystemLayout } from '../../notation/draw'
 import type { ScoreOptions } from '../../notation/scoreOptions'
@@ -94,7 +94,7 @@ function Line({ score, from, to, width, scale, first, page, options, onLayout }:
       const l = drawSystem(ref.current, bars, {
         width: width / scale, fifths: score.keyFifths, pedalIn: pedalDownAt(score, from), page,
         chords: options.chords, pedal: options.pedal, fingering: options.fingering, textScale: scale,
-        showTime: (b, i) => (first && i === 0) || (i === 0 ? !!prev && (prev.num !== b.num || prev.den !== b.den) : bars[i - 1].num !== b.num || bars[i - 1].den !== b.den),
+        showTime: (_b, i) => timeChangesAt(score.bars, from + i),
         tieIn: { R: !!lastOf('R')?.tie, L: !!lastOf('L')?.tie },
         ink: colours.ink, dim: colours.dim, chordInk: colours.chord, font: getComputedStyle(document.documentElement).getPropertyValue('--font-ui').trim() || 'sans-serif',
       })

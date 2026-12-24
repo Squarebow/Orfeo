@@ -58,8 +58,19 @@ export interface ScoreBar {
   R2?: ScoreEvent[]; L2?: ScoreEvent[]   // a second voice (held notes under moving ones)
   pedal?: { time: number; down: boolean }[]
   chords?: { pos: number; name: string; time: number; weight: number }[]
+  pickup?: boolean             // the upbeat before bar 1, shorter than a full bar
+  shown?: { num: number; den: number }   // the time printed, where it isn't the bar's own (a pickup's)
 }
 export interface Score { bars: ScoreBar[]; keyFifths: number; grid: 1 | 2; swing: boolean }
+
+/** The time signature printed for a bar */
+export const shownTime = (bar: ScoreBar): { num: number; den: number } => bar.shown ?? { num: bar.num, den: bar.den }
+/** Does bar `i` print a time signature: the first bar, and wherever the printed time changes */
+export function timeChangesAt(bars: ScoreBar[], i: number): boolean {
+  if (i <= 0) return true
+  const a = shownTime(bars[i - 1]), b = shownTime(bars[i])
+  return a.num !== b.num || a.den !== b.den
+}
 
 // ── Reading seconds as beats ─────────────────────────────────────────────────
 function beatAt(beats: number[], t: number): number {
@@ -153,6 +164,13 @@ export function buildScore(inp: ScoreInput): Score {
     const sig = sigAt(start)
     return { n: i + 1, num: sig.num, den: sig.den, units: Math.max(1, Math.round(sig.num * TPW / sig.den)), start, end: inp.barStarts[i + 1] ?? inp.duration, R: [], L: [] }
   })
+  // A pickup written as its own short time (many programs save the upbeat as a
+  // bar of 1/8 or 1/4, then the song's 4/4): printed music shows 4/4 from the
+  // start and leaves the pickup bar short, so nothing seems to change in bar 2
+  if (bars.length > 1 && bars[0].units < bars[1].units && (bars[0].num !== bars[1].num || bars[0].den !== bars[1].den)) {
+    bars[0].pickup = true
+    bars[0].shown = { num: bars[1].num, den: bars[1].den }
+  }
   const notes = inp.notes
   const swing = inp.swing !== false && isSwung(notes, beats)
   if (!bars.length) return { bars, keyFifths: inp.keyFifths, grid, swing }

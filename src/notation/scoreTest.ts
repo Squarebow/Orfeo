@@ -1,4 +1,4 @@
-import { buildScore, splitLength, onTheGrid, isSwung, fifthsOf, keySpecOf, spell, type ScoreNote, type ScoreEvent } from './score'
+import { buildScore, shownTime, timeChangesAt, splitLength, onTheGrid, isSwung, fifthsOf, keySpecOf, spell, type ScoreNote, type ScoreEvent } from './score'
 import { fitPage, lineLayout } from './draw'
 
 // 4/4 at 120: a beat every half second. Lengths below are in 48ths of a whole
@@ -133,6 +133,21 @@ export function runScoreTest(): number {
   // a line with low bass over one with nothing high: closer than two of the widest
   const p2 = fitPage(low, rows, opts, 5000, 2)
   check(p2.height < Math.max(...p2.lines.map(l => l.height)) * 2, 'one line uses the room the other leaves')
+
+  // ── a pickup bar written as its own short time (1/8, then 4/4): printed as
+  // 4/4 from the start, the pickup bar short, no "new" time in bar 2 ──
+  {
+    const pb = [0, ...Array.from({ length: 40 }, (_, i) => 0.25 + i * 0.5)]
+    const s = buildScore({ notes: [N(67, 0, 0.25), N(72, 0.25, 2)], beatTimes: pb, barStarts: [0, 0.25, 2.25, 4.25], timeSigs: [{ num: 1, den: 8, time: 0 }, { num: 4, den: 4, time: 0.25 }], duration: 6.25, keyFifths: 0 })
+    check(!!s.bars[0].pickup, 'a short first bar before a longer time is a pickup')
+    check(timeChangesAt(s.bars, 0) && shownTime(s.bars[0]).num === 4 && shownTime(s.bars[0]).den === 4, 'the pickup bar shows the song\'s time, 4/4', shownTime(s.bars[0]))
+    check(!timeChangesAt(s.bars, 1), 'bar 2 shows no new time')
+    check(show(s.bars[0].R) === '67:6' && show(s.bars[1].R) === '72:48', 'the pickup eighth, then a whole bar', show(s.bars[0].R) + ' | ' + show(s.bars[1].R))
+    const longFirst = buildScore({ notes: [], beatTimes: beats, barStarts: [0, 3, 5], timeSigs: [{ num: 6, den: 4, time: 0 }, { num: 4, den: 4, time: 3 }], duration: 7, keyFifths: 0 })
+    check(!longFirst.bars[0].pickup && timeChangesAt(longFirst.bars, 1), 'a longer first bar is no pickup: the change shows')
+    const change = buildScore({ notes: [], beatTimes: beats, barStarts: [0, 2, 4, 5.5], timeSigs: [{ num: 4, den: 4, time: 0 }, { num: 3, den: 4, time: 4 }], duration: 7, keyFifths: 0 })
+    check(!timeChangesAt(change.bars, 1) && timeChangesAt(change.bars, 2), 'a real change later in the song still shows')
+  }
 
   console.log(`${pass} passed, ${fail} failed`)
   console.groupEnd()

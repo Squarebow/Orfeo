@@ -1,6 +1,6 @@
 import { Renderer, Stave, StaveNote, GhostNote, Voice, Formatter, Accidental, StaveConnector, Beam, StaveTie, Dot, Tuplet, PedalMarking, Stem, Annotation, type Note } from 'vexflow/bravura'
 import type { Score, ScoreBar, ScoreEvent } from './score'
-import { keySpecOf, spell, SUGGESTED_FINGER } from './score'
+import { keySpecOf, spell, shownTime, SUGGESTED_FINGER } from './score'
 
 // ── Drawing one line of the score (practice stage 8) ─────────────────────────
 // A system: the right hand on a treble staff, the left on a bass staff, braced,
@@ -173,7 +173,7 @@ export function drawSystem(el: HTMLDivElement, bars: ScoreBar[], opts: {
     const staves = { R: new Stave(x, page.upperTop - ABOVE_STAFF, w), L: new Stave(x, page.lowerTop - ABOVE_STAFF, w) }
     for (const h of hands) {
       if (i === 0) staves[h].addClef(clefs[h]).addKeySignature(keySpec)
-      if (opts.showTime(bar, i)) staves[h].addTimeSignature(`${bar.num}/${bar.den}`)
+      if (opts.showTime(bar, i)) { const ts = shownTime(bar); staves[h].addTimeSignature(`${ts.num}/${ts.den}`) }
     }
     const startX = Math.max(...hands.map(h => staves[h].getNoteStartX()))
     for (const h of hands) { staves[h].setNoteStartX(startX); staves[h].setContext(ctx).draw() }

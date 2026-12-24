@@ -24,6 +24,7 @@
 - **Dark is easier to read.** The small grey text and red warning words are brighter, and so are the bar and octave lines and the thin left/right hand edge on each note (asked for in #64).
 
 ### Fixed
+- **The score showed a new time signature in bar 2 when nothing changed.** Many songs save their upbeat (the notes before bar 1) as a short bar with a time of its own, such as 1/8. The score now prints the song's time from the start and keeps the upbeat bar short, as printed music does.
 - **The Latency row in Settings › Audio stayed at "—"** on systems where the Native engine's delay shifts by a fraction of a millisecond from moment to moment, as it does on Mac and Linux. It now shows a steady figure, and still updates when the delay really changes. A first step towards the Native engine on Linux ([#68](https://github.com/Squarebow/Orfeo/pull/68), thanks to Giang Ng (giang17)).
 
 ## [2.0] — 21. 12. 2026 — Practice mode
