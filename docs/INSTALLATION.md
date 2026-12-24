@@ -207,6 +207,12 @@ Orfeo serves on your home network; nothing goes through the internet.
   the computer ("address reservation" or "static lease"), but you don't need to.
 - **Any browser.** Safari, Chrome, Edge, Firefox and Samsung Internet all work. On
   an iPhone or iPad every browser uses Safari's engine, so they behave the same.
+- **"Not secure" in the address bar** is normal for a page on your own home
+  network: the page isn't sent through the internet, and the code or the six
+  numbers keep other devices out.
+- **The screen stays on** while you practise. Low Power Mode on an iPhone or iPad
+  (or battery saving on Android) can still turn it off; the page says so when
+  that happens. Turn it off to keep the screen on.
 - **On the tablet**, add the page to the home screen to open it full screen with
   one tap: on an iPhone or iPad, Share › Add to Home Screen (in Safari, Chrome,
   Edge or Firefox); on Android, the browser's menu › Add to Home screen.

@@ -10,7 +10,8 @@ import { songTitle } from '../../utils/songTitle'
 import { t } from '../../utils/i18n'
 import { useTabletLink, pairWith } from './tabletLink'
 import { cleanPin, PIN_LEN } from '../pin'
-import { keepAwake } from './keepAwake'
+import { keepAwake, useAwake } from './keepAwake'
+import { isAppleTouch } from './awakeRules'
 import TabletScreen from './TabletScreen'
 import PhoneRemote from './PhoneRemote'
 
@@ -21,6 +22,7 @@ function savedLook(): Look | null { try { const v = localStorage.getItem(LOOK_ST
 
 // opened from Dev Tools › Tablet screen (the test window on the computer)
 const DEV_WINDOW = new URLSearchParams(location.search).get('dev') === '1'
+const APPLE = isAppleTouch(navigator.userAgent, navigator.platform, navigator.maxTouchPoints ?? 0)
 
 // typed instead of scanned (a device without a camera)
 function PinForm() {
@@ -62,6 +64,9 @@ export default function TabletApp() {
   const logOpen = reviewOpen || progressOpen || cardOpen
   const [started, setStarted] = useState(false)
   const [look, setLook] = useState<Look>(() => savedLook() ?? sizeGuess())
+  const awakeStopped = useAwake((s) => s.stopped)
+  const [awakeNoteClosed, setAwakeNoteClosed] = useState(false)
+  useEffect(() => { if (!awakeStopped) setAwakeNoteClosed(false) }, [awakeStopped])
 
   useEffect(() => { if (appTheme) applyTheme(appTheme as any) }, [appTheme])
   useEffect(() => {
@@ -88,6 +93,7 @@ export default function TabletApp() {
       <div style={{ fontSize: 20, fontWeight: 600 }}>{t`Connected to Orfeo`}</div>
       <button onClick={start} style={{ fontSize: 18, padding: '16px 28px', borderRadius: 14, border: 'none', background: 'var(--accent-amber-tint-bg)', color: 'var(--text-amber)', fontWeight: 600 }}>{t`Tap to start`}</button>
       <div style={{ color: 'var(--text-secondary)', fontSize: 14 }}>{t`The screen stays on while you practise.`}</div>
+      {APPLE && <div style={{ color: 'var(--text-secondary)', fontSize: 13 }}>{t`On iPhone and iPad, Low Power Mode can still turn the screen off.`}</div>}
     </Center>
   )
   else if (!practising) body = <Center><div style={{ fontSize: 18 }}>{t`Open practice mode on Orfeo`}</div>{midi && <div style={{ color: 'var(--text-secondary)' }}>{songTitle(midi.fileName)}</div>}</Center>
@@ -103,6 +109,13 @@ export default function TabletApp() {
       )}
       {practising && started && logOpen && look === 'full' && (
         <div style={{ position: 'absolute', top: 44, left: '50%', transform: 'translateX(-50%)', padding: '6px 14px', borderRadius: 8, background: 'var(--bg-raised, #222)', fontSize: 14 }}>{t`How it went is on the computer.`}</div>
+      )}
+      {started && awakeStopped && !awakeNoteClosed && (
+        <button onClick={() => setAwakeNoteClosed(true)}
+          style={{ position: 'absolute', bottom: 'calc(10px + env(safe-area-inset-bottom))', left: '50%', transform: 'translateX(-50%)', width: 'min(92vw, 440px)', padding: '10px 14px', borderRadius: 10, border: 'none', background: 'var(--bg-raised, #222)', color: 'var(--text-amber)', fontSize: 14, lineHeight: 1.35, textAlign: 'center', boxShadow: '0 4px 18px rgba(0,0,0,0.45)' }}>
+          {APPLE ? t`Low Power Mode lets the screen turn off. Turn it off in Settings › Battery to keep the screen on.` : t`Battery saving lets the screen turn off. Turn it off to keep the screen on.`}
+          <span style={{ display: 'block', marginTop: 4, fontSize: 12, color: 'var(--text-secondary)' }}>{t`Tap to close`}</span>
+        </button>
       )}
       {showSwitch && (
         <button onClick={() => chooseLook(look === 'full' ? 'remote' : 'full')}
