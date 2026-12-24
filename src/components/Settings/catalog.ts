@@ -37,7 +37,7 @@ export type SettingId =
   | 'midiKeyboards' | 'midiReconnect' | 'liveResponse' | 'latencyOffset' | 'gmOutput' | 'touchResponse' | 'duplicateFilter'
   | 'pedalsControls' | 'delayCheck' | 'midiTools'
   | 'resetSettings' | 'devReset' | 'devFreshWindow'
-  | 'keyLights' | 'devKeyboard' | 'devKeyRange' | 'devKeyLights' | 'devExplorers' | 'devClosingWarning' | 'devQueue' | 'devLyrics' | 'devOpenWith' | 'devSupportNote' | 'devTranslations' | 'devPracticeKeys' | 'devPianist' | 'devListen' | 'devPracticeHistory' | 'devScore' | 'devHands' | 'devShareHands' | 'devArranger' | 'devLessonArranger' | 'devMovedSongs' | 'devChoppedNotes' | 'devTheme' | 'devTablet'
+  | 'keyLights' | 'devKeyboard' | 'devKeyRange' | 'devKeyLights' | 'devExplorers' | 'devClosingWarning' | 'devQueue' | 'devLyrics' | 'devOpenWith' | 'devSupportNote' | 'devTranslations' | 'devPracticeKeys' | 'devPianist' | 'devListen' | 'devPracticeHistory' | 'devScore' | 'devHands' | 'devShareHands' | 'devArranger' | 'devLessonArranger' | 'devMovedSongs' | 'devChoppedNotes' | 'devTheme' | 'devTablet' | 'devWindowFit'
 
 export interface SettingInfo {
   id: SettingId
@@ -88,7 +88,7 @@ export const GROUPS: GroupInfo[] = [
       { key: 'dev-keyboards', name: 'MIDI keyboards', ids: ['devKeyboard', 'devKeyRange', 'devKeyLights', 'devExplorers'] },
       { key: 'dev-practice', name: 'Practice mode', ids: ['devPracticeKeys', 'devPianist', 'devListen', 'devPracticeHistory', 'devScore', 'devHands', 'devShareHands', 'devArranger', 'devLessonArranger', 'devQueue', 'devTablet'] },
       { key: 'dev-language', name: 'Language', ids: ['devTranslations'] },
-      { key: 'dev-look', name: 'Themes', ids: ['devTheme'] },
+      { key: 'dev-look', name: 'Look', ids: ['devTheme', 'devWindowFit'] },
       { key: 'dev-start', name: 'Starting over', ids: ['devFreshWindow', 'devReset'] },
       { key: 'dev-other', name: 'Other', ids: ['devClosingWarning', 'devLyrics', 'devMovedSongs', 'devOpenWith', 'devSupportNote', 'devChoppedNotes'] },
     ] },
@@ -298,9 +298,9 @@ with octave buttons to move them. Notes beyond their edges show fainter on the k
   { id: 'appZoom', group: 'appearance', name: t`App Zoom`, summary: t`Make everything in Orfeo bigger or smaller.`,
     description: t`Makes everything in Orfeo bigger or smaller. Ctrl + / Ctrl − / Ctrl 0 work exactly as in a web browser. Click reset to go back to 100%.`,
     keywords: 'zoom scale size bigger smaller ctrl' },
-  { id: 'fitToWindow', group: 'appearance', name: t`Fit to small windows`, summary: t`Everything shrinks to fit a small window.`,
-    description: t`Turn on to shrink everything in Orfeo just enough to fit a small window.\nOff, a small window shows everything at full size and cuts off what doesn't fit.`,
-    keywords: 'fit window small screen laptop shrink scale size zoom resize' },
+  { id: 'fitToWindow', group: 'appearance', name: t`Fit to the window`, summary: t`Everything shrinks to fit a small window and grows on a large screen.`,
+    description: t`Turn on to size everything in Orfeo to the window: smaller in a small window, bigger on a large screen, up to 150%.\nOff, everything stays at its normal size, and a small window cuts off what doesn't fit.`,
+    keywords: 'fit window small large big screen monitor laptop 1440 4k shrink grow scale size zoom resize' },
   { id: 'tooltips', group: 'appearance', name: t`Tooltips`, summary: t`Hints that pop up when you point at a control.`,
     description: t`The hints that pop up when you point at a button, knob or icon. Turn them off once you know your way around.\nA knob still shows its value while you turn it.`,
     keywords: 'tooltips hints help hover popup tips' },
@@ -377,6 +377,9 @@ with octave buttons to move them. Notes beyond their edges show fainter on the k
   { id: 'devTheme', group: 'devtools', name: 'Theme preview', summary: 'Try any theme, or 2.0 as released, without saving.',
     description: 'Shows a theme on the whole app without saving it: the three themes, 2.0 exactly as released, or six colours you paste. Pick two to compare and press F8 to flip between them on the same screen. The contrast line shows the weakest pair on any background.',
     keywords: 'dev test theme colours colors contrast compare preview' },
+  { id: 'devWindowFit', group: 'devtools', name: 'Window fit', summary: 'See how big Orfeo is drawn, and pretend a large screen.',
+    description: 'Shows the window size, how much Orfeo is shrunk or grown to fit it, and your own zoom on top. Pretend a 2560 × 1440, ultrawide or 4K screen to see everything at the size it would have there (up to 150%). Saves nothing; Real size or a restart goes back.',
+    keywords: 'dev test window fit scale large screen monitor 1440 4k ultrawide grow shrink zoom' },
   { id: 'devTablet', group: 'devtools', name: 'Tablet screen', summary: 'Open the tablet or phone page here, and test a slow Wi-Fi.',
     description: 'Opens the page a tablet or phone sees in a window on this computer, at tablet or phone size (turn on Settings › Practice › Second screen first). Add a pretend Wi-Fi delay or a 1-second dropout to see the tablet catch up. Shows how many messages go out each second. Saves nothing.',
     keywords: 'dev test tablet phone remote second screen wifi delay qr' },

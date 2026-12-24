@@ -1,4 +1,5 @@
 import { freshLaunch, dataHome } from './freshLaunch'
+import { fitFactorFor as fitFactorForWindow } from './windowFit'
 import { app, BrowserWindow, ipcMain, dialog, shell, Menu, utilityProcess, MessageChannelMain, type UtilityProcess } from 'electron'
 import { autoUpdater } from 'electron-updater'
 import { join, basename, dirname, extname, resolve } from 'path'
@@ -247,7 +248,7 @@ function createWindow() {
   // than only checking at the moment of a zoom action. ────────────────────
   win.on('resize', () => {
     if (currentZoomPercent > maxAllowedZoomPercent(win)) applyZoom(win, currentZoomPercent)
-    else setFactor(win)   // the fit follows the window's size (FIT_DESIGN)
+    else setFactor(win)   // the fit follows the window's size (windowFit.ts)
   })
   // a page load starts at Chromium's own zoom for the page: set ours again
   win.webContents.on('did-finish-load', () => { appliedFactor = 0; setFactor(win) })
@@ -402,28 +403,14 @@ ipcMain.handle('dev:freshWindow', async () => {
 const ZOOM_STEPS = [80, 90, 100, 110, 125, 150, 175, 200]
 let currentZoomPercent = 100
 
-// ── Fit to a small window — the whole app is laid out at FIT_DESIGN (in
-// CSS pixels) and scaled down to fill a smaller window, the way the Settings
-// window scales its cards: fonts, icons, bars, keyboard, everything in
-// proportion, down to the window's minimum size, instead of cutting off what
-// doesn't fit (a 1366-pixel laptop clipped the queue button and practice
-// mode's tempo arrows). A window at or above FIT_DESIGN draws at 1:1. The
-// player's own zoom (Ctrl +/−, Settings) multiplies on top and is what's
-// saved and shown; the fit is never saved. ─────────────────────────────────
-const FIT_DESIGN = { w: 1720, h: 720 }   // the width the top bar needs to show everything (its three thirds), measured 22. 11.
-// the window's own buttons (minimise, maximise, close) keep their size while
-// the app shrinks around them, so they're left out of what's scaled
-const CAPTION_BUTTONS_W = 150
-// Only as much as needed so nothing is cut off: about 76 % on a 1366 laptop,
-// 75 % at 1330 wide, about 72 % at the smallest window (1280 wide) — the user's
-// choice (22. 11.) over a 75 % floor that cut off the top bar's right end in
-// windows narrower than 1330. Settings › Appearance › Fit to small windows
-// switches the shrinking off (prefs fitToWindow, on by default).
+// ── Fit to the window (small windows shrink, large screens grow): windowFit.ts
+// Settings › Appearance › Fit to the window switches it off (prefs fitToWindow).
 let fitToWindow = true
-function fitFactorFor(width: number, height: number): number {
-  if (!fitToWindow || width <= 0 || height <= 0) return 1
-  return Math.min(1, (width - CAPTION_BUTTONS_W) / (FIT_DESIGN.w - CAPTION_BUTTONS_W), height / FIT_DESIGN.h)
-}
+// Dev Tools › Window fit: a pretend screen size for the fit only (sizes as on a
+// large screen; the window itself stays as it is). Never saved.
+let pretendFit: { w: number; h: number } | null = null
+const fitFactorFor = (width: number, height: number) =>
+  pretendFit ? fitFactorForWindow(pretendFit.w, pretendFit.h, fitToWindow) : fitFactorForWindow(width, height, fitToWindow)
 function fitFactor(win: BrowserWindow): number {
   const [w, h] = win.getContentSize()
   return fitFactorFor(w, h)
@@ -493,6 +480,16 @@ ipcMain.handle('theme:titlebar', async (_e, c: { color?: unknown; symbolColor?: 
 ipcMain.handle('zoom:fit', async (_e, on: boolean) => {
   fitToWindow = on !== false
   if (mainWin) { appliedFactor = 0; setFactor(mainWin) }
+})
+ipcMain.handle('dev:fitInfo', async () => {
+  if (!mainWin || mainWin.isDestroyed()) return null
+  const [w, h] = mainWin.getContentSize()
+  return { w, h, fit: fitFactor(mainWin), zoom: currentZoomPercent, pretend: pretendFit }
+})
+ipcMain.handle('dev:fitPretend', async (_e, size: { w: unknown; h: unknown } | null) => {
+  const ok = (v: unknown): v is number => typeof v === 'number' && v >= 640 && v <= 8000
+  pretendFit = size && ok(size.w) && ok(size.h) ? { w: size.w, h: size.h } : null
+  if (mainWin) applyZoom(mainWin, currentZoomPercent, false)
 })
 ipcMain.handle('zoom:set', async (_e, percent: number) => {
   if (!mainWin) return null

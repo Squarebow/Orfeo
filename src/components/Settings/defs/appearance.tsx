@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
-import { Palette, ZoomIn, RotateCcw, Sparkles, MessageSquare, Heart, Hand, Signpost, Shrink } from 'lucide-react'
+import { Palette, ZoomIn, RotateCcw, Sparkles, MessageSquare, Heart, Hand, Signpost, Scaling } from 'lucide-react'
 import { useStore } from '../../../store'
 import { t } from '../../../utils/i18n'
-import { AppBgBtn, ZoomStepper, GlanceLine, InlineIcon, Switch, SubLabel, useSurface, ButtonRow } from '../controls'
+import { AppBgBtn, ZoomStepper, GlanceLine, InlineIcon, Switch, SubLabel, useSurface, ButtonRow, OptionBtn } from '../controls'
 import { HAND_PRESETS, DEFAULT_HAND_LH, DEFAULT_HAND_RH, handColorWarnings, isHex } from '../../../utils/handPalette'
 import { useAppZoom } from '../../../hooks/useAppZoom'
 import { simAvailable } from '../../../utils/midiSimulator'
@@ -219,6 +219,42 @@ function worstContrast(base: ThemeBase) {
   const worst = (c: string, gs: string[]) => Math.min(...gs.map(g => contrast(c, g)))
   return { text: worst(d.text, tinted), quiet: worst(d.quiet, tinted), accent: worst(d.acc, tinted), line: worst(d.line, grounds), onFill: contrast(d.fillon, d.fill) }
 }
+// ── Dev Tools › Window fit: what the fit does now, and sizes as they'd be on a
+// large screen (a pretend screen size for the fit only; the window stays as it
+// is, so the top bar and the notes run short). Kept until Real size or a restart.
+type FitInfo = Awaited<ReturnType<NonNullable<typeof window.electronAPI>['devFitInfo']>>
+const PRETEND_SIZES = [
+  { label: 'Real size', size: null },
+  { label: '2560 × 1440', size: { w: 2560, h: 1392 } },
+  { label: '3440 × 1440', size: { w: 3440, h: 1392 } },
+  { label: '4K (3840 × 2160)', size: { w: 3840, h: 2112 } },
+] as const
+export function WindowFitPanel() {
+  const [info, setInfo] = useState<FitInfo>(null)
+  useEffect(() => {
+    let alive = true
+    const read = () => { void window.electronAPI?.devFitInfo?.().then(i => { if (alive) setInfo(i) }) }
+    read()
+    const id = setInterval(read, 500)
+    return () => { alive = false; clearInterval(id) }
+  }, [])
+  if (!simAvailable) return null
+  const same = (a: { w: number; h: number } | null, b: { w: number; h: number } | null) => a === b || (!!a && !!b && a.w === b.w && a.h === b.h)
+  return (
+    <div style={{ marginTop: 4, padding: 8, border: '1px dashed var(--border2)', borderRadius: 4, fontSize: 10, color: 'var(--text-muted)', fontFamily: 'var(--font-ui)', display: 'grid', rowGap: 6 }}>
+      <div style={{ fontFamily: 'var(--font-mono)' }}>
+        {info ? <>Window {info.w} × {info.h} · fit {Math.round(info.fit * 100)}% · your zoom {info.zoom}% · shown at {Math.round(info.fit * info.zoom)}%{info.pretend && <> · pretending {info.pretend.w} × {info.pretend.h}</>}</> : '…'}
+      </div>
+      <div>Pretend a large screen: everything grows to the size it would have there. Your screen is smaller, so the top bar and the notes run short; only the sizes are real. Saves nothing.</div>
+      <ButtonRow gap={6}>
+        {PRETEND_SIZES.map(p => (
+          <OptionBtn key={p.label} active={same(info?.pretend ?? null, p.size)} onClick={() => { void window.electronAPI?.devFitPretend?.(p.size ? { ...p.size } : null) }}>{p.label}</OptionBtn>
+        ))}
+      </ButtonRow>
+    </div>
+  )
+}
+
 export function ThemePreviewPanel() {
   const devTheme = useStore(s => s.devTheme), appTheme = useStore(s => s.appTheme)
   const [pair, setPair] = useState<[PreviewKey, PreviewKey]>(flipPair)
@@ -272,8 +308,8 @@ export const APPEARANCE_DEFS: SettingDef[] = [
   { id: 'appZoom', icon: ZoomIn, kind: 'inline', Control: AppZoomControl, Glance: AppZoomGlance, glanceQuickOnly: true, Extra: AppZoomCap,
     Description: () => <>{t`Makes everything in Orfeo bigger or smaller. Ctrl + / Ctrl − / Ctrl 0 work exactly as in a web browser.`} {t`Click`} <InlineIcon><RotateCcw size={10} /></InlineIcon> {t`to reset.`}</> },
   {
-    id: 'fitToWindow', icon: Shrink, kind: 'switch',
-    Control: () => { const v = useStore(s => s.fitToWindow); return <Switch value={v} onChange={useStore.getState().setFitToWindow} label={t`Fit to small windows`} /> },
+    id: 'fitToWindow', icon: Scaling, kind: 'switch',
+    Control: () => { const v = useStore(s => s.fitToWindow); return <Switch value={v} onChange={useStore.getState().setFitToWindow} label={t`Fit to the window`} /> },
   },
   {
     id: 'tooltips', icon: MessageSquare, kind: 'switch',
