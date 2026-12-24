@@ -1,4 +1,4 @@
-import { buildScore, shownTime, timeChangesAt, splitLength, onTheGrid, isSwung, fifthsOf, keySpecOf, spell, type ScoreNote, type ScoreEvent } from './score'
+import { buildScore, clefPlan, shownTime, timeChangesAt, splitLength, onTheGrid, isSwung, fifthsOf, keySpecOf, spell, type ScoreNote, type ScoreEvent } from './score'
 import { fitPage, lineLayout } from './draw'
 
 // 4/4 at 120: a beat every half second. Lengths below are in 48ths of a whole
@@ -23,6 +23,20 @@ export function runScoreTest(): number {
   check(splitLength(0, 12, 12).join() === '12', 'a whole bar of 3/4: a dotted half')
   check(splitLength(0, 6, 12, true).join() === '6' && splitLength(6, 6, 12, true).join() === '6', '6/8: two dotted quarters')
   check(splitLength(6, 6, 12).join() === '2,4', '3/4: the same length from the middle of beat 2 shows beat 3')
+
+  // ── common syncopations (the default), the way printed music writes them ──
+  check(splitLength(2, 4, 16, false, true).join() === '4', '4/4: eighth, QUARTER, quarter, eighth — the off-beat quarter is one note', splitLength(2, 4, 16, false, true))
+  check(splitLength(6, 4, 16, false, true).join() === '2,2', '4/4: an off-beat quarter across the middle of the bar is still tied', splitLength(6, 4, 16, false, true))
+  check(splitLength(0, 12, 16, false, true).join() === '12', '4/4: a dotted half on beat 1', splitLength(0, 12, 16, false, true))
+  check(splitLength(2, 6, 16, false, true).join() === '6', '4/4: eighth, then a dotted quarter to the middle', splitLength(2, 6, 16, false, true))
+  check(splitLength(1, 2, 16, false, true).join() === '2', 'sixteenth, EIGHTH, sixteenth inside a beat', splitLength(1, 2, 16, false, true))
+  check(splitLength(3, 2, 16, false, true).join() === '1,1', 'an eighth across a beat from a sixteenth is tied', splitLength(3, 2, 16, false, true))
+  check(splitLength(4, 8, 12, false, true).join() === '8', '3/4: a half note on beat 2', splitLength(4, 8, 12, false, true))
+  check(splitLength(2, 4, 12, false, true).join() === '4' && splitLength(6, 4, 12, false, true).join() === '4', '3/4: off-beat quarters', [splitLength(2, 4, 12, false, true), splitLength(6, 4, 12, false, true)])
+  check(splitLength(2, 4, 8, false, true).join() === '4', '2/4: eighth, quarter, eighth')
+  check(splitLength(4, 8, 16, false, true).join() === '4,4', '4/4: a half note from beat 2 still shows the middle')
+  check(splitLength(2, 4, 16).join() === '2,2' && splitLength(0, 12, 16).join() === '8,4', 'show every beat: tied as before')
+  check(splitLength(3, 6, 12, true, true).join() === splitLength(3, 6, 12, true).join(), '6/8 is written as before')
 
   // ── a simple tune ──
   {
@@ -147,6 +161,40 @@ export function runScoreTest(): number {
     check(!longFirst.bars[0].pickup && timeChangesAt(longFirst.bars, 1), 'a longer first bar is no pickup: the change shows')
     const change = buildScore({ notes: [], beatTimes: beats, barStarts: [0, 2, 4, 5.5], timeSigs: [{ num: 4, den: 4, time: 0 }, { num: 3, den: 4, time: 4 }], duration: 7, keyFifths: 0 })
     check(!timeChangesAt(change.bars, 1) && timeChangesAt(change.bars, 2), 'a real change later in the song still shows')
+  }
+
+  // ── sharps and flats: by the key and the harmony, a tied note as it began ──
+  {
+    const dm = one([N(61, 0, 0.5), N(62, 0.5, 0.5)], { keyFifths: -1, keyTonic: 2, keyMinor: true })
+    check(dm.bars[0].R[0].names?.join() === 'c#/4', 'D minor: C♯ going to D', dm.bars[0].R[0].names)
+    const tied = one([N(66, 1.5, 1)], { harmony: [{ time: 0, notes: ['D', 'F#', 'A', 'C'] }, { time: 2, notes: ['G', 'Bb', 'D'] }] })
+    const last = tied.bars[0].R[tied.bars[0].R.length - 1], over = tied.bars[1].R[0]
+    check(last.names?.join() === 'f#/4' && over.names?.join() === 'f#/4', 'a note tied over a chord change keeps its spelling', [last.names, over.names])
+    const flats = one([N(66, 0, 0.5)], { accidentals: 'flats' })
+    check(flats.bars[0].R[0].names?.join() === 'gb/4', 'always flats')
+  }
+
+  // ── syncopation in a whole score: notes may syncopate, rests show the beats ──
+  {
+    const sy = one([N(60, 0, 0.25), N(62, 0.25, 0.5), N(64, 0.75, 0.25)])
+    check(show(sy.bars[0].R).startsWith('60:6 62:12 64:6'), 'eighth, quarter, eighth in one beat-and-a-half', show(sy.bars[0].R))
+    const strict = one([N(60, 0, 0.25), N(62, 0.25, 0.5), N(64, 0.75, 0.25)], { syncopation: 'beats' })
+    check(show(strict.bars[0].R).startsWith('60:6 62:6~ 62:6 64:6'), 'show every beat: the quarter tied', show(strict.bars[0].R))
+    const rest = one([N(60, 0, 0.25), N(64, 0.75, 0.25)])
+    check(show(rest.bars[0].R).startsWith('60:6 r:6 r:6 64:6'), 'a rest across the beat is split at the beat', show(rest.bars[0].R))
+  }
+
+  // ── clefs: a change where a hand moves for a while, not for one bar ──
+  {
+    const mk = (lh: number[][]) => lh.map((keys, i) => ({ n: i + 1, num: 4, den: 4, units: 48, start: i * 2, end: i * 2 + 2, R: [], L: keys.length ? keys.map((k, j) => ({ pos: j * 12, len: 12, keys: [k], tie: false, time: i * 2 })) : [{ pos: 0, len: 48, keys: null, tie: false, time: i * 2 }] }))
+    const low = [48, 52], high = [67, 72]
+    check(clefPlan(mk([low, low, high, high, low]), 'L', true).join() === 'bass,bass,treble,treble,bass', 'the left hand climbs for two bars: treble clef there', clefPlan(mk([low, low, high, high, low]), 'L', true))
+    check(clefPlan(mk([low, high, low, low]), 'L', true).join() === 'bass,bass,bass,bass', 'one high bar: no clef change', clefPlan(mk([low, high, low, low]), 'L', true))
+    check(clefPlan(mk([low, high, [], high, low]), 'L', true).join() === 'bass,treble,treble,treble,bass', 'an empty bar keeps the clef it is in', clefPlan(mk([low, high, [], high, low]), 'L', true))
+    check(clefPlan(mk([low, [62, 64], low]), 'L', true).join() === 'bass,bass,bass', 'a few notes above middle C stay in bass clef', clefPlan(mk([low, [62, 64], low]), 'L', true))
+    check(clefPlan(mk([high, high, low]), 'L', true)[0] === 'treble', 'a high start begins in treble clef')
+    check(clefPlan(mk([low, high, high, low]), 'L', false).every(c => c === 'bass'), 'clef changes off: always bass clef for the left hand')
+    check(clefPlan(mk([low, high, high]), 'R', true).every(c => c === 'treble'), 'the right hand is checked against its own notes (none here): treble')
   }
 
   console.log(`${pass} passed, ${fail} failed`)

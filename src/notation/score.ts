@@ -1,3 +1,5 @@
+import { spellNote, vexKey, type AccidentalMode } from './spelling'
+
 // ── From MIDI to a readable score (practice stage 8) ─────────────────────────
 // A MIDI file says when each key goes down and up, in seconds; a score says
 // which note values, on which staff, in which bar. This turns one into the
@@ -36,6 +38,12 @@ export interface ScoreInput {
   triplets?: boolean           // beats in three as triplets (default yes)
   swing?: boolean              // a swung song in straight eighths (default yes)
   voices?: boolean             // held notes under moving ones as a second voice (default yes)
+  keyTonic?: number            // the key's tonic 0–11 (otherwise the major key of keyFifths)
+  keyMinor?: boolean
+  harmony?: { time: number; notes: string[] }[]   // the chords sounding, root first: for sharps and flats
+  accidentals?: AccidentalMode // sharps and flats: by the harmony (default), always sharps, always flats
+  syncopation?: 'common' | 'beats'   // common syncopations as one note (default), or every beat shown
+  clefChanges?: boolean        // a clef change where a hand moves high or low for a while (default yes)
 }
 
 export const TPW = 48          // ticks in a whole note
@@ -48,6 +56,7 @@ export interface ScoreEvent {
   triplet?: number             // the triplet it belongs to (same number = same bracket)
   ghost?: boolean              // a gap in the second voice: takes time, draws nothing
   fingers?: (number | undefined)[]   // the player's fingering, one per key (where a note starts, not on a tie)
+  names?: string[]             // each key as written ("f#/4"), by the key and the harmony (spelling.ts)
 }
 export interface ScoreBar {
   n: number                    // 1-based
@@ -60,8 +69,41 @@ export interface ScoreBar {
   chords?: { pos: number; name: string; time: number; weight: number }[]
   pickup?: boolean             // the upbeat before bar 1, shorter than a full bar
   shown?: { num: number; den: number }   // the time printed, where it isn't the bar's own (a pickup's)
+  clef?: { R: Clef; L: Clef }   // each staff's clef in this bar (clefPlan)
 }
+export type Clef = 'treble' | 'bass'
 export interface Score { bars: ScoreBar[]; keyFifths: number; grid: 1 | 2; swing: boolean }
+
+// ── Clefs: each hand on its own staff (right treble, left bass), with a clef
+// change where a hand moves well away for at least two bars: notes far above
+// or below the staff, not a few ledger lines. One high bar keeps its clef (no
+// flipping back and forth); an empty bar keeps the clef it's in. ────────────
+export function clefPlan(bars: ScoreBar[], hand: 'R' | 'L', on = true): Clef[] {
+  const home: Clef = hand === 'R' ? 'treble' : 'bass', away: Clef = hand === 'R' ? 'bass' : 'treble'
+  if (!on) return bars.map(() => home)
+  const keysIn = (b: ScoreBar) => [...b[hand], ...(b[hand === 'R' ? 'R2' : 'L2'] ?? [])].flatMap(e => e.keys ?? []).sort((a, z) => a - z)
+  // which clef each bar's notes ask for, given the clef it's in (a little give
+  // before going back, so a passage near the edge doesn't flip)
+  const wants = (keys: number[], cur: Clef): Clef => {
+    const lo = keys[0], hi = keys[keys.length - 1], mid = keys[keys.length >> 1]
+    if (hand === 'L') return cur === 'bass' ? (lo >= 60 && mid >= 64 ? 'treble' : 'bass') : (lo < 57 || mid < 62 ? 'bass' : 'treble')
+    return cur === 'treble' ? (hi <= 60 && mid <= 55 ? 'bass' : 'treble') : (hi > 64 || mid > 57 ? 'treble' : 'bass')
+  }
+  const keys = bars.map(keysIn)
+  const out: Clef[] = []
+  let cur: Clef = home
+  for (let i = 0; i < bars.length; i++) {
+    if (keys[i].length && wants(keys[i], cur) !== cur) {
+      // the next bar with notes must ask for the same (or the song ends here)
+      let j = i + 1
+      while (j < bars.length && !keys[j].length) j++
+      const other: Clef = cur === home ? away : home
+      if (j >= bars.length || wants(keys[j], other) === other) cur = other
+    }
+    out.push(cur)
+  }
+  return out
+}
 
 /** The time signature printed for a bar */
 export const shownTime = (bar: ScoreBar): { num: number; den: number } => bar.shown ?? { num: bar.num, den: bar.den }
@@ -120,20 +162,40 @@ export function isSwung(notes: ScoreNote[], beatTimes: number[]): boolean {
 // (In sixteenths, like the rest of the score's straight values.)
 const VALUES = [16, 12, 8, 6, 4, 3, 2, 1]
 const ALIGN: Record<number, number> = { 16: 16, 8: 8, 4: 4, 2: 2, 1: 1 }
-function fits(v: number, pos: number, barUnits: number, compound: boolean): boolean {
+function fits(v: number, pos: number, barUnits: number, compound: boolean, common: boolean): boolean {
   if (pos + v > barUnits) return false
-  if (ALIGN[v]) return pos % ALIGN[v] === 0
-  if (v === 12) return pos === 0 && barUnits === 12
-  if (compound) return pos % v === 0
-  return pos % ((v / 3) * 4) === 0
+  if (ALIGN[v] && pos % ALIGN[v] === 0) return true
+  if (v === 12 && pos === 0 && barUnits === 12) return true
+  if (compound) return !ALIGN[v] && v !== 12 && pos % v === 0
+  if (!ALIGN[v] && v !== 12 && pos % ((v / 3) * 4) === 0) return true
+  if (!common) return false
+  // the common syncopations (Behind Bars): a note may cross a beat as long as
+  // the middle of a 4/4 bar stays visible: eighth–quarter–eighth, eighth then a
+  // dotted quarter, sixteenth–eighth–sixteenth inside a beat, a dotted half on
+  // beat 1, and in 3/4 a half note on beat 2
+  const group = barUnits <= 12 ? barUnits : barUnits % 8 === 0 ? 8 : 4
+  const inside = (size: number) => Math.floor(pos / size) === Math.floor((pos + v - 1) / size)
+  if (v === 2) return inside(4)
+  if (v === 4 || v === 6) return pos % 2 === 0 && inside(group)
+  if (v === 8) return pos % 4 === 0 && inside(group)
+  if (v === 12) return pos === 0 && barUnits === 16
+  return false
 }
-export function splitLength(pos: number, len: number, barUnits: number, compound = false): number[] {
+function split(pos: number, len: number, barUnits: number, compound: boolean, common: boolean): number[] {
   const out: number[] = []
   while (len > 0) {
-    const v = VALUES.find(v => v <= len && fits(v, pos, barUnits, compound)) ?? 1
+    const v = VALUES.find(v => v <= len && fits(v, pos, barUnits, compound, common)) ?? 1
     out.push(v); pos += v; len -= v
   }
   return out
+}
+/** `common`: the common syncopations as one note (Settings › Score), used only
+ *  where it means fewer tied notes; otherwise every beat shows */
+export function splitLength(pos: number, len: number, barUnits: number, compound = false, common = false): number[] {
+  const strict = split(pos, len, barUnits, compound, false)
+  if (!common) return strict
+  const loose = split(pos, len, barUnits, compound, true)
+  return loose.length < strict.length ? loose : strict
 }
 
 export function keySpecOf(fifths: number): string {
@@ -268,7 +330,7 @@ export function buildScore(inp: ScoreInput): Score {
             let stop = barEnd
             for (let b = beatNo + 1; offsets[bi] + b * bt < barEnd; b++) if (tripletBeats.has(`${bi}:${b}`)) { stop = offsets[bi] + b * bt; break }
             upto = Math.min(sp.e, stop)
-            parts = splitLength(pos / 3, (upto - u) / 3, bar.units / 3, bar.den === 8 && bar.num % 3 === 0).map(x => x * 3)
+            parts = splitLength(pos / 3, (upto - u) / 3, bar.units / 3, bar.den === 8 && bar.num % 3 === 0, !!sp.keys && inp.syncopation !== 'beats').map(x => x * 3)   // rests always show the beats
           }
           let p = pos
           parts.forEach((len, j) => {
@@ -293,6 +355,26 @@ export function buildScore(inp: ScoreInput): Score {
     }
     for (const bar of bars) if (bar[hand].every(e => !e.keys)) bar[hand] = [{ pos: 0, len: bar.units, keys: null, tie: false, time: bar.start }]
   }
+
+  // sharps and flats: every key written by the key, the chord and where it goes next
+  const ctx = { fifths: inp.keyFifths, tonic: inp.keyTonic ?? (((inp.keyFifths * 7) % 12) + 12) % 12, minor: !!inp.keyMinor, mode: inp.accidentals ?? 'harmony' }
+  const harmony = (inp.harmony ?? []).slice().sort((a, b) => a.time - b.time)
+  const chordAt = (t: number) => { let c: string[] | undefined; for (const h of harmony) { if (h.time <= t + 0.03) c = h.notes; else break } return c }
+  for (const key of ['R', 'L', 'R2', 'L2'] as const) {
+    const evs = bars.flatMap(b => b[key] ?? []).filter(e => e.keys && !e.ghost)
+    evs.forEach((ev, i) => {
+      const prev = evs[i - 1]
+      if (prev?.tie && prev.names && prev.keys!.join() === ev.keys!.join()) { ev.names = prev.names; return }   // tied on: as it began
+      let j = i + 1
+      while (j < evs.length && evs[j - 1].tie && evs[j].keys!.join() === evs[j - 1].keys!.join()) j++
+      const chord = chordAt(ev.time)
+      ev.names = ev.keys!.map(k => vexKey(spellNote(k, ctx, { chord, next: evs[j]?.keys ?? undefined })))
+    })
+  }
+
+  // each staff's clef, bar by bar
+  const clefR = clefPlan(bars, 'R', inp.clefChanges !== false), clefL = clefPlan(bars, 'L', inp.clefChanges !== false)
+  bars.forEach((b, i) => { b.clef = { R: clefR[i], L: clefL[i] } })
 
   // the sustain pedal, bar by bar
   for (const p of inp.pedal ?? []) {

@@ -37,7 +37,7 @@ export type SettingId =
   | 'midiKeyboards' | 'midiReconnect' | 'liveResponse' | 'latencyOffset' | 'gmOutput' | 'touchResponse' | 'duplicateFilter'
   | 'pedalsControls' | 'delayCheck' | 'midiTools'
   | 'resetSettings' | 'devReset' | 'devFreshWindow'
-  | 'keyLights' | 'devKeyboard' | 'devKeyRange' | 'devKeyLights' | 'devExplorers' | 'devClosingWarning' | 'devQueue' | 'devLyrics' | 'devOpenWith' | 'devSupportNote' | 'devTranslations' | 'devPracticeKeys' | 'devPianist' | 'devListen' | 'devPracticeHistory' | 'devScore' | 'devHands' | 'devShareHands' | 'devArranger' | 'devLessonArranger' | 'devMovedSongs' | 'devChoppedNotes' | 'devTheme' | 'devTablet' | 'devWindowFit'
+  | 'keyLights' | 'devKeyboard' | 'devKeyRange' | 'devKeyLights' | 'devExplorers' | 'devClosingWarning' | 'devQueue' | 'devLyrics' | 'devOpenWith' | 'devSupportNote' | 'devTranslations' | 'devPracticeKeys' | 'devPianist' | 'devListen' | 'devPracticeHistory' | 'devScore' | 'devHands' | 'devShareHands' | 'devArranger' | 'devLessonArranger' | 'devMovedSongs' | 'devChoppedNotes' | 'devTheme' | 'devTablet' | 'devWindowFit' | 'scoreAccidentals' | 'scoreSyncopation' | 'scoreClefChanges' | 'scoreBarNumbers'
 
 export interface SettingInfo {
   id: SettingId
@@ -65,7 +65,7 @@ export const GROUPS: GroupInfo[] = [
     tabs: [
       { key: 'practice-mode', name: t`Practice mode`, ids: ['practiceMode', 'practiceSummary', 'practicePlaybar', 'toPlayShows', 'handsApart', 'octaveIn', 'tabletScreen'] },
       { key: 'tools', name: t`Practice tools`, ids: ['stepThrough', 'chordPrompter', 'closePanels', 'handTags', 'maxFingers', 'reflectPianoRoll', 'starmap'] },
-      { key: 'score', name: t`Score`, ids: ['scoreWriting', 'scoreChords', 'scoreTriplets', 'scoreSwing', 'scoreVoices', 'scorePedal'] },
+      { key: 'score', name: t`Score`, ids: ['scoreWriting', 'scoreChords', 'scoreAccidentals', 'scoreSyncopation', 'scoreTriplets', 'scoreSwing', 'scoreVoices', 'scoreClefChanges', 'scoreBarNumbers', 'scorePedal'] },
       { key: 'fingering', name: t`Fingering`, ids: ['fingerHints', 'handSize', 'practiceFingering', 'scoreFingering'] },
     ] },
   { id: 'editing', name: t`Editing`, intro: t`Edit your songs`, manualUrl: 'https://orfeo.cc/docs/editing-midi-files',
@@ -185,6 +185,18 @@ Speed up, in practice mode under Mode, makes the song faster each time you play 
   { id: 'scorePedal', group: 'practice', name: t`Pedal marks`, summary: t`The sustain pedal under the bass staff.`,
     description: t`Turn on to show the sustain pedal from the song under the bass staff: Ped. where it starts, a notch at each change.`,
     keywords: 'score pedal sustain ped damper' },
+  { id: 'scoreAccidentals', group: 'practice', name: t`Sharps and flats`, summary: t`How notes outside the key are written.`,
+    description: t`By the harmony writes each note outside the key the way the music uses it: as part of the chord (F♯ in D7), the raised sixth and seventh in a minor key (C♯ in D minor), raised when it steps up, lowered when it steps down. Always sharps or Always flats write every one of them the same way. Notes in the key always follow the key signature.`,
+    keywords: 'score sharps flats accidentals spelling enharmonic key signature' },
+  { id: 'scoreSyncopation', group: 'practice', name: t`Syncopation`, summary: t`Off-beat notes as one note, or tied to show the beats.`,
+    description: t`Common syncopations writes an off-beat note the way printed music does: eighth, quarter, eighth as three notes, a dotted half on beat 1, keeping the middle of the bar visible. Show every beat ties every note over each beat instead, easier for counting. Rests always show the beats.`,
+    keywords: 'score syncopation ties tied beats rhythm off-beat' },
+  { id: 'scoreClefChanges', group: 'practice', name: t`Clef changes`, summary: t`A new clef where a hand moves high or low for a while.`,
+    description: t`Turn on to change a staff's clef where a hand moves well away from it for two bars or more, as printed piano music does: the left hand in treble clef up high, the right hand in bass clef down low. Off, the right hand always stays in treble clef and the left in bass clef.`,
+    keywords: 'score clef treble bass change ledger lines' },
+  { id: 'scoreBarNumbers', group: 'practice', name: t`Bar numbers`, summary: t`Bar numbers above the treble staff.`,
+    description: t`Each line shows the number of the first bar on every line, as printed music does. Every bar numbers them all, handy for finding a passage. Off shows none.`,
+    keywords: 'score bar numbers measure numbers bars' },
   { id: 'practicePlaybar', group: 'practice', name: t`Playbar in practice mode`, summary: t`The line where notes meet the keys, in the piano roll view.`,
     description: t`Turn on to show the playbar in practice mode's piano roll view. Off, the notes fall straight onto the keyboard and the piano roll gets more room. Split never shows it.`,
     keywords: 'practice playbar hit line falling notes keyboard' },

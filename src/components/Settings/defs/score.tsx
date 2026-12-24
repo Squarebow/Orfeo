@@ -1,4 +1,4 @@
-import { FileMusic, MessageSquareText, Divide, Music4, Layers, Footprints, Numbers } from 'lucide-react'
+import { FileMusic, MessageSquareText, Divide, Music4, Layers, Footprints, Numbers, Hash, Link2, Music2, ListOrdered } from 'lucide-react'
 import { useStore } from '../../../store'
 import { Switch, OptionBtn, ButtonRow } from '../controls'
 import type { SettingDef } from '../types'
@@ -13,11 +13,11 @@ function useOpt<K extends keyof ScoreOptions>(k: K): [ScoreOptions[K], (v: Score
   return [v, (nv) => useStore.getState().setScoreOptions({ [k]: nv } as Partial<ScoreOptions>)]
 }
 
-function Choice<K extends 'writing' | 'chords'>({ k, options }: { k: K; options: [ScoreOptions[K], string][] }) {
+function Choice<K extends 'writing' | 'chords' | 'accidentals' | 'syncopation' | 'barNumbers'>({ k, options }: { k: K; options: [ScoreOptions[K], string][] }) {
   const [v, set] = useOpt(k)
   return <ButtonRow>{options.map(([value, label]) => <OptionBtn key={String(value)} active={v === value} onClick={() => set(value)}>{label}</OptionBtn>)}</ButtonRow>
 }
-function Toggle({ k, label }: { k: 'triplets' | 'swing' | 'voices' | 'pedal' | 'fingering'; label: string }) {
+function Toggle({ k, label }: { k: 'triplets' | 'swing' | 'voices' | 'pedal' | 'fingering' | 'clefChanges'; label: string }) {
   const [v, set] = useOpt(k)
   return <Switch value={v} onChange={set} label={label} />
 }
@@ -32,4 +32,11 @@ export const SCORE_DEFS: SettingDef[] = [
   { id: 'scoreVoices', icon: Layers, kind: 'switch', Control: () => <Toggle k="voices" label={t`Held notes as a second voice`} /> },
   { id: 'scoreFingering', icon: Numbers, kind: 'switch', Control: () => <Toggle k="fingering" label={t`Finger numbers on the score`} /> },
   { id: 'scorePedal', icon: Footprints, kind: 'switch', Control: () => <Toggle k="pedal" label={t`Pedal marks`} /> },
+  { id: 'scoreAccidentals', icon: Hash, kind: 'choice',
+    Control: () => <Choice k="accidentals" options={[['harmony', t`By the harmony`], ['sharps', t`Always sharps`], ['flats', t`Always flats`]]} /> },
+  { id: 'scoreSyncopation', icon: Link2, kind: 'choice',
+    Control: () => <Choice k="syncopation" options={[['common', t`Common syncopations`], ['beats', t`Show every beat`]]} /> },
+  { id: 'scoreClefChanges', icon: Music2, kind: 'switch', Control: () => <Toggle k="clefChanges" label={t`Clef changes`} /> },
+  { id: 'scoreBarNumbers', icon: ListOrdered, kind: 'choice',
+    Control: () => <Choice k="barNumbers" options={[['line', t`Each line`], ['every', t`Every bar`], ['off', t`Off`]]} /> },
 ]

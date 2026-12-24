@@ -52,9 +52,10 @@ const CLEAR = 6             // air around the outermost thing
  *  its notes, their stems and the finger numbers standing on them. Note by note:
  *  the highest note is seldom the one with the most numbers */
 function reach(bars: ScoreBar[], hand: 'L' | 'R', line: ScoreBar[], finger: number): { above: number; below: number } {
-  const l = LINES[clefFor(line, hand)]
+  const lineClef = clefFor(line, hand)
   let above = 0, below = 0
   for (const bar of bars) {
+    const l = LINES[bar.clef?.[hand] ?? lineClef]
     const second = bar[hand === 'R' ? 'R2' : 'L2']
     for (const [events, voice] of [[bar[hand], 1], [second ?? [], 2]] as const) for (const ev of events) {
       if (!ev.keys) continue
@@ -141,6 +142,7 @@ export function drawSystem(el: HTMLDivElement, bars: ScoreBar[], opts: {
   width: number; fifths: number; showTime: (bar: ScoreBar, i: number) => boolean
   tieIn: { R: boolean; L: boolean }; pedalIn: boolean; page: PageLayout
   chords: 'off' | 'main' | 'all'; pedal: boolean; fingering?: boolean
+  barNumbers?: 'line' | 'every' | 'off'   // above the treble staff: at the start of each line (not bar 1), every bar, or none
   ink: string; dim: string; chordInk: string; font: string
   textScale?: number   // how much smaller the page is shown: chord names stay readable
 }): SystemLayout {
@@ -151,14 +153,17 @@ export function drawSystem(el: HTMLDivElement, bars: ScoreBar[], opts: {
   const ctx = renderer.getContext()
   ctx.setFillStyle(opts.ink); ctx.setStrokeStyle(opts.ink)
   const keySpec = keySpecOf(opts.fifths)
-  const clefs = { R: clefFor(bars, 'R'), L: clefFor(bars, 'L') }
+  const lineClefs = { R: clefFor(bars, 'R'), L: clefFor(bars, 'L') }
+  // each bar's clef (score.ts clefPlan); a change inside the line is drawn small, before the bar line
+  const clefOf = (i: number, h: 'R' | 'L') => bars[i].clef?.[h] ?? lineClefs[h]
+  const clefChange = (i: number, h: 'R' | 'L') => i > 0 && i < bars.length && clefOf(i, h) !== clefOf(i - 1, h)
   const left = 8, right = 4
   const usable = opts.width - left - right
   const hands = ['R', 'L'] as const
 
   // the first bar carries the clef and key: allow for it, then share out the rest
   const startExtra = 58 + Math.abs(opts.fifths) * 10
-  const timeExtra = (i: number) => (opts.showTime(bars[i], i) ? 26 : 0)
+  const timeExtra = (i: number) => (opts.showTime(bars[i], i) ? 26 : 0) + (clefChange(i + 1, 'R') || clefChange(i + 1, 'L') ? 24 : 0)
   const weights = bars.map(b => Math.max(1, b.R.length, b.L.length, b.R2?.length ?? 0, b.L2?.length ?? 0) ** 0.6 + 1.2)
   const fixed = startExtra + bars.reduce((a, _, i) => a + timeExtra(i), 0)
   const per = (usable - fixed) / weights.reduce((a, b) => a + b, 0)
@@ -172,9 +177,14 @@ export function drawSystem(el: HTMLDivElement, bars: ScoreBar[], opts: {
     const w = weights[i] * per + (i === 0 ? startExtra : 0) + timeExtra(i)
     const staves = { R: new Stave(x, page.upperTop - ABOVE_STAFF, w), L: new Stave(x, page.lowerTop - ABOVE_STAFF, w) }
     for (const h of hands) {
-      if (i === 0) staves[h].addClef(clefs[h]).addKeySignature(keySpec)
+      if (i === 0) staves[h].addClef(clefOf(0, h)).addKeySignature(keySpec)
+      // a change inside the line goes at the end of the bar before, as printed music has it
+      if (clefChange(i + 1, h)) staves[h].addEndClef(clefOf(i + 1, h), 'small')
       if (opts.showTime(bar, i)) { const ts = shownTime(bar); staves[h].addTimeSignature(`${ts.num}/${ts.den}`) }
     }
+    // the bar number, small, above the start of the bar
+    const numbered = opts.barNumbers === 'every' ? bar.n > 1 : (opts.barNumbers ?? 'line') === 'line' ? i === 0 && bar.n > 1 : false
+    if (numbered) staves.R.setMeasure(bar.n).setFont(opts.font, Math.min(14, Math.max(8, 6.5 / (opts.textScale ?? 1))), 'normal', 'italic')
     const startX = Math.max(...hands.map(h => staves[h].getNoteStartX()))
     for (const h of hands) { staves[h].setNoteStartX(startX); staves[h].setContext(ctx).draw() }
     if (i === 0) {
@@ -187,7 +197,7 @@ export function drawSystem(el: HTMLDivElement, bars: ScoreBar[], opts: {
     const made: Made[] = []
     const byStave: Record<'R' | 'L', Voice[]> = { R: [], L: [] }
     for (const hand of hands) {
-      const clef = clefs[hand]
+      const clef = clefOf(i, hand)
       const second = bar[hand === 'R' ? 'R2' : 'L2']
       const layers: [ScoreEvent[], 1 | 2][] = second ? [[bar[hand], 1], [second, 2]] : [[bar[hand], 1]]
       for (const [events, v] of layers) {
@@ -196,7 +206,7 @@ export function drawSystem(el: HTMLDivElement, bars: ScoreBar[], opts: {
           const [d, dots] = ev.triplet !== undefined ? [TRIPLET_DUR[ev.len] ?? '8', 0] : DUR[ev.len] ?? ['16', 0]
           let note: Note
           if (ev.ghost) note = new GhostNote({ duration: d, dots })
-          else if (ev.keys) note = new StaveNote({ keys: ev.keys.map(k => spell(k, opts.fifths)), duration: d, dots, clef, ...(stem !== undefined ? { stemDirection: stem } : { autoStem: true }) })
+          else if (ev.keys) note = new StaveNote({ keys: ev.names ?? ev.keys.map(k => spell(k, opts.fifths)), duration: d, dots, clef, ...(stem !== undefined ? { stemDirection: stem } : { autoStem: true }) })
           else note = new StaveNote({ keys: [clef === 'treble' ? (v === 2 ? 'e/4' : 'b/4') : (v === 2 ? 'f/2' : 'd/3')], duration: d + 'r', dots, clef, alignCenter: ev.len === bar.units && bar.units !== 48 })
           if (dots && !ev.ghost) Dot.buildAndAttach([note as StaveNote], { all: true })
           // the fingering: above the right hand's notes, below the left's. A

@@ -67,6 +67,8 @@ export function useSongScore(): { score: Score | null; tight: number; simple: bo
       keyFifths: key ? fifthsOf(tonic, key.isMinor) : 0, grid: simple ? 2 : 1,
       pedal: options.pedal ? pedal : [], chords: options.chords === 'off' ? [] : chords,
       triplets: options.triplets, swing: options.swing, voices: options.voices,
+      keyTonic: tonic, keyMinor: !!key?.isMinor, harmony: chords.map(c => ({ time: c.time, notes: c.notes ?? [] })).filter(c => c.notes.length),
+      accidentals: options.accidentals, syncopation: options.syncopation, clefChanges: options.clefChanges,
     })
     return { score, tight, simple, options }
   }, [midi, tracks, key, chords, options, hints, hintsOn])
@@ -93,7 +95,7 @@ function Line({ score, from, to, width, scale, first, page, options, onLayout }:
     try {
       const l = drawSystem(ref.current, bars, {
         width: width / scale, fifths: score.keyFifths, pedalIn: pedalDownAt(score, from), page,
-        chords: options.chords, pedal: options.pedal, fingering: options.fingering, textScale: scale,
+        chords: options.chords, pedal: options.pedal, fingering: options.fingering, barNumbers: options.barNumbers, textScale: scale,
         showTime: (_b, i) => timeChangesAt(score.bars, from + i),
         tieIn: { R: !!lastOf('R')?.tie, L: !!lastOf('L')?.tie },
         ink: colours.ink, dim: colours.dim, chordInk: colours.chord, font: getComputedStyle(document.documentElement).getPropertyValue('--font-ui').trim() || 'sans-serif',
