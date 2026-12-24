@@ -57,6 +57,11 @@ export type RangeStep =
   | { step: 'high'; low: number }
   | { step: 'done'; range: KeyRange }
 
+/** Back (#74): from "now the highest key" to "the lowest key" again, for a
+ *  wrong first key. Once done the range is saved: measure again from Settings. */
+export function canStepBack(s: RangeStep): boolean { return s.step === 'high' }
+export function stepBack(s: RangeStep): RangeStep { return s.step === 'high' ? { step: 'low' } : s }
+
 export function pressKey(s: RangeStep, note: number): RangeStep {
   if (s.step === 'low') return { step: 'high', low: note }
   if (s.step === 'high') {

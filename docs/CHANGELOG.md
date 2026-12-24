@@ -18,6 +18,8 @@
 
 ### Changed
 - **Orfeo grows on large screens.** On a screen bigger than 1920 × 1080, such as a 2560 × 1440 monitor, the whole app now grows with the window, in proportion: text, buttons, bars, the keyboard and the falling notes, all drawn sharp at the screen's full detail. A full 2560 × 1440 screen shows Orfeo at about 133 %, so it looks as it does on a 1080 screen, only bigger; it stops at 150 % so very big screens give the notes more room. A 1920 × 1080 screen looks as before. The switch in Settings › Appearance, which already shrank Orfeo to fit a small window, is now called *Fit to the window* and covers both. Zoom (Ctrl + / Ctrl −) still works on top.
+- **A Back button in "Let Orfeo get to know your keyboard".** Pressed the wrong lowest key? Back asks for the lowest key again, before you press the highest ([#74](https://github.com/Squarebow/Orfeo/issues/74), thanks to InAnYan).
+- **On macOS, Orfeo says why it asks for a folder.** When macOS asks to let Orfeo into your Documents, Desktop or Downloads folder (because your music library is there), or onto your home network for Second screen, the question now says what Orfeo needs it for ([#73](https://github.com/Squarebow/Orfeo/issues/73), thanks to InAnYan).
 - **Native goes back to Studio when it keeps stopping.** If the Native engine stops while starting, or twice within a minute, Orfeo now plays with Studio and says why under Settings › Audio, on every system, instead of trying again and again.
 - **Dark is easier to read.** The small grey text and red warning words are brighter, and so are the bar and octave lines and the thin left/right hand edge on each note (asked for in #64).
 

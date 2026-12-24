@@ -1,4 +1,4 @@
-import { fitKeyboardSize, isKeyRange, keyCount, pressKey, rangeLabel, type RangeStep } from './keyboardRange'
+import { fitKeyboardSize, isKeyRange, keyCount, pressKey, stepBack, canStepBack, rangeLabel, type RangeStep } from './keyboardRange'
 
 export function runKeyboardRangeTest(): number {
   console.group('[keyboardRange] self-check')
@@ -41,6 +41,14 @@ export function runKeyboardRangeTest(): number {
   check(rangeLabel({ low: 36, high: 96 }, 'english', 'flat') === 'C2–C7', `english label ${rangeLabel({ low: 36, high: 96 }, 'english', 'flat')}`)
   check(rangeLabel({ low: 21, high: 108 }, 'hidden', 'flat') === 'A0–C8', 'hidden names fall back to letters')
   check(rangeLabel({ low: 36, high: 96 }, 'solfege', 'flat') === 'Do2–Do7', 'solfège label')
+
+  // Back (#74): a wrong lowest key can be pressed again
+  const high: RangeStep = { step: 'high', low: 60 }
+  check(canStepBack(high) && stepBack(high).step === 'low', 'Back from the highest key goes to the lowest key again')
+  check(pressKey(stepBack(high), 21).step === 'high' && (pressKey(stepBack(high), 21) as { low: number }).low === 21, 'after Back the next key is the lowest key')
+  check(!canStepBack({ step: 'low' }), 'no Back on the first step')
+  const done: RangeStep = { step: 'done', range: { low: 21, high: 108 } }
+  check(!canStepBack(done) && stepBack(done) === done, 'no Back once done (already saved)')
 
   console.log(`keyboardRange: ${pass} passed, ${fail} failed`)
   console.groupEnd()

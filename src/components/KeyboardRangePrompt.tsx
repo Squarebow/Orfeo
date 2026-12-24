@@ -3,7 +3,7 @@ import { Piano, Check } from 'lucide-react'
 import { useStore } from '../store'
 import { useMidiSettings } from '../store/midiSettings'
 import { onRangeKey, saveKeyboardRange, closeRangePrompt } from '../hooks/useMidiInput'
-import { pressKey, keyCount, rangeLabel, fitKeyboard, type RangeStep } from '../utils/keyboardRange'
+import { pressKey, stepBack, canStepBack, keyCount, rangeLabel, fitKeyboard, type RangeStep } from '../utils/keyboardRange'
 import { buildKeyLayoutRatios } from '../utils/keyLayout'
 import { isBlackKey } from '../utils/midiParser'
 import { getNoteLabel } from '../utils/noteNames'
@@ -115,11 +115,21 @@ export function KeyboardRangePrompt() {
           {state.step !== 'done' && t`Octave buttons on your keyboard? Set them to the middle first.`}
         </span>
         {state.step !== 'done' && (
+          <div style={{ display: 'grid', gridAutoFlow: 'column', columnGap: 6 }}>
+          {/* always there, faded on the first step, so Skip never moves */}
+          <button onClick={() => { if (canStepBack(stateRef.current)) go(stepBack(stateRef.current)) }} disabled={!canStepBack(state)}
+            aria-label={t`Back to the lowest key`}
+            style={{ padding: '5px 12px', borderRadius: 'var(--radius-sm)', border: '1px solid var(--text-inactive)', background: 'transparent',
+              color: 'var(--text-default)', fontSize: 'var(--text-xs)', fontFamily: 'var(--font-ui)', cursor: canStepBack(state) ? 'pointer' : 'default',
+              opacity: canStepBack(state) ? 1 : 0.35 }}>
+            {t`Back`}
+          </button>
           <button onClick={closeRangePrompt}
             style={{ padding: '5px 12px', borderRadius: 'var(--radius-sm)', border: '1px solid var(--text-inactive)', background: 'transparent',
               color: 'var(--text-default)', fontSize: 'var(--text-xs)', fontFamily: 'var(--font-ui)', cursor: 'pointer' }}>
             {t`Skip`}
           </button>
+          </div>
         )}
       </div>
     </div>

@@ -192,7 +192,15 @@
           ]
         }
       ],
-      "artifactName": "${productName}-${version}-mac-${arch}.${ext}"
+      "artifactName": "${productName}-${version}-mac-${arch}.${ext}",
+      "extendInfo": {
+        "NSDocumentsFolderUsageDescription": "Orfeo opens the songs in your music library.",
+        "NSDesktopFolderUsageDescription": "Orfeo opens the songs in your music library.",
+        "NSDownloadsFolderUsageDescription": "Orfeo opens the songs you download.",
+        "NSRemovableVolumesUsageDescription": "Orfeo opens the songs in your music library.",
+        "NSNetworkVolumesUsageDescription": "Orfeo opens the songs in your music library.",
+        "NSLocalNetworkUsageDescription": "Orfeo shows practice mode on your tablet or phone over your home network (Second screen)."
+      }
     }
   },
   "dependencies": {
