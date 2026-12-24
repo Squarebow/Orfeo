@@ -145,8 +145,14 @@ async function copyDemoFilesRecursive(srcDir: string, destDir: string): Promise<
 }
 
 // ── Sync bundled demo files into the user's library — target: libraryFolder/
-// Demo/ if a library is configured, otherwise userData/Demo/. Called on every
-// launch (see copyDemoFilesRecursive for why that's safe/cheap). ────────────
+// Demo/ if a library is configured, otherwise userData/Demo/. Runs once per
+// launch (see copyDemoFilesRecursive for why that's safe/cheap), when the page
+// first asks for songs, never before the window is there: macOS asks before an
+// app may read Documents, and that question must not come from an app that
+// hasn't shown itself yet (issue #73). ─────────────────────────────────────────
+let demoSync: Promise<void> | null = null
+const demoSongsReady = (): Promise<void> =>
+  demoSync ??= ensureDemoFolder().catch(e => console.error('[Orfeo] ensureDemoFolder failed:', e))
 async function ensureDemoFolder(): Promise<void> {
   const prefs   = loadPrefs()
   const libRoot = prefs.libraryFolder || app.getPath('userData')
@@ -642,6 +648,7 @@ ipcMain.handle('fileinfo:listVersions', async (_e, filePath: string) => {
 })
 // ── Returns path to userData/Demo/ if demo files were installed, else null ───
 ipcMain.handle('app:getDemoFolder', async () => {
+  await demoSongsReady()
   const demoPath = join(app.getPath('userData'), 'Demo')
   return existsSync(demoPath) ? demoPath : null
 })
@@ -913,7 +920,7 @@ ipcMain.handle('dialog:openFolder', async () => {
   }
   return folderPath
 })
-ipcMain.handle('fs:scanMidiFolder', (_e, folderPath: string) => scanMidiFolder(folderPath))
+ipcMain.handle('fs:scanMidiFolder', async (_e, folderPath: string) => { await demoSongsReady(); return scanMidiFolder(folderPath) })
 
 // ── Lesson versions: the original a version came from, and removing a version.
 // The original: the name a rebuilt version keeps inside (practice/arrangedMark.ts),
@@ -2599,7 +2606,7 @@ ipcMain.handle('openWith:simulate', (_e, filePath: string) => {
   openSong(filePath)
 })
 
-// ── Launch: copy demo files on first run, then open main window ───────────────
+// ── Launch: open the main window (the demo songs follow, see demoSongsReady) ──
 app.whenReady().then(async () => {
   if (!isOnlyCopy) return // the open copy got the song; this one is quitting
   // A first start (no settings file yet) marks both tours as still to show. A copy
@@ -2608,7 +2615,6 @@ app.whenReady().then(async () => {
   if (!existsSync(getPrefsPath())) savePrefs({ tours: { firstLaunch: false, firstSong: false } })
   // after ready: the computer's language isn't known before it
   applyChoice(loadPrefs().language ?? defaultChoice())
-  try { await ensureDemoFolder() } catch (e) { console.error('[Orfeo] ensureDemoFolder failed:', e) }
   // ── No default menu — this app has its own custom title bar and no menu
   // bar is ever shown, but Electron's built-in default menu (auto-created
   // when none is set) still registers real keyboard accelerators in the

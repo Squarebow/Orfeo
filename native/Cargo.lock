@@ -922,6 +922,7 @@ dependencies = [
  "libloading 0.9.1",
  "midir",
  "midly",
+ "objc2-core-audio",
  "rtrb",
  "wasapi",
  "windows",

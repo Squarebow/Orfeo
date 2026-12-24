@@ -127,7 +127,9 @@ fn make_fluid(fluid_dir: &std::path::Path, soundfonts: &[PathBuf], rate: u32) ->
     let mut f = Fluid::new(fluid_dir, rate as f64)?;
     let mut ids = Vec::new();
     for sf in soundfonts { ids.push(f.load_soundfont(sf)?); }
-    for ch in 0..16u8 { f.midi(0xB0 | ch, 91, 0); f.midi(0xB0 | ch, 93, 0); }
+    // full channel volume, as the song state sends it: FluidSynth starts at 100, which
+    // left keys played before the first Play about 4 dB too quiet
+    for ch in 0..16u8 { f.midi(0xB0 | ch, 91, 0); f.midi(0xB0 | ch, 93, 0); f.midi(0xB0 | ch, 7, 127); }
     f.midi(0xC0 | LIVE_CH as u8, 0, 0);
     Ok((f, ids))
 }
@@ -556,6 +558,24 @@ mod tests {
             assert!(worst < 1e-5, "block {block}: live and export differ by up to {worst} (peak {peak})");
             assert!(ll[..lat].iter().all(|&x| x == 0.0), "block {block}: nothing before the look-ahead");
         }
+    }
+
+    /// A key played before any song has been started is as loud as after one
+    #[test]
+    fn live_keys_start_at_full_volume() {
+        let peak = |play_first: bool| {
+            let (dir, sf) = paths();
+            let mut r = Renderer::new(dir, sf, RATE, Arc::new(Stats::default())).expect("renderer");
+            r.begin_device(RATE, 512, 1.0);
+            let now = Instant::now();
+            if play_first { r.command(Command::Play, now, 0.0); r.command(Command::Pause, now, 0.0); }
+            r.live_key(0x90, 60, 100, now, now, 0.0);
+            let mut m = 0f32;
+            for _ in 0..40 { r.render(512, 1.0); m = r.output(512).0.iter().fold(m, |m, v| m.max(v.abs())); }
+            m
+        };
+        let (before, after) = (peak(false), peak(true));
+        assert!(before > 0.01 && (before / after - 1.0).abs() < 0.02, "before Play {before}, after {after}");
     }
 
     /// Same input, same output: two runs and two block sizes agree exactly

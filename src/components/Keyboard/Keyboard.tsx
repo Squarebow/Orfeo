@@ -1015,7 +1015,7 @@ export default function Keyboard() {
                   boxShadow: color
                     ? `0 0 ${locked ? 18 : 12}px ${locked ? 6 : 4}px color-mix(in srgb, ${color} ${locked ? 80 : 53}%, transparent)`
                     : 'inset 0 -3px 6px rgba(0,0,0,0.1)',
-                  transition: 'background 0.04s, box-shadow 0.04s',
+                  transition: color ? 'none' : 'background 0.04s, box-shadow 0.04s',   // lights at once, fades out
                   minWidth: 0,
                   }}
               >
@@ -1110,7 +1110,7 @@ export default function Keyboard() {
                   boxShadow: color
                     ? `0 0 ${locked ? 14 : 10}px ${locked ? 4 : 3}px color-mix(in srgb, ${color} ${locked ? 73 : 60}%, transparent)`
                     : '0 4px 8px rgba(0,0,0,0.7)',
-                  transition: 'background 0.04s, box-shadow 0.04s',
+                  transition: color ? 'none' : 'background 0.04s, box-shadow 0.04s',   // lights at once, fades out
                   zIndex: 2,
                 }}
               >

@@ -622,6 +622,7 @@ function DelayCheckControl() {
       {line(t`Key reaching Orfeo`, st.avgInputMs !== null ? `${ms(st.avgInputMs, 1)} (${t`worst`} ${ms(st.worstInputMs, 1)})`
         : st.implausibleInputs ? t`not measurable` : '—')}
       {line(t`Orfeo handling the key`, st.avgHandleMs === null ? '—' : `${ms(st.avgHandleMs, 1)} (${t`worst`} ${ms(st.worstHandleMs, 1)})`)}
+      {line(t`Key lighting up on the screen`, st.avgLightMs === null ? '—' : `${ms(st.avgLightMs, 1)} (${t`worst`} ${ms(st.worstLightMs, 1)})`)}
       {line(t`Synth getting its turn`, b.externalOutput ? t`external` : `≤ ${ms(b.synthBlockMs, 1)}`)}
       {line(engine === 'samples' ? t`Compressor & limiter` : t`Sound processing`, ms(b.chainMs))}
       {line(shared ? t`Sound output (shared with other apps)` : t`Sound output (system + sound card)`, b.outputMs === null ? t`not measurable` : ms(b.outputMs))}

@@ -4,6 +4,7 @@
 //             (the MIDI event's own timestamp vs. performance.now(); this is
 //             where a busy screen redraw would show up)
 //  • handle — handler start → the note was handed to the synth
+//  • light  — handler start → the lit key was drawn (then the screen shows it)
 // The fixed parts (synth block, Orfeo's own chain, the output device) come
 // from the engines. Nothing here is persisted; the log is for bug reports.
 
@@ -16,7 +17,7 @@ import { getMeasuredOutputLatencySec as gmOut, getGmOutputName } from '../hooks/
 import { useNativeAudio } from '../audio/nativeClient'
 import { nativeMeasuredLatencySec } from '../audio/useNativeEngine'
 
-interface NoteSample { at: number; inputMs: number | null; handleMs: number; note: number; vel: number; device: string }
+interface NoteSample { at: number; inputMs: number | null; handleMs: number; lightMs?: number; note: number; vel: number; device: string }
 
 const MAX = 500
 // A key that really took a second to arrive couldn't be played at all, so a
@@ -45,6 +46,17 @@ export function recordNote(eventStamp: number, t0: number, t1: number, note: num
   if (_samples.length > MAX) _samples.shift()
   bump()
 }
+// Call right after the key is lit, for the note last recorded: the next frame
+// drawn has it. A hidden window draws nothing, so nothing is measured there.
+export function recordLight(t0: number) {
+  const sample = _samples.at(-1)
+  if (!sample || sample.at !== t0 || typeof document === 'undefined' || document.visibilityState !== 'visible') return
+  requestAnimationFrame(() => {
+    const drawn = new MessageChannel()   // runs once this frame has been drawn
+    drawn.port1.onmessage = () => { sample.lightMs = performance.now() - t0; drawn.port1.close(); bump() }
+    drawn.port2.postMessage(0)
+  })
+}
 export function countEvent(k: keyof typeof counters) { counters[k]++; if (k !== 'messages') bump() }
 
 export function clearDiagnostics() {
@@ -58,6 +70,7 @@ export interface TimingStats {
   implausibleInputs: number  // from keyboards with stamps too far back to be a delay (kept as-is in the log)
   lastInputMs: number | null; avgInputMs: number | null; worstInputMs: number | null
   avgHandleMs: number | null; worstHandleMs: number | null
+  avgLightMs: number | null; worstLightMs: number | null
 }
 export function getStats(): TimingStats {
   const stale = new Set(_samples.filter(s => s.inputMs !== null && s.inputMs > MAX_PLAUSIBLE_INPUT_MS).map(s => s.device))
@@ -65,6 +78,7 @@ export function getStats(): TimingStats {
   const inp = stamped.filter(s => !stale.has(s.device)).map(s => s.inputMs as number)
   const last = _samples.at(-1)
   const hnd = _samples.map(s => s.handleMs)
+  const lit = _samples.flatMap(s => s.lightMs === undefined ? [] : [s.lightMs])
   const avg = (a: number[]) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : null)
   const max = (a: number[]) => (a.length ? Math.max(...a) : null)
   return {
@@ -72,6 +86,7 @@ export function getStats(): TimingStats {
     implausibleInputs: stamped.length - inp.length,
     lastInputMs: last && !stale.has(last.device) ? last.inputMs : null,
     avgInputMs: avg(inp), worstInputMs: max(inp), avgHandleMs: avg(hnd), worstHandleMs: max(hnd),
+    avgLightMs: avg(lit), worstLightMs: max(lit),
   }
 }
 
@@ -120,7 +135,7 @@ export function buildPerformanceLog() {
     outputs: m.outputs,
     detectedControls: m.detected,
     settings: prefs,
-    notes: _samples.map(s => ({ ...s, at: Math.round(s.at), inputMs: s.inputMs === null ? null : +s.inputMs.toFixed(2), handleMs: +s.handleMs.toFixed(2) })),
+    notes: _samples.map(s => ({ ...s, at: Math.round(s.at), inputMs: s.inputMs === null ? null : +s.inputMs.toFixed(2), handleMs: +s.handleMs.toFixed(2), lightMs: s.lightMs === undefined ? null : +s.lightMs.toFixed(2) })),
   }
 }
 

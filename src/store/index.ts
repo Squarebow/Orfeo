@@ -1575,22 +1575,27 @@ export function applySamplesIntroducedPref(
   if (prefs.audioEngine === 'samples') store.setSamplesIntroduced(true)
 }
 
+// ── The library's songs and the demo songs. Reading the folder can take a while,
+// or wait for the player's answer (macOS asks before an app may read Documents),
+// so nothing else at startup waits for it. ────────────────────────────────────
+async function restoreLibraryFiles(folder: string | undefined) {
+  if (folder) {
+    const files = await window.electronAPI.scanMidiFolder(folder)
+    // another folder may have been chosen meanwhile
+    if (!useStore.getState().libraryFolder) useStore.getState().setLibraryFolderAndFiles(folder, files)
+  }
+  // ── Always load demo files so they appear even before a library is chosen ─
+  const demoFolder = await window.electronAPI.getDemoFolder?.()
+  if (demoFolder) useStore.getState().setDemoFiles(await window.electronAPI.scanMidiFolder(demoFolder))
+}
+
 // ── Restore persisted library on startup ──────────────────────────────────────
 async function restoreLibraryPrefs() {
   try {
     const prefs = await window.electronAPI?.getPrefs?.()
     if (!prefs) return
     const store = useStore.getState()
-    if (prefs.libraryFolder) {
-      const files = await window.electronAPI.scanMidiFolder(prefs.libraryFolder)
-      store.setLibraryFolderAndFiles(prefs.libraryFolder, files)
-    }
-    // ── Always load demo files so they appear even before a library is chosen ─
-    const demoFolder = await window.electronAPI.getDemoFolder?.()
-    if (demoFolder) {
-      const demoFiles = await window.electronAPI.scanMidiFolder(demoFolder)
-      store.setDemoFiles(demoFiles)
-    }
+    void restoreLibraryFiles(prefs.libraryFolder).catch(e => console.error('[Orfeo] restoreLibraryFiles:', e))
     if (Array.isArray(prefs.libraryFavourites)) {
       prefs.libraryFavourites.forEach((p: string) => store.toggleFavourite(p))
     }

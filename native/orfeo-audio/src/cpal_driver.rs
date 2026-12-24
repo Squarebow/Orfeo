@@ -93,6 +93,22 @@ struct Opened {
     fallback_reason: Option<String>,
 }
 
+/// The part of the output delay CPAL doesn't count (macOS; elsewhere it's all in)
+fn uncounted_latency_sec() -> f64 {
+    #[cfg(target_os = "macos")]
+    return crate::macos_output::stream_latency_sec();
+    #[cfg(not(target_os = "macos"))]
+    0.0
+}
+
+/// Whether the output now runs at another sample rate than the one it was opened
+/// with. Only macOS: there CoreAudio converts silently and nobody tells us;
+/// elsewhere the stream itself reports it, and asking could disturb the device.
+fn rate_changed(host: &cpal::Host, opened: &Opened) -> bool {
+    cfg!(target_os = "macos")
+        && host.default_output_device().and_then(|d| d.default_output_config().ok()).is_some_and(|c| c.sample_rate() != opened.config.sample_rate)
+}
+
 fn mode_code(m: OutputMode) -> u32 { if m == OutputMode::Exclusive { 0 } else { 1 } }
 fn mode_of(code: u32) -> OutputMode { if code == 0 { OutputMode::Exclusive } else { OutputMode::Shared } }
 
@@ -179,6 +195,7 @@ pub(crate) fn audio_thread(fluid_dir: PathBuf, soundfonts: Vec<PathBuf>, mode: O
                 last_check = Instant::now();
                 let now_id = host.default_output_device().and_then(|d| d.id().ok());
                 if now_id.is_some() && now_id != opened.id { break }
+                if rate_changed(&host, &opened) { break }
             }
         }
 
@@ -248,6 +265,7 @@ fn build<T: SizedSample + FromSample<f32> + Send + 'static>(o: &Opened, musician
     let current_mode = o.mode;
     let on_jack = o.on_jack;
     let low_latency = current_mode == OutputMode::Exclusive;
+    let after_device = uncounted_latency_sec();
     let started = Instant::now();
     let mut last_wake: Option<Instant> = None;
     // underruns or late blocks in the last two seconds → a bigger block size
@@ -263,7 +281,7 @@ fn build<T: SizedSample + FromSample<f32> + Send + 'static>(o: &Opened, musician
         // how far ahead of the speaker this block is: the live-key statistics and the delay check
         let ts = info.timestamp();
         let ahead = ts.playback.checked_duration_since(ts.callback).map(|d| d.as_secs_f64()).unwrap_or(0.0);
-        stats_cb.reported_latency_bits.store((ahead * 1000.0).to_bits(), Relaxed);
+        stats_cb.reported_latency_bits.store(((ahead + after_device) * 1000.0).to_bits(), Relaxed);
         let padding = ahead * rate;
 
         if let Some(prev) = last_wake {

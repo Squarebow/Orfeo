@@ -21,6 +21,8 @@ pub mod song;
 mod wasapi_driver;
 #[cfg(any(not(windows), feature = "cpal-driver"))]
 mod cpal_driver;
+#[cfg(target_os = "macos")]
+mod macos_output;
 
 pub use engine::{Command, Engine, EngineConfig, OutputMode, Stats, LIVE_CH};
 pub use song::{Song, SongEvent};

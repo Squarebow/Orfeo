@@ -12,6 +12,7 @@ import {
 import type { SettingDef } from '../types'
 import { useNativeAudio, stopNative } from '../../../audio/nativeClient'
 import { setLowLatency, startEngine } from '../../../audio/useNativeEngine'
+import { plainSoundError } from '../../../audio/plainSoundError'
 import { useMidiSettings } from '../../../store/midiSettings'
 import { IS_LINUX, IS_MAC, LOW_LATENCY_ON_OFF, NATIVE_AVAILABLE } from '../../../utils/platform'
 
@@ -100,7 +101,7 @@ function SoundEngineRows({ box }: { box: CSSProperties }) {
   const soundfont = <InfoRow label={t`Soundfont`} marquee={soundfontName}>{amber(soundfontName)}</InfoRow>
 
   if (audioEngine === 'native') {
-    if (phase === 'failed') return <HelpText>{t`Native engine unavailable:`} {error}</HelpText>
+    if (phase === 'failed') return <HelpText>{t`Native engine unavailable:`} {plainSoundError(error ?? '')}</HelpText>
     if (phase !== 'running' || !native) return <InfoRow label={t`Sound card`}>{t`starting…`}</InfoRow>
     if (native.mode === 'none') return <InfoRow label={t`Sound card`}>{t`waiting for a sound card…`}</InfoRow>
     const noJack = jackChosen && !native.onJack
@@ -129,7 +130,7 @@ function SoundEngineRows({ box }: { box: CSSProperties }) {
         {latency}
         {soundfont}
       </div>
-      {nativeFailed && <HelpText>{t`Native couldn't play here, so Orfeo switched to Studio:`} {/GLIBC/.test(fellBack) ? t`this system is older than the Native engine needs.` : fellBack}</HelpText>}
+      {nativeFailed && <HelpText>{t`Native couldn't play here, so Orfeo switched to Studio:`} {plainSoundError(fellBack)}</HelpText>}
     </div>
   )
 }

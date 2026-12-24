@@ -117,25 +117,20 @@ export function useSoundfontService() {
 }
 
 // The delay to show: Native over CPAL (macOS, Linux) measures it per block, a
-// fraction of a ms apart each time — less than 1 ms keeps the figure still.
-export const steadyLatencySec = (shown: number, measured: number): number =>
-  shown > 0 && measured > 0 && Math.abs(measured - shown) < 0.001 ? shown : measured
+// fraction of a ms apart each time — less than 1 ms keeps the figure still. The
+// browser's own estimate (Studio, GM) wanders a little more: 3 ms there.
+export const steadyLatencySec = (shown: number, measured: number, still = 0.001): number =>
+  shown > 0 && measured > 0 && Math.abs(measured - shown) < still ? shown : measured
 
-// Measured output delay (s) — a short poll (gives up after 5 tries). Native keeps
-// polling: its output can change at any time (exclusive ↔ shared, a new sound card).
+// Measured output delay (s), read again and again while it's on screen: the
+// output can change at any time (headphones, a new sound card, exclusive ↔ shared).
 export function useOutputLatency(): number {
   const audioEngine = useStore((s) => s.audioEngine)
   const samplesStatus = useSoundfontState((s) => s.samplesStatus)
   const [sec, setSec] = useState(0)
   useEffect(() => {
-    const native = audioEngine === 'native'
-    let attempts = 0
-    const id = setInterval(() => {
-      const v = measuredOutputLatencySec()
-      if (native) { setSec((shown) => steadyLatencySec(shown, v)); return }
-      setSec(v); attempts++
-      if (v > 0 || attempts >= 5) clearInterval(id)
-    }, 400)
+    const still = audioEngine === 'native' ? 0.001 : 0.003
+    const id = setInterval(() => setSec((shown) => steadyLatencySec(shown, measuredOutputLatencySec(), still)), 400)
     return () => clearInterval(id)
   }, [audioEngine, samplesStatus])
   return sec

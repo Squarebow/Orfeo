@@ -32,6 +32,8 @@ cpal-driver = ["dep:cpal"]
 # libpulse), ALSA otherwise; rtkit real-time priority.
 [target.'cfg(target_os = "macos")'.dependencies]
 cpal = "0.18"
+# the part of the output delay CPAL leaves out (macos_output.rs); the version CPAL uses
+objc2-core-audio = { version = "0.3", default-features = false, features = ["std", "AudioHardware", "objc2"] }
 
 [target.'cfg(target_os = "linux")'.dependencies]
 # jack: libjack is loaded at run time (jack-sys dynamic_loading), so the engine still

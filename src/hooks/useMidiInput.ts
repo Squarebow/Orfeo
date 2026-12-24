@@ -18,7 +18,7 @@ import {
 } from '../store/midiSettings'
 import { cleanPortName, displayName, looksVirtual } from '../utils/midiDeviceNames'
 import { simAvailable } from '../utils/midiSimulator'
-import { recordNote, countEvent } from '../utils/midiDiagnostics'
+import { recordNote, recordLight, countEvent } from '../utils/midiDiagnostics'
 import {
   liveNoteOn as samplesNoteOn, liveNoteOff as samplesNoteOff, liveControl as samplesControl,
   livePitchBend as samplesBend, liveChannelPressure as samplesChanPressure, livePolyPressure as samplesPolyPressure,
@@ -29,6 +29,7 @@ import { nativeCall } from '../audio/nativeClient'
 import { nativeLivePiano } from '../audio/useNativeEngine'
 import { fitKeyboard, type KeyRange } from '../utils/keyboardRange'
 import { isLightEcho } from '../utils/keyLightEcho'
+import { HeldControls } from '../utils/heldControls'
 import { t } from '../utils/i18n'
 
 const HARDWARE_COLOR = 'var(--roll-amber)'
@@ -59,17 +60,16 @@ const nativeLive = (status: number, d1: number, d2 = 0) => nativeCall('midi', (s
 // -2 = keyboard aftertouch) — so an automatic reset only puts back what the
 // keyboard actually moved, never a blanket "everything off" on a channel a
 // song may also be playing on
-const _ctrlNow = new Map<number, number>()
-const NEUTRAL: Record<number, number> = { 64: 0, 66: 0, 67: 0, 1: 0, 11: 127, 7: 127, [-1]: 8192, [-2]: 0 }
+// (kept per keyboard, so one that's unplugged gives back only its own: utils/heldControls.ts)
+const _ctrlNow = new HeldControls()
 function sendCtrl(cc: number, value: number) {
   if (cc === -1) { if (isNative()) nativeLive(0xE0, value & 0x7F, value >> 7); else if (isSamples()) samplesBend(value); else gmSend([0xEF, value & 0x7F, value >> 7]) }
   else if (cc === -2) { if (isNative()) nativeLive(0xD0, value); else if (isSamples()) samplesChanPressure(value); else gmSend([0xDF, value]) }
   else if (isNative()) nativeLive(0xB0, cc, value); else if (isSamples()) samplesControl(cc, value); else gmSend([0xBF, cc, value])
 }
-function settleControls() {
-  for (const [cc, v] of _ctrlNow) if (NEUTRAL[cc] !== undefined && v !== NEUTRAL[cc]) sendCtrl(cc, NEUTRAL[cc])
-  _ctrlNow.clear()
-  if (useMidiSettings.getState().sustainDown) useMidiSettings.setState({ sustainDown: false })
+function settleControls(key?: string) {
+  for (const [cc, v] of _ctrlNow.release(key)) sendCtrl(cc, v)
+  if (useMidiSettings.getState().sustainDown && !_ctrlNow.isDown(64)) useMidiSettings.setState({ sustainDown: false })
 }
 
 function isListening(key: string): boolean {
@@ -182,6 +182,7 @@ function noteOn(key: string, note: number, raw: number, stamp: number, t0: numbe
   recordNote(stamp, t0, performance.now(), note, vel, key)
   heldBy(key).add(note)
   lightOn(note)
+  recordLight(t0)
   _played.add(key)
   setActive(key)
   emitPlayed({ note, vel, on: true, at: t0, device: key })
@@ -206,7 +207,7 @@ function detect(kind: ControlKind) {
   useMidiSettings.setState(s => ({ detected: { ...s.detected, [kind]: true } }))
 }
 
-function control(cc: number, value: number) {
+function control(key: string, cc: number, value: number) {
   const kind = CC_KIND[cc]
   if (!kind) return            // other knobs/pads are meant for DAWs — not forwarded
   detect(kind)
@@ -215,21 +216,21 @@ function control(cc: number, value: number) {
     if (useMidiSettings.getState().sustainDown !== down) useMidiSettings.setState({ sustainDown: down })
   }
   if (!useMidiSettings.getState().controls[kind]) return
-  _ctrlNow.set(cc, value)
+  _ctrlNow.set(key, cc, value)
   sendCtrl(cc, value)
 }
 
-function pitchBend(lsb: number, msb: number) {
+function pitchBend(key: string, lsb: number, msb: number) {
   detect('pitchBend')
   if (!useMidiSettings.getState().controls.pitchBend) return
-  _ctrlNow.set(-1, lsb | (msb << 7))
+  _ctrlNow.set(key, -1, lsb | (msb << 7))
   sendCtrl(-1, lsb | (msb << 7))
 }
 
-function channelPressure(value: number) {
+function channelPressure(key: string, value: number) {
   detect('channelPressure')
   if (!useMidiSettings.getState().controls.channelPressure) return
-  _ctrlNow.set(-2, value)
+  _ctrlNow.set(key, -2, value)
   sendCtrl(-2, value)
 }
 
@@ -260,9 +261,9 @@ function handleMessage(e: MIDIMessageEvent, portId: string) {
   markActivity(key, t0)
   if (type === 0x90 && d2 > 0) noteOn(key, d1, d2, e.timeStamp, t0)
   else if (type === 0x80 || type === 0x90) noteOff(key, d1)
-  else if (type === 0xB0) control(d1, d2)
-  else if (type === 0xE0) pitchBend(d1, d2)
-  else if (type === 0xD0) channelPressure(d1)
+  else if (type === 0xB0) control(key, d1, d2)
+  else if (type === 0xE0) pitchBend(key, d1, d2)
+  else if (type === 0xD0) channelPressure(key, d1)
   else if (type === 0xA0) polyPressure(d1, d2)
 }
 
@@ -318,9 +319,9 @@ function syncDevices() {
     const now = present.get(key)
     if (before.connected && !now?.connected) {
       // Unplugged: nothing it was holding may keep sounding, and a pedal it
-      // left down comes up (unless another keyboard is still playing)
+      // left down comes up (unless another keyboard is holding it down too)
       releaseHeld(key)
-      if (![...present.values()].some(d => d.connected && isListening(d.key))) settleControls()
+      settleControls(key)
       countEvent('disconnects')
       if (!autoReconnect) _waitingForRescan.add(key)
     }
@@ -534,6 +535,7 @@ export async function resetMidiInput(): Promise<void> {
 const _unsubListen = useMidiSettings.subscribe((s, prev) => {
   if (s.listenMode === prev.listenMode && s.selectedDevices === prev.selectedDevices) return
   for (const key of _held.keys()) if (!isListening(key)) releaseHeld(key)
+  for (const key of _ctrlNow.keyboards()) if (!isListening(key)) settleControls(key)
   publishTopBar()
 })
 

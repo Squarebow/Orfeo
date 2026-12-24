@@ -40,6 +40,12 @@
 - **Imported scores with an upbeat had their bar lines in the wrong place**, and a song in a minor key opened as its major. Bars, time and key now follow the file. In some piano scores, a hand that starts a bar with a rest also played up to a bar late; it's in time now. A song that begins with a grace note no longer plays slightly late against its bar lines, and a tie the file never ends no longer holds a note for many bars.
 - **Beams no longer run across rests in the score**, an empty bar shows a whole rest, and every tied note in a chord gets its tie.
 - **The Latency row in Settings › Audio stayed at "—"** on systems where the Native engine's delay shifts by a fraction of a millisecond from moment to moment, as it does on Mac and Linux. It now shows a steady figure, and still updates when the delay really changes. A first step towards the Native engine on Linux ([#68](https://github.com/Squarebow/Orfeo/pull/68), thanks to Giang Ng (giang17)).
+- **On the Mac, Orfeo opens its window first.** With a music library in Documents, macOS asked for access to the folder before Orfeo had shown itself, and the rest of your settings waited for the answer. The question now comes with Orfeo on screen, and a new installation opens no folder of yours until you choose one ([#73](https://github.com/Squarebow/Orfeo/issues/73), thanks to InAnYan).
+- **Keys played with the Native engine were too quiet** until you pressed Play for the first time ([#19](https://github.com/Squarebow/Orfeo/issues/19), thanks to raiseCatError).
+- **The Latency row follows your headphones and speakers.** With Studio and General MIDI it kept the first figure it found, and with Native on the Mac it left out part of the delay and kept showing an old sample rate ([#19](https://github.com/Squarebow/Orfeo/issues/19), thanks to raiseCatError).
+- **A sustain pedal no longer stays down** when its keyboard is unplugged while another keyboard is connected ([#19](https://github.com/Squarebow/Orfeo/issues/19), thanks to raiseCatError).
+- **Keys light up at once** on the on-screen keyboard when you play them, instead of fading in. Settings › MIDI Keyboard › *Delay check* now also measures how long a key takes to light up.
+- **When Native can't play, the reason is easier to read,** without long file paths ([#19](https://github.com/Squarebow/Orfeo/issues/19), thanks to raiseCatError).
 
 ## [2.0] — 21. 12. 2026 — Practice mode
 
