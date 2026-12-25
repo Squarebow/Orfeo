@@ -1016,9 +1016,12 @@ export default function Keyboard() {
                   background: color ?? 'var(--key-white-bg)',
                   borderRight: !color ? '1px solid var(--key-white-border)' : allActiveKeys.has(whiteKeys[i + 1]?.midi) ? '1px solid var(--key-active-border)' : '1px solid transparent',
                   borderLeft: color && allActiveKeys.has(whiteKeys[i - 1]?.midi) ? '1px solid var(--key-active-border)' : 'none',
+                  // The keys sit at fractions of a pixel, so at some widths two of them
+                  // are drawn 1 px apart; the first shadow fills that sliver with the
+                  // key's own colour, or the dark bed shows as a thick line
                   boxShadow: color
-                    ? `0 0 ${locked ? 18 : 12}px ${locked ? 6 : 4}px color-mix(in srgb, ${color} ${locked ? 80 : 53}%, transparent)`
-                    : 'inset 0 -3px 6px rgba(0,0,0,0.1)',
+                    ? `1px 0 0 0 ${color}, 0 0 ${locked ? 18 : 12}px ${locked ? 6 : 4}px color-mix(in srgb, ${color} ${locked ? 80 : 53}%, transparent)`
+                    : '1px 0 0 0 var(--key-white-bg), inset 0 -3px 6px rgba(0,0,0,0.1)',
                   transition: color ? 'none' : 'background 0.04s, box-shadow 0.04s',   // lights at once, fades out
                   minWidth: 0,
                   }}

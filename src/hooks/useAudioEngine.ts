@@ -9,10 +9,11 @@ import { useSamplesEngine } from './useSamplesEngine'
 import { pushHitEffect, amberHex } from '../utils/hitEffectQueue'
 import { isHomogeneousHandTrack } from '../utils/handColors'
 import { liveHandColor } from '../audio/liveHandColor'
+import { clearKeyLights, lightKey, planLift } from '../audio/songKeyLights'
 import { NES } from '../utils/noteEditorState'
 import { editableCopyToBuffer } from '../utils/noteEditorCommands'
 import { useMidiSettings, latencyOffsetSec, midiPrefsReady } from '../store/midiSettings'
-import { useNativeEngine, nativeLightKey, nativeLivePiano } from '../audio/useNativeEngine'
+import { useNativeEngine, nativeLivePiano } from '../audio/useNativeEngine'
 import { nativeCall } from '../audio/nativeClient'
 import { isShown } from '../utils/trackShown'
 
@@ -143,32 +144,6 @@ function ensureHardwareChannel() {
   }
 }
 
-const _keyTimers = new Map<number, ReturnType<typeof setTimeout>>()
-
-function lightKey(midiNum: number, color: string, durMs: number) {
-  const existing = _keyTimers.get(midiNum)
-  if (existing) clearTimeout(existing)
-  const { activeKeys, activeKeyColors } = useStore.getState()
-  const nk = new Set(activeKeys); nk.add(midiNum)
-  const nc = new Map(activeKeyColors); nc.set(midiNum, color)
-  useStore.setState({ activeKeys: nk, activeKeyColors: nc })
-  pushHitEffect(midiNum, color)
-  const timer = setTimeout(() => {
-    _keyTimers.delete(midiNum)
-    const { activeKeys: k, activeKeyColors: c } = useStore.getState()
-    const nk2 = new Set(k); nk2.delete(midiNum)
-    const nc2 = new Map(c); nc2.delete(midiNum)
-    useStore.setState({ activeKeys: nk2, activeKeyColors: nc2 })
-  }, Math.max(50, durMs))
-  _keyTimers.set(midiNum, timer)
-}
-
-function clearAllKeys() {
-  _keyTimers.forEach(t => clearTimeout(t))
-  _keyTimers.clear()
-  useStore.setState({ activeKeys: new Set(), activeKeyColors: new Map() })
-}
-
 const _lightSchedule: ReturnType<typeof setTimeout>[] = []
 function clearLightSchedule() {
   _lightSchedule.forEach(t => clearTimeout(t))
@@ -217,7 +192,7 @@ function updateMutedChannels() {
     const ts = tracks.find((t: any) => t.index === tr.index)
     if (!ts || ts.muted || (hasSolo && !ts.solo)) _mutedCh.add(tr.channel)
   }
-  clearLightSchedule(); clearAllKeys()
+  clearLightSchedule(); clearKeyLights()
   for (const track of midiData.tracks) {
     const ts = tracks.find((t: any) => t.index === track.index)
     // the keyboard lights what the roll shows (trackShown.ts, below)
@@ -247,6 +222,8 @@ function updateMutedChannels() {
       // latency so the key light/chord name line up with what's actually
       // heard, not with when the note was merely scheduled. See
       // getOutputLatencySec() above.
+      const lift = ts.showOnKeyboard ? planLift(midiNum, delay + getOutputLatencySec() * 1000) : null
+      if (lift) _lightSchedule.push(lift)
       const t = setTimeout(() => {
         const color = liveHandColor(note, defaultColor, homogeneousTrack)
         if (ts.showOnKeyboard) lightKey(midiNum, color, Math.min(durMs + 30, 2500))
@@ -296,7 +273,7 @@ function buildPlayer(startSec: number) {
     // aborting the whole rebuild (previously computed before the try block).
     const raw = currentRaw()
     if (!raw) { console.warn('[Orfeo GM] buildPlayer: no raw bytes available, dirty=', NES.dirty, 'editMidi=', !!NES.editMidi); return }
-    destroyPlayer(); clearAllKeys(); clearLightSchedule()
+    destroyPlayer(); clearKeyLights(); clearLightSchedule()
     const { tracks, bpm, originalBpm, detectedKey, hitEffectScope } = useStore.getState()
     const transpose = detectedKey?.transpose ?? 0
     const ratio = bpm / originalBpm
@@ -334,7 +311,7 @@ function buildPlayer(startSec: number) {
       // played to its end (the queue listens; a second mark from the clock moments later is ignored there)
       useStore.setState({ playbackState: 'stopped', currentTime: 0, songEndedAt: Date.now() })
       ;(window as any).__orfeoPlayer = null
-      clearAllKeys()
+      clearKeyLights()
     }
     player.speed(ratio)
     player.play()
@@ -367,6 +344,8 @@ function buildPlayer(startSec: number) {
         const durMs = Math.max(note.duration / ratio * 1000, 40)
         const midiNum = note.midi + transpose
         // Purely visual, same output-latency compensation as above.
+        const lift = ts.showOnKeyboard ? planLift(midiNum, delay + getOutputLatencySec() * 1000) : null
+        if (lift) _lightSchedule.push(lift)
         const t = setTimeout(() => {
           const color = liveHandColor(note, defaultColor, homogeneousTrack)
           if (ts.showOnKeyboard) lightKey(midiNum, color, Math.min(durMs + 30, 2500))
@@ -425,7 +404,7 @@ export function liveReset(): void {
 }
 
 function stopAudio() {
-  destroyPlayer(); clearLightSchedule(); clearAllKeys()
+  destroyPlayer(); clearLightSchedule(); clearKeyLights()
   if (_port) {
     try { for (let ch = 0; ch < 16; ch++) _port.send([0xB0 | ch, 123, 0]) } catch {}
   }
@@ -497,7 +476,7 @@ export function useAudioEngine() {
         // channel undefined = the live/preview channel (16), as in Samples
         if (channel === undefined) nativeLivePiano()
         nativeCall('noteFor', channel ?? 15, midiNum, Math.max(1, Math.round(vel * 127)), durMs / 1000)
-        if (visual) nativeLightKey(midiNum, color ?? amberHex(), durMs + 100)
+        if (visual) lightKey(midiNum, color ?? amberHex(), durMs + 100)
         return
       }
       if (audioEngine === 'samples') {
@@ -585,7 +564,7 @@ export function useAudioEngine() {
           .finally(() => { schedulingRef.current = false })
       } else if (ps === 'paused' && pp === 'playing') {
         try { _player?.pause() } catch {}
-        clearLightSchedule(); clearAllKeys()
+        clearLightSchedule(); clearKeyLights()
       } else if (ps === 'stopped' && pp !== 'stopped') {
         stopAudio()
       } else if (ps === 'playing' && (bpmChanged || transposeChanged)) {

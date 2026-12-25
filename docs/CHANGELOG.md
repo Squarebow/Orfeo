@@ -24,6 +24,7 @@
 - **See the visual effects before you choose.** Settings › Piano Roll › *Visual Effects* now has a preview: notes fall onto a playbar with your pattern, colour and glow ([#77](https://github.com/Squarebow/Orfeo/issues/77), thanks to InAnYan).
 
 ### Changed
+- **Repeated notes show on the keyboard.** A key played several times in a row now goes dark for a moment before each new strike, so three short notes no longer look like one held note ([#80](https://github.com/Squarebow/Orfeo/issues/80), thanks to InAnYan).
 - **The Native engine uses a newer FluidSynth** (2.6.4), the part that plays its sounds. It's safer with damaged sound sets, and a few instruments are tuned a little more exactly.
 - **In practice mode the keys stay lit when you pause,** so you can see which ones to press. In normal playback, Settings › Practice › *Reflect on keyboard* still decides ([#79](https://github.com/Squarebow/Orfeo/issues/79), thanks to InAnYan).
 - **The score writes sharps and flats the way the music uses them.** A note outside the key now follows the harmony: F♯ over a D7 chord, the raised seventh in a minor key (C♯ in D minor, no longer D♭), raised when it steps up and lowered when it steps down. A tied note keeps its spelling over the bar line. Settings › Score › *Sharps and flats* can also write them always as sharps or always as flats.
@@ -44,6 +45,7 @@
 - **Dark is easier to read.** The small grey text and red warning words are brighter, and so are the bar and octave lines and the thin left/right hand edge on each note (asked for in #64).
 
 ### Fixed
+- **No more thick lines between white keys.** At some window widths the on-screen keyboard showed a dark line between two white keys, on every keyboard size.
 - **The Session panel stays still.** In practice mode, moving the mouse over the chart in Progress made the whole panel jump a little when the date appeared.
 - **The score showed a new time signature in bar 2 when nothing changed.** Many songs save their upbeat (the notes before bar 1) as a short bar with a time of its own, such as 1/8. The score now prints the song's time from the start and keeps the upbeat bar short, as printed music does.
 - **Imported scores with an upbeat had their bar lines in the wrong place**, and a song in a minor key opened as its major. Bars, time and key now follow the file. In some piano scores, a hand that starts a bar with a rest also played up to a bar late; it's in time now. A song that begins with a grace note no longer plays slightly late against its bar lines, and a tie the file never ends no longer holds a note for many bars.
