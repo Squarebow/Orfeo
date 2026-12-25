@@ -3,7 +3,6 @@
 <!-- Release notes are built from this file (scripts/release-notes.mjs).
      Each version: ## [X.Y.Z] — D. M. YYYY — Title, then an optional **In short**
      list of 2–4 one-line bullets, then ### New / ### Changed / ### Fixed.
-
      Newest version at the top. -->
 
 ## [Unreleased]
