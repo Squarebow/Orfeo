@@ -1,4 +1,4 @@
-// ── The code to scan, and what's connected (footer QR button, Settings) ─────
+// ── The code to scan, and what's connected (footer button, Settings) ─────
 // Draggable like every card. Shows the code for this computer's home-network
 // address, lets you pick another network if there are several, Reconnect (every
 // device picks up again) and Forget connected devices (a new code).
@@ -6,7 +6,7 @@ import { useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
 import { create } from 'zustand'
 import qrcode from 'qrcode-generator'
-import { X, RotateCw, Trash2, QrCode, Copy, Check } from 'lucide-react'
+import { X, RotateCw, Trash2, TabletSmartphone, Copy, Check } from 'lucide-react'
 import { t } from '../utils/i18n'
 import { useDragAnywhere } from '../components/Practice/practiceBar'
 import Tooltip from '../components/Tooltip'
@@ -61,14 +61,14 @@ export default function RemotePopup() {
   const btn = { display: 'inline-flex', alignItems: 'center', gap: 6, padding: '6px 10px', borderRadius: 'var(--radius-md)', border: '1px solid var(--border2)', background: 'transparent', color: 'var(--text-default)', fontSize: 'var(--text-xs)', cursor: 'pointer' } as const
 
   return createPortal(
-    <div {...dragProps} role="dialog" aria-label={t`Second screen`}
+    <div {...dragProps} className="app-no-drag orfeo-modal-glow" role="dialog" aria-label={t`Second screen`}
       style={{
         position: 'fixed', left: `calc(50% + ${off.x}px)`, top: `calc(18% + ${off.y}px)`, transform: 'translateX(-50%)', zIndex: 11000, width: 340, maxWidth: 'calc(100vw - 32px)',
         background: 'var(--bg-modal)', border: '1px solid var(--border2)', borderRadius: 'var(--radius-lg)', padding: '14px 16px 16px',
-        boxShadow: '0 8px 28px rgba(0,0,0,0.55)', fontFamily: 'var(--font-ui)', cursor: 'grab', display: 'grid', gap: 10,
-      }}>
+        '--_modal-shadow': 'var(--elevation-popover)', fontFamily: 'var(--font-ui)', cursor: 'grab', display: 'grid', gap: 10,
+      } as CSSProperties}>
       <div style={{ display: 'grid', gridTemplateColumns: 'auto auto 1fr auto', alignItems: 'center', gap: 7, color: 'var(--text-amber)', fontSize: 'var(--text-sm)', fontWeight: 600 }}>
-        <DragGrip /><QrCode size={14} strokeWidth={1.6} /><span>{t`Second screen`}</span>
+        <DragGrip /><TabletSmartphone size={14} strokeWidth={1.6} /><span>{t`Second screen`}</span>
         <button aria-label={t`Close`} onClick={() => openRemotePopup(false)} style={{ ...btn, border: 'none', padding: 2 }}><X size={14} /></button>
       </div>
 

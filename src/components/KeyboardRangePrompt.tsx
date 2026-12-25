@@ -66,12 +66,12 @@ export function KeyboardRangePrompt() {
     : state.step === 'done' ? n >= state.range.low && n <= state.range.high : false
 
   return (
-    <div {...dragProps} role="dialog" aria-label={t`Your keyboard's keys`}
+    <div {...dragProps} className="app-no-drag orfeo-modal-glow" role="dialog" aria-label={t`Your keyboard's keys`}
       style={{
         position: 'fixed', left: `calc(50% + ${off.x}px)`, top: `calc(28% + ${off.y}px)`, transform: 'translateX(-50%)', zIndex: 11000, width: 420, maxWidth: 'calc(100vw - 32px)',
         background: 'var(--bg-modal)', border: '1px solid var(--border2)', borderRadius: 'var(--radius-lg)', padding: '16px 18px',
-        boxShadow: '0 8px 28px rgba(0,0,0,0.55)', fontFamily: 'var(--font-ui)', cursor: 'grab',
-      }}>
+        '--_modal-shadow': 'var(--elevation-popover)', fontFamily: 'var(--font-ui)', cursor: 'grab',
+      } as React.CSSProperties}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 7, color: 'var(--text-amber)', fontSize: 'var(--text-sm)', fontWeight: 600, marginBottom: 4 }}>
         <DragGrip />
         {state.step === 'done' ? <Check size={14} strokeWidth={2} /> : <Piano size={14} strokeWidth={1.5} />}

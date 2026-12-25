@@ -47,14 +47,15 @@ export function SupportNote() {
   return (
     <div
       {...dragProps}
+      className="app-no-drag orfeo-modal-glow"
       role="dialog"
       aria-label={t`Enjoying Orfeo?`}
       style={{
         position: 'fixed', right: 24 - off.x, bottom: 32 - off.y, zIndex: 9900, width: store ? 340 : 400,
         background: 'var(--bg-modal)', border: '1px solid var(--border2)',
         borderRadius: 'var(--radius-lg)', padding: '14px 16px',
-        boxShadow: '0 4px 16px rgba(0,0,0,0.5)', fontFamily: 'var(--font-ui)', cursor: 'grab',
-      }}>
+        '--_modal-shadow': 'var(--elevation-popover)', fontFamily: 'var(--font-ui)', cursor: 'grab',
+      } as React.CSSProperties}>
       <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto', alignItems: 'center', marginBottom: 8 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 7, color: 'var(--text-amber)', fontFamily: 'var(--font-ui)', fontSize: 'var(--text-sm)', fontWeight: 600 }}>
           <DragGrip />

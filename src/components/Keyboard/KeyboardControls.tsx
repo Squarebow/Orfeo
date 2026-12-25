@@ -1,6 +1,6 @@
 import { useMemo, useState, useEffect, useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'react'
 import { useStore } from '../../store'
-import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, QrCode } from 'lucide-react'
+import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, TabletSmartphone } from 'lucide-react'
 import { openRemotePopup } from '../../remote/RemotePopup'
 import { stepEvents } from '../../utils/stepThrough'
 import { t } from '../../utils/i18n'
@@ -364,11 +364,11 @@ function TabletCodeButton() {
   const hidden = !on || presentationMode
   return (
     <span style={{ display: 'inline-flex', width: 21, visibility: hidden ? 'hidden' : 'visible' }} aria-hidden={hidden}>
-      <Tooltip title={t`Second screen`} description={t`Show the code to scan, reconnect, or see what's connected.`}>
+      <Tooltip title={t`Second screen`} description={t`Click to connect your tablet as a second practice screen, or your phone as a remote.`}>
         <button onClick={() => openRemotePopup()} disabled={hidden} tabIndex={hidden ? -1 : 0} aria-label={t`Second screen`}
           style={{ display: 'flex', alignItems: 'center', background: 'transparent', border: 'none', cursor: 'pointer', color: 'var(--text-amber)', padding: '2px 4px', borderRadius: 4, opacity: 0.65, position: 'relative', zIndex: 3 }}
           onMouseEnter={(e) => { e.currentTarget.style.opacity = '1' }} onMouseLeave={(e) => { e.currentTarget.style.opacity = '0.65' }}>
-          <QrCode size={13} strokeWidth={2} />
+          <TabletSmartphone size={13} strokeWidth={2} />
         </button>
       </Tooltip>
     </span>

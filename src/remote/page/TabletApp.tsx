@@ -88,7 +88,7 @@ export default function TabletApp() {
   }
 
   let body: ReactNode
-  if (phase === 'badKey') body = <Center><div style={{ fontSize: 18 }}>{t`Scan the code on Orfeo, or type the six numbers shown under it.`}</div><div style={{ color: 'var(--text-secondary)' }}>{t`In Orfeo, click the code button next to Presentation mode.`}</div><PinForm /></Center>
+  if (phase === 'badKey') body = <Center><div style={{ fontSize: 18 }}>{t`Scan the code on Orfeo, or type the six numbers shown under it.`}</div><div style={{ color: 'var(--text-secondary)' }}>{t`In Orfeo, click the tablet and phone icon next to Presentation mode.`}</div><PinForm /></Center>
   else if (phase === 'connecting') body = <Center><div style={{ fontSize: 18 }}>{t`Connecting to Orfeo…`}</div></Center>
   else if (!started) body = (
     <Center>

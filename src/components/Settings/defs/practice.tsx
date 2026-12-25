@@ -279,13 +279,13 @@ function TabletScreenExtra() {
   const devices = useRemoteLink(s => s.devices)
   if (!on) return null
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: 'auto 1fr', gap: 10, alignItems: 'center' }}>
-      <button onClick={() => openRemotePopup()} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '5px 10px', borderRadius: 'var(--radius-md)', border: '1px solid var(--border2)', background: 'transparent', color: 'var(--text-default)', fontSize: 'var(--text-xs)', cursor: 'pointer' }}>
-        <QrCode size={12} />{t`Show the code`}
-      </button>
+    <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto', gap: 12, alignItems: 'center', marginTop: 12 }}>
       <span style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)' }}>
         {devices.length ? devices.map(d => d.label).join(', ') : t`Nothing connected yet.`}
       </span>
+      <button onClick={() => openRemotePopup()} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '5px 10px', borderRadius: 'var(--radius-md)', border: '1px solid var(--border2)', background: 'transparent', color: 'var(--text-default)', fontSize: 'var(--text-xs)', cursor: 'pointer' }}>
+        <QrCode size={12} />{t`Show the code`}
+      </button>
     </div>
   )
 }
