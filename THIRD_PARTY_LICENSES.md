@@ -619,7 +619,7 @@ THE SOFTWARE.
 | `parse-svg-path@0.2.0` | jkroso/parse-svg-path | Copyright (c) 2013 Jake Rosoman <jkroso@gmail.com> |
 | `pdfkit@0.20.2` | foliojs/pdfkit | Copyright (c) 2014 Devon Govett |
 | `pixi-filters@6.1.5` | pixijs/filters | Copyright (c) 2013-2025 Mathew Groves, Chad Engler |
-| `pixi.js@8.23.0` | pixijs/pixijs | Copyright (c) 2013-2023 Mathew Groves, Chad Engler |
+| `pixi.js@8.24.0` | pixijs/pixijs | Copyright (c) 2013-2023 Mathew Groves, Chad Engler |
 | `png-js@2.0.0` | devongovett/png.js | Copyright (c) 2017 Devon Govett |
 | `qrcode-generator@2.0.4` | kazuhikoarase/qrcode-generator | Kazuhiko Arase |
 | `react@19.3.1` | react/react | Copyright (c) Meta Platforms, Inc. and affiliates. |

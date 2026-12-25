@@ -71,7 +71,7 @@ Or squash the whole branch into one commit of your own.
 
 | Tool | Version | Notes |
 |---|---|---|
-| [Node.js](https://nodejs.org) | 20 LTS or newer | Electron 42 needs Node 20+ |
+| [Node.js](https://nodejs.org) | 20 LTS or newer | Electron 45 needs Node 20+ |
 | [Git](https://git-scm.com) | any recent | — |
 | [Rust](https://rustup.rs) (+ MSVC build tools on Windows) | stable | For the Native (beta) sound engine on Windows, Linux and macOS — see below |
 
