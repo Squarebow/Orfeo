@@ -53,7 +53,7 @@ export const PIANO_FAMILY_COLORS = [TRACK_COLOR_PALETTE[2], TRACK_COLOR_PALETTE[
 // tones, each clearly apart (OKLab ≥ 0.087) from the others, from Orfeo's
 // default blue/pink hands and from amber, which stays the tools' colour. The
 // user's picker palette above is separate and unchanged. ─────────────────
-const AUTO_TRACK_COLORS = [
+export const AUTO_TRACK_COLORS = [
   '#2dd4bf', // Teal
   '#5b9bd5', // Sky Blue
   '#7fae6f', // Sage Green

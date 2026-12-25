@@ -17,7 +17,8 @@ import { cmdJoinNotes } from '../../utils/joinNotes'
 import { noteLabelText, resolveSa } from '../../utils/noteNames'
 import { PENCIL_CURSOR } from '../../utils/cursors'
 import type { Hand } from '../../types'
-import { HAND_LH_CSS, HAND_RH_CSS } from '../../utils/handColors'
+import { HAND_LH_CSS, HAND_RH_CSS, nameCss, nameHex } from '../../utils/handColors'
+import { shownColour, shownCss, shownMark, needsEdge, lightNotes } from '../../theme/noteShades'
 import { HitEffectsRenderer } from './HitEffects'
 import { drainHitEffects } from '../../utils/hitEffectQueue'
 import { isOnRoll } from '../../utils/trackShown'
@@ -71,11 +72,11 @@ let HAND_EDGE_ALPHA      = 0.55       // --roll-hand-edge — the thin left/righ
 
 let FONT_UI_STR                = "'Inter', sans-serif"           // --font-ui
 let FONT_MONO_STR              = "'IBM Plex Mono', monospace"   // --font-mono
-let HAND_AMBER_HEX_STR         = '#e8a027'   // --text-amber (string form, for Canvas2D fillStyle)
+let HAND_AMBER_HEX_STR         = '#e8a027'   // --roll-accent (string form, for Canvas2D fillStyle)
 let BARLINE_COLOR             = '#1e1e38'   // --pianoroll-barline
 let BAR_PILL_BG_COLOR         = '#0d0d18'   // --bg-row (near-match snap)
 let BAR_PILL_TEXT_DARK_COLOR  = '#0f0f12'   // --bg-modal-header (near-match snap)
-let NOTE_LABEL_COLOR          = 'rgba(255,255,255,0.85)'   // --text-canvas-label
+let NOTE_LABEL_COLOR          = 'rgba(255,255,255,0.85)'   // --roll-label
 let VELOCITY_BAR_HEX_STR      = '#8080cc'   // --merge-badge-text (same blue as MidiEditor's Undo-merge icon)
 
 function hexVarToNumber(raw: string, fallback: number): number {
@@ -86,7 +87,22 @@ function hexVarToNumber(raw: string, fallback: number): number {
   return Number.isNaN(n) ? fallback : n
 }
 
+// A track's colour as drawn on this theme's note area, and whether it needs the
+// thin edge there (asked for every note of every frame, so remembered)
+const _noteNums = new Map<string, number>(), _pale = new Map<number, boolean>()
+function noteNum(hex: string): number {
+  let n = _noteNums.get(hex)
+  if (n === undefined) { n = parseInt(shownColour(hex).replace('#', ''), 16); _noteNums.set(hex, n) }
+  return n
+}
+function paleNote(n: number): boolean {
+  let p = _pale.get(n)
+  if (p === undefined) { p = needsEdge('#' + n.toString(16).padStart(6, '0')); _pale.set(n, p) }
+  return p
+}
+
 function resolvePianoRollColorsFromCSS() {
+  _noteNums.clear(); _pale.clear()
   const cs = getComputedStyle(document.documentElement)
   const readNum = (name: string, fallback: number) => {
     const raw = cs.getPropertyValue(name).trim()
@@ -99,7 +115,6 @@ function resolvePianoRollColorsFromCSS() {
   SEL_NOTE_COLOR       = readNum('--note-select-outline', SEL_NOTE_COLOR)
   SEL_MARQUEE_COLOR    = readNum('--note-marquee-blue', SEL_MARQUEE_COLOR)
   KEY_ROW_COLOR        = readNum('--pianoroll-key-row', KEY_ROW_COLOR)
-  // the note area has its own tokens (--roll-*): a theme changes the frame, never this
   KEY_ROW_DARK_COLOR   = readNum('--roll-row-dark', KEY_ROW_DARK_COLOR)
   OCTAVE_DIVIDER_COLOR = readNum('--pianoroll-octave-divider', OCTAVE_DIVIDER_COLOR)
   PLAYHEAD_COLOR       = readNum('--roll-playhead', PLAYHEAD_COLOR)
@@ -110,11 +125,11 @@ function resolvePianoRollColorsFromCSS() {
 
   FONT_UI_STR              = readStr('--font-ui', FONT_UI_STR)
   FONT_MONO_STR            = readStr('--font-mono', FONT_MONO_STR)
-  HAND_AMBER_HEX_STR       = readStr('--roll-amber', HAND_AMBER_HEX_STR)
+  HAND_AMBER_HEX_STR       = readStr('--roll-accent', HAND_AMBER_HEX_STR)
   BARLINE_COLOR            = readStr('--pianoroll-barline', BARLINE_COLOR)
   BAR_PILL_BG_COLOR        = readStr('--roll-bar-pill-bg', BAR_PILL_BG_COLOR)
   BAR_PILL_TEXT_DARK_COLOR = readStr('--roll-bar-pill-text', BAR_PILL_TEXT_DARK_COLOR)
-  NOTE_LABEL_COLOR         = readStr('--text-canvas-label', NOTE_LABEL_COLOR)
+  NOTE_LABEL_COLOR         = readStr('--roll-label', NOTE_LABEL_COLOR)
   VELOCITY_BAR_HEX_STR     = readStr('--roll-velocity-bar', VELOCITY_BAR_HEX_STR)
 }
 
@@ -531,6 +546,7 @@ export default function PianoRoll() {
       s.hitEffectBloomIntensity !== prev.hitEffectBloomIntensity ||
       s.hitEffectBloomSpread !== prev.hitEffectBloomSpread ||
       s.hitEffectColor !== prev.hitEffectColor ||
+      s.noteColourBy !== prev.noteColourBy ||
       s.playbackState !== prev.playbackState
     ) dirtyRef.current = true
   }), [])
@@ -707,7 +723,7 @@ export default function PianoRoll() {
           const parsedIdx = parsedMidi?.tracks?.[i]?.index ?? i
           const ts = trackMap.get(parsedIdx)
           if (!ts || !isOnRoll(ts, hasSolo)) continue   // same gate as drawFrame (trackShown.ts)
-          const color = parseInt((ts.color ?? '#e8a027').replace('#', ''), 16)
+          const color = parseInt(shownColour(ts.color ?? '#e8a027').replace('#', ''), 16)
 
           for (const note of track.notes) {
             if (note.time + note.duration < visStart) continue
@@ -1077,6 +1093,8 @@ export default function PianoRoll() {
         const practiceOn = usePractice.getState().active
         // the tracks whose notes show their hands (the piano you'd play)
         const handTracks = handColouredTracks(midi, tracks)
+        // notes by their name (Settings › Appearance › Theme); practice mode always shows the hands
+        const byName = storeRef.current.noteColourBy === 'name' && !practiceOn
 
         const flat     = flatNotesRef.current
         const startIdx = firstSounding(soundsUntilRef.current, visStart)
@@ -1117,7 +1135,7 @@ export default function PianoRoll() {
           // reimplementation of the same rule, not an independent one. Non-piano
           // notes (no hand tag) keep their normal per-track palette color throughout.
           const isSplitTrack = homogeneousHandTracksRef.current.has(note.trackIndex)
-          const trackColorNum = parseInt((ts?.color ?? '#e8a027').replace('#', ''), 16)
+          const trackColorNum = noteNum(ts?.color ?? '#e8a027')
           // The piano you'd play shows its hands, by itself (handColouredTracks.ts);
           // the Note Editor's own Reassign-hands toggle only ADDS to that (hand
           // colours on the track being edited, and Assign LH/RH). ───────
@@ -1125,7 +1143,9 @@ export default function PianoRoll() {
           // practice mode: your part in the colour of the hand it asks you to play,
           // always (25. 11., the user)
           const partHand = practicePartHand(practiceOn && ts?.practicePart ? ts.practiceHand : undefined, note, isSplitTrack)
-          const color = partHand && !bandKeys
+          const color = byName
+            ? noteNum(nameHex(note.midi + transpose))
+            : partHand && !bandKeys
             ? (partHand === 'L' ? HAND_LH_COLOR : HAND_RH_COLOR)
             : !note.hand || bandKeys
             ? trackColorNum
@@ -1145,6 +1165,7 @@ export default function PianoRoll() {
           const otherHand = practisedHand !== 'B' && !!ts?.practiceHand && ts.practiceHand !== practisedHand
           notes.roundRect(key.x + 1, topY, drawW, noteH, NOTE_RADIUS)
           notes.fill({ color, alpha: (folded ? 0.4 : 0.9) * (otherHand ? 0.35 : 1) * (bandKeys ? 0.4 : 1) })
+          if (paleNote(color)) { notes.roundRect(key.x + 1.5, topY + 0.5, Math.max(drawW - 1, 1), Math.max(noteH - 1, 1), NOTE_RADIUS); notes.stroke({ color: PLAYHEAD_COLOR, width: 1, alpha: 0.7 }) }
           notes.rect(key.x + 1, topY, drawW, 2)
           notes.fill({ color: NOTE_HIGHLIGHT_COLOR, alpha: folded ? 0.12 : 0.25 })
 
@@ -1155,7 +1176,7 @@ export default function PianoRoll() {
             const edgeW = Math.min(2, drawW)
             const edgeX = note.hand === 'L' ? key.x + 1 : key.x + 1 + drawW - edgeW
             notes.rect(edgeX, topY, edgeW, noteH)
-            notes.fill({ color: 0xffffff, alpha: HAND_EDGE_ALPHA })
+            notes.fill({ color: lightNotes() ? 0x000000 : 0xffffff, alpha: HAND_EDGE_ALPHA })
           }
           const finger = (note.noteRef as any)?.finger ?? note.src?.finger
           // Orfeo's suggestion where you haven't set one (Suggested fingering on): grey, in italics
@@ -1189,9 +1210,10 @@ export default function PianoRoll() {
           const pStart = storeBars[rv.from - 1] ?? 0
           const pEnd = rv.to < storeBars.length ? storeBars[rv.to] : midi.duration
           const yTop = yOf(pEnd), yBot = yOf(pStart)
-          if (yTop > 0) { reviewG.rect(0, 0, W, yTop); reviewG.fill({ color: 0x000000, alpha: 0.5 }) }
-          if (yBot < H) { reviewG.rect(0, yBot, W, H - yBot); reviewG.fill({ color: 0x000000, alpha: 0.5 }) }
-          const col = (k: keyof typeof REVIEW_COLORS) => parseInt(REVIEW_COLORS[k].slice(1), 16)
+          const dim = lightNotes() ? { color: CANVAS_BG_COLOR, alpha: 0.65 } : { color: 0x000000, alpha: 0.5 }
+          if (yTop > 0) { reviewG.rect(0, 0, W, yTop); reviewG.fill(dim) }
+          if (yBot < H) { reviewG.rect(0, yBot, W, H - yBot); reviewG.fill(dim) }
+          const col = (k: keyof typeof REVIEW_COLORS) => parseInt(shownMark(REVIEW_COLORS[k]).slice(1), 16)
           for (const m of reviewMarks()) {
             if (Math.max(m.t, m.exp + m.dur) < visStart - 0.5 || Math.min(m.t, m.exp) > visEnd + 0.5) continue
             let km = m.midi
@@ -1320,7 +1342,8 @@ export default function PianoRoll() {
       const getNoteColorHex = (note: any, trackIndex: number): string => {
         const { tracks: stTracks, noteEditorActive: neActive, midi: md } = storeRef.current
         const ts = stTracks.find((t: any) => t.index === trackIndex)
-        const trackColorHex = ts?.color ?? '#e8a027'
+        if (storeRef.current.noteColourBy === 'name' && !usePractice.getState().active) return nameCss(note.midi + ((storeRef.current.detectedKey as any)?.transpose ?? 0), note.hand)
+        const trackColorHex = shownCss(ts?.color ?? '#e8a027')
         if (!note.hand) return trackColorHex
         const isSplitTrack   = homogeneousHandTracksRef.current.has(trackIndex)
         const handColoringOn = handColouredTracks(md, stTracks).has(trackIndex) || (neActive && NES.reassignHandsMode)

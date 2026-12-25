@@ -1,4 +1,5 @@
-import { applyTheme, rememberTheme } from './theme/applyTheme'
+import { applyTheme, applyColourSight, rememberTheme } from './theme/applyTheme'
+import { resolveTheme } from './theme/themes'
 import { useEffect, useState, useCallback, useRef } from 'react'
 import TopBar from './components/Transport/TopBar'
 import PracticeTopBar from './components/Practice/PracticeTopBar'
@@ -97,8 +98,11 @@ export default function App() {
   const appTheme = useStore((s) => s.appTheme)
   const devTheme = useStore((s) => s.devTheme)
   // The theme on the whole app: Dev Tools' unsaved preview first, else the saved one
-  useEffect(() => { applyTheme(devTheme ?? appTheme) }, [appTheme, devTheme])
-  useEffect(() => { rememberTheme(appTheme) }, [appTheme])
+  const themeEdits = useStore((s) => s.themeEdits)
+  useEffect(() => { applyTheme(devTheme ?? resolveTheme(appTheme, themeEdits)) }, [appTheme, themeEdits, devTheme])
+  useEffect(() => { rememberTheme(appTheme, themeEdits) }, [appTheme, themeEdits])
+  const colourSight = useStore((s) => s.colourSight)
+  useEffect(() => { applyColourSight(colourSight) }, [colourSight])
   const presentationMode = useStore((s) => s.presentationMode)
   const practicing = usePractice((s) => s.active)
   const tabletScreen = useStore((s) => s.tabletScreen)

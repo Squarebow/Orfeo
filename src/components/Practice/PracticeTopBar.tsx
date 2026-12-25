@@ -1,3 +1,4 @@
+import { shownCss } from '../../theme/noteShades'
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { Play, Pause, Square, SkipBack, SlidersVertical, Volume2, VolumeX, ChevronUp, ChevronDown, WandSparkles, SquareArrowRightExit, Piano, Eye, EyeOff, Drum, UserRoundStar } from 'lucide-react'
 import { useStore } from '../../store'
@@ -216,7 +217,7 @@ export default function PracticeTopBar() {
                   <button className="app-no-drag" onClick={() => useStore.getState().setTrackMuted(tr.index, !tr.muted)}
                     aria-label={tr.muted ? t`Unmute ${tr.trackName}` : t`Mute ${tr.trackName}`}
                     style={{ display: 'flex', alignItems: 'center', gap: 8, flex: 1, minWidth: 0, padding: '6px 4px 6px 14px', border: 'none', background: 'none', cursor: 'pointer', textAlign: 'left' }}>
-                    <span style={{ width: 9, height: 9, borderRadius: 2, flex: 'none', background: tr.color, opacity: tr.muted ? 0.35 : 1 }} />
+                    <span style={{ width: 9, height: 9, borderRadius: 2, flex: 'none', background: shownCss(tr.color), opacity: tr.muted ? 0.35 : 1 }} />
                     <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontSize: 13, color: tr.muted ? 'var(--text-muted)' : 'var(--text-active)' }}>{tr.trackName}</span>
                     {tr.muted ? <VolumeX size={14} color="var(--text-muted)" /> : <Volume2 size={14} color={AMBER} />}
                   </button>

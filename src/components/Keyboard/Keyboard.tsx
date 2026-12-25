@@ -8,7 +8,7 @@ import { startKeyView, targetRange, foldRange, foldIntoRange, keyHeightFor, labe
 import { notesSoundingAt } from '../../utils/midiParser'
 import type { SoundingNote } from '../../utils/midiParser'
 import type { Hand } from '../../types'
-import { isHomogeneousHandTrack } from '../../utils/handColors'
+import { isHomogeneousHandTrack, handOfColour } from '../../utils/handColors'
 import { liveHandColor } from '../../audio/liveHandColor'
 import Tooltip, { useTooltip } from '../Tooltip'
 import { usePractice } from '../../practice/practiceMode'
@@ -22,8 +22,6 @@ import { useKeyFingers } from '../../practice/keyFingers'
 import { useWaitPulse } from '../../practice/practiceLights'
 import { devClickKey } from '../../practice/devPlay'
 
-const HAND_LH = 'var(--hand-lh)'
-const HAND_RH = 'var(--hand-rh)'
 const GLISSANDO_COLOR = 'var(--roll-amber)'   // keys keep the bright amber in every theme
 
 const CHORD_MIN_NOTES = 3
@@ -473,6 +471,7 @@ export default function Keyboard() {
   // left/right hand) colours, exactly as playback lights them: amber belongs
   // to the tools (Explorers, glissando), so a chord auditioned over a paused
   // song stays tellable apart from the song's own notes.
+  const noteColourBy = useStore((s) => s.noteColourBy)
   const midiTracks = useStore((s) => s.midi?.tracks)
   const trackStates = useStore((s) => s.tracks)
   const homogeneousTracks = useMemo(
@@ -483,10 +482,10 @@ export default function Keyboard() {
     // the roll's own colour rule (liveHandColor), so a key never differs from its note
     for (const n of reflectSounding) {
       const base = trackStates.find(t => t.index === n.trackIndex)?.color ?? 'var(--roll-amber)'
-      m.set(n.midi, liveHandColor(n, base, homogeneousTracks.get(n.trackIndex) ?? false))
+      m.set(n.midi, liveHandColor(n, base, homogeneousTracks.get(n.trackIndex) ?? false, n.midi))
     }
     return m
-  }, [reflectSounding, trackStates, homogeneousTracks, noteEditorActiveForColours])
+  }, [reflectSounding, trackStates, homogeneousTracks, noteEditorActiveForColours, noteColourBy])
 
   // one merge for keys and colours (utils/keyboardLights.ts): a locked chord
   // stands alone, the paused song's notes don't light around it
@@ -529,7 +528,7 @@ export default function Keyboard() {
   // note whose hand was, until now, shown by color alone. Recover the L/R
   // from the resolved color itself so a colorblind user gets a glyph too. ───
   const getColorHand = (colorValue: string | null): Hand | null =>
-    colorValue === HAND_LH ? 'L' : colorValue === HAND_RH ? 'R' : null
+    handOfColour(colorValue)
 
   // ── Keyboard activation for the CHORDS/SCALES/prompter triggers below —
   // they were span/div onClick with no keyboard path at all (a keyboard-only
@@ -1127,7 +1126,7 @@ export default function Keyboard() {
                     borderRadius: 2, background: 'var(--text-white)',
                     boxShadow: '0 1px 2px rgba(0,0,0,0.4)',
                     fontSize: Math.round(7 * labelScale), fontWeight: 700, lineHeight: 1,
-                    fontFamily: 'var(--font-mono)', color: 'var(--text-near-black)',
+                    fontFamily: 'var(--font-mono)', color: 'var(--key-badge-dark)',
                     userSelect: 'none', pointerEvents: 'none',
                   }}>
                     {colorHand}

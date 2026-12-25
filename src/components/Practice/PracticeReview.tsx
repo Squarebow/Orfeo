@@ -6,6 +6,7 @@ import { whenText } from '../../practice/progress'
 import Tooltip from '../Tooltip'
 import { useReview, type ReviewUnit, type ReviewHear } from '../../practice/reviewState'
 import { stepPassage, setUnit, hearAs, togglePassage, showTake, reviewMarks, countMarks, REVIEW_COLORS, type MarkKind } from '../../practice/review'
+import { shownMark } from '../../theme/noteShades'
 import type { TakeRecord } from '../../practice/take'
 
 // ── The practice review (stage 5): the Review page of the Session panel ──────────
@@ -24,7 +25,7 @@ const iconBtn: CSSProperties = { background: 'none', border: 'none', padding: 3,
 
 // The same shapes as on the piano roll
 function Glyph({ kind }: { kind: MarkKind }) {
-  const c = REVIEW_COLORS[kind]
+  const c = shownMark(REVIEW_COLORS[kind])
   return (
     <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden style={{ flexShrink: 0 }}>
       {kind === 'fine' && <circle cx="6" cy="6" r="4.5" fill={c} />}

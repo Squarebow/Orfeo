@@ -1,7 +1,8 @@
 import { useState, useRef, useLayoutEffect, useEffect, useCallback } from 'react'
 import { Eye, GripVertical } from 'lucide-react'
 import { useStore } from '../../store'
-import { trackColorAsDrawn } from '../../utils/handColors'
+import { trackColorAsDrawn, isHomogeneousHandTrack } from '../../utils/handColors'
+import { shownColour } from '../../theme/noteShades'
 import { handHex } from '../../utils/handPalette'
 import { t } from '../../utils/i18n'
 import { trackLabel } from '../../utils/trackLabel'
@@ -174,7 +175,7 @@ export default function ChannelStrip({ trackIndex, locked, isDragging, onDragSta
   // a hand's own track in its hand's colour, as on the piano roll (the meter's canvas needs the plain hex)
   const trackColor  = trackColorAsDrawn(ownColor, parsedTrack?.notes)
   const { lh, rh }  = handHex()
-  const meterColor  = trackColorAsDrawn(ownColor, parsedTrack?.notes, { lh, rh })
+  const meterColor  = isHomogeneousHandTrack(parsedTrack?.notes ?? []) ? (parsedTrack!.notes[0].hand === 'L' ? lh : rh) : ownColor
   // MIDI channel from the file (0-based) — NOT the same as trackIndex
   const midiChannel = (parsedTrack as any)?.channel ?? 0
 
@@ -275,7 +276,7 @@ export default function ChannelStrip({ trackIndex, locked, isDragging, onDragSta
     const loop = () => {
       vuLevel.current = Math.max(0, vuLevel.current - 0.013)
       if (vuRef.current) {
-        drawVU(vuRef.current, vuLevel.current, colorRef.current, vuSegs, vuCanvasH)
+        drawVU(vuRef.current, vuLevel.current, shownColour(colorRef.current), vuSegs, vuCanvasH)
       }
       rafRef.current = requestAnimationFrame(loop)
     }

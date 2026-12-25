@@ -6,6 +6,7 @@
 // handPaletteVersion() to drop anything it cached. Amber (tools), the root
 // accent and the compressor knob have their own tokens and never follow. ──
 import { t } from './i18n'
+import { shownColour } from '../theme/noteShades'
 
 export const DEFAULT_HAND_LH = '#6270A5'
 export const DEFAULT_HAND_RH = '#CB636C'
@@ -38,11 +39,20 @@ export function applyHandColors(lh: string, rh: string): void {
   if (lh.toLowerCase() === _lh.toLowerCase() && rh.toLowerCase() === _rh.toLowerCase()) return
   _lh = lh
   _rh = rh
+  paintHandColors()
+}
+
+/** The pair on the page, in the shade the theme's note area needs (noteShades.ts).
+ *  The only place that sets --hand-lh / --hand-rh: here and on a theme change. */
+export function paintHandColors(): void {
   _version++
   const root = document.documentElement.style
-  const isDefault = lh.toLowerCase() === DEFAULT_HAND_LH.toLowerCase() && rh.toLowerCase() === DEFAULT_HAND_RH.toLowerCase()
-  if (isDefault) { root.removeProperty('--hand-lh'); root.removeProperty('--hand-rh') }
-  else { root.setProperty('--hand-lh', lh); root.setProperty('--hand-rh', rh) }
+  const put = (name: string, hex: string, dflt: string) => {
+    const shown = shownColour(hex)
+    if (sameHex(shown, dflt)) root.removeProperty(name); else root.setProperty(name, shown)
+  }
+  put('--hand-lh', _lh, DEFAULT_HAND_LH)
+  put('--hand-rh', _rh, DEFAULT_HAND_RH)
 }
 
 // ── Clash check — OKLab distance, as seen with normal vision ───────────────

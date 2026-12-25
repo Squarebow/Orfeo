@@ -1,5 +1,6 @@
 import { useStore } from '../store'
 import { handPaletteVersion } from './handPalette'
+import { shownColour } from '../theme/noteShades'
 
 // ── Shared hit-effect trigger queue (Phase 2: Note-Hit Visual Effects) ───────
 // lightKey() (useAudioEngine.ts / useSamplesEngine.ts) is the single existing
@@ -47,7 +48,8 @@ const _cssVarHex = new Map<string, string>()
 let _cssVarHexVersion = 0
 function resolveCssColor(color: string): string {
   const m = /^var\((--[\w-]+)\)$/.exec(color)
-  if (!m) return color
+  // a track's or note name's colour carries its plain hex: the shade shown on this theme's note area
+  if (!m) return shownColour(/#[0-9a-f]{6}/i.exec(color)?.[0] ?? color)
   // the user changed their hand colours — --hand-lh/--hand-rh resolve anew
   if (_cssVarHexVersion !== handPaletteVersion()) { _cssVarHex.clear(); _cssVarHexVersion = handPaletteVersion() }
   const token = m[1]

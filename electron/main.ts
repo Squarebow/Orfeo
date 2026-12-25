@@ -32,7 +32,7 @@ import { KEYBOARD_GROUPS } from '../src/utils/keyboardGroups'
 import { nextOrfeoVersion, stripOrfeoSuffix, isOrfeoVersionBase } from '../src/utils/orfeoVersioning'
 import { downloadEnding, newerRelease } from '../src/utils/newRelease'
 import type { Hand } from '../src/types'
-import { THEME_BASES, isThemeId, titleBarColours } from '../src/theme/themes'
+import { isThemeId, readThemeEdits, resolveTheme, titleBarColours } from '../src/theme/themes'
 import { t, applyLanguage, chooseStartup, defaultChoice } from '../src/utils/i18n'
 import { bootState, refresh, download, rememberReady, hasDevOverrides, devDownloadDeps, mayRemember, type DevOverrides } from './translations'
 import bundledTranslations from '../src/i18n/translations.json'
@@ -219,9 +219,9 @@ async function saveOutputPath(sourcePath: string, newVersion: boolean): Promise<
 
 // ── Main window ────────────────────────────────────────────────────────────
 function createWindow() {
-  const savedTheme = loadPrefs().appTheme
-  const startKey = isThemeId(savedTheme) ? savedTheme : 'dark'
-  const startTheme = { bg: THEME_BASES[startKey].bg, bar: titleBarColours(startKey) }
+  const saved = loadPrefs()
+  const startLook = resolveTheme(isThemeId(saved.appTheme) ? saved.appTheme : 'dark', readThemeEdits(saved.themeEdits))
+  const startTheme = { bg: startLook.bg, bar: titleBarColours(startLook) }
   const smallest = smallestWindow(screen.getAllDisplays().map(d => d.workArea))
   const win = new BrowserWindow({
     // smallest: the room a 1920 laptop at 150 % Windows scaling gives (1280 wide,

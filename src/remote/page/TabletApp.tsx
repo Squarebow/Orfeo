@@ -6,6 +6,7 @@ import { useReview } from '../../practice/reviewState'
 import { useSession } from '../../practice/session'
 import { useProgress } from '../../components/Practice/PracticeProgress'
 import { applyTheme } from '../../theme/applyTheme'
+import { resolveTheme } from '../../theme/themes'
 import { songTitle } from '../../utils/songTitle'
 import { t } from '../../utils/i18n'
 import { useTabletLink, pairWith } from './tabletLink'
@@ -68,7 +69,8 @@ export default function TabletApp() {
   const [awakeNoteClosed, setAwakeNoteClosed] = useState(false)
   useEffect(() => { if (!awakeStopped) setAwakeNoteClosed(false) }, [awakeStopped])
 
-  useEffect(() => { if (appTheme) applyTheme(appTheme as any) }, [appTheme])
+  const themeEdits = useStore((s) => s.themeEdits)
+  useEffect(() => { if (appTheme) applyTheme(resolveTheme(appTheme, themeEdits ?? {})) }, [appTheme, themeEdits])
   useEffect(() => {
     if (savedLook()) return
     const onResize = () => setLook(sizeGuess())

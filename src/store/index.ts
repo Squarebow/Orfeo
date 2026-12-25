@@ -19,8 +19,8 @@ import { applyTempoCorrection, sanitizeCorrections, correctionToSong, correction
 import { prepareSong } from '../utils/prepareSong'
 import { TRUST_VERSION, type TrustResult } from '../utils/tempoTrust'
 import { velocityDropRatio, suggestCompressorPreset } from '../utils/velocityAnalysis'
-import { rememberedTheme } from '../theme/applyTheme'
-import { isThemeId, type ThemeId, type ThemeKey, type ThemeBase } from '../theme/themes'
+import { rememberedTheme, rememberedEdits, type ColourSight } from '../theme/applyTheme'
+import { isThemeId, readThemeEdits, type ThemeId, type ThemeKey, type ThemeBase, type ThemeEdit, type ThemeEdits } from '../theme/themes'
 import { applyHandColors, isHex, handHex, followedHandColor, DEFAULT_HAND_LH, DEFAULT_HAND_RH } from '../utils/handPalette'
 import { HAND_ASSIGN_GROUPS, focusRole } from '../utils/keyboardGroups'
 import type { TrackBaseline } from '../utils/unsavedChanges'
@@ -110,6 +110,12 @@ interface OrfeoStore {
   accidentals: Accidentals
   zoomLevel: number
   appTheme: AppTheme
+  themeEdits: ThemeEdits               // the user's own colours and contrast, per theme (theme/themes.ts)
+  setThemeEdit: (id: ThemeId, edit: ThemeEdit | null) => void
+  noteColourBy: 'hand' | 'name'        // falling notes and keys: the hands' / tracks' colours, or one colour per note name
+  setNoteColourBy: (v: 'hand' | 'name') => void
+  colourSight: ColourSight             // seeing Orfeo as with colour blindness: a check, never saved
+  setColourSight: (v: ColourSight) => void
   // Dev Tools' theme preview: shown on the whole app, never saved (null = the saved theme)
   devTheme: ThemeKey | ThemeBase | null
   setDevTheme: (t: ThemeKey | ThemeBase | null) => void
@@ -907,6 +913,15 @@ export const useStore = create<OrfeoStore>((set, get) => ({
   accidentals: 'flat',
   zoomLevel: 1,
   appTheme: rememberedTheme(),
+  themeEdits: rememberedEdits(),
+  setThemeEdit: (id, edit) => set(s => {
+    const { [id]: _, ...rest } = s.themeEdits
+    return { themeEdits: readThemeEdits(edit ? { ...rest, [id]: edit } : rest) }
+  }),
+  noteColourBy: 'hand',
+  setNoteColourBy: (noteColourBy) => set({ noteColourBy }),
+  colourSight: '',
+  setColourSight: (colourSight) => set({ colourSight }),
   devTheme: null,
   setDevTheme: (devTheme) => set({ devTheme }),
   showBarNumbers: true,
@@ -1729,6 +1744,7 @@ async function restoreLibraryPrefs() {
     // 'warm' (an old placeholder that was never offered) reads as Dark
     // always set: after Reset the prefs have no theme, and the page started from its own copy
     store.setAppTheme(isThemeId(prefs.appTheme) ? prefs.appTheme : 'dark')
+    useStore.setState({ themeEdits: readThemeEdits(prefs.themeEdits), noteColourBy: prefs.noteColourBy === 'name' ? 'name' : 'hand' })
     if (typeof prefs.fitToWindow === 'boolean') useStore.setState({ fitToWindow: prefs.fitToWindow })   // main read it at start
     if (typeof prefs.trackVuColorEnabled === 'boolean') store.setTrackVuColorEnabled(prefs.trackVuColorEnabled)
     if (typeof prefs.unsavedWarningEnabled === 'boolean') store.setUnsavedWarningEnabled(prefs.unsavedWarningEnabled)
@@ -1953,6 +1969,8 @@ let _prevExplorerPausesPlayback: boolean | null = null
 let _prevMutedOnRoll: boolean | null = null
 let _prevFitToWindow: boolean | null = null
 let _prevAppTheme: AppTheme | null = null
+let _prevThemeEdits: ThemeEdits | null = null
+let _prevNoteColourBy: string | null = null
 let _prevTrackVuColorEnabled: boolean | null = null
 let _prevUnsavedWarningEnabled: boolean | null = null
 let _prevSaveTrackChangesEnabled: boolean | null = null
@@ -2051,6 +2069,7 @@ const _unsubPrefs = useStore.subscribe((state) => {
     _prevMutedOnRoll = state.mutedOnRoll
     _prevFitToWindow = state.fitToWindow
     _prevAppTheme = state.appTheme
+    _prevThemeEdits = state.themeEdits; _prevNoteColourBy = state.noteColourBy
     _prevTrackVuColorEnabled = state.trackVuColorEnabled
     _prevUnsavedWarningEnabled = state.unsavedWarningEnabled
     _prevSaveTrackChangesEnabled = state.saveTrackChangesEnabled
@@ -2152,6 +2171,8 @@ const _unsubPrefs = useStore.subscribe((state) => {
     state.mutedOnRoll !== _prevMutedOnRoll ||
     state.fitToWindow !== _prevFitToWindow ||
     state.appTheme !== _prevAppTheme ||
+    state.themeEdits !== _prevThemeEdits ||
+    state.noteColourBy !== _prevNoteColourBy ||
     state.trackVuColorEnabled !== _prevTrackVuColorEnabled ||
     state.unsavedWarningEnabled !== _prevUnsavedWarningEnabled ||
     state.saveTrackChangesEnabled !== _prevSaveTrackChangesEnabled ||
@@ -2245,6 +2266,7 @@ const _unsubPrefs = useStore.subscribe((state) => {
     _prevMutedOnRoll = state.mutedOnRoll
     _prevFitToWindow = state.fitToWindow
     _prevAppTheme = state.appTheme
+    _prevThemeEdits = state.themeEdits; _prevNoteColourBy = state.noteColourBy
     _prevTrackVuColorEnabled = state.trackVuColorEnabled
     _prevUnsavedWarningEnabled = state.unsavedWarningEnabled
     _prevSaveTrackChangesEnabled = state.saveTrackChangesEnabled
@@ -2345,6 +2367,8 @@ const _unsubPrefs = useStore.subscribe((state) => {
       mutedOnRoll: state.mutedOnRoll,
       fitToWindow: state.fitToWindow,
       appTheme: state.appTheme,
+      themeEdits: state.themeEdits,
+      noteColourBy: state.noteColourBy,
       trackVuColorEnabled: state.trackVuColorEnabled,
       unsavedWarningEnabled: state.unsavedWarningEnabled,
       saveTrackChangesEnabled: state.saveTrackChangesEnabled,

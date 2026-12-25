@@ -1,8 +1,8 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Palette, ZoomIn, RotateCcw, Sparkles, MessageSquare, Heart, Hand, Signpost, Scaling } from 'lucide-react'
 import { useStore } from '../../../store'
 import { t } from '../../../utils/i18n'
-import { AppBgBtn, ZoomStepper, GlanceLine, InlineIcon, Switch, SubLabel, useSurface, ButtonRow, OptionBtn } from '../controls'
+import { AppBgBtn, ZoomStepper, SettingsDropdown, GlanceLine, InlineIcon, Switch, SubLabel, useSurface, ButtonRow, OptionBtn } from '../controls'
 import { HAND_PRESETS, DEFAULT_HAND_LH, DEFAULT_HAND_RH, handColorWarnings, isHex } from '../../../utils/handPalette'
 import { useAppZoom } from '../../../hooks/useAppZoom'
 import { simAvailable } from '../../../utils/midiSimulator'
@@ -11,7 +11,8 @@ import { previewSupportNote } from '../../../hooks/useSupportNote'
 import type { SettingDef } from '../types'
 import type { TourId } from '../../../utils/tours'
 import { usePractice } from '../../../practice/practiceMode'
-import { THEME_BASES, THEME_IDS, derive, contrast, parseThemeBase, type ThemeBase, type ThemeId, type ThemeKey } from '../../../theme/themes'
+import { THEME_BASES, THEME_IDS, COLOUR_KEYS, NEED, derive, contrast, parseThemeBase, pickedBase, resolveTheme, worstContrast, fixWeak, type ColourKey, type ThemeBase, type ThemeEdit, type ThemeId, type ThemeKey } from '../../../theme/themes'
+import type { ColourSight } from '../../../theme/applyTheme'
 
 // A theme's tile: a tiny window in its own colours (floor, panel, a line of text, the accent)
 export function ThemeSwatch({ base }: { base: ThemeBase }) {
@@ -21,23 +22,142 @@ export function ThemeSwatch({ base }: { base: ThemeBase }) {
       <div style={{ background: base.sf, borderRadius: 1 }} />
       <div style={{ display: 'grid', gridTemplateRows: '1fr 1fr', gap: 2 }}>
         <div style={{ background: base.text, borderRadius: 1, width: '80%', height: 2, alignSelf: 'end' }} />
-        <div style={{ background: base.fill ?? base.acc, borderRadius: 1, width: '50%', height: 3 }} />
+        <div style={{ background: base.acc, borderRadius: 1, width: '50%', height: 3 }} />
       </div>
     </div>
   )
 }
 
-export const THEME_LABELS: Record<ThemeId, () => string> = { dark: () => t`Dark`, grey: () => t`Medium grey`, light: () => t`Light` }
+export const THEME_LABELS: Record<ThemeId, () => string> = { dark: () => t`Dark`, grey: () => t`Medium grey`, light: () => t`Light`, petrol: () => t`Petrol`, plum: () => t`Plum` }
 
 function ThemeControl() {
-  const appTheme = useStore(s => s.appTheme)
+  const appTheme = useStore(s => s.appTheme), edits = useStore(s => s.themeEdits)
+  const surface = useSurface()
   return (
-    <ButtonRow>
-      {THEME_IDS.map(id => (
-        <AppBgBtn key={id} color={THEME_BASES[id].bg} swatch={<ThemeSwatch base={THEME_BASES[id]} />} label={THEME_LABELS[id]()}
+    <div style={{ display: 'grid', gridTemplateColumns: `repeat(${surface === 'setup' ? 3 : THEME_IDS.length}, minmax(0, 1fr))`, gap: 'var(--space-1)' }}>
+      {THEME_IDS.map(id => {
+        const look = resolveTheme(id, edits)
+        return <AppBgBtn key={id} color={look.bg} swatch={<ThemeSwatch base={look} />} label={THEME_LABELS[id]()}
           active={appTheme === id} onClick={() => useStore.getState().setAppTheme(id)} />
-      ))}
-    </ButtonRow>
+      })}
+    </div>
+  )
+}
+
+// ── Your own colours: the chosen theme's six, each with how clearly it reads on
+// the hardest background it's used on; the contrast slider; how the notes are
+// coloured; and Orfeo as seen with colour blindness. Settings window only. ─────
+const COLOUR_LABELS: Record<ColourKey, () => string> = {
+  bg: () => t`Background`, sf: () => t`Surface`, line: () => t`Line`, text: () => t`Text`, quiet: () => t`Quiet text`, acc: () => t`Accent`,
+}
+const COLOUR_USE: Partial<Record<ColourKey, () => string>> = { bg: () => t`behind everything`, sf: () => t`panels and windows` }
+
+// a colour box is the plain colour: no soft edge, only a thin line so it shows on any theme
+const boxEdge = 'inset 0 0 0 1px color-mix(in srgb, var(--text-default) 35%, transparent)'
+
+/** Colour and slider drags arrive many times a frame: only the last one per frame is shown
+ *  (`what` is being changed: a different control first finishes the one before it) */
+function useOncePerFrame() {
+  const wait = useRef<{ id: number; what: string; run: () => void } | null>(null)
+  useEffect(() => () => { if (wait.current) { cancelAnimationFrame(wait.current.id); wait.current.run() } }, [])
+  return (what: string, run: () => void) => {
+    if (wait.current?.what === what) { wait.current.run = run; return }
+    if (wait.current) { cancelAnimationFrame(wait.current.id); wait.current.run() }
+    wait.current = { what, run, id: requestAnimationFrame(() => { const w = wait.current; wait.current = null; w?.run() }) }
+  }
+}
+
+function ThemeEditor() {
+  const id = useStore(s => s.appTheme), edits = useStore(s => s.themeEdits)
+  const noteBy = useStore(s => s.noteColourBy), sight = useStore(s => s.colourSight)
+  const soon = useOncePerFrame()
+  const edit: ThemeEdit = edits[id] ?? { colours: {}, contrast: 0 }
+  const picked = pickedBase(id, edits), worst = worstContrast(resolveTheme(id, edits))
+  const save = (e: ThemeEdit | null) => useStore.getState().setThemeEdit(id, e)
+  const pick = (k: ColourKey, hex: string) => soon(id + k, () => {
+    const now = useStore.getState().themeEdits[id] ?? { colours: {}, contrast: 0 }
+    const colours = { ...now.colours, [k]: hex }
+    if (same(hex, THEME_BASES[id][k])) delete colours[k]
+    save({ ...now, colours })
+  })
+  const weak = COLOUR_KEYS.some(k => NEED[k] && worst[k]! < NEED[k]!)
+  const link = (label: string, onClick: () => void, on: boolean) => (
+    <button onClick={onClick} disabled={!on}
+      style={{ padding: '4px 10px', borderRadius: 4, border: '1px solid var(--border2)', background: 'var(--bg-modal)', color: 'var(--text-inactive)',
+        fontSize: 10, fontFamily: 'var(--font-ui)', cursor: on ? 'pointer' : 'default', opacity: on ? 1 : 0.45 }}>{label}</button>
+  )
+  return (
+    <div style={{ marginTop: 14, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 270px), 1fr))', columnGap: 24, rowGap: 14, alignItems: 'start' }}>
+      <div style={{ minWidth: 0 }}>
+        <SubLabel>{t`Change any colour`}</SubLabel>
+        <div style={{ display: 'grid', rowGap: 6 }}>
+          {COLOUR_KEYS.map(k => {
+            const need = NEED[k], v = worst[k]
+            const low = need !== undefined && v! < need
+            const verdict = need === undefined ? COLOUR_USE[k]!()
+              : `${(Math.floor(v! * 10) / 10).toFixed(1)}:1 · ${low ? t`Too weak` : need > 4 && v! >= 7 ? t`Very clear` : t`Good`}`
+            return <ColourRow key={k} label={COLOUR_LABELS[k]()} value={picked[k]} verdict={verdict} weak={low} onPick={hex => pick(k, hex)} />
+          })}
+        </div>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 12 }}>
+          {link(t`Fix weak colours`, () => save(fixWeak(id, useStore.getState().themeEdits)), weak)}
+          {link(t`Back to the original`, () => save(null), !!edits[id])}
+        </div>
+      </div>
+      <div style={{ minWidth: 0 }}>
+        <SubLabel>{t`Contrast`}</SubLabel>
+        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 3ch', alignItems: 'center', gap: 10 }}>
+          <input type="range" min={0} max={100} value={edit.contrast} aria-label={t`Contrast`}
+            onChange={e => { const contrast = +e.target.value; soon(id + 'contrast', () => save({ ...(useStore.getState().themeEdits[id] ?? { colours: {} }), contrast })) }}
+            style={{ width: '100%', accentColor: 'var(--accent-mark)', cursor: 'pointer' }} />
+          <span style={{ fontSize: 10, fontFamily: 'var(--font-mono)', color: 'var(--text-default)', textAlign: 'right' }}>{edit.contrast}</span>
+        </div>
+        <GlanceLine>{t`Makes text, lines and the accent stronger.`}</GlanceLine>
+        <div style={{ height: 12 }} />
+        <SubLabel>{t`Colour the notes by`}</SubLabel>
+        <SettingsDropdown<'hand' | 'name'> value={noteBy} onChange={v => useStore.getState().setNoteColourBy(v)}
+          options={[{ value: 'hand', label: t`Left and right hand` }, { value: 'name', label: t`Note name` }]} />
+        <GlanceLine>{t`Practice mode always shows the hands.`}</GlanceLine>
+        <div style={{ height: 12 }} />
+        <SubLabel>{t`See it with colour blindness`}</SubLabel>
+        <SettingsDropdown<ColourSight> value={sight} onChange={v => useStore.getState().setColourSight(v)}
+          options={[{ value: '', label: t`Normal colour vision` }, { value: 'protan', label: t`Red-blind (protanopia)` }, { value: 'deutan', label: t`Green-blind (deuteranopia)` },
+            { value: 'tritan', label: t`Blue-blind (tritanopia)` }, { value: 'grey', label: t`No colour at all` }]} />
+        <GlanceLine>{t`Only a check: Orfeo starts with normal colours again.`}</GlanceLine>
+      </div>
+    </div>
+  )
+}
+
+function ColourRow({ label, value, verdict, weak, onPick }: { label: string; value: string; verdict: string; weak: boolean; onPick: (hex: string) => void }) {
+  return (
+    <div style={{ display: 'grid', gridTemplateColumns: '78px 22px 72px minmax(0, 1fr)', alignItems: 'center', gap: 8, fontSize: 10, fontFamily: 'var(--font-ui)', color: 'var(--text-default)' }}>
+      <span>{label}</span>
+      <ColourBox label={label} value={value} size={22} onPick={onPick} />
+      <HexField label={label} value={value} onPick={onPick} />
+      <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', color: weak ? 'var(--color-input-error)' : 'var(--text-inactive)' }}>{verdict}</span>
+    </div>
+  )
+}
+
+function ColourBox({ label, value, size, onPick }: { label: string; value: string; size: number; onPick: (hex: string) => void }) {
+  return (
+    <span style={{ position: 'relative', width: size, height: size, borderRadius: 3, background: value, boxShadow: boxEdge, overflow: 'hidden' }}>
+      <input type="color" value={value} onChange={e => onPick(e.target.value)} aria-label={t`${label} colour`}
+        style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', opacity: 0, cursor: 'pointer', border: 'none', padding: 0 }} />
+    </span>
+  )
+}
+
+function HexField({ label, value, onPick }: { label: string; value: string; onPick: (hex: string) => void }) {
+  const [text, setText] = useState(value)
+  useEffect(() => { setText(value) }, [value])
+  return (
+    <input value={text} spellCheck={false} aria-label={t`${label} colour, hex value`}
+      onChange={e => { setText(e.target.value); if (isHex(e.target.value)) onPick(e.target.value.toLowerCase()) }}
+      onBlur={() => setText(value)}
+      style={{ minWidth: 0, padding: '3px 5px', borderRadius: 4, border: '1px solid var(--border2)', background: 'var(--bg-modal)',
+        color: 'var(--text-default)', fontSize: 10, fontFamily: 'var(--font-mono)', boxSizing: 'border-box' }} />
   )
 }
 
@@ -96,7 +216,7 @@ function AppZoomCap() {
 const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase()
 
 function HandSwatch({ color }: { color: string }) {
-  return <span style={{ width: 14, height: 14, borderRadius: 3, background: color, border: '1px solid var(--border2)', flexShrink: 0 }} />
+  return <span style={{ width: 14, height: 14, borderRadius: 3, background: color, flexShrink: 0 }} />
 }
 
 function HandPresets() {
@@ -122,21 +242,12 @@ function HandPresets() {
 }
 
 function HandPicker({ label, value, onPick }: { label: string; value: string; onPick: (hex: string) => void }) {
-  const [text, setText] = useState(value)
-  useEffect(() => { setText(value) }, [value])
   return (
     <label style={{ display: 'grid', gridTemplateColumns: '36px max-content 80px', alignItems: 'center', gap: 6, minWidth: 0,
       fontSize: 10, fontFamily: 'var(--font-ui)', color: 'var(--text-inactive)' }}>
       {label}
-      <span style={{ position: 'relative', width: 18, height: 18, borderRadius: 3, background: value, border: '1px solid var(--border2)', overflow: 'hidden' }}>
-        <input type="color" value={value} onChange={e => onPick(e.target.value)} aria-label={t`${label} colour`}
-          style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', opacity: 0, cursor: 'pointer', border: 'none', padding: 0 }} />
-      </span>
-      <input value={text} spellCheck={false} aria-label={t`${label} colour, hex value`}
-        onChange={e => { setText(e.target.value); if (isHex(e.target.value)) onPick(e.target.value) }}
-        onBlur={() => setText(value)}
-        style={{ minWidth: 0, padding: '3px 5px', borderRadius: 4, border: '1px solid var(--border2)', background: 'var(--bg-modal)',
-          color: 'var(--text-default)', fontSize: 10, fontFamily: 'var(--font-mono)', boxSizing: 'border-box' }} />
+      <ColourBox label={label} value={value} size={18} onPick={onPick} />
+      <HexField label={label} value={value} onPick={onPick} />
     </label>
   )
 }
@@ -204,8 +315,8 @@ export function SupportNotePreview() {
 // ── Dev Tools: theme preview — any theme, 2.0's own look, or six pasted colours,
 // on the whole app, never saved. F8 flips between the two picked for comparing. ──
 type PreviewKey = ThemeKey
-const PREVIEW_NAMES: Record<PreviewKey, string> = { today: '2.0 as released', dark: 'Charcoal & Amber', grey: 'Graphite & Amber', light: 'Paper & Deep amber' }
-const PREVIEW_KEYS: PreviewKey[] = ['today', 'dark', 'grey', 'light']
+const PREVIEW_NAMES: Record<PreviewKey, string> = { today: '2.0 as released', dark: 'Charcoal & Amber', grey: 'Graphite & Amber', light: 'Paper & Deep amber', petrol: 'Porcelain & Petrol', plum: 'Soft paper & Plum' }
+const PREVIEW_KEYS: PreviewKey[] = ['today', ...THEME_IDS]
 let flipPair: [PreviewKey, PreviewKey] = ['today', 'dark']
 if (simAvailable && typeof window !== 'undefined') {
   window.addEventListener('keydown', e => {
@@ -214,10 +325,10 @@ if (simAvailable && typeof window !== 'undefined') {
     s.setDevTheme(cur === flipPair[0] ? flipPair[1] : flipPair[0])
   })
 }
-function worstContrast(base: ThemeBase) {
+function worstNumbers(base: ThemeBase) {
   const d = derive(base), grounds = [d.bg, d.sf, d.tile, d.hv], tinted = [...grounds, d.tint]
   const worst = (c: string, gs: string[]) => Math.min(...gs.map(g => contrast(c, g)))
-  return { text: worst(d.text, tinted), quiet: worst(d.quiet, tinted), accent: worst(d.acc, tinted), line: worst(d.line, grounds), onFill: contrast(d.fillon, d.fill) }
+  return { text: worst(d.text, tinted), quiet: worst(d.quiet, tinted), accent: worst(d.acc, tinted), line: worst(d.line, grounds), onFill: contrast(d.fillon, d.acc) }
 }
 // ── Dev Tools › Window fit: what the fit does now, and sizes as they'd be on a
 // large screen (a pretend screen size for the fit only; the window stays as it
@@ -267,7 +378,7 @@ export function ThemePreviewPanel() {
   if (!simAvailable) return null
   const setPairAt = (i: 0 | 1, k: PreviewKey) => { const p: [PreviewKey, PreviewKey] = [...pair]; p[i] = k; flipPair = p; setPair(p) }
   const shown: ThemeBase | null = devTheme === 'today' ? null : typeof devTheme === 'object' && devTheme ? devTheme : THEME_BASES[(devTheme ?? appTheme) as ThemeId]
-  const w = shown ? worstContrast(shown) : null
+  const w = shown ? worstNumbers(shown) : null
   const custom = parseThemeBase(pasted)
   const btn = (label: string, on: boolean, onClick: () => void, disabled = false) => (
     <button onClick={onClick} disabled={disabled}
@@ -293,7 +404,7 @@ export function ThemePreviewPanel() {
       </div>
       <div style={{ display: 'grid', gap: 4 }}>
         <textarea value={pasted} onChange={e => setPasted(e.target.value)} rows={2} spellCheck={false}
-          placeholder="Six colours: Background · Surface · Line · Text · Quiet text · Accent (· Button fill)"
+          placeholder="Six colours: Background · Surface · Line · Text · Quiet text · Accent"
           style={{ fontSize: 10, fontFamily: 'var(--font-mono)', background: 'var(--bg-field)', color: 'var(--text-default)', border: '1px solid var(--border2)', borderRadius: 4, padding: 4, resize: 'vertical' }} />
         <div style={{ display: 'flex', gap: 4 }}>
           {btn(custom ? 'Show these colours' : 'Paste six #hex colours', typeof devTheme === 'object' && devTheme !== null, () => custom && useStore.getState().setDevTheme(custom), !custom)}
@@ -308,7 +419,7 @@ export function ThemePreviewPanel() {
 }
 
 export const APPEARANCE_DEFS: SettingDef[] = [
-  { id: 'theme', icon: Palette, kind: 'choice', Control: ThemeControl },
+  { id: 'theme', icon: Palette, kind: 'choice', Control: ThemeControl, Extra: ThemeEditor },
   { id: 'handColors', icon: Hand, kind: 'choice', Control: HandColorsControl },
   { id: 'appZoom', icon: ZoomIn, kind: 'inline', Control: AppZoomControl, Glance: AppZoomGlance, glanceQuickOnly: true, Extra: AppZoomCap,
     Description: () => <>{t`Makes everything in Orfeo bigger or smaller. Ctrl + / Ctrl − / Ctrl 0 work exactly as in a web browser.`} {t`Click`} <InlineIcon><RotateCcw size={10} /></InlineIcon> {t`to reset.`}</> },

@@ -409,12 +409,11 @@ button, input, select, textarea {
 --text-on-amber: #1a1000;       /* Dark text for content sitting on amber/accent backgrounds (e.g. mute-filter pill) */
 
 /* ── Themes (src/theme/themes.ts) — these values are the 2.0 look ('today');
-   a theme sets its own on <html>. Filled amber buttons use --accent-fill (not
-   --text-amber, which on Light is a deep amber for words) and their words
-   --text-on-fill. ─────────────────────────────────────────────────────── */
+   a theme sets its own on <html>. Filled buttons use --accent-fill and
+   their words --text-on-fill. ─────────────────────────────────────────────────────── */
 --accent-fill: #e8a027;
---accent-mark: #e8a027;          /* amber marks without words (slider circles, volume bars, progress bars, dots): bright, deep amber in Light */
---accent-fill-edge: transparent;  /* Light: deep amber, drawn inside filled amber buttons */
+--accent-mark: #e8a027;          /* amber marks without words (slider circles, volume bars, progress bars, dots): the theme's accent */
+--brand-amber: #e8a027;          /* the graphic logo: the brand's own colour, the same in every theme */
 --status-error-fill: #c0392b;    /* red buttons with white words — the same in every theme */
 --icon-faint: #303048;           /* the unstarred favourite star on every Library row */
 --text-pill: #94979e;            /* words on the Explorers' unselected root buttons */
@@ -424,9 +423,10 @@ button, input, select, textarea {
 --scroll-thumb-hover: #353548;
 --slider-thumb-edge: #0f0f12;  /* scrub slider handle's ring */
 
-/* ── The note area — the same in every theme. Its own tokens, so it never
-   borrows a frame colour that a theme changes. Only the bar/octave lines
-   and the hand edge are stronger in the themes than in 2.0. ──────────── */
+/* ── The note area — its own tokens, set per theme (themes.ts rollColours).
+   --roll-amber stays bright everywhere: it's the keys' and effects' amber. ── */
+--roll-accent: #e8a027;         /* bar numbers and other words on the roll */
+--roll-label: #ffffffd9;        /* words straight on the note area (velocity editor) */
 --roll-bg: #0d0d12;
 --roll-row-dark: #0d0d12;       /* black-key lanes */
 --roll-playhead: #c6c8c8;
@@ -766,11 +766,7 @@ textarea:focus-visible,
 .orfeo-folder-out { animation: orfeo-folder-out 0.18s ease-in forwards }
 @media (prefers-reduced-motion: reduce) { .orfeo-folder-in, .orfeo-folder-out { animation: none } }
 
-/* Filled amber buttons: an inner edge (no layout change) that only Light colours in */
-/* (anything with words or an icon inside; empty bars and dots stay plain) */
-[style*="background: var(--accent-fill)"]:not(:empty) { box-shadow: inset 0 0 0 1px var(--accent-fill-edge); }
-
-/* ── Soft edges (all three themes; not the "2.0 as released" preview) ─────────
+/* ── Soft edges (every theme; not the "2.0 as released" preview) ─────────
    An element framed by a neutral 1 px line gets a soft halo in the theme's text
    colour instead of the hard line: light in Dark and Medium grey, dark in Light.
    Matched on the inline style, so it reaches every panel, card, field and button
@@ -786,9 +782,9 @@ html:not([data-theme="today"]) :is(
   [style*="border-color: var(--state-hover-bg)"], [style*="border-color: var(--text-inactive)"]
 ):is(:not([style*="box-shadow"]), [style*="box-shadow: none"]) {
   border-color: transparent !important;
-  box-shadow: 0 0 5px 0.5px var(--edge-glow) !important;
+  box-shadow: 0 0 4px 0.4px var(--edge-glow) !important;
 }
 html:not([data-theme="today"]) :is([style*="border: 1px solid var(--state-hover-border)"], [style*="border-color: var(--state-hover-border)"]):is(:not([style*="box-shadow"]), [style*="box-shadow: none"]) {
   border-color: transparent !important;
-  box-shadow: 0 0 5px 0.5px var(--edge-glow-hover) !important;
+  box-shadow: 0 0 4px 0.4px var(--edge-glow-hover) !important;
 }

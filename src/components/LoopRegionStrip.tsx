@@ -192,6 +192,7 @@ export default function LoopRegionStrip() {
       const displayEnd   = preview?.end   ?? loopEnd
 
       // ── Background ────────────────────────────────────────────────────────
+      if (!midi) { ctx.clearRect(0, 0, W, H); return }   // no song: nothing to show, the strip keeps its place
       ctx.fillStyle = BG_COLOR
       ctx.fillRect(0, 0, W, H)
 

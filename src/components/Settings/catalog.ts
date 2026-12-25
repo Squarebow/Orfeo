@@ -49,6 +49,9 @@ export interface SettingInfo {
 }
 
 export const GROUPS: GroupInfo[] = [
+  // first, so the theme sits at the top of Setup and of Settings (25. 12., the user)
+  { id: 'appearance', name: t`Appearance`, intro: t`Change the look`, manualUrl: 'https://orfeo.cc/docs/settings/appearance-settings',
+    stack: [['theme', 'handColors', 'tooltips', 'tours', 'appZoom', 'fitToWindow']] },
   { id: 'audio', name: t`Audio`, intro: t`Set your audio preferences`, manualUrl: 'https://orfeo.cc/docs/playing-midi-files' },
   { id: 'midi', name: t`MIDI Keyboard`, intro: t`Manage your keyboards`, manualUrl: 'https://orfeo.cc/docs/settings/midi-keyboard-settings',
     tabs: [
@@ -74,8 +77,6 @@ export const GROUPS: GroupInfo[] = [
   { id: 'keyboard', name: t`Virtual Keyboard`, intro: t`Set up the keyboard`, manualUrl: 'https://orfeo.cc/docs/playing-midi-files/the-virtual-keyboard' },
   { id: 'piano-roll', name: t`Piano Roll`, intro: t`Tune the falling notes`, manualUrl: 'https://orfeo.cc/docs/playing-midi-files/the-piano-roll',
     stack: [['visualEffects'], ['rollZoom'], ['barNumbers', 'playbar']], looseFirst: true },
-  { id: 'appearance', name: t`Appearance`, intro: t`Change the look`, manualUrl: 'https://orfeo.cc/docs/settings/appearance-settings',
-    stack: [['theme', 'handColors', 'tooltips', 'tours', 'appZoom', 'fitToWindow']] },
   { id: 'language', name: t`Language`, intro: t`Choose your language`, manualUrl: 'https://orfeo.cc/docs/settings/language',
     stack: [['showLanguageSwitcher', 'followSystemLanguage', 'menuLanguages', 'translations', 'translationUpdates']] },
   { id: 'community', name: t`Community`, intro: t`Help, share and join in`, manualUrl: 'https://orfeo.cc/docs',
@@ -304,9 +305,9 @@ with octave buttons to move them. Notes beyond their edges show fainter on the k
     description: t`An animated flourish when notes hit the playbar during playback. Choose which tracks, the colour, the pattern and the glow.`,
     keywords: 'effects bloom glow particles hit' },
   // ── Appearance
-  { id: 'theme', group: 'appearance', name: t`Theme`, summary: t`Dark, Medium grey or Light.`,
-    description: t`Choose how Orfeo looks: Dark, Medium grey or Light.\nThe notes, the keyboard and the area behind the notes look the same in every theme.`,
-    keywords: 'theme dark light grey gray medium colours colors contrast bright' },
+  { id: 'theme', group: 'appearance', name: t`Theme`, summary: t`How Orfeo looks. Change its colours in Settings.`,
+    description: t`Choose how Orfeo looks, then change any of the theme's six colours to your taste. Orfeo makes every other shade from them.\nThe notes keep their colours, a little deeper or brighter where the background needs it.`,
+    keywords: 'theme dark light grey gray medium petrol plum colours colors custom own contrast bright note name colour blind blindness color' },
   { id: 'handColors', group: 'appearance', name: t`Hand colours`, summary: t`Pick the colours for your left and right hand.`,
     description: t`The colours that show which hand plays each note, on the piano roll, the keyboard and the split preview.\nPick a ready-made pair or your own. Bright, Sky and Mint stay easy to tell apart with colour blindness.`,
     keywords: 'hand colours colors left right palette colour blind colorblind color blindness custom pink blue split' },

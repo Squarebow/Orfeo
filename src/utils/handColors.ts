@@ -7,9 +7,23 @@
 // keyboard colours always follow the piano roll, every instrument). PianoRoll
 // draws with the same test (numeric colours); everything else calls this. ──
 import type { Hand } from '../types'
+import { PITCH_CLASS_COLORS } from './colors'
+import { shownCss } from '../theme/noteShades'
 
 export const HAND_LH_CSS = 'var(--hand-lh)'
 export const HAND_RH_CSS = 'var(--hand-rh)'
+
+// ── Notes coloured by their name (Settings › Appearance › Theme): the Starmap's
+// colour per note. The hand travels along in the colour's name (never defined,
+// so its fallback shows): the keyboard still finds the L / R for its letters. ──
+export const nameHex = (sounding: number) => PITCH_CLASS_COLORS[((sounding % 12) + 12) % 12]
+export const nameCss = (sounding: number, hand?: Hand) => `var(--by-name-${hand ?? 'none'}, ${shownCss(nameHex(sounding))})`
+/** The hand a key's colour stands for, if it shows one */
+export function handOfColour(css: string | null): Hand | null {
+  if (!css) return null
+  if (css === HAND_LH_CSS || css.startsWith('var(--by-name-L')) return 'L'
+  return css === HAND_RH_CSS || css.startsWith('var(--by-name-R') ? 'R' : null
+}
 
 export function isHomogeneousHandTrack(notes: { hand?: Hand }[]): boolean {
   if (notes.length === 0) return false
@@ -26,7 +40,7 @@ export function isHomogeneousHandTrack(notes: { hand?: Hand }[]): boolean {
  *  notes have on the roll. A left- or right-hand track shows its hand's colour,
  *  any other its own */
 export function trackColorAsDrawn(color: string, notes: { hand?: Hand }[] | undefined, hands = { lh: HAND_LH_CSS, rh: HAND_RH_CSS }): string {
-  if (!notes?.length || !isHomogeneousHandTrack(notes)) return color
+  if (!notes?.length || !isHomogeneousHandTrack(notes)) return shownCss(color)
   return notes[0].hand === 'L' ? hands.lh : hands.rh
 }
 

@@ -2,6 +2,7 @@
 // Charge" license, not GPLv3 — see the "Additional Permission Under GNU GPL
 // Version 3 Section 7" at the top of /THIRD_PARTY_LICENSES.md, which grants
 // explicit permission to link this file against it.
+import { lightNotes } from '../../theme/noteShades'
 import { Container, Graphics, BlurFilter } from 'pixi.js'
 import { AdvancedBloomFilter } from 'pixi-filters'
 import gsap from 'gsap'
@@ -109,7 +110,7 @@ export class HitEffectsRenderer {
   private spawnGlowBloom(x: number, y: number, color: number): void {
     const g = new Graphics()
     g.x = x; g.y = y
-    g.blendMode = 'add'
+    g.blendMode = lightNotes() ? 'normal' : 'add'   // added light vanishes on a light note area
     this.container.addChild(g)
     const state = { haloR: 6, haloA: 0.55, coreR: 3, coreA: 1 }
     const tw = gsap.to(state, {
@@ -132,7 +133,7 @@ export class HitEffectsRenderer {
     for (let i = 0; i < RING_COUNT; i++) {
       const g = new Graphics()
       g.x = x; g.y = y
-      g.blendMode = 'add'
+      g.blendMode = lightNotes() ? 'normal' : 'add'   // added light vanishes on a light note area
       this.container.addChild(g)
       const state = { radius: 4, alpha: 0.85, width: 3 }
       const tw = gsap.to(state, {
@@ -159,7 +160,7 @@ export class HitEffectsRenderer {
       g.rect(-size / 2, -size / 2, size, size)
       g.fill({ color, alpha: 1 })
       g.x = x; g.y = y
-      g.blendMode = 'add'
+      g.blendMode = lightNotes() ? 'normal' : 'add'   // added light vanishes on a light note area
       this.container.addChild(g)
 
       const angle = -Math.PI / 2 + (Math.random() - 0.5) * (Math.PI * 0.7)
@@ -246,7 +247,7 @@ export class HitEffectsRenderer {
     const rayCount = 8
     const g = new Graphics()
     g.x = x; g.y = y
-    g.blendMode = 'add'
+    g.blendMode = lightNotes() ? 'normal' : 'add'   // added light vanishes on a light note area
     this.container.addChild(g)
     const state = { length: 4, alpha: 0.9, coreR: 10, coreA: 1 }
     const tw = gsap.to(state, {
@@ -273,7 +274,7 @@ export class HitEffectsRenderer {
   private spawnCometTrail(x: number, y: number, color: number): void {
     const g = new Graphics()
     g.x = x; g.y = y
-    g.blendMode = 'add'
+    g.blendMode = lightNotes() ? 'normal' : 'add'   // added light vanishes on a light note area
     this.container.addChild(g)
     const TRAIL_LEN = 6
     const history: { y: number }[] = Array.from({ length: TRAIL_LEN }, () => ({ y: 0 }))

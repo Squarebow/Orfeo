@@ -48,6 +48,7 @@ import { timingCheck } from '../../practice/timingCheck'
 import { armTapSession } from '../../utils/tapTempoSession'
 import { applySkipEmptyBarsChange } from '../../utils/reloadOpenSong'
 import PianoKeysIcon from '../PianoKeysIcon'
+import { shownCss } from '../../theme/noteShades'
 
 const MODAL_W = 980
 const MODAL_H = 620
@@ -633,7 +634,7 @@ function TrackRow({ track, onToggleIncluded, onToggleMerge, onChangeProgram, onU
         <Tooltip title={t`Open the color picker`} oneLine wrapperStyle={{ flexShrink: 0 }}>
         <div
           onClick={rowDisabled ? undefined : e => onPickColor(track.index, e.currentTarget.getBoundingClientRect())}
-          style={{ width: 4, height: 32, background: track.color, borderRadius: 2, flexShrink: 0, cursor: rowDisabled ? 'default' : 'pointer' }}
+          style={{ width: 4, height: 32, background: shownCss(track.color), borderRadius: 2, flexShrink: 0, cursor: rowDisabled ? 'default' : 'pointer' }}
         />
         </Tooltip>
         <div style={{ minWidth: 0 }}>

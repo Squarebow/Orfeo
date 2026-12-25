@@ -12,7 +12,7 @@ import {
   colourChanges, fingerLightMessages, fingersEnter, oneSmartEnter, oneSmartMessages, vangoaMessages,
   type KeyLightSetup, type LightHand, type Rgb,
 } from '../utils/keyLights'
-import { HAND_LH_CSS } from '../utils/handColors'
+import { handOfColour } from '../utils/handColors'
 import { noteLightSent } from '../utils/keyLightEcho'
 import { outputFor, deviceOf, isSimDevice, rangeOf } from './useMidiInput'
 
@@ -133,7 +133,7 @@ function flush() {
     const hands = new Map<number, LightHand>()  // left only when the key shows the left-hand colour
     const fingers = new Map<number, number>()   // the finger, when your fingering gives it (practice mode)
     for (const [n, c] of want) if (!r || (n >= r.low && n <= r.high)) {
-      next.set(n, toRgb(c)); hands.set(n, wantHands?.get(n) ?? (c === HAND_LH_CSS ? 'L' : 'R'))
+      next.set(n, toRgb(c)); hands.set(n, wantHands?.get(n) ?? (handOfColour(c) === 'L' ? 'L' : 'R'))
       const f = wantFingers.get(n); if (f) fingers.set(n, f)
     }
 
