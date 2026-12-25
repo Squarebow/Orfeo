@@ -1,4 +1,4 @@
-import { fitFactorFor, MAX_GROW } from './windowFit'
+import { fitFactorFor, smallestWindow, MAX_GROW } from './windowFit'
 
 export function runWindowFitTest(): number {
   console.group('[windowFit] self-check')
@@ -33,6 +33,23 @@ export function runWindowFitTest(): number {
 
   // a minimised window reports 0 × 0
   check(fitFactorFor(0, 0, true) === 1, 'zero size: 1:1, never 0')
+
+  // an upright monitor: drawn bigger than its width alone would allow
+  check(near(fitFactorFor(1080, 1872, true), (1080 - 150) / (1400 - 150)), 'a maximised 1080 × 1920 upright window: about 74 %')
+  check(near(fitFactorFor(1200, 1872, true), (1200 - 150) / (1400 - 150)), 'a 1200 × 1920 upright window: about 84 %')
+  check(fitFactorFor(1440, 2512, true) === 1, 'a 1440 × 2560 upright window: 1:1')
+  check(near(fitFactorFor(1280, 1280, true), (1280 - 150) / (1720 - 150)), 'a square window: as a wide one')
+  let last = 0, jump = 0
+  for (let h = 1000; h <= 1600; h += 5) { const f = fitFactorFor(1080, h, true); if (last) jump = Math.max(jump, Math.abs(f - last)); last = f }
+  check(jump < 0.01, 'dragging a window from wide to upright never jumps in size')
+
+  // the smallest window never needs more room than a connected screen has
+  const size = (...screens: [number, number][]) => { const r = smallestWindow(screens.map(([width, height]) => ({ width, height }))); return `${r.w} × ${r.h}` }
+  check(size([1920, 1032]) === '1280 × 680', 'an ordinary screen: 1280 × 680, as before')
+  check(size([1080, 1872]) === '1080 × 680', 'an upright 1080 screen: 1080 wide')
+  check(size([1920, 1032], [1080, 1872]) === '1080 × 680', 'an upright screen next to an ordinary one: 1080 wide')
+  check(size([1093, 574]) === '1093 × 574', 'a small laptop at 125 %: as small as its screen')
+  check(size() === '1280 × 680' && size([0, 0]) === '1280 × 680', 'no screen known: 1280 × 680')
 
   console.log(`${pass} passed, ${fail} failed`)
   console.groupEnd()

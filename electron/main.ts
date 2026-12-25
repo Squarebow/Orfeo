@@ -1,6 +1,6 @@
 import { freshLaunch, dataHome } from './freshLaunch'
-import { fitFactorFor as fitFactorForWindow } from './windowFit'
-import { app, BrowserWindow, ipcMain, dialog, shell, Menu, utilityProcess, MessageChannelMain, type UtilityProcess } from 'electron'
+import { fitFactorFor as fitFactorForWindow, smallestWindow, MIN_WINDOW } from './windowFit'
+import { app, BrowserWindow, ipcMain, dialog, shell, screen, Menu, utilityProcess, MessageChannelMain, type UtilityProcess } from 'electron'
 import { autoUpdater } from 'electron-updater'
 import { join, basename, dirname, extname, resolve } from 'path'
 import { execFile, spawn } from 'child_process'
@@ -222,10 +222,12 @@ function createWindow() {
   const savedTheme = loadPrefs().appTheme
   const startKey = isThemeId(savedTheme) ? savedTheme : 'dark'
   const startTheme = { bg: THEME_BASES[startKey].bg, bar: titleBarColours(startKey) }
+  const smallest = smallestWindow(screen.getAllDisplays().map(d => d.workArea))
   const win = new BrowserWindow({
     // smallest: the room a 1920 laptop at 150 % Windows scaling gives (1280 wide,
-    // about 690 tall above the taskbar); 900 × 600 was too small to use (22. 11.)
-    width: 1400, height: 900, minWidth: 1280, minHeight: 680,
+    // about 690 tall above the taskbar); 900 × 600 was too small to use (22. 11.);
+    // less only when a connected screen has less room (windowFit.ts)
+    width: 1400, height: 900, minWidth: smallest.w, minHeight: smallest.h,
     // the saved theme's colours, so the window never flashes another theme at start
     backgroundColor: startTheme.bg,
     show: false,
@@ -255,6 +257,22 @@ function createWindow() {
   win.on('resize', () => {
     if (currentZoomPercent > maxAllowedZoomPercent(win)) applyZoom(win, currentZoomPercent)
     else setFactor(win)   // the fit follows the window's size (windowFit.ts)
+  })
+  // ── A screen plugged in, unplugged, turned upright or rescaled: the smallest
+  // window follows, so the window can always fit the screen it's on ───────────
+  const followScreens = () => {
+    if (win.isDestroyed()) return
+    const { w, h } = smallestWindow(screen.getAllDisplays().map(d => d.workArea))
+    const [minW, minH] = win.getMinimumSize()
+    if (w !== minW || h !== minH) win.setMinimumSize(w, h)
+  }
+  screen.on('display-added', followScreens)
+  screen.on('display-removed', followScreens)
+  screen.on('display-metrics-changed', followScreens)
+  win.on('closed', () => {
+    screen.off('display-added', followScreens)
+    screen.off('display-removed', followScreens)
+    screen.off('display-metrics-changed', followScreens)
   })
   // a page load starts at Chromium's own zoom for the page: set ours again
   win.webContents.on('did-finish-load', () => { appliedFactor = 0; setFactor(win) })
@@ -435,11 +453,10 @@ function setFactor(win: BrowserWindow) {
 }
 
 // ── Highest step whose logical viewport (window size ÷ zoom) still fits
-// the window's own documented minimum size — read live via
-// getMinimumSize() rather than duplicating the smallest size from createWindow's
-// BrowserWindow options, so the two can never drift apart. ────────────────
+// the room Orfeo needs (MIN_WINDOW, windowFit.ts) — not the window's own
+// minimum, which is smaller while an upright screen is connected. ─────────
 function maxAllowedZoomPercent(win: BrowserWindow): number {
-  const [minW, minH] = win.getMinimumSize()
+  const { w: minW, h: minH } = MIN_WINDOW
   const { width, height } = win.getBounds()
   let max = ZOOM_STEPS[0]
   for (const step of ZOOM_STEPS) {
@@ -496,6 +513,18 @@ ipcMain.handle('dev:fitPretend', async (_e, size: { w: unknown; h: unknown } | n
   const ok = (v: unknown): v is number => typeof v === 'number' && v >= 640 && v <= 8000
   pretendFit = size && ok(size.w) && ok(size.h) ? { w: size.w, h: size.h } : null
   if (mainWin) applyZoom(mainWin, currentZoomPercent, false)
+})
+// Dev Tools › Window fit: the window itself pulled into an upright monitor's shape
+// (as tall as this screen allows), or back to maximised. Never saved.
+ipcMain.handle('dev:uprightWindow', async (_e, on: unknown) => {
+  if (!mainWin || mainWin.isDestroyed()) return
+  const least = smallestWindow(screen.getAllDisplays().map(d => d.workArea))
+  if (on !== true) { mainWin.setMinimumSize(least.w, least.h); mainWin.maximize(); return }
+  const area = screen.getDisplayMatching(mainWin.getBounds()).workArea
+  const w = Math.min(area.width, Math.round(area.height * 0.75))
+  mainWin.setMinimumSize(Math.min(least.w, w), least.h)
+  if (mainWin.isMaximized()) mainWin.unmaximize()
+  mainWin.setBounds({ x: area.x + Math.round((area.width - w) / 2), y: area.y, width: w, height: area.height })
 })
 ipcMain.handle('zoom:set', async (_e, percent: number) => {
   if (!mainWin) return null

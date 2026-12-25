@@ -104,6 +104,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
   devFreshWindow:     () => ipcRenderer.invoke('dev:freshWindow'),
   devIsFreshWindow:   () => ipcRenderer.invoke('dev:isFreshWindow'),
   devFitInfo:         () => ipcRenderer.invoke('dev:fitInfo'),
+  devUprightWindow:   (on: boolean) => ipcRenderer.invoke('dev:uprightWindow', on),
   devFitPretend:      (size: { w: number; h: number } | null) => ipcRenderer.invoke('dev:fitPretend', size),
   saveHandShare:      (name: string, bytes: Uint8Array) => ipcRenderer.invoke('hands:saveShare', name, bytes),
   copyMidiToLibrary:  (sourcePath: string, libraryFolder: string) => ipcRenderer.invoke('fs:copyMidiToLibrary', sourcePath, libraryFolder),

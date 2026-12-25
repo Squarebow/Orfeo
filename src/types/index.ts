@@ -315,6 +315,7 @@ declare global {
       devFreshWindow:      () => Promise<string>
       devIsFreshWindow:    () => Promise<boolean>
       devFitInfo:          () => Promise<{ w: number; h: number; fit: number; zoom: number; pretend: { w: number; h: number } | null } | null>
+      devUprightWindow:    (on: boolean) => Promise<void>
       devFitPretend:       (size: { w: number; h: number } | null) => Promise<void>
       saveHandShare:       (name: string, bytes: Uint8Array) => Promise<string | null>
       copyMidiToLibrary:   (sourcePath: string, libraryFolder: string) => Promise<string>

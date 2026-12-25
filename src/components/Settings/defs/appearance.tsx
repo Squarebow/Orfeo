@@ -251,6 +251,11 @@ export function WindowFitPanel() {
           <OptionBtn key={p.label} active={same(info?.pretend ?? null, p.size)} onClick={() => { void window.electronAPI?.devFitPretend?.(p.size ? { ...p.size } : null) }}>{p.label}</OptionBtn>
         ))}
       </ButtonRow>
+      <div>Upright monitor: pulls the window into that shape, as tall as this screen allows. A real 1080 × 1920 monitor shows the same layout, about half as big again.</div>
+      <ButtonRow gap={6}>
+        <OptionBtn active={!!info && info.h > info.w} onClick={() => { void window.electronAPI?.devUprightWindow?.(true) }}>Upright window</OptionBtn>
+        <OptionBtn active={!!info && info.h <= info.w} onClick={() => { void window.electronAPI?.devUprightWindow?.(false) }}>Maximised</OptionBtn>
+      </ButtonRow>
     </div>
   )
 }
