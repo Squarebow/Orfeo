@@ -183,7 +183,7 @@ export function ProgressTab() {
         )}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 10 }}>
           <span style={capTitle}>{measureTitle(m)}</span>
-          <span style={{ fontSize: 11, color: 'var(--text-muted)', fontFamily: 'var(--font-mono)', whiteSpace: 'nowrap' }}>{hoverDay ? readout(hoverDay, m) : ''}</span>
+          <span style={{ fontSize: 11, color: 'var(--text-muted)', fontFamily: 'var(--font-mono)', whiteSpace: 'nowrap' }}>{hoverDay ? readout(hoverDay, m) : '\u00a0' /* keeps the line's height: nothing moves on hover */}</span>
         </div>
         <ProgressChart days={days} measure={m} onHover={setHoverDay} />
         <div style={{ display: 'grid', rowGap: 2, fontSize: 13, lineHeight: 1.45 }}>

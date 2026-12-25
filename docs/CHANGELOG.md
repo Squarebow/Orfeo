@@ -2,7 +2,8 @@
 
 <!-- Release notes are built from this file (scripts/release-notes.mjs).
      Each version: ## [X.Y.Z] — D. M. YYYY — Title, then an optional **In short**
-     list of 2–4 one-line bullets, then ### New / ### Changed / ### Fixed.
+     list of 2–4 one-line bullets, then ### New / ### Changed / ### Fixed.- **The Session panel stays still.** In practice mode, moving the mouse over the chart in Progress made the whole panel jump a little when the date appeared.
+
      Newest version at the top. -->
 
 ## [Unreleased]
