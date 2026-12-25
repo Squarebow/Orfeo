@@ -32,10 +32,11 @@ export const THEME_LABELS: Record<ThemeId, () => string> = { dark: () => t`Dark`
 
 function ThemeControl() {
   const appTheme = useStore(s => s.appTheme), edits = useStore(s => s.themeEdits)
-  const surface = useSurface()
+  // Setup shows the first three; every theme is in Settings (the user)
+  const ids = useSurface() === 'setup' ? THEME_IDS.slice(0, 3) : THEME_IDS
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: `repeat(${surface === 'setup' ? 3 : THEME_IDS.length}, minmax(0, 1fr))`, gap: 'var(--space-1)' }}>
-      {THEME_IDS.map(id => {
+    <div style={{ display: 'grid', gridTemplateColumns: `repeat(${ids.length}, minmax(0, 1fr))`, gap: 'var(--space-1)' }}>
+      {ids.map(id => {
         const look = resolveTheme(id, edits)
         return <AppBgBtn key={id} color={look.bg} swatch={<ThemeSwatch base={look} />} label={THEME_LABELS[id]()}
           active={appTheme === id} onClick={() => useStore.getState().setAppTheme(id)} />

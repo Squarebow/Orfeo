@@ -305,7 +305,7 @@ with octave buttons to move them. Notes beyond their edges show fainter on the k
     description: t`An animated flourish when notes hit the playbar during playback. Choose which tracks, the colour, the pattern and the glow.`,
     keywords: 'effects bloom glow particles hit' },
   // ── Appearance
-  { id: 'theme', group: 'appearance', name: t`Theme`, summary: t`How Orfeo looks. Change its colours in Settings.`,
+  { id: 'theme', group: 'appearance', name: t`Theme`, summary: t`How Orfeo looks. More themes and your own colours in Settings.`,
     description: t`Choose how Orfeo looks, then change any of the theme's six colours to your taste. Orfeo makes every other shade from them.\nThe notes keep their colours, a little deeper or brighter where the background needs it.`,
     keywords: 'theme dark light grey gray medium petrol plum colours colors custom own contrast bright note name colour blind blindness color' },
   { id: 'handColors', group: 'appearance', name: t`Hand colours`, summary: t`Pick the colours for your left and right hand.`,
@@ -479,6 +479,8 @@ export const SETTING_BY_ID = Object.fromEntries(SETTINGS.map(s => [s.id, s])) as
 
 // ── Quick Settings: the drawing's shortlist, in its order. A { heading }
 // entry is a small sub-heading row (the Keyboard group's "Labels"). ─────
+// Setup keeps the window's group order, but Appearance goes last (the user).
+export const QUICK_GROUPS: GroupInfo[] = [...GROUPS.filter(g => g.id !== 'appearance'), ...GROUPS.filter(g => g.id === 'appearance')]
 export type QuickItem = SettingId | { heading: string }
 export const QUICK_LAYOUT: Record<SettingsGroupId, QuickItem[]> = {
   'audio': ['soundEngine'],
