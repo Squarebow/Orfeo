@@ -42,15 +42,19 @@ const SOURCES = {
     args: ['-DBUILD_CXXLIBS=OFF', '-DBUILD_PROGRAMS=OFF', '-DBUILD_EXAMPLES=OFF', '-DBUILD_TESTING=OFF', '-DBUILD_DOCS=OFF', '-DINSTALL_MANPAGES=OFF', '-DWITH_FORTIFY_SOURCE=OFF'] },
   sndfile: { url: gh('libsndfile/libsndfile', 'releases/download/1.2.2/libsndfile-1.2.2.tar.xz'), sha256: '3799ca9924d3125038880367bf1468e53a1b7e3686a934f098b7e1d286cdb80e', dir: 'libsndfile-1.2.2',
     args: ['-DBUILD_PROGRAMS=OFF', '-DBUILD_EXAMPLES=OFF', '-DBUILD_TESTING=OFF', '-DENABLE_CPACK=OFF', '-DENABLE_MPEG=OFF', '-DENABLE_EXTERNAL_LIBS=ON', '-DINSTALL_PKGCONFIG_MODULE=OFF'] },
-  fluidsynth: { url: gh('FluidSynth/fluidsynth', 'archive/refs/tags/v2.5.7.tar.gz'), sha256: 'ce27840221ab00dd59bf27e85ecbba480c6c2a7c9fbec4243658f68f59c07f4a', dir: 'fluidsynth-2.5.7',
-    // the synth only: Orfeo renders it itself, so none of its audio or MIDI drivers
+  // headers FluidSynth computes its tables with; a git submodule, so its source archive
+  // comes without them: the commit FluidSynth 2.6.4 names
+  gcem: { url: gh('kthohr/gcem', 'archive/012ae73c6d0a2cb09ffe86475f5c6fba3926e200.tar.gz'), sha256: '34ab0ee87a9eb26d3087fa9b49c2572ea8ee03db0c9705b83648301a3a3fc172', dir: 'gcem-012ae73c6d0a2cb09ffe86475f5c6fba3926e200' },
+  fluidsynth: { url: gh('FluidSynth/fluidsynth', 'archive/refs/tags/v2.6.4.tar.gz'), sha256: 'ee31ce876b17ab2d0e65f8f53269e99994e9b0621bf870dfdd1d2da750a10f9f', dir: 'fluidsynth-2.6.4',
+    // the synth only: Orfeo renders it itself, so none of its audio or MIDI drivers,
+    // and the reverb and limiter are the engine's own (signalsmith is FluidSynth's)
     args: ['-DBUILD_SHARED_LIBS=ON', '-Dosal=cpp11', '-Denable-libsndfile=ON',
-      ...['alsa', 'aufile', 'dbus', 'ipv6', 'jack', 'ladspa', 'libinstpatch', 'midishare', 'network', 'openmp', 'oss', 'pipewire', 'pulseaudio', 'readline', 'sdl3', 'systemd', 'coreaudio', 'coremidi', 'framework']
+      ...['alsa', 'aufile', 'dbus', 'ipv6', 'jack', 'ladspa', 'libinstpatch', 'midishare', 'network', 'openmp', 'oss', 'pipewire', 'pulseaudio', 'readline', 'sdl3', 'signalsmith', 'systemd', 'coreaudio', 'coremidi', 'framework']
         .map(o => `-Denable-${o}=OFF`)] },
 }
 
 // CI caches native/build/fluidsynth with this as part of its key: bump on any change
-const FLUID_STAMP = `2.5.7-cpp11-static-sndfile-1 ${mac ? `macos-${MACOS_TARGET}` : 'linux'}`
+const FLUID_STAMP = `2.6.4-cpp11-static-sndfile-1 ${mac ? `macos-${MACOS_TARGET}` : 'linux'}`
 
 const run = (cmd, args, opts = {}) => execFileSync(cmd, args, { stdio: 'inherit', ...opts })
 
@@ -90,7 +94,7 @@ async function buildFluid(arch) {
     // libsndfile is static, so what it needs has to be named at the end of the link
     // line: dependants first, as the linker resolves them left to right
     const codecs = ['FLAC', 'vorbisenc', 'vorbisfile', 'vorbis', 'opus', 'ogg'].map(l => join(prefix, 'lib', `lib${l}.a`)).concat('-lm', '-lpthread').join(' ')
-    const link = name === 'fluidsynth' ? [`-DCMAKE_C_STANDARD_LIBRARIES=${codecs}`, `-DCMAKE_CXX_STANDARD_LIBRARIES=${codecs}`] : []
+    const link = name === 'fluidsynth' ? [`-DGCEM_INCLUDE_DIR=${join(await fetchSource('gcem'), 'include')}`, `-DCMAKE_C_STANDARD_LIBRARIES=${codecs}`, `-DCMAKE_CXX_STANDARD_LIBRARIES=${codecs}`] : []
     run('cmake', ['-S', src, '-B', build, ...common, ...SOURCES[name].args, ...link])
     run('cmake', ['--build', build, '--parallel'])
     run('cmake', ['--install', build])

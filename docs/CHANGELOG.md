@@ -24,6 +24,7 @@
 - **See the visual effects before you choose.** Settings › Piano Roll › *Visual Effects* now has a preview: notes fall onto a playbar with your pattern, colour and glow ([#77](https://github.com/Squarebow/Orfeo/issues/77), thanks to InAnYan).
 
 ### Changed
+- **The Native engine uses a newer FluidSynth** (2.6.4), the part that plays its sounds. It's safer with damaged sound sets, and a few instruments are tuned a little more exactly.
 - **In practice mode the keys stay lit when you pause,** so you can see which ones to press. In normal playback, Settings › Practice › *Reflect on keyboard* still decides ([#79](https://github.com/Squarebow/Orfeo/issues/79), thanks to InAnYan).
 - **The score writes sharps and flats the way the music uses them.** A note outside the key now follows the harmony: F♯ over a D7 chord, the raised seventh in a minor key (C♯ in D minor, no longer D♭), raised when it steps up and lowered when it steps down. A tied note keeps its spelling over the bar line. Settings › Score › *Sharps and flats* can also write them always as sharps or always as flats.
 - **Common syncopations are written as printed music writes them.** Eighth, quarter, eighth is three notes instead of a quarter split into two tied eighths, a dotted half can start on beat 1, and in 3/4 a half note on beat 2; the middle of a 4/4 bar always stays visible, and rests always show the beats. Settings › Score › *Syncopation* › *Show every beat* ties every note over each beat instead, easier for counting.

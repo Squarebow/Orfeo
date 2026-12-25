@@ -2,11 +2,11 @@
 // native/build/ (gitignored), which electron-builder ships as resources/native:
 //   native/build/orfeo_audio.node     the add-on (Rust, native/orfeo-audio-node)
 //   native/build/orfeo-review.exe     opens the Store's review window (native/orfeo-review)
-//   native/build/fluidsynth/*.dll     FluidSynth 2.5.7 (glib build) + its DLLs
+//   native/build/fluidsynth/*.dll     FluidSynth 2.6.4 + its DLLs
 //
-// FluidSynth's glib-free "cpp11" Windows builds crash with 8+ audio groups
-// (2.5.7 and 2.6.x), which the engine uses — so the glib build is pinned here,
-// checked against its SHA-256. Needs Rust (rustup, MSVC toolchain).
+// Never an older 2.6: those Windows builds (and 2.5.7's glib-free one) crash with
+// 8+ audio groups, which the engine uses; 2.6.4 fixed it. Checked against its
+// SHA-256. Needs Rust (rustup, MSVC toolchain).
 //
 // usage: node scripts/build-native.mjs [--debug]
 // (On macOS and Linux this hands over to scripts/build-native-unix.mjs.)
@@ -23,9 +23,9 @@ const out = join(native, 'build')
 const debug = process.argv.includes('--debug')
 
 const FLUID = {
-  version: '2.5.7',
-  url: 'https://github.com/FluidSynth/fluidsynth/releases/download/v2.5.7/fluidsynth-v2.5.7-win10-x64-glib.zip',
-  sha256: '84a7fd3e3c9795edeb1619e358ac3a4094b728915f9c64a264222782474fcb64',
+  version: '2.6.4',
+  url: 'https://github.com/FluidSynth/fluidsynth/releases/download/v2.6.4/fluidsynth-v2.6.4-win10-x64-cpp11.zip',
+  sha256: 'c61d0a5df1228b67efed6d7265ca51075153f6d7edb5d38bbb5fc4b806282ac4',
 }
 
 // macOS and Linux build FluidSynth from source: scripts/build-native-unix.mjs

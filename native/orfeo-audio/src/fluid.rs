@@ -104,9 +104,8 @@ impl Fluid {
             // itself: pan, mute fades, real level meters, and the live channel
             // kept out of the compressor. (Reverb/chorus stay one shared unit —
             // one per channel measured 16 reverbs' worth of CPU for little gain.)
-            // NB: FluidSynth's glib-free ("cpp11") Windows builds crash with 8 or
-            // more audio groups (2.5.7 and 2.6.x, also in fluidsynth.exe itself);
-            // the glib build of 2.5.7 is fine. Use a glib build until fixed upstream.
+            // NB: FluidSynth's Windows builds up to 2.6.3 crash with 8 or more audio
+            // groups (also in fluidsynth.exe itself); fixed in 2.6.4.
             setint(settings, c("synth.audio-groups").as_ptr(), 16);
             setint(settings, c("synth.audio-channels").as_ptr(), 16);
             // Reverb and chorus are the engine's own (reverb.rs, the Samples

@@ -253,8 +253,8 @@ channel set to the wrong instrument for the rest of the session.
   engine and its running offline renders — a port's `close` event may arrive
   after the newer port is wired, and cleaning up there would tear down the new
   connection instead. Every port message goes through `ConnectionHolder.post`.
-- **Engine:** one audio thread owns WASAPI and FluidSynth (2.5.7 *glib* build —
-  the glib-free builds crash with ≥ 8 audio groups). It plays the song from a
+- **Engine:** one audio thread owns WASAPI and FluidSynth (2.6.4 — earlier
+  2.6 Windows builds crash with ≥ 8 audio groups). It plays the song from a
   flat time-sorted event list, splitting each period at event times, mixes the
   16 channels itself (song CC7 × fader ÷ the song's first CC7 — `src/audio/songVolume.ts`,
   shared with Samples, which plays the same CC7/CC11 moves; pan is CC10 to

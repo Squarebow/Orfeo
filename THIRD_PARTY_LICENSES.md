@@ -142,7 +142,7 @@ The Windows, Linux and macOS downloads include this engine.
 
 **FluidSynth and the libraries it needs** are shipped **unmodified, as separate
 DLLs** in `resources/native/fluidsynth/`, loaded at runtime, from FluidSynth's
-official 2.5.7 Windows build (`fluidsynth-v2.5.7-win10-x64-glib.zip`). Under the
+official 2.6.4 Windows build (`fluidsynth-v2.6.4-win10-x64-cpp11.zip`). Under the
 LGPL you may replace any of them with your own build of the same library: Orfeo
 loads whatever is in that folder and doesn't check the files. The Microsoft Store
 copy's folder is read-only, so use a GitHub download for this.
@@ -152,11 +152,32 @@ encoder above, are kept at https://github.com/Squarebow/Orfeo-third-party-source
 
 | Component | Version | License | Source |
 |---|---|---|---|
-| FluidSynth (`libfluidsynth-3.dll`) | 2.5.7 | LGPL-2.1-or-later | https://github.com/FluidSynth/fluidsynth/releases/tag/v2.5.7 |
-| GLib, GObject, GThread (`libglib-2.0-0.dll`, `libgobject-2.0-0.dll`, `libgthread-2.0-0.dll`) | 2.26.1 | LGPL-2.1-or-later | https://download.gnome.org/sources/glib/2.26/glib-2.26.1.tar.bz2 |
-| GNU gettext runtime (`libintl-8.dll`) | 0.18.1 | LGPL-2.1-or-later | https://ftp.gnu.org/gnu/gettext/gettext-0.18.1.1.tar.gz |
+| FluidSynth (`libfluidsynth-3.dll`) | 2.6.4 | LGPL-2.1-or-later | https://github.com/FluidSynth/fluidsynth/releases/tag/v2.6.4 |
 | libsndfile (`sndfile.dll`) | 1.2.2 | LGPL-2.1-or-later | https://github.com/libsndfile/libsndfile/releases/tag/1.2.2 |
 | SDL 3 (`SDL3.dll`) | 3.2.10 | Zlib | https://github.com/libsdl-org/SDL/releases/tag/release-3.2.10 |
+
+**Built into `libfluidsynth-3.dll`.** FluidSynth 2.6 contains two small open-source
+libraries. GCEM is in the Linux and macOS builds too; Signalsmith is not.
+
+| Library | Version | License | Source |
+|---|---|---|---|
+| GCEM (GCE-Math), Copyright 2016-2024 Keith O'Hara. This product includes software developed by Keith O'Hara (http://www.kthohr.com) | 1.18 (012ae73) | [Apache-2.0](https://www.apache.org/licenses/LICENSE-2.0) | https://github.com/kthohr/gcem |
+| Signalsmith Basics, Linear, DSP and Hilbert, Copyright 2021-2025 Geraint Luff / Signalsmith Audio Ltd. | 012d2be, 0.3.1, 1.7.1, 1.0.0 | MIT (Hilbert: 0BSD) | https://github.com/Signalsmith-Audio/basics |
+
+<details>
+<summary>Show the Signalsmith license</summary>
+
+```
+Copyright 2022-2025 Signalsmith Audio / Geraint Luff
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the “Software”), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED “AS IS”, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+```
+
+</details>
 
 **Built into `sndfile.dll`.** That build of libsndfile contains these audio
 libraries, so replacing `sndfile.dll` replaces them too. The versions come from the
@@ -359,7 +380,7 @@ the Store review helper (`orfeo-review.exe`). All of these are under permissive 
 
 **FluidSynth** is shipped as one separate library, `libfluidsynth.so.3` in
 `resources/native/fluidsynth/`, loaded at runtime. Orfeo builds it from the
-unmodified FluidSynth 2.5.7 sources with FluidSynth's own C++ system layer instead
+unmodified FluidSynth 2.6.4 sources with FluidSynth's own C++ system layer instead
 of GLib, and with libsndfile and the audio codecs below linked into it, so it needs
 nothing else from your system. The exact build steps are in
 [`scripts/build-native-unix.mjs`](scripts/build-native-unix.mjs). Under the LGPL you
@@ -369,7 +390,7 @@ that folder and doesn't check the file. In the AppImage, unpack it first
 
 | Component | Version | License | Source |
 |---|---|---|---|
-| FluidSynth (`libfluidsynth.so.3`) | 2.5.7 | LGPL-2.1-or-later | https://github.com/FluidSynth/fluidsynth/releases/tag/v2.5.7 |
+| FluidSynth (`libfluidsynth.so.3`) | 2.6.4 | LGPL-2.1-or-later | https://github.com/FluidSynth/fluidsynth/releases/tag/v2.6.4 |
 | libsndfile (inside `libfluidsynth.so.3`) | 1.2.2 | LGPL-2.1-or-later | https://github.com/libsndfile/libsndfile/releases/tag/1.2.2 |
 | FLAC (inside `libfluidsynth.so.3`) | 1.5.0 | BSD-3-Clause | https://github.com/xiph/flac/releases/tag/1.5.0 |
 | Opus (inside `libfluidsynth.so.3`) | 1.5.2 | BSD-3-Clause | https://github.com/xiph/opus/releases/tag/v1.5.2 |
@@ -401,7 +422,7 @@ engine uses the JACK library already on your system, and only when you choose JA
 **FluidSynth** is shipped as one separate library, `libfluidsynth.3.dylib` in
 `Orfeo.app/Contents/Resources/native/fluidsynth/`, loaded at runtime, for Apple
 Silicon and Intel in one file. It is built exactly as on Linux (above): the
-unmodified FluidSynth 2.5.7 sources with FluidSynth's own C++ system layer, and
+unmodified FluidSynth 2.6.4 sources with FluidSynth's own C++ system layer, and
 libsndfile 1.2.2, FLAC 1.5.0, Opus 1.5.2, Vorbis 1.3.7 and Ogg 1.3.6 linked into it,
 under the same licenses; the steps are in
 [`scripts/build-native-unix.mjs`](scripts/build-native-unix.mjs). Under the LGPL you
