@@ -45,7 +45,7 @@
 - **Dark is easier to read.** The small grey text and red warning words are brighter, and so are the bar and octave lines and the thin left/right hand edge on each note (asked for in #64).
 
 ### Fixed
-- **No more thick lines between white keys.** At some window widths the on-screen keyboard showed a dark line between two white keys, on every keyboard size.
+- **No more thick lines between white keys.** At some window widths the on-screen keyboard showed a dark line between two white keys, with 61, 73 or 88 keys.
 - **The Session panel stays still.** In practice mode, moving the mouse over the chart in Progress made the whole panel jump a little when the date appeared.
 - **The score showed a new time signature in bar 2 when nothing changed.** Many songs save their upbeat (the notes before bar 1) as a short bar with a time of its own, such as 1/8. The score now prints the song's time from the start and keeps the upbeat bar short, as printed music does.
 - **Imported scores with an upbeat had their bar lines in the wrong place**, and a song in a minor key opened as its major. Bars, time and key now follow the file. In some piano scores, a hand that starts a bar with a rest also played up to a bar late; it's in time now. A song that begins with a grace note no longer plays slightly late against its bar lines, and a tie the file never ends no longer holds a note for many bars.

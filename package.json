@@ -206,7 +206,7 @@
   "dependencies": {
     "@coderline/alphatab": "^1.9.0",
     "@tonejs/midi": "^2.0.28",
-    "electron-updater": "^6.8.11",
+    "electron-updater": "^6.8.12",
     "fuse.js": "^7.5.0",
     "gsap": "^3.15.1",
     "jazz-midi-electron": "^2.0.3",
@@ -214,7 +214,7 @@
     "jzz-midi-smf": "^1.9.9",
     "jzz-synth-tiny": "^1.4.4",
     "midi-file": "^1.2.4",
-    "pdfkit": "^0.20.2",
+    "pdfkit": "^0.21.0",
     "pixi-filters": "^6.1.5",
     "pixi.js": "^8.24.0",
     "qrcode-generator": "^2.0.4",
@@ -244,7 +244,11 @@
     "app-builder-lib": {
       "@electron/universal": "^3.0.6",
       "minimatch": "^11.0.8",
-      "tar": "^8.0.2"
+      "tar": "^8.0.2",
+      "semver": "^7.8.6"
+    },
+    "electron-updater": {
+      "semver": "^7.8.6"
     }
   }
 }
