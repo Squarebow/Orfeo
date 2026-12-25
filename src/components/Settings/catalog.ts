@@ -164,9 +164,9 @@ Speed up, in practice mode under Mode, makes the song faster each time you play 
   { id: 'practiceSummary', group: 'practice', name: t`Session overview`, summary: t`A few words on how it went, after playing in practice mode.`,
     description: t`Turn on to see how it went, and what to do next, each time you stop in practice mode. Your numbers are kept either way, for Review and Progress.`,
     keywords: 'practice summary how it went report feedback progress numbers csv' },
-  { id: 'tabletScreen', group: 'practice', name: t`Second screen`, summary: t`A tablet shows practice mode on the music stand; a phone becomes a remote.`,
-    description: t`Turn on to see practice mode on a **tablet**, full screen on your music stand: the falling notes, the keyboard or the score.\n\nOr turn your **phone** into a remote with big buttons: play and pause, back to the start of the bar, tempo, hands, Wait and Loop.`,
-    keywords: 'tablet phone ipad android remote second screen music stand qr code wifi' },
+  { id: 'tabletScreen', group: 'practice', name: t`Second screen`, summary: t`A tablet shows practice mode on your keyboard's music rest; a phone becomes a remote.`,
+    description: t`Turn on to see practice mode on a **tablet**, full screen: the falling notes, the keyboard or the score. Put it sideways on your keyboard's music rest, where the sheet music goes, and it's right in front of you while you play.\n\nOr turn your **phone** into a remote with big buttons: play and pause, back to the start of the bar, tempo, hands, Wait and Loop.`,
+    keywords: 'tablet phone ipad android remote second screen music stand music rest qr code wifi' },
   // ── Practice mode's score
   { id: 'scoreSource', group: 'practice', name: t`Imported scores`, summary: t`Songs from MusicXML, Guitar Pro or Capella: the file's own notation.`,
     description: t`As the file has it shows a song from MusicXML, Guitar Pro or Capella the way it was written there: note values, sharps and flats, voices, grace notes, clefs and key changes. Bars you've changed since are written by Orfeo. Written by Orfeo uses the settings below for the whole song. MIDI files have no notation of their own, so they always use the settings below.`,
