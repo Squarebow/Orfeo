@@ -2,13 +2,15 @@
 // Draggable like every card. Shows the code for this computer's home-network
 // address, lets you pick another network if there are several, Reconnect (every
 // device picks up again) and Forget connected devices (a new code).
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
 import { create } from 'zustand'
 import qrcode from 'qrcode-generator'
-import { X, RotateCw, Trash2, QrCode } from 'lucide-react'
+import { X, RotateCw, Trash2, QrCode, Copy, Check } from 'lucide-react'
 import { t } from '../utils/i18n'
 import { useDragAnywhere } from '../components/Practice/practiceBar'
+import Tooltip from '../components/Tooltip'
+import { writeClipboard } from '../utils/clipboard'
 import { DragGrip } from '../components/DragGrip'
 import { useRemoteLink, restartLink, forgetDevices, refreshStatus } from './computerLink'
 import { formatPin } from './pin'
@@ -24,6 +26,25 @@ function qrSvg(text: string, px: number): string {
   return qr.createSvgTag({ cellSize: Math.max(2, Math.floor(px / (qr.getModuleCount() + 8))), margin: 4, scalable: true })
 }
 
+/** A centred text with a copy icon beside it; the tick shows for a moment after a copy. */
+function CopyRow({ text, copy, tip, style }: { text: string; copy: string; tip: string; style: CSSProperties }) {
+  const [done, setDone] = useState(false)
+  useEffect(() => { setDone(false) }, [copy])
+  useEffect(() => { if (!done) return; const id = setTimeout(() => setDone(false), 1500); return () => clearTimeout(id) }, [done])
+  return (
+    <div data-no-drag style={{ display: 'grid', gridTemplateColumns: '1fr auto 1fr', alignItems: 'center', gap: 6, cursor: 'default' }}>
+      <span />
+      <span style={{ textAlign: 'center', userSelect: 'text', cursor: 'text', fontFamily: 'var(--font-mono)', ...style }}>{text}</span>
+      <Tooltip title={done ? t`Copied` : tip} oneLine>
+        <button aria-label={tip} onClick={() => setDone(writeClipboard(copy))}
+          style={{ display: 'inline-flex', padding: 4, border: 'none', background: 'none', cursor: 'pointer', color: done ? 'var(--text-amber)' : 'var(--text-muted)' }}>
+          {done ? <Check size={14} strokeWidth={1.75} /> : <Copy size={14} strokeWidth={1.75} />}
+        </button>
+      </Tooltip>
+    </div>
+  )
+}
+
 export default function RemotePopup() {
   const open = useRemotePopup((s) => s.open)
   const { status, devices, busy } = useRemoteLink()
@@ -32,6 +53,7 @@ export default function RemotePopup() {
   useEffect(() => { if (open) void refreshStatus() }, [open])
   const addr = status?.addresses[Math.min(pick, (status?.addresses.length ?? 1) - 1)]
   const url = status?.on && addr ? `http://${addr.address}:${status.port}/?k=${status.key}` : ''
+  const page = url.replace(/\/?\?k=.*/, '')
   const svg = useMemo(() => (url ? qrSvg(url, 220) : ''), [url])
   if (!open) return null
 
@@ -60,8 +82,8 @@ export default function RemotePopup() {
           <div data-no-drag style={{ background: '#fff', borderRadius: 8, padding: 6, justifySelf: 'center', width: 220, height: 220, cursor: 'default' }}
             dangerouslySetInnerHTML={{ __html: svg }} />
           <div style={{ ...small, textAlign: 'center' }}>{t`No camera? Type this address in the browser, then these numbers:`}</div>
-          <div data-no-drag style={{ textAlign: 'center', userSelect: 'text', cursor: 'text', wordBreak: 'break-all', fontSize: 'var(--text-sm)', color: 'var(--text-default)', fontFamily: 'var(--font-mono)' }}>{url.replace(/\?k=.*/, '').replace(/^https?:\/\//, '').replace(/\/$/, '')}</div>
-          <div data-no-drag style={{ textAlign: 'center', userSelect: 'text', cursor: 'text', fontSize: 22, letterSpacing: 2, color: 'var(--text-amber)', fontFamily: 'var(--font-mono)', fontWeight: 600 }}>{formatPin(status.pin)}</div>
+          <CopyRow text={page.replace(/^https?:\/\//, '')} copy={page} tip={t`Copy the address`} style={{ wordBreak: 'break-all', fontSize: 'var(--text-sm)', color: 'var(--text-default)' }} />
+          <CopyRow text={formatPin(status.pin)} copy={status.pin.replace(/\D/g, '')} tip={t`Copy the numbers`} style={{ fontSize: 22, letterSpacing: 2, color: 'var(--text-amber)', fontWeight: 600 }} />
           {status.addresses.length > 1 && (
             <label style={{ ...small, display: 'grid', gridTemplateColumns: 'auto 1fr', gap: 8, alignItems: 'center' }}>
               {t`Network`}

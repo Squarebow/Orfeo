@@ -15,6 +15,7 @@ import MidiIcon from '../MidiIcon'
 import VolumeKnob from '../VolumeKnob'
 import LoopRegionStrip from '../LoopRegionStrip'
 import Tooltip from '../Tooltip'
+import { writeClipboard } from '../../utils/clipboard'
 import { TapTempoPad } from './TapTempoPad'
 import { LanguageSwitcher } from './LanguageSwitcher'
 import { TempoWarning } from './TempoWarning'
@@ -849,30 +850,6 @@ function VSep() {
 // `time · bar · chord` string to the clipboard for chord-detection bug
 // reports. Ships in packaged builds too (undocumented) — see the comment
 // at handleScrubContextMenu.
-//
-// Uses execCommand('copy') on a throwaway textarea, NOT navigator.clipboard:
-// the async Clipboard API rejects under Electron with "Document is not focused"
-// after a context-menu interaction, so nothing lands on the OS clipboard.
-// execCommand is deprecated but still the reliable path inside Electron's
-// Chromium.
-function writeClipboard(text: string): boolean {
-  try {
-    const ta = document.createElement('textarea')
-    ta.value = text
-    ta.setAttribute('readonly', '')
-    ta.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;opacity:0'
-    document.body.appendChild(ta)
-    ta.focus({ preventScroll: true })
-    ta.select()
-    ta.setSelectionRange(0, text.length)
-    const ok = document.execCommand('copy')
-    ta.remove()
-    return ok
-  } catch {
-    return false
-  }
-}
-
 function ScrubDebugMenu({ x, y, isRange, buildText, buildTableText, onClose }: {
   x: number; y: number; isRange: boolean
   buildText: () => string; buildTableText: () => string
