@@ -20,7 +20,6 @@ export default function PracticePickSong() {
   const songReady = usePractice(s => s.songReady)
   const notReady = usePractice(s => s.notReady)
   const paths = useStore(s => s.queue.paths)
-  const index = useStore(s => s.queue.index)
   // the songs of the playlist's view (Lessons, or To prepare): the same ones the Playlist shows
   const view = useQueueView()
   const shown = useShownQueue(view)
@@ -95,7 +94,7 @@ export default function PracticePickSong() {
           </div>
         )
       })()}
-      {paths.length > 0 && <div style={{ ...cardSection, marginTop: 0, padding: '0 18px 6px' }}>{t`Songs you can practise as lessons`}</div>}
+      {paths.length > 0 && <div style={{ ...cardSection, color: 'var(--text-default)', marginTop: 0, padding: '0 18px 6px' }}>{t`Songs you can practise as lessons`}</div>}
       {paths.length === 0 && (
         <div style={{ padding: '0 18px 10px', ...cardText }}>{reasonText('no-queue')}</div>
       )}
@@ -111,7 +110,7 @@ export default function PracticePickSong() {
           style={{
             display: 'flex', alignItems: 'center', gap: 10, width: '100%', padding: '7px 16px', border: 'none', textAlign: 'left',
             background: 'none', cursor: 'pointer', fontFamily: 'var(--font-ui)', fontSize: 14,
-            color: i === index ? AMBER : 'var(--text-default)',
+            color: 'var(--text-default)',   // white, the open song too: only the card's icon and title are amber (the user)
           }}
           onMouseEnter={e => { e.currentTarget.style.background = 'var(--bg-tile)' }}
           onMouseLeave={e => { e.currentTarget.style.background = 'none' }}>
