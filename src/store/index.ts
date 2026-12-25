@@ -19,7 +19,8 @@ import { applyTempoCorrection, sanitizeCorrections, correctionToSong, correction
 import { prepareSong } from '../utils/prepareSong'
 import { TRUST_VERSION, type TrustResult } from '../utils/tempoTrust'
 import { velocityDropRatio, suggestCompressorPreset } from '../utils/velocityAnalysis'
-import { rememberedTheme, rememberedEdits, type ColourSight } from '../theme/applyTheme'
+import { systemTheme } from '../theme/systemTheme'
+import { rememberedTheme, rememberedEdits, rememberedFollows, type ColourSight } from '../theme/applyTheme'
 import { isThemeId, readThemeEdits, type ThemeId, type ThemeKey, type ThemeBase, type ThemeEdit, type ThemeEdits } from '../theme/themes'
 import { applyHandColors, isHex, handHex, followedHandColor, DEFAULT_HAND_LH, DEFAULT_HAND_RH } from '../utils/handPalette'
 import { HAND_ASSIGN_GROUPS, focusRole } from '../utils/keyboardGroups'
@@ -257,6 +258,10 @@ interface OrfeoStore {
   // Settings › Practice › Practice mode (dev mode only until 2.0)
   practiceModeEnabled: boolean
   setPracticeModeEnabled: (v: boolean) => void
+  practiceButtonEnabled: boolean           // the Practice button by the play controls, and the gentle blinking
+  setPracticeButtonEnabled: (v: boolean) => void
+  themeFollowsSystem: boolean              // Theme › System: appTheme is then Dark or Light, as the computer is (App.tsx)
+  setThemeFollowsSystem: (v: boolean) => void
   practiceSummaryEnabled: boolean          // practice mode: a few words on how it went, after playing
   scoreOptions: ScoreOptions               // practice mode: how the score is written and looks (Settings › Score)
   setScoreOptions: (patch: Partial<ScoreOptions>) => void
@@ -562,6 +567,7 @@ interface OrfeoStore {
   // keyboard" (track.showOnKeyboard) — same tracks real playback already
   // lights, just also live while paused. Never touches actual playback
   // lighting (untouched, still purely engine-driven). Off by default.
+  // Normal playback only: practice mode always does it (Keyboard.tsx).
   reflectPianoRollOnKeyboard: boolean
   setReflectPianoRollOnKeyboard: (v: boolean) => void
 
@@ -1098,6 +1104,10 @@ export const useStore = create<OrfeoStore>((set, get) => ({
   setNoteEditorEnabled: (noteEditorEnabled) => set({ noteEditorEnabled }),
   practiceModeEnabled: true,
   setPracticeModeEnabled: (practiceModeEnabled) => set({ practiceModeEnabled }),
+  practiceButtonEnabled: true,
+  setPracticeButtonEnabled: (practiceButtonEnabled) => set({ practiceButtonEnabled }),
+  themeFollowsSystem: rememberedFollows(),
+  setThemeFollowsSystem: (themeFollowsSystem) => set({ themeFollowsSystem, ...(themeFollowsSystem ? { appTheme: systemTheme() } : {}) }),
   practiceSummaryEnabled: true,
   scoreOptions: DEFAULT_SCORE_OPTIONS,
   setScoreOptions: (patch) => set((s) => ({ scoreOptions: { ...s.scoreOptions, ...patch } })),
@@ -1657,6 +1667,7 @@ async function restoreLibraryPrefs() {
     if (typeof prefs.tabletScreen === 'boolean') store.setTabletScreen(prefs.tabletScreen)
     if (typeof prefs.noteEditorEnabled === 'boolean') store.setNoteEditorEnabled(prefs.noteEditorEnabled)
     if (typeof prefs.practiceModeEnabled === 'boolean') store.setPracticeModeEnabled(prefs.practiceModeEnabled)
+    if (typeof prefs.practiceButtonEnabled === 'boolean') store.setPracticeButtonEnabled(prefs.practiceButtonEnabled)
     if (typeof prefs.practiceSummaryEnabled === 'boolean') store.setPracticeSummaryEnabled(prefs.practiceSummaryEnabled)
     if (prefs.scoreOptions) useStore.setState({ scoreOptions: readScoreOptions(prefs.scoreOptions) })
     if (typeof prefs.practicePlaybar === 'boolean') store.setPracticePlaybar(prefs.practicePlaybar)
@@ -1744,6 +1755,7 @@ async function restoreLibraryPrefs() {
     // 'warm' (an old placeholder that was never offered) reads as Dark
     // always set: after Reset the prefs have no theme, and the page started from its own copy
     store.setAppTheme(isThemeId(prefs.appTheme) ? prefs.appTheme : 'dark')
+    store.setThemeFollowsSystem(prefs.themeFollowsSystem === true)
     useStore.setState({ themeEdits: readThemeEdits(prefs.themeEdits), noteColourBy: prefs.noteColourBy === 'name' ? 'name' : 'hand' })
     if (typeof prefs.fitToWindow === 'boolean') useStore.setState({ fitToWindow: prefs.fitToWindow })   // main read it at start
     if (typeof prefs.trackVuColorEnabled === 'boolean') store.setTrackVuColorEnabled(prefs.trackVuColorEnabled)
@@ -1911,6 +1923,8 @@ let _prevShowBarNumbers: boolean | null = null
 let _prevTabletScreen: boolean | null = null
 let _prevNoteEditorEnabled:    boolean | null = null
 let _prevPracticeModeEnabled:  boolean | null = null
+let _prevPracticeButtonEnabled: boolean | null = null
+let _prevThemeFollowsSystem: boolean | null = null
 let _prevPracticeSummaryEnabled: boolean | null = null
 let _prevScoreOptions: ScoreOptions | null = null
 let _prevPracticePlaybar: boolean | null = null
@@ -2011,6 +2025,8 @@ const _unsubPrefs = useStore.subscribe((state) => {
     _prevTabletScreen = state.tabletScreen
     _prevNoteEditorEnabled = state.noteEditorEnabled
     _prevPracticeModeEnabled = state.practiceModeEnabled
+    _prevPracticeButtonEnabled = state.practiceButtonEnabled
+    _prevThemeFollowsSystem = state.themeFollowsSystem
     _prevPracticeSummaryEnabled = state.practiceSummaryEnabled
     _prevScoreOptions = state.scoreOptions
     _prevPracticePlaybar = state.practicePlaybar
@@ -2113,6 +2129,8 @@ const _unsubPrefs = useStore.subscribe((state) => {
     state.tabletScreen !== _prevTabletScreen ||
     state.noteEditorEnabled !== _prevNoteEditorEnabled ||
     state.practiceModeEnabled !== _prevPracticeModeEnabled ||
+    state.practiceButtonEnabled !== _prevPracticeButtonEnabled ||
+    state.themeFollowsSystem !== _prevThemeFollowsSystem ||
     state.practiceSummaryEnabled !== _prevPracticeSummaryEnabled ||
     state.scoreOptions !== _prevScoreOptions ||
     state.practicePlaybar !== _prevPracticePlaybar ||
@@ -2208,6 +2226,8 @@ const _unsubPrefs = useStore.subscribe((state) => {
     _prevTabletScreen = state.tabletScreen
     _prevNoteEditorEnabled = state.noteEditorEnabled
     _prevPracticeModeEnabled = state.practiceModeEnabled
+    _prevPracticeButtonEnabled = state.practiceButtonEnabled
+    _prevThemeFollowsSystem = state.themeFollowsSystem
     _prevPracticeSummaryEnabled = state.practiceSummaryEnabled
     _prevScoreOptions = state.scoreOptions
     _prevPracticePlaybar = state.practicePlaybar
@@ -2308,6 +2328,8 @@ const _unsubPrefs = useStore.subscribe((state) => {
       tabletScreen: state.tabletScreen,
       noteEditorEnabled: state.noteEditorEnabled,
       practiceModeEnabled: state.practiceModeEnabled,
+      practiceButtonEnabled: state.practiceButtonEnabled,
+      themeFollowsSystem: state.themeFollowsSystem,
       practiceSummaryEnabled: state.practiceSummaryEnabled,
       scoreOptions: state.scoreOptions,
       practicePlaybar: state.practicePlaybar,

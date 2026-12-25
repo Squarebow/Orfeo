@@ -12,6 +12,7 @@ import type { SettingDef } from '../types'
 import type { TourId } from '../../../utils/tours'
 import { usePractice } from '../../../practice/practiceMode'
 import { THEME_BASES, THEME_IDS, COLOUR_KEYS, NEED, derive, contrast, parseThemeBase, pickedBase, resolveTheme, worstContrast, fixWeak, type ColourKey, type ThemeBase, type ThemeEdit, type ThemeId, type ThemeKey } from '../../../theme/themes'
+import { pretendSystemTheme, pretendedSystemTheme } from '../../../theme/systemTheme'
 import type { ColourSight } from '../../../theme/applyTheme'
 
 // A theme's tile: a tiny window in its own colours (floor, panel, a line of text, the accent)
@@ -31,15 +32,21 @@ export function ThemeSwatch({ base }: { base: ThemeBase }) {
 export const THEME_LABELS: Record<ThemeId, () => string> = { dark: () => t`Dark`, grey: () => t`Medium grey`, light: () => t`Light`, petrol: () => t`Petrol`, plum: () => t`Plum` }
 
 function ThemeControl() {
-  const appTheme = useStore(s => s.appTheme), edits = useStore(s => s.themeEdits)
-  // Setup shows the first three; every theme is in Settings (the user)
+  const appTheme = useStore(s => s.appTheme), edits = useStore(s => s.themeEdits), follows = useStore(s => s.themeFollowsSystem)
+  // Setup shows the first three and System; every theme is in Settings (the user)
   const ids = useSurface() === 'setup' ? THEME_IDS.slice(0, 3) : THEME_IDS
+  const dark = resolveTheme('dark', edits), light = resolveTheme('light', edits)
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: `repeat(${ids.length}, minmax(0, 1fr))`, gap: 'var(--space-1)' }}>
+    <div style={{ display: 'grid', gridTemplateColumns: `repeat(${ids.length + 1}, minmax(0, 1fr))`, gap: 'var(--space-1)' }}>
+      <AppBgBtn color={dark.bg} label={t`System`} active={follows} onClick={() => useStore.getState().setThemeFollowsSystem(true)}
+        swatch={<div aria-hidden style={{ display: 'grid' }}>
+          <div style={{ gridArea: '1 / 1' }}><ThemeSwatch base={dark} /></div>
+          <div style={{ gridArea: '1 / 1', clipPath: 'polygon(62% 0, 100% 0, 100% 100%, 38% 100%)' }}><ThemeSwatch base={light} /></div>
+        </div>} />
       {ids.map(id => {
         const look = resolveTheme(id, edits)
         return <AppBgBtn key={id} color={look.bg} swatch={<ThemeSwatch base={look} />} label={THEME_LABELS[id]()}
-          active={appTheme === id} onClick={() => useStore.getState().setAppTheme(id)} />
+          active={!follows && appTheme === id} onClick={() => { const s = useStore.getState(); s.setThemeFollowsSystem(false); s.setAppTheme(id) }} />
       })}
     </div>
   )
@@ -376,6 +383,7 @@ export function ThemePreviewPanel() {
   const devTheme = useStore(s => s.devTheme), appTheme = useStore(s => s.appTheme)
   const [pair, setPair] = useState<[PreviewKey, PreviewKey]>(flipPair)
   const [pasted, setPasted] = useState('')
+  const [, redraw] = useState(0)
   if (!simAvailable) return null
   const setPairAt = (i: 0 | 1, k: PreviewKey) => { const p: [PreviewKey, PreviewKey] = [...pair]; p[i] = k; flipPair = p; setPair(p) }
   const shown: ThemeBase | null = devTheme === 'today' ? null : typeof devTheme === 'object' && devTheme ? devTheme : THEME_BASES[(devTheme ?? appTheme) as ThemeId]
@@ -399,6 +407,9 @@ export function ThemePreviewPanel() {
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
         {btn('Saved theme', devTheme === null, () => useStore.getState().setDevTheme(null))}
         {PREVIEW_KEYS.map(k => <span key={k}>{btn(PREVIEW_NAMES[k], devTheme === k, () => useStore.getState().setDevTheme(k))}</span>)}
+      </div>
+      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 6, fontSize: 10, color: 'var(--text-muted)' }}>
+        System says {([null, 'dark', 'light'] as const).map(v => <span key={String(v)}>{btn(v ?? 'the real one', pretendedSystemTheme() === v, () => { pretendSystemTheme(v); redraw(n => n + 1) })}</span>)}
       </div>
       <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 6, fontSize: 10, color: 'var(--text-muted)' }}>
         Compare {sel(0)} ↔ {sel(1)} {btn('Flip (F8)', false, () => { const s = useStore.getState(); s.setDevTheme(s.devTheme === pair[0] ? pair[1] : pair[0]) })}

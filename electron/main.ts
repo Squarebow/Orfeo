@@ -1,6 +1,6 @@
 import { freshLaunch, dataHome } from './freshLaunch'
 import { fitFactorFor as fitFactorForWindow, smallestWindow, MIN_WINDOW } from './windowFit'
-import { app, BrowserWindow, ipcMain, dialog, shell, screen, Menu, utilityProcess, MessageChannelMain, type UtilityProcess } from 'electron'
+import { app, BrowserWindow, ipcMain, dialog, shell, screen, Menu, nativeTheme, utilityProcess, MessageChannelMain, type UtilityProcess } from 'electron'
 import { autoUpdater } from 'electron-updater'
 import { join, basename, dirname, extname, resolve } from 'path'
 import { execFile, spawn } from 'child_process'
@@ -220,7 +220,7 @@ async function saveOutputPath(sourcePath: string, newVersion: boolean): Promise<
 // ── Main window ────────────────────────────────────────────────────────────
 function createWindow() {
   const saved = loadPrefs()
-  const startLook = resolveTheme(isThemeId(saved.appTheme) ? saved.appTheme : 'dark', readThemeEdits(saved.themeEdits))
+  const startLook = resolveTheme(saved.themeFollowsSystem === true ? (nativeTheme.shouldUseDarkColors ? 'dark' : 'light') : isThemeId(saved.appTheme) ? saved.appTheme : 'dark', readThemeEdits(saved.themeEdits))
   const startTheme = { bg: startLook.bg, bar: titleBarColours(startLook) }
   const smallest = smallestWindow(screen.getAllDisplays().map(d => d.workArea))
   const win = new BrowserWindow({

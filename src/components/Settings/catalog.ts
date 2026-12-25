@@ -27,7 +27,7 @@ export type SettingId =
   | 'showDemo' | 'chordTranscription' | 'openWith' | 'showLyrics' | 'tags' | 'practiceQueue'
   | 'noteEditor' | 'unsavedWarning' | 'saveTrackChanges' | 'tapTempo' | 'tempoWarnings' | 'countIn' | 'skipEmptyBars' | 'maxFingers' | 'loopRegion' | 'focusMode'
   | 'scoreWriting' | 'scoreChords' | 'scoreTriplets' | 'scoreSwing' | 'scoreVoices' | 'scorePedal'
-  | 'practiceMode' | 'practiceSummary' | 'tabletScreen' | 'practicePlaybar' | 'practiceFingering' | 'scoreFingering' | 'fingerHints' | 'handsApart' | 'octaveIn' | 'handSize' | 'toPlayShows' | 'stepThrough' | 'chordPrompter' | 'closePanels' | 'handTags' | 'trackVu'
+  | 'practiceMode' | 'practiceButton' | 'practiceSummary' | 'tabletScreen' | 'practicePlaybar' | 'practiceFingering' | 'scoreFingering' | 'fingerHints' | 'handsApart' | 'octaveIn' | 'handSize' | 'toPlayShows' | 'stepThrough' | 'chordPrompter' | 'closePanels' | 'handTags' | 'trackVu'
   | 'displaySystem' | 'accidentals' | 'chordTracking' | 'chordReading' | 'chordNaming'
   | 'keyRange' | 'portableKeyboards' | 'showOctaves' | 'showNoteNames' | 'reflectPianoRoll' | 'preciseScrubTime' | 'explorerPause' | 'mutedOnRoll' | 'tempoDisplay'
   | 'rollZoom' | 'barNumbers' | 'playbar' | 'visualEffects'
@@ -66,7 +66,7 @@ export const GROUPS: GroupInfo[] = [
     stack: [['countIn', 'skipEmptyBars', 'tempoDisplay', 'focusMode', 'mutedOnRoll', 'loopRegion', 'tapTempo', 'preciseScrubTime', 'explorerPause', 'tempoWarnings']] },
   { id: 'practice', name: t`Practice`, intro: t`Tools for practising`, manualUrl: 'https://orfeo.cc/docs/practicing-with-midi-files',
     tabs: [
-      { key: 'practice-mode', name: t`Practice mode`, ids: ['practiceMode', 'practiceSummary', 'practicePlaybar', 'toPlayShows', 'handsApart', 'octaveIn', 'tabletScreen'] },
+      { key: 'practice-mode', name: t`Practice mode`, ids: ['practiceMode', 'practiceButton', 'practiceSummary', 'practicePlaybar', 'toPlayShows', 'handsApart', 'octaveIn', 'tabletScreen'] },
       { key: 'tools', name: t`Practice tools`, ids: ['stepThrough', 'chordPrompter', 'closePanels', 'handTags', 'maxFingers', 'reflectPianoRoll', 'starmap'] },
       { key: 'score', name: t`Score`, ids: ['scoreSource', 'scoreWriting', 'scoreChords', 'scoreAccidentals', 'scoreSyncopation', 'scoreTriplets', 'scoreSwing', 'scoreVoices', 'scoreClefChanges', 'scoreBarNumbers', 'scorePedal'] },
       { key: 'fingering', name: t`Fingering`, ids: ['fingerHints', 'handSize', 'practiceFingering', 'scoreFingering'] },
@@ -161,6 +161,9 @@ export const SETTINGS: SettingInfo[] = [
     description: t`Turn on to practise the piano part of a song with your USB keyboard, on a screen with nothing else in the way. Open it from the practice icon in the Tracks panel.
 Speed up, in practice mode under Mode, makes the song faster each time you play it cleanly: nothing missed, at most one stray key, and the song kept waiting no more than a moment. Switched off, you're back at the speed you had.`,
     keywords: 'practice practise lesson learn keyboard piano wait play along performance spotlight speed up' },
+  { id: 'practiceButton', group: 'practice', name: t`Practice button`, summary: t`A Practice button beside the play controls.`,
+    description: t`Turn on to see a **Practice** button beside the play controls. It blinks gently when there's something to practise, and so does the piano icon beside the Tracks panel.\nTurn it off once you know your way around: the piano icon stays, without blinking.`,
+    keywords: 'practice button start enter piano icon blink blinking pulse play controls' },
   { id: 'practiceSummary', group: 'practice', name: t`Session overview`, summary: t`A few words on how it went, after playing in practice mode.`,
     description: t`Turn on to see how it went, and what to do next, each time you stop in practice mode. Your numbers are kept either way, for Review and Progress.`,
     keywords: 'practice summary how it went report feedback progress numbers csv' },
@@ -276,9 +279,9 @@ with octave buttons to move them. Notes beyond their edges show fainter on the k
   { id: 'showNoteNames', group: 'keyboard', name: t`Show note names`, summary: t`Note names on the keyboard keys.`,
     description: t`Display note names on the on-screen keyboard for easier identification.`,
     keywords: 'note names labels keys' },
-  { id: 'reflectPianoRoll', group: 'practice', name: t`Reflect on keyboard`, summary: t`Light the sounding notes while paused or scrubbing.`,
-    description: t`While paused or scrubbing, the keyboard keeps lighting whatever notes are sounding at the playhead.`,
-    keywords: 'scrub paused light keys' },
+  { id: 'reflectPianoRoll', group: 'practice', name: t`Reflect on keyboard`, summary: t`Keys stay lit while a song is paused.`,
+    description: t`Turn on to keep the keys lit while a song is paused, or while you drag through it: you see which notes sound at that moment.\nThis is for normal playback. In practice mode the keys always stay lit.`,
+    keywords: 'scrub paused pause light lit keys highlight practice' },
   { id: 'preciseScrubTime', group: 'playback-editing', name: t`Show precise scrub time`, summary: t`Show the position to the millisecond.`,
     description: t`Shows the position readout down to the millisecond, at all times — useful for matching an exact spot in the song.`,
     keywords: 'time position milliseconds scrub' },
@@ -302,12 +305,12 @@ with octave buttons to move them. Notes beyond their edges show fainter on the k
     description: t`When off, notes fall toward the keyboard's actual on-screen position instead of a fixed line. Small keyboards (25, 37 and 49 keys) float, so they always show it.`,
     keywords: 'playbar hit line' },
   { id: 'visualEffects', group: 'piano-roll', name: t`Visual Effects`, summary: t`Animated flourish when notes hit the playbar.`,
-    description: t`An animated flourish when notes hit the playbar during playback. Choose which tracks, the colour, the pattern and the glow.`,
-    keywords: 'effects bloom glow particles hit' },
+    description: t`An animated flourish when notes hit the playbar during playback. Choose which tracks, the colour, the pattern and the glow, and watch them in the preview.`,
+    keywords: 'effects bloom glow particles hit preview' },
   // ── Appearance
   { id: 'theme', group: 'appearance', name: t`Theme`, summary: t`How Orfeo looks. More themes and your own colours in Settings.`,
-    description: t`Choose how Orfeo looks, then change any of the theme's six colours to your taste. Orfeo makes every other shade from them.\nThe notes keep their colours, a little deeper or brighter where the background needs it.`,
-    keywords: 'theme dark light grey gray medium petrol plum colours colors custom own contrast bright note name colour blind blindness color' },
+    description: t`Choose how Orfeo looks, then change any of the theme's six colours to your taste. Orfeo makes every other shade from them. System is Dark or Light, whichever your computer is set to, and changes with it.\nThe notes keep their colours, a little deeper or brighter where the background needs it.`,
+    keywords: 'theme system automatic auto follow computer dark light grey gray medium petrol plum colours colors custom own contrast bright note name colour blind blindness color' },
   { id: 'handColors', group: 'appearance', name: t`Hand colours`, summary: t`Pick the colours for your left and right hand.`,
     description: t`The colours that show which hand plays each note, on the piano roll, the keyboard and the split preview.\nPick a ready-made pair or your own. Bright, Sky and Mint stay easy to tell apart with colour blindness.`,
     keywords: 'hand colours colors left right palette colour blind colorblind color blindness custom pink blue split' },

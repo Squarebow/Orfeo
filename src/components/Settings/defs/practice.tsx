@@ -387,6 +387,10 @@ export const PRACTICE_DEFS: SettingDef[] = [
   },
 
   {
+    id: 'practiceButton', icon: Piano, kind: 'switch',
+    Control: () => { const v = useStore(s => s.practiceButtonEnabled); return <Switch value={v} onChange={useStore.getState().setPracticeButtonEnabled} label={t`Practice button`} /> },
+  },
+  {
     id: 'practiceSummary', icon: MessageSquareText, kind: 'switch',
     Control: () => { const v = useStore(s => s.practiceSummaryEnabled); return <Switch value={v} onChange={useStore.getState().setPracticeSummaryEnabled} label={t`Session overview`} /> },
   },

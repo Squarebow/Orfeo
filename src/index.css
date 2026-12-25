@@ -714,6 +714,12 @@ textarea:focus-visible,
 ::-webkit-scrollbar-button { display: none; }
 .titlebar-button { background: transparent !important; }
 
+/* Practice mode's button and icon: a gentle blink while a song is ready (PracticeButton.tsx) */
+@keyframes orfeo-practice-blink { 0%, 100% { opacity: 1 } 50% { opacity: 0.45 } }
+.orfeo-practice-blink { animation: orfeo-practice-blink 2.6s ease-in-out infinite; }
+.orfeo-practice-blink:hover { animation: none; }
+@media (prefers-reduced-motion: reduce) { .orfeo-practice-blink { animation: none; } }
+
 /* Loop nudge blink — pulses via filter so inline color styles are unaffected */
 @keyframes orfeo-loop-blink {
   0%, 100% { filter: brightness(1); }

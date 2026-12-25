@@ -20,6 +20,7 @@ import { lockChord } from '../../utils/lockChord'
 import { t } from '../../utils/i18n'
 import { useKeyFingers } from '../../practice/keyFingers'
 import { useWaitPulse } from '../../practice/practiceLights'
+import { useWaiting } from '../../practice/listen'
 import { devClickKey } from '../../practice/devPlay'
 
 const GLISSANDO_COLOR = 'var(--roll-amber)'   // keys keep the bright amber in every theme
@@ -144,9 +145,14 @@ export default function Keyboard() {
   // the moment a file opens. Cached by a cheap signature (file + rounded
   // time + which tracks + transpose) so the actual note scan only reruns
   // when one of those genuinely changes. ─────────────────────────────────
+  const practicing = usePractice((s) => s.active)   // practice mode draws its own strip
+  // While the song waits for you, the keys it waits for pulse (WaitPulse) and go
+  // dark as you play them: only notes still sounding from before stay lit
+  const waitingAt = useWaiting((s) => (s.holding ? s.at : null))
   const reflectCacheRef = useRef<{ key: string; midi: unknown; result: SoundingNote[] } | null>(null)
   const reflectSounding = useStore((s) => {
-    if (!s.reflectPianoRollOnKeyboard || s.playbackState === 'playing' || !s.midi) return EMPTY_SOUNDING
+    // always in practice mode; in normal playback the setting decides
+    if (!(practicing || s.reflectPianoRollOnKeyboard) || s.playbackState === 'playing' || !s.midi) return EMPTY_SOUNDING
     // An Explorer on screen owns the keyboard: the song's notes at the
     // playhead would mix with its tiles' notes. They come back as it closes
     // or is minimised.
@@ -163,11 +169,11 @@ export default function Keyboard() {
     // call, 2026-10-30). ──────────────────────────────────────────────────
     const litIndices = new Set(s.tracks.filter((t, _i, all) => isShown(t, all.some(x => x.solo))).map(t => t.index))
     if (litIndices.size === 0) return EMPTY_SOUNDING
-    const key = `${s.midi.fileName}|${s.currentTime.toFixed(4)}|${[...litIndices].join(',')}|${s.detectedKey?.transpose ?? 0}`
+    const key = `${s.midi.fileName}|${s.currentTime.toFixed(4)}|${[...litIndices].join(',')}|${s.detectedKey?.transpose ?? 0}|${waitingAt ?? ''}`
     const cached = reflectCacheRef.current
     if (cached && cached.key === key && cached.midi === s.midi) return cached.result   // the song itself too: two versions can share a file name
     const litTracks = s.midi.tracks.filter(t => litIndices.has(t.index))
-    const result = notesSoundingAt(litTracks, s.currentTime, s.detectedKey?.transpose ?? 0)
+    const result = notesSoundingAt(litTracks, s.currentTime, s.detectedKey?.transpose ?? 0, waitingAt === null ? undefined : waitingAt - 1e-6)
     reflectCacheRef.current = { key, midi: s.midi, result }
     return result
   })
@@ -175,7 +181,6 @@ export default function Keyboard() {
   const noteEditorActiveForColours = useStore((s) => s.noteEditorActive)
   const showHandLetters = useStore((s) => s.showHandLetters)
   const presentationMode = useStore((s) => s.presentationMode)
-  const practicing = usePractice((s) => s.active)   // practice mode draws its own strip
   const playbarVisible = useStore(playbarOn)   // practice mode may decide it for itself
   const shiftHeldRef = useRef(false)
   // ── Tracks whether the primary mouse button is held, enabling glissando drag ──

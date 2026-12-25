@@ -1,6 +1,7 @@
 import type { CSSProperties } from 'react'
 import { ZoomIn, Grid3x3, Minus, Sparkles, ToggleLeft, ToggleRight, Undo2 } from 'lucide-react'
 import { useStore } from '../../../store'
+import { HitEffectPreview } from '../HitEffectPreview'
 import type { HitEffectPattern } from '../../../types'
 import Tooltip from '../../Tooltip'
 import { Switch, OptionBtn, RollZoomStepper, GlanceLine, SubLabel, HelpText, HitEffectColorSwatch, SettingsDropdown } from '../controls'
@@ -123,6 +124,7 @@ function VisualEffectsExtra() {
       </div>
       </div>
       <HelpText>{t`Lower values make more of the effect glow; higher values only bloom the brightest parts.`}</HelpText>
+      <HitEffectPreview label={t`Preview`} />
     </>
   )
 }

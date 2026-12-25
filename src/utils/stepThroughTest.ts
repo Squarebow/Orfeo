@@ -71,6 +71,11 @@ export function runStepLightsTest(): number {
   check(buildSteps(song(apart), shown).length === 2, '50 ms apart is two steps')
   check(lit(apart, 1).length === 1, '50 ms apart lights only the first')
 
+  // while practice mode waits at 1 s: a held note from before stays lit, the notes waited for don't
+  const held = [note(48, 0, 2), note(60, 1), note(64, 1.02)]
+  check(notesSoundingAt(song(held).tracks as any, 1.01, 0, 1 - 1e-6).map(n => n.midi).join() === '48', 'waiting: only the held note stays lit')
+  check(lit(held, 1.01).length === 3, 'paused: all three light')
+
   // very short notes still light on their own step
   check(lit([note(60, 1, 0.01), note(64, 1.02, 0.01)], 1).length === 2, 'short notes light on their step')
 

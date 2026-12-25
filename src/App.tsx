@@ -80,6 +80,7 @@ import { isExporting } from './audio/exportAudio'
 import { SupportNote } from './components/SupportNote'
 import { KeyboardRangePrompt } from './components/KeyboardRangePrompt'
 import './hooks/keyLightsOutput'  // the song's notes on lighted keyboards
+import { onSystemTheme, systemTheme } from './theme/systemTheme'
 import { isTextEntry } from './utils/keyTarget'
 import { t } from './utils/i18n'
 import { confirmSongAway, willWarnAboutChanges } from './utils/unsavedPrompt'
@@ -100,7 +101,10 @@ export default function App() {
   // The theme on the whole app: Dev Tools' unsaved preview first, else the saved one
   const themeEdits = useStore((s) => s.themeEdits)
   useEffect(() => { applyTheme(devTheme ?? resolveTheme(appTheme, themeEdits)) }, [appTheme, themeEdits, devTheme])
-  useEffect(() => { rememberTheme(appTheme, themeEdits) }, [appTheme, themeEdits])
+  const followsSystem = useStore((s) => s.themeFollowsSystem)
+  useEffect(() => { rememberTheme(appTheme, themeEdits, followsSystem) }, [appTheme, themeEdits, followsSystem])
+  // Theme › System: the computer going dark or light takes Orfeo with it
+  useEffect(() => (followsSystem ? onSystemTheme(() => useStore.getState().setAppTheme(systemTheme())) : undefined), [followsSystem])
   const colourSight = useStore((s) => s.colourSight)
   useEffect(() => { applyColourSight(colourSight) }, [colourSight])
   const presentationMode = useStore((s) => s.presentationMode)

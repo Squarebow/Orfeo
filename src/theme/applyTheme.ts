@@ -3,6 +3,7 @@
 // the 2.0 look, 'today'), tells the window its title-bar colours, and lets the
 // canvases that copy colours once (piano roll, loop strip) read them again.
 import { THEME_BASES, themeTokens, titleBarColours, rollColours, isThemeId, readThemeEdits, resolveTheme, type ThemeBase, type ThemeEdits, type ThemeId, type ThemeKey } from './themes'
+import { systemTheme } from './systemTheme'
 import { setNoteGround, paintNoteShades } from './noteShades'
 import { paintHandColors } from '../utils/handPalette'
 
@@ -13,7 +14,7 @@ let _current = ''
 /** Goes up on every theme change: canvases compare it to drop their copied colours */
 export function themeVersion(): number { return _version }
 
-const STORAGE_KEY = 'orfeo-theme', EDITS_KEY = 'orfeo-theme-edits'
+const STORAGE_KEY = 'orfeo-theme', EDITS_KEY = 'orfeo-theme-edits', FOLLOW_KEY = 'orfeo-theme-system'
 
 export function applyTheme(key: ThemeKey | ThemeBase): void {
   const id = typeof key === 'string' ? key : JSON.stringify(key)
@@ -36,15 +37,21 @@ export function applyTheme(key: ThemeKey | ThemeBase): void {
 }
 
 /** The saved theme, kept here too so the very first paint already has it (prefs arrive later) */
-export function rememberTheme(id: ThemeId, edits: ThemeEdits): void {
-  try { localStorage.setItem(STORAGE_KEY, id); localStorage.setItem(EDITS_KEY, JSON.stringify(edits)) } catch { /* private mode etc.: prefs still have it */ }
+export function rememberTheme(id: ThemeId, edits: ThemeEdits, follows: boolean): void {
+  try { localStorage.setItem(FOLLOW_KEY, follows ? '1' : ''); localStorage.setItem(STORAGE_KEY, id); localStorage.setItem(EDITS_KEY, JSON.stringify(edits)) } catch { /* private mode etc.: prefs still have it */ }
 }
 
 /** The theme saved last time, readable before prefs arrive (the store starts with it too) */
 export function rememberedTheme(): ThemeId {
+  if (rememberedFollows()) return systemTheme()
   let saved: string | null = null
   try { saved = typeof localStorage === 'undefined' ? null : localStorage.getItem(STORAGE_KEY) } catch { /* nothing remembered */ }
   return isThemeId(saved) ? saved : 'dark'
+}
+
+/** Theme › System chosen last time */
+export function rememberedFollows(): boolean {
+  try { return typeof localStorage !== 'undefined' && localStorage.getItem(FOLLOW_KEY) === '1' } catch { return false }
 }
 
 /** The user's own colours, remembered the same way */

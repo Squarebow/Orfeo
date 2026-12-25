@@ -15,6 +15,7 @@ import MidiIcon from '../MidiIcon'
 import VolumeKnob from '../VolumeKnob'
 import LoopRegionStrip from '../LoopRegionStrip'
 import Tooltip from '../Tooltip'
+import { PracticeBarButton } from '../Practice/PracticeButton'
 import { writeClipboard } from '../../utils/clipboard'
 import { TapTempoPad } from './TapTempoPad'
 import { LanguageSwitcher } from './LanguageSwitcher'
@@ -139,6 +140,7 @@ export default function TopBar() {
   // BPM, or speed in percent of the song's own tempo (Settings › Playback › Tempo display)
   const asPercent = useStore((s) => s.tempoDisplay === 'percent')
   const loopRegionEnabled  = useStore((s) => s.loopRegionEnabled)
+  const practiceButton = useStore((s) => s.practiceButtonEnabled && s.practiceModeEnabled)
   const loopRegionActive   = useStore((s) => s.loopRegionActive)
   const loopStart          = useStore((s) => s.loopStart)
   const loopEnd            = useStore((s) => s.loopEnd)
@@ -523,7 +525,7 @@ by a semitone (max −12).`}><ChevronDown size={10} /></ArrowBtn>
           </span>
         )}
         {/* Transport */}
-        <div data-tour="transport" style={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+        <div data-tour="transport" style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 2 }}>
           <TBtn onClick={stop} disabled={!midi} title={t`Go to start`} oneLine><SkipBack size={16} strokeWidth={1.5} /></TBtn>
           <TBtn onClick={() => handleSkip(-1)} disabled={!midi} title={t`Rewind ${SKIP_SECS}s`} oneLine><Rewind size={15} strokeWidth={1.5} /></TBtn>
           <TBtn onClick={handlePlayPause} disabled={!midi || (chordExplorerOpen && explorerPausesPlayback)} accent title={t`Play / Pause (Space)`} large oneLine>
@@ -533,7 +535,10 @@ by a semitone (max −12).`}><ChevronDown size={10} /></ArrowBtn>
           </TBtn>
           <TBtn onClick={() => handleSkip(1)} disabled={!midi} title={t`Forward ${SKIP_SECS}s`} oneLine><FastForward size={15} strokeWidth={1.5} /></TBtn>
           <TBtn onClick={() => midi && seek(midi.duration)} disabled={!midi} title={t`Go to end`} oneLine><SkipForward size={16} strokeWidth={1.5} /></TBtn>
-          <LoopButton />
+          <LoopButton hintBelow={practiceButton} />
+          {practiceButton && (
+            <div className="app-no-drag" style={{ position: 'absolute', left: 'calc(100% + 10px)', top: '50%', transform: 'translateY(-50%)' }}><PracticeBarButton /></div>
+          )}
         </div>
         {/* Scrub + loop strip — shared column; width: min(100%, 400px) centers both at
             the same visual width as the old scrub content (34+6+320+6+34 = 400px).
