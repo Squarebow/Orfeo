@@ -12,6 +12,7 @@ import { createReadStream, existsSync, statSync } from 'node:fs'
 import { join, normalize, extname, sep } from 'node:path'
 import { gzipSync } from 'node:zlib'
 import { cleanPin } from '../src/remote/pin'
+import { cleanName, deviceLabel } from '../src/remote/deviceName'
 
 export interface RemoteDevice { id: string; label: string; since: number }
 
@@ -41,14 +42,6 @@ const TYPES: Record<string, string> = {
 }
 const MAX_BODY = 64 * 1024
 
-export function deviceLabel(ua: string): string {
-  const device = /iPad/.test(ua) ? 'iPad' : /iPhone/.test(ua) ? 'iPhone' : /Android/.test(ua) ? 'Android'
-    : /Macintosh/.test(ua) ? 'Mac' : /Windows/.test(ua) ? 'Windows' : /Linux/.test(ua) ? 'Linux' : 'Browser'
-  const browser = /CriOS|Chrome\//.test(ua) && !/Edg/.test(ua) ? 'Chrome' : /FxiOS|Firefox\//.test(ua) ? 'Firefox'
-    : /Edg/.test(ua) ? 'Edge' : /Safari\//.test(ua) ? 'Safari' : ''
-  return browser ? `${device} · ${browser}` : device
-}
-
 export function createRemoteServer(opts: RemoteServerOptions) {
   let key = opts.key
   let pin = opts.pin
@@ -57,13 +50,15 @@ export function createRemoteServer(opts: RemoteServerOptions) {
   let pairLockedUntil = 0
   let song = 'null'
   let songGz: Buffer | null = null
-  const clients = new Map<string, { res: http.ServerResponse; device: RemoteDevice }>()
+  const clients = new Map<string, { res: http.ServerResponse; device: RemoteDevice; known: string }>()   // known: its name from the browser
   let server: http.Server | null = null
   let ping: ReturnType<typeof setInterval> | null = null
   /** every open connection, so stopping never waits on one left open (a live-reload socket, a sleeping tablet) */
   const sockets = new Set<net.Socket>()
 
   const listDevices = () => [...clients.values()].map((c) => c.device)
+  /** a device shows its own name too */
+  const tellName = (id: string) => { const c = clients.get(id); c?.res.write(`data: ${JSON.stringify({ t: 'you', name: c.device.label })}\n\n`) }
   const keyOk = (url: URL) => url.searchParams.get('k') === key
 
   /** a file, whole or the piece asked for (an iPad plays a video only when it gets pieces) */
@@ -132,8 +127,10 @@ export function createRemoteServer(opts: RemoteServerOptions) {
       clients.get(id)?.res.end()
       res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-cache', connection: 'keep-alive', 'x-accel-buffering': 'no' })
       res.write(': hello\n\n')
-      const device = { id, label: deviceLabel(String(req.headers['user-agent'] ?? '')), since: Date.now() }
-      clients.set(id, { res, device })
+      const known = deviceLabel(String(req.headers['user-agent'] ?? ''), url.searchParams.get('touch') === '1')
+      const device = { id, label: cleanName(url.searchParams.get('name') ?? '') || known, since: Date.now() }
+      clients.set(id, { res, device, known })
+      tellName(id)
       req.on('close', () => {
         if (clients.get(id)?.res === res) { clients.delete(id); opts.onDevices(listDevices()) }
       })
@@ -154,6 +151,18 @@ export function createRemoteServer(opts: RemoteServerOptions) {
       }
       if (++wrongTries >= 5) { wrongTries = 0; pairLockedUntil = now + (opts.pairLockMs ?? 60_000) }
       return deny()
+    }
+
+    // renamed on the device; an empty name goes back to what the browser says
+    if (path === '/name' && req.method === 'POST') {
+      req.resume()
+      if (!keyOk(url)) return deny()
+      const id = url.searchParams.get('id') ?? '', c = clients.get(id)
+      if (!c) { res.writeHead(404); return res.end() }
+      c.device = { ...c.device, label: cleanName(url.searchParams.get('name') ?? '') || c.known }
+      tellName(id)
+      opts.onDevices(listDevices())
+      res.writeHead(204); return res.end()
     }
 
     if (path === '/time') {

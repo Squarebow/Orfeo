@@ -3,7 +3,7 @@ import net from 'node:net'
 import { mkdtempSync, writeFileSync, mkdirSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { createRemoteServer, deviceLabel } from './remoteServer'
+import { createRemoteServer } from './remoteServer'
 import { pickAddresses } from './remoteAddress'
 
 function get(port: number, path: string): Promise<{ status: number; body: string; type: string }> {
@@ -77,10 +77,6 @@ export async function runRemoteServerTest(): Promise<number> {
   check(!picked.some((a) => a.address === '127.0.0.1' || a.address === '85.10.1.1' || a.address.includes(':')), 'no loopback, public or IPv6')
   check(picked[picked.length - 1].address === '172.28.16.1', 'virtual adapters last')
 
-  check(deviceLabel('Mozilla/5.0 (iPad; CPU OS 17_0 like Mac OS X) AppleWebKit Version/17 Safari/605.1') === 'iPad · Safari', 'iPad label')
-  check(deviceLabel('Mozilla/5.0 (Linux; Android 14; SM-X710) Chrome/120 Safari/537') === 'Android · Chrome', 'Android label')
-  check(deviceLabel('Mozilla/5.0 (iPhone; CPU iPhone OS 17_0) CriOS/120 Mobile Safari') === 'iPhone · Chrome', 'iPhone Chrome label')
-
   // ── the server ────────────────────────────────────────────────────────────
   const root = mkdtempSync(join(tmpdir(), 'orfeo-remote-'))
   writeFileSync(join(root, 'remote.html'), '<!doctype html><p>tablet</p>')
@@ -140,14 +136,26 @@ export async function runRemoteServerTest(): Promise<number> {
     check(t.status === 200 && typeof JSON.parse(t.body).at === 'number', 'clock answer')
 
     // live stream: messages arrive; the device shows up; a newcomer asks for everything
-    const s = stream(port, '/events?k=k123&id=dev1', 2)
+    const s = stream(port, '/events?k=k123&id=dev1', 4)
     await wait(80)
     check(counts[counts.length - 1] === 1 && joined === 1, 'device listed, computer asked for a full picture')
     check(srv.devices()[0]?.label === 'iPad · Safari', 'device label from the browser')
+    // renamed on the device: it hears its name back, and so does Orfeo
+    check((await post(port, '/name?k=nope&id=dev1&name=X', '')) === 403 && srv.devices()[0]?.label === 'iPad · Safari', 'rename with an old key → refused')
+    check((await post(port, '/name?k=k123&id=nobody&name=X', '')) === 404, 'rename of a device that is not here → 404')
+    check((await post(port, `/name?k=k123&id=dev1&name=${encodeURIComponent('Aleš’s tablet')}`, '')) === 204 && srv.devices()[0]?.label === 'Aleš’s tablet', 'renamed')
     srv.broadcast('{"t":"clock"}')
     srv.broadcast('{"t":"hit"}')
     const { msgs, close } = await s
-    check(msgs[0] === '{"t":"clock"}' && msgs[1] === '{"t":"hit"}', `messages in order, got ${msgs}`)
+    check(msgs[0] === '{"t":"you","name":"iPad · Safari"}' && msgs[1] === '{"t":"you","name":"Aleš’s tablet"}' && msgs[2] === '{"t":"clock"}' && msgs[3] === '{"t":"hit"}', `messages in order, got ${msgs}`)
+
+    // the name kept on the device comes along when it connects; emptied, it's the browser's again
+    const again = await stream(port, '/events?k=k123&id=dev3&name=Phone', 1)
+    check(srv.devices().find((d) => d.id === 'dev3')?.label === 'Phone', 'connects with its own name')
+    await post(port, '/name?k=k123&id=dev3&name=', '')
+    check(srv.devices().find((d) => d.id === 'dev3')?.label === 'iPad · Safari', 'name emptied → what the browser says')
+    again.close()
+    await wait(50)
 
     srv.setSong('{"notes":[1,2,3]}')
     const song = await get(port, '/song?k=k123')

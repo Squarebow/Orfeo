@@ -11,16 +11,18 @@ import { decode } from '../mirror'
 import { clockOffset, songTimeAt, retarget, nextCorrection, type ClockMsg, type ClockSample } from '../clock'
 import { MIRRORED } from '../stores'
 import { lockMirrored, applyMirrored, SongVersions } from './viewerStores'
+import { cleanName } from '../deviceName'
 import type { ToTablet, RemoteAction } from '../protocol'
 
 export type LinkPhase = 'connecting' | 'live' | 'reconnecting' | 'badKey'
 
-export const useTabletLink = create<{ phase: LinkPhase; offsetMs: number; songVersion: number; lastMsgAt: number }>(() => ({
-  phase: 'connecting', offsetMs: 0, songVersion: 0, lastMsgAt: 0,
+export const useTabletLink = create<{ phase: LinkPhase; offsetMs: number; songVersion: number; lastMsgAt: number; name: string }>(() => ({
+  phase: 'connecting', offsetMs: 0, songVersion: 0, lastMsgAt: 0, name: '',
 }))
 
 const KEY_STORE = 'orfeo-remote-key'
 const ID_STORE = 'orfeo-remote-id'
+const NAME_STORE = 'orfeo-remote-name'
 
 /** The key from the code (kept, so the home-screen icon still works without it in the address). */
 export function remoteKey(): string {
@@ -36,6 +38,19 @@ function deviceId(): string {
     if (!id) { id = Math.random().toString(36).slice(2, 10); sessionStorage.setItem(ID_STORE, id) }
     return id
   } catch { return Math.random().toString(36).slice(2, 10) }
+}
+
+const pageId = deviceId()
+
+/** The name typed on this device, kept for next time. */
+function typedName(): string { try { return cleanName(localStorage.getItem(NAME_STORE) ?? '') } catch { return '' } }
+export async function nameDevice(typed: string): Promise<void> {
+  const name = cleanName(typed)
+  if (name === useTabletLink.getState().name) return
+  try { if (name) localStorage.setItem(NAME_STORE, name); else localStorage.removeItem(NAME_STORE) } catch {}
+  if (name) useTabletLink.setState({ name })
+  // Orfeo out of reach: it hears the new name when this page connects again
+  try { await fetchWithin(q(`/name?id=${pageId}&name=${encodeURIComponent(name)}`), 5000, { method: 'POST' }) } catch {}
 }
 
 const key = remoteKey()
@@ -153,6 +168,7 @@ function onMessage(raw: string): void {
       return
     }
     case 'clock': onClock(msg.clock); return
+    case 'you': useTabletLink.setState({ name: msg.name }); return
     case 'hit': pushRemoteHit({ midi: msg.midi, color: msg.color }); return
   }
 }
@@ -173,7 +189,7 @@ async function connect(): Promise<void> {
   es = null
   try { await measureOffset() } finally { connecting = false }
   if (useTabletLink.getState().phase === 'badKey') return
-  const src = new EventSource(q(`/events?id=${deviceId()}`))
+  const src = new EventSource(q(`/events?id=${pageId}&name=${encodeURIComponent(typedName())}&touch=${navigator.maxTouchPoints > 1 ? 1 : 0}`))
   es = src
   src.onopen = () => useTabletLink.setState({ phase: 'live', lastMsgAt: Date.now() })
   src.onmessage = (e) => onMessage(e.data)

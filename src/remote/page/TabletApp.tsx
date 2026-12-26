@@ -15,6 +15,8 @@ import { keepAwake, useAwake } from './keepAwake'
 import { isAppleTouch } from './awakeRules'
 import TabletScreen from './TabletScreen'
 import PhoneRemote from './PhoneRemote'
+import DeviceName from './DeviceName'
+import OrfeoMark from '../../components/OrfeoMark'
 
 type Look = 'full' | 'remote'
 const LOOK_STORE = 'orfeo-remote-look'
@@ -51,8 +53,9 @@ function PinForm() {
   )
 }
 
+// Everything before practice mode: Orfeo's logo, then the words (scrolls on a phone held sideways)
 function Center({ children }: { children: ReactNode }) {
-  return <div style={{ height: '100%', display: 'grid', placeItems: 'center', textAlign: 'center', padding: 24, boxSizing: 'border-box' }}><div style={{ display: 'grid', gap: 12, maxWidth: 420 }}>{children}</div></div>
+  return <div style={{ height: '100%', overflow: 'auto', display: 'grid', placeItems: 'safe center', textAlign: 'center', padding: 24, boxSizing: 'border-box' }}><div style={{ display: 'grid', gap: 12, maxWidth: 420 }}><OrfeoMark height={88} style={{ justifySelf: 'center', marginBottom: 12 }} />{children}</div></div>
 }
 
 export default function TabletApp() {
@@ -93,12 +96,13 @@ export default function TabletApp() {
   else if (!started) body = (
     <Center>
       <div style={{ fontSize: 20, fontWeight: 600 }}>{t`Connected to Orfeo`}</div>
+      <DeviceName />
       <button onClick={start} style={{ fontSize: 18, padding: '16px 28px', borderRadius: 14, border: 'none', background: 'var(--accent-amber-tint-bg)', color: 'var(--text-amber)', fontWeight: 600 }}>{t`Tap to start`}</button>
       <div style={{ color: 'var(--text-secondary)', fontSize: 14 }}>{t`The screen stays on while you practise.`}</div>
       {APPLE && <div style={{ color: 'var(--text-secondary)', fontSize: 13 }}>{t`On iPhone and iPad, Low Power Mode can still turn the screen off.`}</div>}
     </Center>
   )
-  else if (!practising) body = <Center><div style={{ fontSize: 18 }}>{t`Open practice mode on Orfeo`}</div>{midi && <div style={{ color: 'var(--text-secondary)' }}>{songTitle(midi.fileName)}</div>}</Center>
+  else if (!practising) body = <Center><div style={{ fontSize: 18 }}>{t`Open practice mode on Orfeo`}</div>{midi && <div style={{ color: 'var(--text-secondary)' }}>{songTitle(midi.fileName)}</div>}<DeviceName /></Center>
   else body = look === 'remote' ? <PhoneRemote /> : <TabletScreen />
 
   const showSwitch = started && practising && phase !== 'badKey'
