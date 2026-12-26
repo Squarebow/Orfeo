@@ -14,6 +14,7 @@ import {
   type ToneNote,
 } from '../../utils/noteEditorCommands'
 import NoteLengthLabel from '../NoteEditor/NoteLengthLabel'
+import { gridStep, snapStart, snapLength, snapStartBefore } from '../../utils/snapGrid'
 import { borderPieces, markPulse } from '../../utils/editMarks'
 import { cmdJoinNotes } from '../../utils/joinNotes'
 import { noteLabelText, resolveSa } from '../../utils/noteNames'
@@ -172,10 +173,7 @@ interface EditDragState {
   axis:              'time' | 'pitch' | null
   selectionSnapshot?: Array<{ note: ToneNote; origTime: number; origTicks: number; origMidi: number }>
   // Set true only once real drag distance is exceeded (see the jitter gate
-  // in onEditMove). A note whose raw tick isn't already grid-aligned (any
-  // realistic, humanized performance) would otherwise get silently
-  // re-snapped by onEditUp's snapTick(note.time) even on an untouched
-  // click — snapping is only meaningful once something was actually dragged.
+  // in onEditMove): a plain click changes nothing.
   moved?:            boolean
   downAt:            number   // Date.now() at the press — see held in drawEditOverlay
 }
@@ -684,11 +682,12 @@ export default function PianoRoll() {
       let velDragGroup: Map<ToneNote, number> | null = null
 
       // ── snapTick — quantize a tick value to the grid ──────────────────────
+      // (a new note; a dragged one goes through utils/snapGrid.ts). null = Snap off.
+      const gridNow = (): number | null => NES.snapRef.current
+        ? gridStep((NES.editMidi as any)?.header?.ppq ?? 480, NES.quantizeDivisorRef.current ?? 8) : null
       const snapTick = (tick: number): number => {
-        if (!NES.snapRef.current) return Math.max(0, tick)
-        const ppq  = (NES.editMidi as any)?.header?.ppq ?? 480
-        const unit = ppq / (NES.quantizeDivisorRef.current ?? 8)
-        return Math.max(0, Math.round(tick / unit) * unit)
+        const step = gridNow()
+        return Math.max(0, step ? Math.round(tick / step) * step : tick)
       }
 
       // ── syncNoteTimes — update note.time and note.duration from ticks ─────
@@ -1703,23 +1702,26 @@ export default function PianoRoll() {
         // ── In PianoRoll, Y increases downward; moving a note DOWN = earlier (smaller time) ──
         const dy = e.clientY - editDrag.startClientY
         const dx = e.clientX - editDrag.startClientX
+        // Notes step along the grid while you drag, so what you see is what you get
+        const step = gridNow()
 
         if (editDrag.mode === 'note-resize-end') {
           // Top edge of note = note END time. Moving up (dy<0) = later end = longer duration.
           const newDuration = Math.max(0.02, editDrag.origDuration + (-dy / pps))
           editDrag.note.duration = newDuration   // sets durationTicks too, at the song's own tempo
-          showLength(e, snapTick(editDrag.note.durationTicks) || editDrag.note.durationTicks)
+          if (step) editDrag.note.durationTicks = snapLength(editDrag.note.durationTicks, editDrag.origDurationTicks, step)
+          showLength(e, editDrag.note.durationTicks)
           return
         }
 
         if (editDrag.mode === 'note-resize-start') {
           // Bottom edge of note = note START time. Moving down (dy>0) = earlier start.
-          const origEnd     = editDrag.origTime + editDrag.origDuration
-          const newTime     = Math.max(0, editDrag.origTime + (-dy / pps))
-          const newDuration = Math.max(0.02, origEnd - newTime)
-          editDrag.note.time     = newTime
-          editDrag.note.duration = newDuration
-          showLength(e, Math.max(1, editDrag.origTicks + editDrag.origDurationTicks - snapTick(editDrag.note.ticks)))
+          const end = editDrag.origTicks + editDrag.origDurationTicks
+          editDrag.note.time = Math.max(0, editDrag.origTime + (-dy / pps))
+          const raw = editDrag.note.ticks
+          editDrag.note.ticks = step ? snapStartBefore(raw, editDrag.origTicks, end, step) : Math.min(raw, end - 1)
+          editDrag.note.durationTicks = end - editDrag.note.ticks
+          showLength(e, editDrag.note.durationTicks)
           return
         }
 
@@ -1727,6 +1729,7 @@ export default function PianoRoll() {
           // Update both pitch and time simultaneously — no axis lock
           const { midiMin, midiMax, transpose } = getViewParams()
           editDrag.note.time = Math.max(0, editDrag.origTime + (-dy / pps))
+          if (step) editDrag.note.ticks = snapStart(editDrag.note.ticks, editDrag.origTicks, step)
           const newMidi = Math.max(midiMin, Math.min(midiMax,
             xToMidi(editDrag.origNoteX + dx, keyLayoutRef.current, midiMin, midiMax))) - transpose   // the roll shows transposed keys
           if (newMidi !== lastGlissandoMidi) {
@@ -1738,9 +1741,13 @@ export default function PianoRoll() {
 
         if (editDrag.mode === 'selection-move') {
           const { midiMin, midiMax, transpose } = getViewParams()
-          for (const snap of editDrag.selectionSnapshot!) {
-            snap.note.time = Math.max(0, snap.origTime + (-dy / pps))
-          }
+          // the note you hold steps along the grid and the others keep their distance to it,
+          // so the group keeps its rhythm
+          const { note, origTicks, origTime } = editDrag
+          note.time = Math.max(0, origTime + (-dy / pps))
+          const to = step ? snapStart(note.ticks, origTicks, step) : note.ticks
+          const shift = Math.max(to - origTicks, -Math.min(...editDrag.selectionSnapshot!.map(x => x.origTicks)))
+          for (const snap of editDrag.selectionSnapshot!) snap.note.ticks = snap.origTicks + shift
           const newPrimaryMidi = Math.max(midiMin, Math.min(midiMax,
             xToMidi(editDrag.origNoteX + dx, keyLayoutRef.current, midiMin, midiMax))) - transpose   // the roll shows transposed keys
           // the whole group stops at the first note to reach the end, so it keeps its shape
@@ -1779,34 +1786,16 @@ export default function PianoRoll() {
 
         if (!editDrag) return
         const { note, track } = editDrag
-        // Use NES.editMidi.header — ParsedMidi has no header property
-        const header = (NES.editMidi as any)?.header
-
-        // ── Convert live note.time back to snapped ticks ───────────────────
-        const timeToSnappedTick = (t: number) => {
-          if (!header) return snapTick(Math.round(t * 480))
-          return snapTick(Math.round(header.secondsToTicks(Math.max(0, t))))
-        }
-        const durToTicks = (dur: number, startTick: number) => {
-          if (!header) return Math.max(1, Math.round(dur * 480))
-          return Math.max(1, Math.round(header.secondsToTicks(note.time + dur) - startTick))
-        }
-
         // ── A plain click creates a 'note-move' editDrag same as a real
         // drag would, but onEditMove's jitter gate never touched any note
-        // field for it — `editDrag.moved` stays false. Skip the whole
-        // snap-and-compare dance below entirely for that case: snapTick()
-        // rounds to the nearest grid line unconditionally, so even calling
-        // it against an untouched, off-grid (humanized/unquantized) note's
-        // original time would read as "moved" purely from the rounding,
-        // not from anything the click actually did. ──────────────────────
+        // field for it — `editDrag.moved` stays false: nothing to record then.
+        // After a drag the notes are already where they belong. ──────────────
         if (editDrag.moved) {
         if (editDrag.mode === 'note-resize-end') {
           const fDur   = note.durationTicks
           const oDur   = editDrag.origDurationTicks
           if (fDur !== oDur) {
-            note.durationTicks = Math.max(1, snapTick(fDur) || fDur)
-            const fSnapped = note.durationTicks
+            const fSnapped = fDur
             history_push({ note, track,
               apply()  { note.durationTicks = fSnapped; syncNoteTimes(note) },
               revert() { note.durationTicks = oDur;     syncNoteTimes(note) },
@@ -1820,7 +1809,7 @@ export default function PianoRoll() {
 
         else if (editDrag.mode === 'note-resize-start') {
           const origEnd    = editDrag.origTicks + editDrag.origDurationTicks
-          const newTick    = timeToSnappedTick(note.time)
+          const newTick    = note.ticks
           const newDurTick = Math.max(1, origEnd - newTick)
           const oTicks     = editDrag.origTicks
           const oDur       = editDrag.origDurationTicks
@@ -1838,7 +1827,7 @@ export default function PianoRoll() {
         }
 
         else if (editDrag.mode === 'note-move') {
-          const newTick      = timeToSnappedTick(note.time)
+          const newTick      = note.ticks
           const origTick     = editDrag.origTicks
           const origMidi     = editDrag.origMidi
           const newMidi      = note.midi
@@ -1872,7 +1861,7 @@ export default function PianoRoll() {
 
         else if (editDrag.mode === 'selection-move') {
           const snapshot    = editDrag.selectionSnapshot!
-          const finalTicks  = snapshot.map(s => timeToSnappedTick(s.note.time))
+          const finalTicks  = snapshot.map(s => s.note.ticks)
           const finalMidis  = snapshot.map(s => s.note.midi)
           const anyTimeMoved  = finalTicks.some((t, i) => t !== snapshot[i].origTicks)
           const anyPitchMoved = finalMidis.some((m, i) => m !== snapshot[i].origMidi)
@@ -1894,7 +1883,7 @@ export default function PianoRoll() {
               description: `Move ${snapshot.length} notes`,
             })
           } else {
-            snapshot.forEach(s => { s.note.time = s.origTime; s.note.midi = s.origMidi })
+            snapshot.forEach(s => { s.note.ticks = s.origTicks; s.note.midi = s.origMidi })
           }
         }
         } // if (editDrag.moved)
