@@ -1350,44 +1350,32 @@ export default function PianoRoll() {
       }
 
       // ── updateHoverState — cursor + hint text, tool-isolated ──────────────
-      // Each tool owns exactly one cursor/behavior story: 'select' resizes/
-      // moves notes and grabs+pans empty space; 'pen' only adds/marks notes
-      // for delete; 'marquee'/'lasso' only select. No tool reads another
-      // tool's affordance (e.g. Pen no longer drag-selects).
+      // On a note every tool moves and resizes; on empty space each does its
+      // own thing: 'select' pans, 'pen' adds, 'marquee'/'lasso' select.
       const updateHoverState = (cx: number, cy: number, ef: EditFlatNote | null, clientX?: number, clientY?: number) => {
         if (!storeRef.current.noteEditorActive) { app.canvas.style.cursor = 'default'; setEditTooltip(null); return }
         const tool = NES.activeTool
         let hint: string
 
         if (ef) {
-          if (tool === 'select') {
-            const canResize = ef.noteH >= RESIZE_ZONE_PX * 2
-            const atEnd   = canResize && cy <= ef.topY + RESIZE_ZONE_PX
-            const atStart = canResize && cy >= ef.topY + ef.noteH - RESIZE_ZONE_PX
-            if (atEnd || atStart) {
-              app.canvas.style.cursor = 'ns-resize'
-              hint = t`Drag to resize`
-              setEditTooltip(null)
-            } else {
-              app.canvas.style.cursor = 'move'
-              hint = t`Drag to move · Shift+click to add to selection`
-              if (NES.showNoteNamesRef.current && ef.noteH < 14 && clientX !== undefined && clientY !== undefined) {
-                const { noteNaming, accidentals, sargam, detectedKey } = storeRef.current
-                const naming = noteNaming === 'hidden' ? 'english' : noteNaming
-                const label  = noteLabelText(ef.note.midi, naming, accidentals, { sa: resolveSa(sargam.sa, detectedKey), script: sargam.script })
-                setEditTooltip({ x: clientX, y: clientY, label })
-              } else {
-                setEditTooltip(null)
-              }
-            }
-          } else if (tool === 'pen') {
-            app.canvas.style.cursor = PENCIL_CURSOR
-            hint = t`Click to mark for delete · Right-click for options`
+          const canResize = ef.noteH >= RESIZE_ZONE_PX * 2
+          const atEnd   = canResize && cy <= ef.topY + RESIZE_ZONE_PX
+          const atStart = canResize && cy >= ef.topY + ef.noteH - RESIZE_ZONE_PX
+          if (atEnd || atStart) {
+            app.canvas.style.cursor = 'ns-resize'
+            hint = t`Drag to resize`
             setEditTooltip(null)
           } else {
-            app.canvas.style.cursor = 'crosshair'
-            hint = t`Click to select · Right-click for options`
-            setEditTooltip(null)
+            app.canvas.style.cursor = 'move'
+            hint = tool === 'pen' ? t`Drag to move · Click to mark for delete` : t`Drag to move · Shift+click to add to selection`
+            if (NES.showNoteNamesRef.current && ef.noteH < 14 && clientX !== undefined && clientY !== undefined) {
+              const { noteNaming, accidentals, sargam, detectedKey } = storeRef.current
+              const naming = noteNaming === 'hidden' ? 'english' : noteNaming
+              const label  = noteLabelText(ef.note.midi, naming, accidentals, { sa: resolveSa(sargam.sa, detectedKey), script: sargam.script })
+              setEditTooltip({ x: clientX, y: clientY, label })
+            } else {
+              setEditTooltip(null)
+            }
           }
         } else {
           if (tool === 'select') {
@@ -1523,7 +1511,7 @@ export default function PianoRoll() {
         setEditTooltip(null)
         setContextMenu(null)
         const { cx, cy } = toCanvas(e.clientX, e.clientY)
-        const { py, pps, midiMin, midiMax, currentTime } = getViewParams()
+        const { py, pps, midiMin, midiMax, currentTime, transpose } = getViewParams()
         const ef = editHitTest(cx, cy)
         const tool = NES.activeTool
 
@@ -1531,25 +1519,19 @@ export default function PianoRoll() {
           const { note, track, key, topY, noteH } = ef
           ;(window as any).__orfeoPlayNote?.(note.midi, 90, 500, getTrackChannel(ef.trackIndex), true, getNoteColorHex(note, ef.trackIndex))
 
-          if (tool !== 'select') {
-            // ── Pen/Marquee/Lasso on a note: select only, never drag/resize —
-            // each tool does exactly one thing, isolated from the others. ────
-            if (e.shiftKey) {
-              if (editSelectedNotes.has(note)) editSelectedNotes.delete(note)
-              else editSelectedNotes.add(note)
-            } else {
-              editSelectedNotes.clear()
-              editSelectedNotes.add(note)
-            }
+          if (e.shiftKey) {
+            if (editSelectedNotes.has(note)) editSelectedNotes.delete(note)
+            else editSelectedNotes.add(note)
             return
           }
 
-          // ── Select tool: existing resize/move/multi-select drag, unchanged ──
+          // ── Grabbing a note moves or resizes it, whichever tool is on ──────
           const canResize = noteH >= RESIZE_ZONE_PX * 2
           const atEnd   = canResize && cy <= topY + RESIZE_ZONE_PX
           const atStart = canResize && cy >= topY + noteH - RESIZE_ZONE_PX
 
           if (atEnd || atStart) {
+            if (!editSelectedNotes.has(note)) { editSelectedNotes.clear(); editSelectedNotes.add(note) }
             const mode: EditDragState['mode'] = atEnd ? 'note-resize-end' : 'note-resize-start'
             editDrag = {
               mode, note, track, trackIndex: ef.trackIndex,
@@ -1563,9 +1545,6 @@ export default function PianoRoll() {
             editDragActiveRef.current = true
             app.canvas.setPointerCapture(e.pointerId)
             app.canvas.style.cursor = 'ns-resize'
-          } else if (e.shiftKey) {
-            if (editSelectedNotes.has(note)) editSelectedNotes.delete(note)
-            else editSelectedNotes.add(note)
           } else if (editSelectedNotes.has(note) && editSelectedNotes.size > 1) {
             editDrag = {
               mode: 'selection-move', note, track, trackIndex: ef.trackIndex,
@@ -1626,7 +1605,7 @@ export default function PianoRoll() {
           })
           if (!editTrack) return
 
-          const midiNum = xToMidi(cx, keyLayoutRef.current, midiMin, midiMax)
+          const midiNum = xToMidi(cx, keyLayoutRef.current, midiMin, midiMax) - transpose
           ;(window as any).__orfeoPlayNote?.(midiNum)
 
           const beforeSet = new Set(editTrack.notes)
@@ -1703,6 +1682,7 @@ export default function PianoRoll() {
         // correctly see no change for a plain click. ─────────────────────
         if (Math.hypot(e.clientX - editDrag.startClientX, e.clientY - editDrag.startClientY) < 3) return
         editDrag.moved = true
+        NES.needsFlatRebuild = true   // the notes themselves follow the mouse, not only their outline
 
         // ── In PianoRoll, Y increases downward; moving a note DOWN = earlier (smaller time) ──
         const dy = e.clientY - editDrag.startClientY
@@ -1711,10 +1691,7 @@ export default function PianoRoll() {
         if (editDrag.mode === 'note-resize-end') {
           // Top edge of note = note END time. Moving up (dy<0) = later end = longer duration.
           const newDuration = Math.max(0.02, editDrag.origDuration + (-dy / pps))
-          editDrag.note.duration      = newDuration
-          editDrag.note.durationTicks = Math.max(1, Math.round(
-            (storeRef.current.midi as any)?.header?.secondsToTicks(newDuration) ?? newDuration * 480
-          ))
+          editDrag.note.duration = newDuration   // sets durationTicks too, at the song's own tempo
           return
         }
 
@@ -1730,10 +1707,10 @@ export default function PianoRoll() {
 
         if (editDrag.mode === 'note-move') {
           // Update both pitch and time simultaneously — no axis lock
-          const { midiMin, midiMax } = getViewParams()
+          const { midiMin, midiMax, transpose } = getViewParams()
           editDrag.note.time = Math.max(0, editDrag.origTime + (-dy / pps))
           const newMidi = Math.max(midiMin, Math.min(midiMax,
-            xToMidi(editDrag.origNoteX + dx, keyLayoutRef.current, midiMin, midiMax)))
+            xToMidi(editDrag.origNoteX + dx, keyLayoutRef.current, midiMin, midiMax))) - transpose   // the roll shows transposed keys
           if (newMidi !== lastGlissandoMidi) {
             ;(window as any).__orfeoPlayNote?.(newMidi, 90, 500, getTrackChannel(editDrag.trackIndex), true, getNoteColorHex(editDrag.note, editDrag.trackIndex))
             lastGlissandoMidi = newMidi
@@ -1742,17 +1719,17 @@ export default function PianoRoll() {
         }
 
         if (editDrag.mode === 'selection-move') {
-          const { midiMin, midiMax } = getViewParams()
+          const { midiMin, midiMax, transpose } = getViewParams()
           for (const snap of editDrag.selectionSnapshot!) {
             snap.note.time = Math.max(0, snap.origTime + (-dy / pps))
           }
           const newPrimaryMidi = Math.max(midiMin, Math.min(midiMax,
-            xToMidi(editDrag.origNoteX + dx, keyLayoutRef.current, midiMin, midiMax)))
-          const deltaMidi = newPrimaryMidi - editDrag.origMidi
-          if (deltaMidi !== 0) {
-            for (const snap of editDrag.selectionSnapshot!) {
-              snap.note.midi = Math.max(midiMin, Math.min(midiMax, snap.origMidi + deltaMidi))
-            }
+            xToMidi(editDrag.origNoteX + dx, keyLayoutRef.current, midiMin, midiMax))) - transpose   // the roll shows transposed keys
+          // the whole group stops at the first note to reach the end, so it keeps its shape
+          const origs = editDrag.selectionSnapshot!.map(x => x.origMidi)
+          const deltaMidi = Math.max(-Math.min(...origs), Math.min(127 - Math.max(...origs), newPrimaryMidi - editDrag.origMidi))
+          for (const snap of editDrag.selectionSnapshot!) {
+            snap.note.midi = snap.origMidi + deltaMidi
           }
         }
       }
@@ -1882,16 +1859,19 @@ export default function PianoRoll() {
           const anyTimeMoved  = finalTicks.some((t, i) => t !== snapshot[i].origTicks)
           const anyPitchMoved = finalMidis.some((m, i) => m !== snapshot[i].origMidi)
           if (anyTimeMoved || anyPitchMoved) {
+            // the selection can reach over both piano tracks; each stays in time order
+            const inOrder = ((NES.editMidi as any)?.tracks as any[] ?? [track]).filter(t => snapshot.some(s => t.notes.includes(s.note)))
+            const sortTracks = () => { for (const t of inOrder) t.notes.sort((a: any, b: any) => a.ticks - b.ticks) }
             snapshot.forEach((s, i) => { s.note.ticks = finalTicks[i]; s.note.midi = finalMidis[i]; syncNoteTimes(s.note) })
-            track.notes.sort((a: any, b: any) => a.ticks - b.ticks)
+            sortTracks()
             history_push({ note, track, touched: snapshot.map(s => s.note),
               apply()  {
                 snapshot.forEach((s, i) => { s.note.ticks = finalTicks[i]; s.note.midi = finalMidis[i]; syncNoteTimes(s.note) })
-                track.notes.sort((a: any, b: any) => a.ticks - b.ticks)
+                sortTracks()
               },
               revert() {
                 snapshot.forEach(s => { s.note.ticks = s.origTicks; s.note.midi = s.origMidi; syncNoteTimes(s.note) })
-                track.notes.sort((a: any, b: any) => a.ticks - b.ticks)
+                sortTracks()
               },
               description: `Move ${snapshot.length} notes`,
             })

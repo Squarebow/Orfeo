@@ -75,13 +75,14 @@ Available on the Piano Roll once Note Editor edit mode is active.
 
 | Gesture | Action |
 |---|---|
-| Select tool — click | Select / move a note |
-| Select tool — drag a note edge | Resize the note |
-| Select tool — drag a selected note | Move the whole selection |
+| Click a note | Select it |
+| Drag a note, with any tool | Move the note |
+| Drag a note's top or bottom edge, with any tool | Resize the note |
+| Drag a selected note, with any tool | Move the whole selection |
 | `Shift` + click a note | Add / remove that note from a multi-selection |
-| Marquee tool — drag | Box-select notes |
+| Marquee tool — drag from empty space | Box-select notes |
 | Marquee tool — `Shift` + drag | Add to the selection |
-| Lasso tool — drag | Freehand-select notes |
+| Lasso tool — drag from empty space | Freehand-select notes |
 | Lasso tool — `Shift` + drag | Add to the selection |
 | Pen tool — `Alt` + click empty space | Add a note |
 | Pen tool — click an existing note | Mark the note for deletion |
