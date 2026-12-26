@@ -467,8 +467,9 @@ button, input, select, textarea {
 --pianoroll-octave-divider: #2e2e48; /* PianoRoll canvas — octave divider line */
 --pianoroll-barline: #1e1e38;       /* PianoRoll canvas — bar-line marker */
 --pianoroll-tooltip-bg: #1e1e2e;    /* PianoRoll edit-mode note-name tooltip background */
---note-select-outline: #ffffff;   /* PianoRoll canvas — selected/dragged note outline + new-note outline (white for contrast, was red); Settings › Editing can override it for selected notes */
+--note-select-outline: #ffffff;   /* PianoRoll canvas — selected/dragged note outline (white for contrast, was red); Settings › Editing can override it for selected notes */
 --note-edited-outline: #ffd84a;   /* PianoRoll canvas — edited note outline, Note Editor only; Settings › Editing can override it */
+--note-added-outline: #4fd0ff;    /* PianoRoll canvas — added note outline, same rules (yellow and blue stay apart with colour blindness) */
 --note-marquee-blue: #7788aa; /* PianoRoll canvas — drag-select marquee rectangle */
 --text-canvas-label: #ffffffd9; /* ~85% — PianoRoll canvas — in-note-name label text (edit mode) */
 --bg-tooltip: #121212eb;      /* ~92% — PianoRoll Alt+drag cursor-tooltip background */

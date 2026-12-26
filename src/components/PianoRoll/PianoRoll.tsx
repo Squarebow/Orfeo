@@ -61,8 +61,9 @@ const VELOCITY_LANE_HEIGHT_BOOST = 60   // extra px on top of the playhead-deriv
 // same reason — ctx.font can't resolve var(--font-ui)/var(--font-mono) either.
 let HAND_LH_COLOR       = 0x6270a5   // --hand-lh
 let HAND_RH_COLOR       = 0xcb636c   // --hand-rh
-let SEL_NOTE_COLOR       = 0xffffff   // --note-select-outline — selected/dragged/new notes
+let SEL_NOTE_COLOR       = 0xffffff   // --note-select-outline — selected/dragged notes
 let EDITED_NOTE_COLOR    = 0xffd84a   // --note-edited-outline — edited notes
+let ADDED_NOTE_COLOR     = 0x4fd0ff   // --note-added-outline — added notes
 let SEL_MARQUEE_COLOR    = 0x7788aa   // --note-marquee-blue — drag-select rectangle
 let KEY_ROW_COLOR        = 0x171720   // --pianoroll-key-row — white-key row shading
 let KEY_ROW_DARK_COLOR   = 0x0d0d10   // --bg-modal-header (near-match snap) — black-key row shading
@@ -116,6 +117,7 @@ function resolvePianoRollColorsFromCSS() {
   HAND_RH_COLOR        = readNum('--hand-rh', HAND_RH_COLOR)
   SEL_NOTE_COLOR       = readNum('--note-select-outline', SEL_NOTE_COLOR)
   EDITED_NOTE_COLOR    = readNum('--note-edited-outline', EDITED_NOTE_COLOR)
+  ADDED_NOTE_COLOR     = readNum('--note-added-outline', ADDED_NOTE_COLOR)
   SEL_MARQUEE_COLOR    = readNum('--note-marquee-blue', SEL_MARQUEE_COLOR)
   KEY_ROW_COLOR        = readNum('--pianoroll-key-row', KEY_ROW_COLOR)
   KEY_ROW_DARK_COLOR   = readNum('--roll-row-dark', KEY_ROW_DARK_COLOR)
@@ -137,9 +139,7 @@ function resolvePianoRollColorsFromCSS() {
 }
 
 // ── FlatNote — used for the main render O(log N) binary search ────────────────
-// noteRef — only populated during edit mode's rebuild (see below), so the
-// base fill loop can check editNewNotes.has(ef.noteRef) and skip filling a
-// brand-new, not-yet-saved note (outline-only, drawn by the edit overlay).
+// noteRef — the editor's own note, only there in edit mode (its finger and hint)
 interface FlatNote { midi: number; time: number; duration: number; trackIndex: number; hand?: Hand; noteRef?: ToneNote; src?: { finger?: number } }
 
 // ── EditFlatNote — actual @tonejs/midi Note references for edit hit-testing ───
@@ -779,36 +779,26 @@ export default function PianoRoll() {
         const marks = storeRef.current.editMarks
         const selColor = marks.selected ? hexVarToNumber(marks.selected, SEL_NOTE_COLOR) : SEL_NOTE_COLOR
         const editedColor = marks.edited ? hexVarToNumber(marks.edited, EDITED_NOTE_COLOR) : EDITED_NOTE_COLOR
+        const addedColor = marks.added ? hexVarToNumber(marks.added, ADDED_NOTE_COLOR) : ADDED_NOTE_COLOR
         const screenH = app.screen.height
-        let editedPieces = false
-        // Hard on/off square wave, not a smooth fade — new/unsaved notes need
-        // to read as "unsaved" at a glance, distinct from the selection
-        // pulse's smooth glow. Replaces the old dashed-border treatment,
-        // which wasn't visible enough at small note sizes.
-        const blinkOn = Math.floor(Date.now() / 400) % 2 === 0
 
-        // Edited: the player's border, 3px off the note (1px was hard to see on
-        // short notes); every piece in one path, so one fill draws them all
-        for (const { note, key, topY, noteH } of editFlatNotes) {
-          if (editNewNotes.has(note) || !NES.editedNotes.has(note)) continue
-          for (const p of borderPieces(key.x - 3, topY - 4, key.width + 6, noteH + 8, marks.border, 0, screenH)) { editG.rect(p.x, p.y, p.w, p.h); editedPieces = true }
-        }
-        if (editedPieces) editG.fill({ color: editedColor, alpha: marks.pulse ? pulse : 0.95 })
-
-        // New notes are drawn outline-only here (the base fill loop skips them
-        // entirely) so "unsaved" reads as a fully empty note, not just a
-        // colored one with a border on top.
-        if (blinkOn) for (const { note, key, topY, noteH } of editFlatNotes) {
-          if (!editNewNotes.has(note)) continue
-          editG.roundRect(key.x + 1, topY, Math.max(key.width - 2, 1), noteH, NOTE_RADIUS)
-          editG.stroke({ color: SEL_NOTE_COLOR, width: 2.5, alpha: 0.9 })
+        // Edited and added: the player's border, 3px off the note (1px was hard
+        // to see on short notes); every piece of a colour in one path, so one
+        // fill draws them all. An added note stays "added" however it's changed.
+        for (const added of [false, true]) {
+          let any = false
+          for (const { note, key, topY, noteH } of editFlatNotes) {
+            if (added ? !editNewNotes.has(note) : editNewNotes.has(note) || !NES.editedNotes.has(note)) continue
+            for (const p of borderPieces(key.x - 3, topY - 4, key.width + 6, noteH + 8, marks.border, 0, screenH)) { editG.rect(p.x, p.y, p.w, p.h); any = true }
+          }
+          if (any) editG.fill({ color: added ? addedColor : editedColor, alpha: marks.pulse ? pulse : 0.95 })
         }
 
-        // Selected/dragged: a pulsing line, just outside the edited border when
-        // the note is edited too, so both show
+        // Selected/dragged: a pulsing line, just outside the border when
+        // the note is edited or added too, so both show
         for (const { note, key, topY, noteH } of editFlatNotes) {
           if (!editSelectedNotes.has(note) && note !== editDrag?.note) continue
-          const out = !editNewNotes.has(note) && NES.editedNotes.has(note) ? 3 : 0
+          const out = editNewNotes.has(note) || NES.editedNotes.has(note) ? 3 : 0
           editG.roundRect(key.x - 2 - out, topY - 3 - out, key.width + 4 + out * 2, noteH + 6 + out * 2, NOTE_RADIUS + out)
           editG.stroke({ color: selColor, width: 2, alpha: pulse })
         }
@@ -1168,10 +1158,6 @@ export default function PianoRoll() {
           const botY   = py - (note.time - currentTime) * pps
           const noteH  = Math.max(botY - topY, MIN_NOTE_H)
 
-          // New, not-yet-saved notes get no fill here — the edit overlay
-          // draws them outline-only instead, so "unsaved" reads at a
-          // glance without needing to check color/blink state too.
-          if (noteEditorActive && note.noteRef && NES.newNotes.has(note.noteRef)) continue
 
           const drawW = Math.max(key.width - 2, 1)
           const otherHand = practisedHand !== 'B' && !!ts?.practiceHand && ts.practiceHand !== practisedHand
@@ -1494,7 +1480,7 @@ export default function PianoRoll() {
           cmd.apply()
           NES.history.push(cmd)
         }
-        for (const n of notesToDel) { editSelectedNotes.delete(n); editNewNotes.delete(n) }
+        for (const n of notesToDel) { editSelectedNotes.delete(n) }   // editNewNotes keeps an added note, so undoing the delete brings its mark back
         NES.dirty            = true
         NES.needsFlatRebuild = true
         NES.onHistoryChange?.()

@@ -34,11 +34,10 @@ export const NES = {
   dirty:              false,
   newNotes:           new Set<ToneNote>(),
   // Existing notes that were moved/resized/repitched/velocity-changed this
-  // session (not new additions — those are newNotes above, and render
-  // outline-only instead). Pulses the same white border as a selected note,
-  // so an edit stays visible on the roll after you deselect it. Cleared on
-  // Save & Reload along with newNotes — "after save all get normal
-  // properties" (see NoteEditorToolbar.tsx's handleSave). ──────────────────
+  // session (not new additions — those are newNotes above, with a colour of
+  // their own). Outlined on the roll (Settings › Editing), so an edit stays
+  // visible after you deselect it. Cleared on Save & Reload along with
+  // newNotes (NoteEditorToolbar.tsx's handleSave). ─────────────────────────
   editedNotes:        new Set<ToneNote>(),
 
   // ── Active tool — see NETool above. Toolbar sets this; PianoRoll reads it

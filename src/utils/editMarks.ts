@@ -1,5 +1,5 @@
-// ── Note Editor marks: the outlines around selected and edited notes ─────────
-// Settings › Editing › Selected and edited notes. Drawn only while the Note
+// ── Note Editor marks: the outlines around selected, edited and added notes ──
+// Settings › Editing › Selected, edited and added notes. Drawn only while the Note
 // Editor or lesson editor is open (PianoRoll.tsx, drawEditOverlay); the preview
 // in Settings uses the same pieces.
 import { isHex } from './handPalette'
@@ -8,10 +8,11 @@ export type EditBorder = 'solid' | 'dashed' | 'dotted'
 export interface EditMarks {
   selected: string | null   // null: the theme's own colour (--note-select-outline)
   edited: string | null     // null: the theme's own colour (--note-edited-outline)
-  border: EditBorder        // around edited notes
-  pulse: boolean            // edited notes pulse too (selected ones always do)
+  added: string | null      // null: the theme's own colour (--note-added-outline)
+  border: EditBorder        // around edited and added notes
+  pulse: boolean            // edited and added notes pulse too (selected ones always do)
 }
-export const DEFAULT_EDIT_MARKS: EditMarks = { selected: null, edited: null, border: 'dashed', pulse: false }
+export const DEFAULT_EDIT_MARKS: EditMarks = { selected: null, edited: null, added: null, border: 'dashed', pulse: false }
 
 /** What the prefs file holds, with anything unknown back to the default */
 export function readEditMarks(v: unknown): EditMarks {
@@ -19,6 +20,7 @@ export function readEditMarks(v: unknown): EditMarks {
   return {
     selected: isHex(o.selected) ? o.selected : null,
     edited: isHex(o.edited) ? o.edited : null,
+    added: isHex(o.added) ? o.added : null,
     border: o.border === 'solid' || o.border === 'dotted' || o.border === 'dashed' ? o.border : DEFAULT_EDIT_MARKS.border,
     pulse: o.pulse === true,
   }

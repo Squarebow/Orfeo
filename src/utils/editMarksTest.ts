@@ -6,7 +6,7 @@ export function runEditMarksTest(): number {
   const check = (ok: boolean, what: string) => { if (ok) pass++; else { fail++; console.error('FAIL ' + what) } }
   check(JSON.stringify(readEditMarks(undefined)) === JSON.stringify(DEFAULT_EDIT_MARKS), 'nothing saved: the defaults')
   check(JSON.stringify(readEditMarks({ selected: 'green', edited: '#00ff00', border: 'wavy', pulse: 1 }))
-    === JSON.stringify({ selected: null, edited: '#00ff00', border: 'dashed', pulse: false }), 'only valid values are kept')
+    === JSON.stringify({ selected: null, edited: '#00ff00', added: null, border: 'dashed', pulse: false }), 'only valid values are kept')
 
   for (const border of ['solid', 'dashed', 'dotted'] as EditBorder[]) {
     for (const w of [6, 9, 12, 16, 24, 40]) for (const h of [8, 11, 20, 57, 300]) {
