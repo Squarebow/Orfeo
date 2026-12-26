@@ -706,5 +706,20 @@
   "Your version": "A version the player saved, not one Orfeo arranged.",
   "Zoom {{v0}}%": "{{v0}} = zoom level as a number.",
   "Zoom {{v0}}% (max)": "{{v0}} = zoom level as a number.",
-  "Update \"{{v0}}\"?": "v0 is a file name; a question with the buttons Update and Keep the earlier copy"
+  "Update \"{{v0}}\"?": "v0 is a file name; a question with the buttons Update and Keep the earlier copy",
+  "thirty-second": "Name of a note length in music, beside its symbol; a short label.",
+  "whole": "Name of a note length in music, beside its symbol; a short label.",
+  "half": "Name of a note length in music, beside its symbol; a short label.",
+  "quarter": "Name of a note length in music, beside its symbol; a short label.",
+  "eighth": "Name of a note length in music, beside its symbol; a short label.",
+  "sixteenth": "Name of a note length in music, beside its symbol; a short label.",
+  "dotted whole": "Name of a note length in music, beside its symbol; a short label.",
+  "dotted half": "Name of a note length in music, beside its symbol; a short label.",
+  "dotted quarter": "Name of a note length in music, beside its symbol; a short label.",
+  "dotted eighth": "Name of a note length in music, beside its symbol; a short label.",
+  "dotted sixteenth": "Name of a note length in music, beside its symbol; a short label.",
+  "half triplet": "Name of a note length in music, beside its symbol; a short label.",
+  "quarter triplet": "Name of a note length in music, beside its symbol; a short label.",
+  "eighth triplet": "Name of a note length in music, beside its symbol; a short label.",
+  "sixteenth triplet": "Name of a note length in music, beside its symbol; a short label."
 }

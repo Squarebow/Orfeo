@@ -13,7 +13,7 @@ import {
   cmdAddNote, cmdRemoveNotes, cmdSetRangeVelocity, midiToEditableCopy, copyHandTagsOntoEditBuffer,
   type ToneNote,
 } from '../../utils/noteEditorCommands'
-import { noteLengthLabel } from '../../utils/noteLength'
+import NoteLengthLabel from '../NoteEditor/NoteLengthLabel'
 import { borderPieces, markPulse } from '../../utils/editMarks'
 import { cmdJoinNotes } from '../../utils/joinNotes'
 import { noteLabelText, resolveSa } from '../../utils/noteNames'
@@ -502,7 +502,7 @@ export default function PianoRoll() {
   const editDragActiveRef = useRef(false)
 
   // ── Note-name tooltip for notes too small to show inline text ────────────────
-  const [editTooltip, setEditTooltip] = useState<{ x: number; y: number; label: string } | null>(null)
+  const [editTooltip, setEditTooltip] = useState<{ x: number; y: number; label: React.ReactNode; tall?: boolean } | null>(null)
 
   // ── Unified right-click context menu — replaces instant-delete. Options
   // depend on tool/selection at click time (see onEditContext). ────────────
@@ -1645,8 +1645,8 @@ export default function PianoRoll() {
       // ── The length beside the mouse while resizing: what the note gets when
       // you let go (with snap on, already on the grid) ─────────────────────
       const showLength = (e: PointerEvent, ticks: number) => {
-        const label = noteLengthLabel(ticks, (NES.editMidi as any)?.header?.ppq ?? 480)
-        setEditTooltip({ x: e.clientX, y: e.clientY, label })
+        const label = <NoteLengthLabel ticks={ticks} ppq={(NES.editMidi as any)?.header?.ppq ?? 480} />
+        setEditTooltip({ x: e.clientX, y: e.clientY, label, tall: true })
       }
 
       const onEditMove = (e: PointerEvent) => {
@@ -2353,7 +2353,7 @@ export default function PianoRoll() {
       // "nothing selected" doesn't lie about an active selection just
       // because the mouse moved back onto the toolbar itself. ─────────────
       const onCanvasLeave = () => {
-        if (!storeRef.current.noteEditorActive) return
+        if (!storeRef.current.noteEditorActive || editDrag) return   // a note being dragged keeps its length label
         setEditTooltip(null)
         const n = editSelectedNotes.size
         const hint = n > 0 ? t`Notes selected: ${n} · Right-click for options` : NES.defaultHint
@@ -2450,7 +2450,7 @@ export default function PianoRoll() {
         <div style={{
           position: 'fixed',
           left: editTooltip.x + 14,
-          top:  editTooltip.y - 28,
+          top:  editTooltip.y - (editTooltip.tall ? 44 : 28),
           zIndex: 9500,
           background: 'var(--pianoroll-tooltip-bg)',
           border: '1px solid var(--state-hover-border)',
