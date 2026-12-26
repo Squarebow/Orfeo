@@ -1,18 +1,9 @@
-import { useId, type ReactNode } from 'react'
+import { useId } from 'react'
 import { SETTING_BY_ID, type SettingId } from './catalog'
 import { DEFS } from './defs'
-import { BetaBadge, SurfaceContext } from './controls'
+import { BetaBadge, SurfaceContext, richText } from './controls'
 
 const always = () => true
-
-// Catalog text with **bold** words and ==amber== signs (like the ← → keys)
-export function richText(text: string): ReactNode {
-  return text.split(/(\*\*.+?\*\*|==.+?==)/g).map((part, i) => {
-    if (part.startsWith('**') && part.endsWith('**') && part.length > 4) return <b key={i} style={{ fontWeight: 600, color: 'var(--text-default)' }}>{part.slice(2, -2)}</b>
-    if (part.startsWith('==') && part.endsWith('==') && part.length > 4) return <span key={i} style={{ color: 'var(--text-amber)', fontStyle: 'normal' }}>{part.slice(2, -2)}</span>
-    return part
-  })
-}
 
 // ── One setting in the Settings window: icon + name (switch on the right),
 // full description, then its controls, glance lines and follow-up options.

@@ -1,7 +1,6 @@
 import { SETTING_BY_ID, type SettingId } from './catalog'
 import { DEFS } from './defs'
-import { SurfaceContext } from './controls'
-import { richText } from './SettingCard'
+import { SurfaceContext, richText } from './controls'
 
 const always = () => true
 // a setting's name in Setup (SOUND ENGINE…); also the practice queue's heading

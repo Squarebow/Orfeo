@@ -4,7 +4,7 @@ import { BookOpen, PanelLeftClose, Hand, Activity, Expand, StepForward, MessageS
 import { openRemotePopup } from '../../../remote/RemotePopup'
 import { useRemoteLink, setFakeDelay, stallFor, sentCounts } from '../../../remote/computerLink'
 import { useStore } from '../../../store'
-import { Switch, InlineIcon, OptionBtn, FingerStepper } from '../controls'
+import { Switch, richText, InlineIcon, OptionBtn, FingerStepper } from '../controls'
 import { useDevPractice, pluggedSim, type PianistStyle } from '../../../practice/devPlay'
 import { useMidiSettings } from '../../../store/midiSettings'
 import type { SettingDef } from '../types'
@@ -326,10 +326,29 @@ export function TabletTestPanel() {
   )
 }
 
+// The Practice button beside the play controls, at the bottom of the Practice mode
+// card. With practice mode off there's no button, so the switch is greyed out and
+// off; the choice is kept for when practice mode comes back on.
+function PracticeButtonOption() {
+  const mode = useStore(s => s.practiceModeEnabled), button = useStore(s => s.practiceButtonEnabled)
+  return (
+    <div style={{ marginTop: 'auto' }}>
+      <div aria-disabled={!mode} style={{ marginTop: 12, paddingTop: 10, borderTop: '1px solid var(--border)', opacity: mode ? 1 : 0.4,
+        display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto', columnGap: 10, rowGap: 4, alignItems: 'center', fontSize: 'var(--text-xs)', fontFamily: 'var(--font-ui)' }}>
+        <span style={{ color: 'var(--text-default)' }}>{t`Practice button`}</span>
+        <Switch value={mode && button} disabled={!mode} onChange={useStore.getState().setPracticeButtonEnabled} label={t`Practice button`} />
+        <div style={{ color: 'var(--text-faint)', fontStyle: 'italic', lineHeight: 1.5, whiteSpace: 'pre-line' }}>
+          {richText(t`Turn on to see a **Practice** button beside the play controls. It blinks gently when there's something to practise, and so does the piano icon beside the Tracks panel.\nTurn it off once you know your way around: the piano icon stays, without blinking.`)}
+        </div>
+      </div>
+    </div>
+  )
+}
+
 export const PRACTICE_DEFS: SettingDef[] = [
   {
     // dev mode and test builds only until 2.0
-    id: 'practiceMode', icon: Piano, kind: 'switch',
+    id: 'practiceMode', icon: Piano, kind: 'switch', Extra: PracticeButtonOption,
     Control: () => { const v = useStore(s => s.practiceModeEnabled); return <Switch value={v} onChange={on => {
       const st = useStore.getState()
       st.setPracticeModeEnabled(on)
@@ -386,10 +405,6 @@ export const PRACTICE_DEFS: SettingDef[] = [
     Control: () => { const v = useStore(s => s.practiceFingering); return <Switch value={v} onChange={useStore.getState().setPracticeFingering} label={t`Finger numbers on the keyboard`} /> },
   },
 
-  {
-    id: 'practiceButton', icon: Piano, kind: 'switch',
-    Control: () => { const v = useStore(s => s.practiceButtonEnabled); return <Switch value={v} onChange={useStore.getState().setPracticeButtonEnabled} label={t`Practice button`} /> },
-  },
   {
     id: 'practiceSummary', icon: MessageSquareText, kind: 'switch',
     Control: () => { const v = useStore(s => s.practiceSummaryEnabled); return <Switch value={v} onChange={useStore.getState().setPracticeSummaryEnabled} label={t`Session overview`} /> },

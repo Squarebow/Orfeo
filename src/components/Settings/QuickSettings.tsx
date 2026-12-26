@@ -3,7 +3,7 @@ import { useStore } from '../../store'
 import { t } from '../../utils/i18n'
 import Tooltip from '../Tooltip'
 import OrfeoMark from '../OrfeoMark'
-import { QUICK_GROUPS, QUICK_LAYOUT } from './catalog'
+import { GROUPS, QUICK_LAYOUT } from './catalog'
 import { GROUP_ICONS } from './groupIcons'
 import { CollapsibleSection } from './controls'
 import { QuickRow } from './QuickRow'
@@ -16,7 +16,7 @@ export default function QuickSettings() {
   const setCollapsed = useStore(s => s.setSettingsGroupCollapsed)
   return (
     <>
-      {QUICK_GROUPS.filter(g => QUICK_LAYOUT[g.id].length > 0).map(g => {
+      {GROUPS.filter(g => QUICK_LAYOUT[g.id].length > 0).map(g => {
         const Icon = GROUP_ICONS[g.id]
         const name = g.id === 'practice' ? t`Practice mode & tools` : g.name
         return (

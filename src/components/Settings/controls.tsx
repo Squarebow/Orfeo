@@ -496,19 +496,28 @@ export function AppBgBtn({ color, label, active, onClick, comingSoon, swatch }: 
 }
 
 // ── Switch — the toggle icon every on/off setting uses (was inline in OptionRow)
-export function Switch({ value, onChange, label }: { value: boolean; onChange: (v: boolean) => void; label: string }) {
+export function Switch({ value, onChange, label, disabled }: { value: boolean; onChange: (v: boolean) => void; label: string; disabled?: boolean }) {
   return (
     <button
-      role="switch" aria-checked={value} aria-label={label}
+      role="switch" aria-checked={value} aria-label={label} disabled={disabled}
       onClick={() => onChange(!value)}
-      style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 2, display: 'flex', alignItems: 'center', flexShrink: 0,
+      style={{ background: 'none', border: 'none', cursor: disabled ? 'default' : 'pointer', padding: 2, display: 'flex', alignItems: 'center', flexShrink: 0,
         color: value ? 'var(--text-amber)' : 'var(--text-inactive)', transition: 'opacity 0.12s' }}
-      onMouseEnter={e => { e.currentTarget.style.opacity = '0.7' }}
+      onMouseEnter={e => { if (!disabled) e.currentTarget.style.opacity = '0.7' }}
       onMouseLeave={e => { e.currentTarget.style.opacity = '1' }}
     >
       {value ? <ToggleRight size={16} strokeWidth={1.5} /> : <ToggleLeft size={16} strokeWidth={1.5} />}
     </button>
   )
+}
+
+// Catalog text with **bold** words and ==amber== signs (like the ← → keys)
+export function richText(text: string): ReactNode {
+  return text.split(/(\*\*.+?\*\*|==.+?==)/g).map((part, i) => {
+    if (part.startsWith('**') && part.endsWith('**') && part.length > 4) return <b key={i} style={{ fontWeight: 600, color: 'var(--text-default)' }}>{part.slice(2, -2)}</b>
+    if (part.startsWith('==') && part.endsWith('==') && part.length > 4) return <span key={i} style={{ color: 'var(--text-amber)', fontStyle: 'normal' }}>{part.slice(2, -2)}</span>
+    return part
+  })
 }
 
 // ── Small amber icon inside running text ("Click ⟲ to loop")
