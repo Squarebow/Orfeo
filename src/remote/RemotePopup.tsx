@@ -2,7 +2,7 @@
 // Draggable like every card. Shows the code for this computer's home-network
 // address, lets you pick another network if there are several, Reconnect (every
 // device picks up again) and Forget connected devices (a new code).
-import { useEffect, useMemo, useState, type CSSProperties } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
 import { create } from 'zustand'
 import qrcode from 'qrcode-generator'
@@ -51,6 +51,22 @@ export default function RemotePopup() {
   const [pick, setPick] = useState(0)
   const { off, dragProps } = useDragAnywhere('tablet-code')
   useEffect(() => { if (open) void refreshStatus() }, [open])
+  // A device that's new here: show its name for a moment, then the job is done and
+  // the card closes. One that only comes back (woken up, page reloaded, Reconnect)
+  // leaves the card alone.
+  const seen = useRef(new Set<string>())
+  const [fresh, setFresh] = useState<string | null>(null)
+  useEffect(() => {
+    const added = devices.filter((d) => !seen.current.has(d.id))
+    for (const d of added) seen.current.add(d.id)
+    if (open && added.length) setFresh(added[added.length - 1].id)
+  }, [devices, open])
+  useEffect(() => {
+    if (!open) { setFresh(null); return }
+    if (!fresh) return
+    const id = setTimeout(() => openRemotePopup(false), 1800)
+    return () => clearTimeout(id)
+  }, [fresh, open])
   const addr = status?.addresses[Math.min(pick, (status?.addresses.length ?? 1) - 1)]
   const url = status?.on && addr ? `http://${addr.address}:${status.port}/?k=${status.key}` : ''
   const page = url.replace(/\/?\?k=.*/, '')
@@ -97,11 +113,15 @@ export default function RemotePopup() {
             <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-amber)', fontWeight: 600 }}>{t`Connected`}</div>
             {devices.length === 0
               ? <div style={small}>{t`Nothing yet.`}</div>
-              : devices.map((d) => <div key={d.id} style={{ ...small, color: 'var(--text-default)' }}>{d.label}</div>)}
+              : devices.map((d) => (
+                <div key={d.id} style={{ ...small, color: d.id === fresh ? 'var(--text-amber)' : 'var(--text-default)', display: 'grid', gridTemplateColumns: 'minmax(0, auto) 14px', justifyContent: 'start', alignItems: 'center', gap: 6 }}>
+                  <span style={{ overflowWrap: 'anywhere' }}>{d.label}</span>{d.id === fresh && <Check size={14} strokeWidth={2} />}
+                </div>
+              ))}
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: 'auto auto', justifyContent: 'start', gap: 8 }}>
             <button style={btn} onClick={() => void restartLink()}><RotateCw size={12} />{t`Reconnect`}</button>
-            <button style={btn} onClick={() => void forgetDevices()}><Trash2 size={12} />{t`Forget connected devices`}</button>
+            <button style={btn} onClick={() => { seen.current.clear(); void forgetDevices() }}><Trash2 size={12} />{t`Forget connected devices`}</button>
           </div>
         </>
       )}
