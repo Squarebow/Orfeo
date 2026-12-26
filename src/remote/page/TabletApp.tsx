@@ -53,9 +53,14 @@ function PinForm() {
   )
 }
 
-// Everything before practice mode: Orfeo's logo, then the words (scrolls on a phone held sideways)
+// Everything before practice mode: Orfeo's logo in the upper part, always in the same place, with room around it, then the words
 function Center({ children }: { children: ReactNode }) {
-  return <div style={{ height: '100%', overflow: 'auto', display: 'grid', placeItems: 'safe center', textAlign: 'center', padding: 24, boxSizing: 'border-box' }}><div style={{ display: 'grid', gap: 12, maxWidth: 420 }}><OrfeoMark height={88} style={{ justifySelf: 'center', marginBottom: 12 }} />{children}</div></div>
+  return (
+    <div style={{ height: '100%', overflow: 'auto', display: 'grid', alignContent: 'start', justifyItems: 'center', textAlign: 'center', boxSizing: 'border-box', padding: 'calc(clamp(20px, 14vh, 140px) + env(safe-area-inset-top)) 24px calc(20px + env(safe-area-inset-bottom))' }}>
+      <OrfeoMark height={96} style={{ width: 'auto', height: 'clamp(56px, 12vh, 112px)', marginBottom: 'clamp(24px, 9vh, 88px)' }} />
+      <div style={{ display: 'grid', gap: 12, maxWidth: 420 }}>{children}</div>
+    </div>
+  )
 }
 
 export default function TabletApp() {
