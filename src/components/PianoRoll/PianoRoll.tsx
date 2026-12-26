@@ -13,6 +13,7 @@ import {
   cmdAddNote, cmdRemoveNotes, cmdSetRangeVelocity, midiToEditableCopy, copyHandTagsOntoEditBuffer,
   type ToneNote,
 } from '../../utils/noteEditorCommands'
+import { borderPieces, markPulse } from '../../utils/editMarks'
 import { cmdJoinNotes } from '../../utils/joinNotes'
 import { noteLabelText, resolveSa } from '../../utils/noteNames'
 import { PENCIL_CURSOR } from '../../utils/cursors'
@@ -60,7 +61,8 @@ const VELOCITY_LANE_HEIGHT_BOOST = 60   // extra px on top of the playhead-deriv
 // same reason — ctx.font can't resolve var(--font-ui)/var(--font-mono) either.
 let HAND_LH_COLOR       = 0x6270a5   // --hand-lh
 let HAND_RH_COLOR       = 0xcb636c   // --hand-rh
-let SEL_NOTE_COLOR       = 0xffffff   // --note-select-outline — selected/dragged/edited/new notes
+let SEL_NOTE_COLOR       = 0xffffff   // --note-select-outline — selected/dragged/new notes
+let EDITED_NOTE_COLOR    = 0xffd84a   // --note-edited-outline — edited notes
 let SEL_MARQUEE_COLOR    = 0x7788aa   // --note-marquee-blue — drag-select rectangle
 let KEY_ROW_COLOR        = 0x171720   // --pianoroll-key-row — white-key row shading
 let KEY_ROW_DARK_COLOR   = 0x0d0d10   // --bg-modal-header (near-match snap) — black-key row shading
@@ -113,6 +115,7 @@ function resolvePianoRollColorsFromCSS() {
   HAND_LH_COLOR        = readNum('--hand-lh', HAND_LH_COLOR)
   HAND_RH_COLOR        = readNum('--hand-rh', HAND_RH_COLOR)
   SEL_NOTE_COLOR       = readNum('--note-select-outline', SEL_NOTE_COLOR)
+  EDITED_NOTE_COLOR    = readNum('--note-edited-outline', EDITED_NOTE_COLOR)
   SEL_MARQUEE_COLOR    = readNum('--note-marquee-blue', SEL_MARQUEE_COLOR)
   KEY_ROW_COLOR        = readNum('--pianoroll-key-row', KEY_ROW_COLOR)
   KEY_ROW_DARK_COLOR   = readNum('--roll-row-dark', KEY_ROW_DARK_COLOR)
@@ -771,34 +774,43 @@ export default function PianoRoll() {
 
         // Pulsate selected-note border via sine wave — driven purely by wall-clock time,
         // no extra state needed since drawFrame already runs on rAF every frame.
-        const pulse = 0.55 + 0.30 * Math.sin(Date.now() / 250)
+        const pulse = markPulse(Date.now())
+        // The player's own colours and border (Settings › Editing), read every frame so a change shows at once
+        const marks = storeRef.current.editMarks
+        const selColor = marks.selected ? hexVarToNumber(marks.selected, SEL_NOTE_COLOR) : SEL_NOTE_COLOR
+        const editedColor = marks.edited ? hexVarToNumber(marks.edited, EDITED_NOTE_COLOR) : EDITED_NOTE_COLOR
+        const screenH = app.screen.height
+        let editedPieces = false
         // Hard on/off square wave, not a smooth fade — new/unsaved notes need
         // to read as "unsaved" at a glance, distinct from the selection
         // pulse's smooth glow. Replaces the old dashed-border treatment,
         // which wasn't visible enough at small note sizes.
         const blinkOn = Math.floor(Date.now() / 400) % 2 === 0
 
-        for (const ef of editFlatNotes) {
-          const { note, key, topY, noteH } = ef
-          const isSelected = editSelectedNotes.has(note)
-          const isNew      = editNewNotes.has(note)
-          const isEdited   = !isNew && NES.editedNotes.has(note)
-          const isDragged  = note === editDrag?.note
+        // Edited: the player's border, 3px off the note (1px was hard to see on
+        // short notes); every piece in one path, so one fill draws them all
+        for (const { note, key, topY, noteH } of editFlatNotes) {
+          if (editNewNotes.has(note) || !NES.editedNotes.has(note)) continue
+          for (const p of borderPieces(key.x - 3, topY - 4, key.width + 6, noteH + 8, marks.border, 0, screenH)) { editG.rect(p.x, p.y, p.w, p.h); editedPieces = true }
+        }
+        if (editedPieces) editG.fill({ color: editedColor, alpha: marks.pulse ? pulse : 0.95 })
 
-          // Selected/dragged/edited all pulse the same white outline, with a
-          // 3px gap from the note itself (was 1px, flush against the note —
-          // hard to see at small note heights). New notes are drawn
-          // outline-only here (the base fill loop skips them entirely) so
-          // "unsaved" reads as a fully empty note, not just a colored one
-          // with a border on top.
-          if (isSelected || isDragged || isEdited) {
-            editG.roundRect(key.x - 2, topY - 3, key.width + 4, noteH + 6, NOTE_RADIUS)
-            editG.stroke({ color: SEL_NOTE_COLOR, width: 2, alpha: pulse })
-          }
-          if (isNew && blinkOn) {
-            editG.roundRect(key.x + 1, topY, Math.max(key.width - 2, 1), noteH, NOTE_RADIUS)
-            editG.stroke({ color: SEL_NOTE_COLOR, width: 2.5, alpha: 0.9 })
-          }
+        // New notes are drawn outline-only here (the base fill loop skips them
+        // entirely) so "unsaved" reads as a fully empty note, not just a
+        // colored one with a border on top.
+        if (blinkOn) for (const { note, key, topY, noteH } of editFlatNotes) {
+          if (!editNewNotes.has(note)) continue
+          editG.roundRect(key.x + 1, topY, Math.max(key.width - 2, 1), noteH, NOTE_RADIUS)
+          editG.stroke({ color: SEL_NOTE_COLOR, width: 2.5, alpha: 0.9 })
+        }
+
+        // Selected/dragged: a pulsing line, just outside the edited border when
+        // the note is edited too, so both show
+        for (const { note, key, topY, noteH } of editFlatNotes) {
+          if (!editSelectedNotes.has(note) && note !== editDrag?.note) continue
+          const out = !editNewNotes.has(note) && NES.editedNotes.has(note) ? 3 : 0
+          editG.roundRect(key.x - 2 - out, topY - 3 - out, key.width + 4 + out * 2, noteH + 6 + out * 2, NOTE_RADIUS + out)
+          editG.stroke({ color: selColor, width: 2, alpha: pulse })
         }
 
         // ── Marquee selection rectangle ──────────────────────────────────────

@@ -1,4 +1,4 @@
-import { AudioLines, Timer, TriangleAlert, Save, Hand, Repeat, Focus, Pause, SkipForward, Gauge, ArrowUpRight, Eye } from 'lucide-react'
+import { AudioLines, Timer, TriangleAlert, Save, Hand, Repeat, Focus, Pause, SkipForward, Gauge, ArrowUpRight, Eye, SquareDashed } from 'lucide-react'
 import { Numbers } from '../../../utils/extraIcons'
 import { useStore } from '../../../store'
 import { t } from '../../../utils/i18n'
@@ -9,6 +9,7 @@ import { confirmDialog } from '../../../utils/confirmController'
 import { simAvailable } from '../../../utils/midiSimulator'
 import { holdNotesForTest } from '../../../hooks/useMidiInput'
 import { unsavedDetail } from '../../../utils/unsavedChanges'
+import { EditMarksControl } from './editMarks'
 
 // Test builds: see the closing warning without changing a song and closing Orfeo
 export function UnsavedWarningPreview() {
@@ -141,6 +142,7 @@ export const PLAYBACK_DEFS: SettingDef[] = [
     Control: () => { const v = useStore(s => s.noteEditorEnabled); return <Switch value={v} onChange={useStore.getState().setNoteEditorEnabled} label={t`MIDI Note Editor`} /> },
     Description: () => <>{t`Shows`} <InlineIcon><AudioLines size={11} /></InlineIcon> {t`icon in the Tracks panel. Enables MIDI note-editing mode directly on the piano roll.`}</>,
   },
+  { id: 'editMarks', icon: SquareDashed, kind: 'choice', Control: EditMarksControl },
   {
     id: 'tapTempo', icon: Timer, kind: 'switch', Extra: TapTempoExtra,
     Control: () => { const v = useStore(s => s.tapTempoPadEnabled); return <Switch value={v} onChange={useStore.getState().setTapTempoPadEnabled} label={t`Tap Tempo`} /> },

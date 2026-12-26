@@ -25,7 +25,7 @@ export interface GroupInfo { id: SettingsGroupId; name: string; intro: string; m
 export type SettingId =
   | 'soundEngine' | 'soundFonts' | 'autoLevel' | 'exportAudio'
   | 'showDemo' | 'chordTranscription' | 'openWith' | 'showLyrics' | 'tags' | 'practiceQueue'
-  | 'noteEditor' | 'unsavedWarning' | 'saveTrackChanges' | 'tapTempo' | 'tempoWarnings' | 'countIn' | 'skipEmptyBars' | 'maxFingers' | 'loopRegion' | 'focusMode'
+  | 'noteEditor' | 'editMarks' | 'unsavedWarning' | 'saveTrackChanges' | 'tapTempo' | 'tempoWarnings' | 'countIn' | 'skipEmptyBars' | 'maxFingers' | 'loopRegion' | 'focusMode'
   | 'scoreWriting' | 'scoreChords' | 'scoreTriplets' | 'scoreSwing' | 'scoreVoices' | 'scorePedal'
   | 'practiceMode' | 'practiceButton' | 'practiceSummary' | 'tabletScreen' | 'practicePlaybar' | 'practiceFingering' | 'scoreFingering' | 'fingerHints' | 'handsApart' | 'octaveIn' | 'handSize' | 'toPlayShows' | 'stepThrough' | 'chordPrompter' | 'closePanels' | 'handTags' | 'trackVu'
   | 'displaySystem' | 'accidentals' | 'chordTracking' | 'chordReading' | 'chordNaming'
@@ -72,7 +72,7 @@ export const GROUPS: GroupInfo[] = [
       { key: 'fingering', name: t`Fingering`, ids: ['fingerHints', 'handSize', 'practiceFingering', 'scoreFingering'] },
     ] },
   { id: 'editing', name: t`Editing`, intro: t`Edit your songs`, manualUrl: 'https://orfeo.cc/docs/editing-midi-files',
-    stack: [['saveTrackChanges'], ['noteEditor'], ['trackVu', 'unsavedWarning']], looseFirst: true },
+    stack: [['saveTrackChanges'], ['noteEditor', 'editMarks'], ['trackVu', 'unsavedWarning']], looseFirst: true },
   { id: 'notation', name: t`Chords & Notation`, intro: t`Read chords and notes`, manualUrl: 'https://orfeo.cc/docs/practicing-with-midi-files/how-orfeo-reads-chords' },
   { id: 'keyboard', name: t`Virtual Keyboard`, intro: t`Set up the keyboard`, manualUrl: 'https://orfeo.cc/docs/playing-midi-files/the-virtual-keyboard' },
   { id: 'piano-roll', name: t`Piano Roll`, intro: t`Tune the falling notes`, manualUrl: 'https://orfeo.cc/docs/playing-midi-files/the-piano-roll',
@@ -150,6 +150,9 @@ export const SETTINGS: SettingInfo[] = [
   { id: 'noteEditor', group: 'editing', name: t`MIDI Note Editor`, summary: t`Edit notes directly on the piano roll.`,
     description: t`Shows the note-editing icon in the Tracks panel, to edit notes directly on the piano roll.`,
     keywords: 'edit notes editor' },
+  { id: 'editMarks', group: 'editing', name: t`Selected and edited notes`, summary: t`How selected and edited notes stand out in the Note Editor.`,
+    description: t`Pick the outline of the notes you select and the notes you've changed: moved, resized, joined or made louder or softer.\nYou see it only in the Note Editor and the lesson editor, never in normal playback or practice mode. Saving clears the edited marks.`,
+    keywords: 'edited selected notes colour color highlight outline border dashed dotted solid pulse blink mark changed moved note editor lesson' },
   { id: 'loopRegion', group: 'playback-editing', name: t`Loop region`, summary: t`A strip for picking a section to loop.`,
     description: t`Shows a strip to select and loop a section. Alt+click and drag to select, then click the loop icon.`,
     keywords: 'loop repeat section' },

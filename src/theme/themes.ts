@@ -281,7 +281,7 @@ function themeTokensAll(c: ThemeBase): Record<string, string> {
       '--key-bed': dark ? mix(d.bg, '#000000', 0.28) : mix(d.bg, d.text, 0.2), '--key-bed-edge': mix(d.bg, d.line, 0.45),
     }),
     // what lies on the note area itself: outlines of chosen notes, the velocity editor
-    ...(dark ? {} : { '--note-select-outline': d.strong, '--roll-label': d.text, '--roll-velocity-bar': blue, '--note-marquee-blue': '#4a5b80' }),
+    ...(dark ? {} : { '--note-select-outline': d.strong, '--note-edited-outline': '#8a5a00', '--roll-label': d.text, '--roll-velocity-bar': blue, '--note-marquee-blue': '#4a5b80' }),
   }
 }
 

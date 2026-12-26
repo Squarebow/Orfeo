@@ -249,9 +249,9 @@ function HandPresets() {
   )
 }
 
-function HandPicker({ label, value, onPick }: { label: string; value: string; onPick: (hex: string) => void }) {
+export function HandPicker({ label, value, onPick, labelWidth = 36 }: { label: string; value: string; onPick: (hex: string) => void; labelWidth?: number }) {
   return (
-    <label style={{ display: 'grid', gridTemplateColumns: '36px max-content 80px', alignItems: 'center', gap: 6, minWidth: 0,
+    <label style={{ display: 'grid', gridTemplateColumns: `${labelWidth}px max-content 80px`, alignItems: 'center', gap: 6, minWidth: 0,
       fontSize: 10, fontFamily: 'var(--font-ui)', color: 'var(--text-inactive)' }}>
       {label}
       <ColourBox label={label} value={value} size={18} onPick={onPick} />

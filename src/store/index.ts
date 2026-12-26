@@ -22,6 +22,7 @@ import { velocityDropRatio, suggestCompressorPreset } from '../utils/velocityAna
 import { systemTheme } from '../theme/systemTheme'
 import { rememberedTheme, rememberedEdits, rememberedFollows, type ColourSight } from '../theme/applyTheme'
 import { isThemeId, readThemeEdits, type ThemeId, type ThemeKey, type ThemeBase, type ThemeEdit, type ThemeEdits } from '../theme/themes'
+import { DEFAULT_EDIT_MARKS, readEditMarks, type EditMarks } from '../utils/editMarks'
 import { applyHandColors, isHex, handHex, followedHandColor, DEFAULT_HAND_LH, DEFAULT_HAND_RH } from '../utils/handPalette'
 import { HAND_ASSIGN_GROUPS, focusRole } from '../utils/keyboardGroups'
 import type { TrackBaseline } from '../utils/unsavedChanges'
@@ -673,6 +674,9 @@ interface OrfeoStore {
   handColorLH: string
   handColorRH: string
   setHandColors: (lh: string, rh: string) => void
+  // Note Editor outlines (Settings › Editing): selected and edited notes
+  editMarks: EditMarks
+  setEditMarks: (change: Partial<EditMarks>) => void
   // Orfeo's own tooltips (hints on hover); live value readouts while dragging stay
   tooltipsEnabled: boolean
   setTooltipsEnabled: (v: boolean) => void
@@ -1500,6 +1504,8 @@ export const useStore = create<OrfeoStore>((set, get) => ({
       return c ? { ...t, color: c } : t
     }) }))
   },
+  editMarks: DEFAULT_EDIT_MARKS,
+  setEditMarks: (change) => set((s) => ({ editMarks: readEditMarks({ ...s.editMarks, ...change }) })),
   tooltipsEnabled: true,
   setTooltipsEnabled: (tooltipsEnabled) => set({ tooltipsEnabled }),
   supportNoteEnabled: true,
@@ -1748,6 +1754,7 @@ async function restoreLibraryPrefs() {
     if (typeof prefs.stepThroughEnabled === 'boolean') store.setStepThroughEnabled(prefs.stepThroughEnabled)
     if (typeof prefs.exportAudioEnabled === 'boolean') store.setExportAudioEnabled(prefs.exportAudioEnabled)
     if (isHex(prefs.handColorLH) && isHex(prefs.handColorRH)) store.setHandColors(prefs.handColorLH, prefs.handColorRH)
+    if (prefs.editMarks) store.setEditMarks(readEditMarks(prefs.editMarks))
     if (typeof prefs.tooltipsEnabled === 'boolean') store.setTooltipsEnabled(prefs.tooltipsEnabled)
     if (typeof prefs.supportNoteEnabled === 'boolean') store.setSupportNoteEnabled(prefs.supportNoteEnabled)
     if (typeof prefs.explorerPausesPlayback === 'boolean') store.setExplorerPausesPlayback(prefs.explorerPausesPlayback)
@@ -1977,6 +1984,7 @@ let _prevAutoCollapseDrawers: boolean | null = null
 let _prevStepThroughEnabled: boolean | null = null
 let _prevExportAudioEnabled: boolean | null = null
 let _prevHandColors: string | null = null
+let _prevEditMarks: EditMarks | null = null
 let _prevTooltipsEnabled: boolean | null = null
 let _prevSupportNoteEnabled: boolean | null = null
 let _prevExplorerPausesPlayback: boolean | null = null
@@ -2079,6 +2087,7 @@ const _unsubPrefs = useStore.subscribe((state) => {
     _prevStepThroughEnabled = state.stepThroughEnabled
     _prevExportAudioEnabled = state.exportAudioEnabled
     _prevHandColors = state.handColorLH + state.handColorRH
+    _prevEditMarks = state.editMarks
     _prevTooltipsEnabled = state.tooltipsEnabled
     _prevSupportNoteEnabled = state.supportNoteEnabled
     _prevExplorerPausesPlayback = state.explorerPausesPlayback
@@ -2183,6 +2192,7 @@ const _unsubPrefs = useStore.subscribe((state) => {
     state.stepThroughEnabled !== _prevStepThroughEnabled ||
     state.exportAudioEnabled !== _prevExportAudioEnabled ||
     state.handColorLH + state.handColorRH !== _prevHandColors ||
+    state.editMarks !== _prevEditMarks ||
     state.tooltipsEnabled !== _prevTooltipsEnabled ||
     state.supportNoteEnabled !== _prevSupportNoteEnabled ||
     state.explorerPausesPlayback !== _prevExplorerPausesPlayback ||
@@ -2280,6 +2290,7 @@ const _unsubPrefs = useStore.subscribe((state) => {
     _prevStepThroughEnabled = state.stepThroughEnabled
     _prevExportAudioEnabled = state.exportAudioEnabled
     _prevHandColors = state.handColorLH + state.handColorRH
+    _prevEditMarks = state.editMarks
     _prevTooltipsEnabled = state.tooltipsEnabled
     _prevSupportNoteEnabled = state.supportNoteEnabled
     _prevExplorerPausesPlayback = state.explorerPausesPlayback
@@ -2383,6 +2394,7 @@ const _unsubPrefs = useStore.subscribe((state) => {
       exportAudioEnabled: state.exportAudioEnabled,
       handColorLH: state.handColorLH,
       handColorRH: state.handColorRH,
+      editMarks: state.editMarks,
       tooltipsEnabled: state.tooltipsEnabled,
       supportNoteEnabled: state.supportNoteEnabled,
       explorerPausesPlayback: state.explorerPausesPlayback,
