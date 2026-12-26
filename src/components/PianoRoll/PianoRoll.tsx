@@ -13,6 +13,7 @@ import {
   cmdAddNote, cmdRemoveNotes, cmdSetRangeVelocity, midiToEditableCopy, copyHandTagsOntoEditBuffer,
   type ToneNote,
 } from '../../utils/noteEditorCommands'
+import { noteLengthLabel } from '../../utils/noteLength'
 import { borderPieces, markPulse } from '../../utils/editMarks'
 import { cmdJoinNotes } from '../../utils/joinNotes'
 import { noteLabelText, resolveSa } from '../../utils/noteNames'
@@ -176,6 +177,7 @@ interface EditDragState {
   // re-snapped by onEditUp's snapTick(note.time) even on an untouched
   // click — snapping is only meaningful once something was actually dragged.
   moved?:            boolean
+  downAt:            number   // Date.now() at the press — see held in drawEditOverlay
 }
 
 interface EditMarqueeState {
@@ -785,19 +787,26 @@ export default function PianoRoll() {
         // Edited and added: the player's border, 3px off the note (1px was hard
         // to see on short notes); every piece of a colour in one path, so one
         // fill draws them all. An added note stays "added" however it's changed.
+        // A note being held shows its border straight away, instead of the
+        // selection line; a quick click (120 ms) only selects, without a flash.
+        const held = new Set<ToneNote>()
+        if (editDrag && (editDrag.moved || Date.now() - editDrag.downAt > 120)) {
+          held.add(editDrag.note)
+          for (const s of editDrag.selectionSnapshot ?? []) held.add(s.note)
+        }
         for (const added of [false, true]) {
           let any = false
           for (const { note, key, topY, noteH } of editFlatNotes) {
-            if (added ? !editNewNotes.has(note) : editNewNotes.has(note) || !NES.editedNotes.has(note)) continue
+            if (added ? !editNewNotes.has(note) : editNewNotes.has(note) || !(NES.editedNotes.has(note) || held.has(note))) continue
             for (const p of borderPieces(key.x - 3, topY - 4, key.width + 6, noteH + 8, marks.border, 0, screenH)) { editG.rect(p.x, p.y, p.w, p.h); any = true }
           }
           if (any) editG.fill({ color: added ? addedColor : editedColor, alpha: marks.pulse ? pulse : 0.95 })
         }
 
-        // Selected/dragged: a pulsing line, just outside the border when
+        // Selected: a pulsing line, just outside the border when
         // the note is edited or added too, so both show
         for (const { note, key, topY, noteH } of editFlatNotes) {
-          if (!editSelectedNotes.has(note) && note !== editDrag?.note) continue
+          if (!editSelectedNotes.has(note) || held.has(note)) continue
           const out = editNewNotes.has(note) || NES.editedNotes.has(note) ? 3 : 0
           editG.roundRect(key.x - 2 - out, topY - 3 - out, key.width + 4 + out * 2, noteH + 6 + out * 2, NOTE_RADIUS + out)
           editG.stroke({ color: selColor, width: 2, alpha: pulse })
@@ -1540,7 +1549,7 @@ export default function PianoRoll() {
               origMidi: note.midi,
               origNoteX: key.x + key.width / 2,
               startClientX: e.clientX, startClientY: e.clientY,
-              axis: null,
+              axis: null, downAt: Date.now(),
             }
             editDragActiveRef.current = true
             app.canvas.setPointerCapture(e.pointerId)
@@ -1553,7 +1562,7 @@ export default function PianoRoll() {
               origMidi: note.midi,
               origNoteX: key.x + key.width / 2,
               startClientX: e.clientX, startClientY: e.clientY,
-              axis: null,
+              axis: null, downAt: Date.now(),
               selectionSnapshot: [...editSelectedNotes].map(n => ({ note: n, origTime: n.time, origTicks: n.ticks, origMidi: n.midi })),
             }
             editDragActiveRef.current = true
@@ -1569,7 +1578,7 @@ export default function PianoRoll() {
               origMidi: note.midi,
               origNoteX: key.x + key.width / 2,
               startClientX: e.clientX, startClientY: e.clientY,
-              axis: null,
+              axis: null, downAt: Date.now(),
             }
             editDragActiveRef.current = true
             app.canvas.setPointerCapture(e.pointerId)
@@ -1633,6 +1642,13 @@ export default function PianoRoll() {
         }
       }
 
+      // ── The length beside the mouse while resizing: what the note gets when
+      // you let go (with snap on, already on the grid) ─────────────────────
+      const showLength = (e: PointerEvent, ticks: number) => {
+        const label = noteLengthLabel(ticks, (NES.editMidi as any)?.header?.ppq ?? 480)
+        setEditTooltip({ x: e.clientX, y: e.clientY, label })
+      }
+
       const onEditMove = (e: PointerEvent) => {
         if (!storeRef.current.noteEditorActive) return
         const { cx, cy } = toCanvas(e.clientX, e.clientY)
@@ -1692,6 +1708,7 @@ export default function PianoRoll() {
           // Top edge of note = note END time. Moving up (dy<0) = later end = longer duration.
           const newDuration = Math.max(0.02, editDrag.origDuration + (-dy / pps))
           editDrag.note.duration = newDuration   // sets durationTicks too, at the song's own tempo
+          showLength(e, snapTick(editDrag.note.durationTicks) || editDrag.note.durationTicks)
           return
         }
 
@@ -1702,6 +1719,7 @@ export default function PianoRoll() {
           const newDuration = Math.max(0.02, origEnd - newTime)
           editDrag.note.time     = newTime
           editDrag.note.duration = newDuration
+          showLength(e, Math.max(1, editDrag.origTicks + editDrag.origDurationTicks - snapTick(editDrag.note.ticks)))
           return
         }
 
