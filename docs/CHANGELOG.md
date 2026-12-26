@@ -44,6 +44,7 @@
 - **A Back button in "Let Orfeo get to know your keyboard".** Pressed the wrong lowest key? Back asks for the lowest key again, before you press the highest ([#74](https://github.com/Squarebow/Orfeo/issues/74), thanks to InAnYan).
 - **On macOS, Orfeo says why it asks for a folder.** When macOS asks to let Orfeo into your Documents, Desktop or Downloads folder (because your music library is there), or onto your home network for Second screen, the question now says what Orfeo needs it for ([#73](https://github.com/Squarebow/Orfeo/issues/73), thanks to InAnYan).
 - **Native goes back to Studio when it keeps stopping.** If the Native engine stops while starting, or twice within a minute, Orfeo now plays with Studio and says why under Settings › Audio, on every system, instead of trying again and again.
+- **Audio delay offset says what to do.** Settings › MIDI Keyboard › Sound & Latency › *Audio delay offset* now explains step by step how to line up a song's key lights with what you hear, and which value to start from.
 - **Dark is easier to read.** The small grey text and red warning words are brighter, and so are the bar and octave lines and the thin left/right hand edge on each note (asked for in #64).
 
 ### Fixed
