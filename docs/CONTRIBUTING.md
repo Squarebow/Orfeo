@@ -226,7 +226,7 @@ Full rationale for each boundary is in [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## Releases and auto-update
 
-Orfeo officially builds **Windows**, **macOS** and **Linux** (experimental)
+Orfeo officially builds **Windows**, **macOS** and **Linux**
 binaries, all from the same release pipeline. The installed Windows build and the
 Linux AppImage, `.deb` and `.rpm` auto-update (`electron-updater`, in `electron/main.ts`).
 

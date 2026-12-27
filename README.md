@@ -198,9 +198,9 @@ page:
 <tr><td>Windows</td><td><code>Orfeo-&lt;version&gt;-portable.exe</code></td><td>Portable — no installation, runs from anywhere, manual updates</td></tr>
 <tr><td>macOS</td><td><code>Orfeo-&lt;version&gt;-mac-arm64.dmg</code></td><td>Apple Silicon (M1 and newer)</td></tr>
 <tr><td>macOS</td><td><code>Orfeo-&lt;version&gt;-mac-x64.dmg</code></td><td>Intel Macs</td></tr>
-<tr><td>Linux (experimental)</td><td><code>Orfeo-&lt;version&gt;-linux-amd64.deb</code></td><td>Ubuntu, Debian, Mint, Pop!_OS…</td></tr>
-<tr><td>Linux (experimental)</td><td><code>Orfeo-&lt;version&gt;-linux-x86_64.rpm</code></td><td>Fedora, openSUSE…</td></tr>
-<tr><td>Linux (experimental)</td><td><code>Orfeo-&lt;version&gt;-linux-x86_64.AppImage</code></td><td>Any other distribution, no installation</td></tr>
+<tr><td>Linux</td><td><code>Orfeo-&lt;version&gt;-linux-amd64.deb</code></td><td>Ubuntu, Debian, Mint, Pop!_OS…</td></tr>
+<tr><td>Linux</td><td><code>Orfeo-&lt;version&gt;-linux-x86_64.rpm</code></td><td>Fedora, openSUSE…</td></tr>
+<tr><td>Linux</td><td><code>Orfeo-&lt;version&gt;-linux-x86_64.AppImage</code></td><td>Any other distribution, no installation</td></tr>
 </tbody>
 </table>
 
@@ -300,10 +300,7 @@ Orfeo only goes online when you ask it to, or to check for updates:
 Windows 10/11, with an installer and a portable build; macOS on Apple
 Silicon and Intel Macs ([INSTALLATION.md → macOS](docs/INSTALLATION.md#macos));
 and Linux on x64 as AppImage, `.deb` and `.rpm`
-([INSTALLATION.md → Linux](docs/INSTALLATION.md#linux)). The Linux builds are
-**experimental** for now: they're built and start-checked automatically with
-every release, but still waiting for testing on real Linux machines with a MIDI
-keyboard.
+([INSTALLATION.md → Linux](docs/INSTALLATION.md#linux)).
 
 </details>
 

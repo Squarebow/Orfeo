@@ -283,7 +283,7 @@ def build_report(repo, info, dl_rows, traffic, traffic_error):
     )
     L.append(
         "> Orfeo is a free, open-source (GPL-3.0) cross-platform app for learning piano with MIDI files. "
-        "It is distributed through GitHub Releases for Windows, macOS and Linux (experimental), and through the Microsoft Store "
+        "It is distributed through GitHub Releases for Windows, macOS and Linux, and through the Microsoft Store "
         "(Store installs aren't counted here). "
         "Download totals come straight from GitHub's release statistics and cover every release since the first one; "
         "traffic is recorded daily from GitHub's traffic API and kept permanently, because GitHub itself keeps only 14 days.\n"

@@ -25,6 +25,7 @@
 - **See the visual effects before you choose.** Settings › Piano Roll › *Visual Effects* now has a preview: notes fall onto a playbar with your pattern, colour and glow ([#77](https://github.com/Squarebow/Orfeo/issues/77), thanks to InAnYan).
 
 ### Changed
+- **Orfeo for Linux is no longer experimental.** It's a full version of Orfeo now, as on Windows and macOS. Only the Native sound engine is still marked: beta on Windows and Linux, experimental on macOS.
 - **The Note Editor's grid means what it says.** With Snap on, 1/8 now moves and resizes notes in real eighths; until now it was four times finer. For small steps choose 1/16 or 1/32. A group you move keeps its rhythm, and moving a note to another key no longer shifts it in time.
 - **Repeated notes show on the keyboard.** A key played several times in a row now goes dark for a moment before each new strike, so three short notes no longer look like one held note ([#80](https://github.com/Squarebow/Orfeo/issues/80), thanks to InAnYan).
 - **The Native engine uses a newer FluidSynth** (2.6.4), the part that plays its sounds. It's safer with damaged sound sets, and a few instruments are tuned a little more exactly.

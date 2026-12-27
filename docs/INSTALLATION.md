@@ -1,8 +1,8 @@
 # Orfeo — Installation
 
-*Every release of Orfeo comes for Windows, [macOS](#macos) and [Linux](#linux)
-(experimental). It's the same app on each system; the Native sound engine is new
-on macOS and still experimental there. Windows has two builds, Setup and
+*Every release of Orfeo comes for Windows, [macOS](#macos) and [Linux](#linux).
+It's the same app on each system; only the Native sound engine is new on macOS
+and still experimental there. Windows has two builds, Setup and
 Portable, which differ only in how they land on your machine and where they
 keep your data.*
 
@@ -266,12 +266,6 @@ move `Orfeo.app` there).
 ---
 
 ## Linux
-
-> [!NOTE]
-> The Linux builds are **experimental**: every release builds them and checks
-> that they start, but they haven't been tested on real Linux machines with a
-> MIDI keyboard yet. Problems and successes are both welcome as
-> [issues](https://github.com/Squarebow/Orfeo/issues).
 
 Every release has Linux downloads (x64) on the same
 [Releases](https://github.com/Squarebow/Orfeo/releases) page:
