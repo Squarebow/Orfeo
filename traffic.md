@@ -1,8 +1,8 @@
 # Orfeo on GitHub: downloads and traffic
 
-**Last updated: 26. 12. 2026 at 07:00** Ljubljana time (CET) · updates daily from 07:00
+**Last updated: 27. 12. 2026 at 07:00** Ljubljana time (CET) · updates daily from 07:00
 
-[Squarebow/Orfeo](https://github.com/Squarebow/Orfeo) · ★ 922 stars · 82 forks · 5 watching
+[Squarebow/Orfeo](https://github.com/Squarebow/Orfeo) · ★ 932 stars · 83 forks · 5 watching
 
 > Orfeo is a free, open-source (GPL-3.0) cross-platform app for learning piano with MIDI files. It is distributed through GitHub Releases for Windows, macOS and Linux (experimental), and through the Microsoft Store (Store installs aren't counted here). Download totals come straight from GitHub's release statistics and cover every release since the first one; traffic is recorded daily from GitHub's traffic API and kept permanently, because GitHub itself keeps only 14 days.
 
@@ -10,17 +10,17 @@
 
 | | All time | Last 7 days |
 |---|---:|---:|
-| **Downloads** (all systems) | <mark>**8 946**</mark> | <mark>**972**</mark> |
-| — Windows installer (`Orfeo-Setup-x.y.z.exe`) | 4 509 | 407 |
-| — Windows portable (`Orfeo-x.y.z-portable.exe`) | 2 273 | 166 |
-| — macOS (`.dmg`, `.zip`) | 1 170 | 232 |
-| — Linux (`.AppImage`, `.deb`, `.rpm`) | 994 | 167 |
-| Installed copies updating in the app (`Orfeo-Update-x.y.z.exe`, from v1.8.1) | 2 426 | 518 |
-| App starts checking for updates (`latest.yml`) | 8 907 | 1 200 |
-| Updates installed (`.blockmap`) | 1 714 | 278 |
-| Repository page views (since 2026-10-03) | 10 296 | 745 |
-| Unique visitors (added up per day) | <mark>5 592</mark> | <mark>397</mark> |
-| Repository clones | 9 032 | 1 105 |
+| **Downloads** (all systems) | <mark>**9 143**</mark> | <mark>**1 057**</mark> |
+| — Windows installer (`Orfeo-Setup-x.y.z.exe`) | 4 608 | 466 |
+| — Windows portable (`Orfeo-x.y.z-portable.exe`) | 2 309 | 172 |
+| — macOS (`.dmg`, `.zip`) | 1 202 | 239 |
+| — Linux (`.AppImage`, `.deb`, `.rpm`) | 1 024 | 180 |
+| Installed copies updating in the app (`Orfeo-Update-x.y.z.exe`, from v1.8.1) | 2 517 | 564 |
+| App starts checking for updates (`latest.yml`) | 9 113 | 1 287 |
+| Updates installed (`.blockmap`) | 1 746 | 308 |
+| Repository page views (since 2026-10-03) | 10 604 | 978 |
+| Unique visitors (added up per day) | <mark>5 783</mark> | <mark>544</mark> |
+| Repository clones | 9 975 | 1 932 |
 
 *Downloads* count each time a release file was downloaded. *App starts* count installed copies (Windows installer version) checking GitHub for a newer version when Orfeo starts, so they show the app being used, not just downloaded. The Windows portable, macOS and Linux versions do not check automatically.
 
@@ -32,8 +32,8 @@ Highlighted numbers are the ones closest to real people: downloads of the app an
 
 | Release | Published | Windows installer | Updated in the app | Windows portable | macOS | Linux | Total downloads | App starts | Updates |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| [v2.0.0](https://github.com/Squarebow/Orfeo/releases/tag/v2.0.0) | 2026-12-22 | 191 | 368 | 92 | 139 | 97 | <mark>**519**</mark> | 716 | 172 |
-| [v1.8.3](https://github.com/Squarebow/Orfeo/releases/tag/v1.8.3) | 2026-12-02 | 810 | 1 319 | 393 | 376 | 359 | <mark>**1 938**</mark> | 2 890 | 365 |
+| [v2.0.0](https://github.com/Squarebow/Orfeo/releases/tag/v2.0.0) | 2026-12-22 | 275 | 459 | 128 | 169 | 127 | <mark>**699**</mark> | 921 | 194 |
+| [v1.8.3](https://github.com/Squarebow/Orfeo/releases/tag/v1.8.3) | 2026-12-02 | 825 | 1 319 | 393 | 378 | 359 | <mark>**1 955**</mark> | 2 891 | 375 |
 | [v1.8.2](https://github.com/Squarebow/Orfeo/releases/tag/v1.8.2) | 2026-11-22 | 217 | 733 | 222 | 252 | 166 | <mark>**857**</mark> | 1 493 | 308 |
 | [v1.8.1](https://github.com/Squarebow/Orfeo/releases/tag/v1.8.1) | 2026-11-22 | 6 | 6 | 3 | 12 | 9 | <mark>**30**</mark> | 7 | 10 |
 | [v1.8.0](https://github.com/Squarebow/Orfeo/releases/tag/v1.8.0) | 2026-11-19 | 409 | – | 90 | 80 | 70 | <mark>**649**</mark> | 461 | 101 |
@@ -51,19 +51,19 @@ Highlighted numbers are the ones closest to real people: downloads of the app an
 | [v1.4.3](https://github.com/Squarebow/Orfeo/releases/tag/v1.4.3) | 2026-10-15 | 9 | – | 1 | 0 | 0 | <mark>**10**</mark> | 9 | 6 |
 | [v1.4.2](https://github.com/Squarebow/Orfeo/releases/tag/v1.4.2) | 2026-10-15 | 7 | – | 4 | 0 | 0 | <mark>**11**</mark> | 2 | 2 |
 | [v1.4.1](https://github.com/Squarebow/Orfeo/releases/tag/v1.4.1) | 2026-10-11 | 63 | – | 28 | 0 | 0 | <mark>**91**</mark> | 69 | 13 |
-| **All releases** | | **4 509** | **2 426** | **2 273** | **1 170** | **994** | <mark>**8 946**</mark> | **8 907** | **1 714** |
+| **All releases** | | **4 608** | **2 517** | **2 309** | **1 202** | **1 024** | <mark>**9 143**</mark> | **9 113** | **1 746** |
 
 ## Last 7 days, day by day
 
 | Day | Windows installer | Windows portable | macOS | Linux | App starts | Page views | Unique visitors | Clones |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| Sun 20 Dec | 40 | 30 | 25 | 17 | 119 | 75 | <mark>44</mark> | 116 |
 | Mon 21 Dec | 37 | 23 | 14 | 16 | 172 | 100 | <mark>38</mark> | 149 |
 | Tue 22 Dec | 59 | 34 | 71 | 41 | 214 | 271 | <mark>141</mark> | 437 |
 | Wed 23 Dec | 64 | 24 | 30 | 33 | 172 | 169 | <mark>100</mark> | 187 |
 | Thu 24 Dec | 84 | 24 | 24 | 21 | 163 | 130 | <mark>74</mark> | 216 |
-| Fri 25 Dec | 55 | 10 | 40 | 24 | 179 | – | – | – |
-| Sat 26 Dec | 68 | 21 | 28 | 15 | 181 | – | – | – |
+| Fri 25 Dec | 55 | 10 | 40 | 24 | 179 | 149 | <mark>92</mark> | 164 |
+| Sat 26 Dec | 68 | 21 | 28 | 15 | 181 | 159 | <mark>99</mark> | 779 |
+| Sun 27 Dec | 99 | 36 | 32 | 30 | 206 | – | – | – |
 
 Downloads per day start with the second day of tracking (they are the difference between two daily snapshots); views and clones go back 14 days before tracking started. Today's row is still growing.
 
@@ -71,7 +71,7 @@ Downloads per day start with the second day of tracking (they are the difference
 
 | Week (Mon) | Downloads | — Windows installer | — Windows portable | — macOS | — Linux | App starts | Page views |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| 2026-12-21 | 860 | 367 | 136 | 207 | 150 | 1 081 | 670 |
+| 2026-12-21 | 1 057 | 466 | 172 | 239 | 180 | 1 287 | 978 |
 | 2026-12-14 | 729 | 308 | 151 | 131 | 139 | 993 | 391 |
 | 2026-12-07 | 725 | 302 | 141 | 140 | 142 | 954 | 400 |
 | 2026-11-30 | 603 | 189 | 145 | 159 | 110 | 1 039 | 636 |
@@ -89,47 +89,47 @@ Downloads before 2026-10-17 (when tracking started) are in the all-time totals a
 
 ## Where visitors come from
 
-| Site | Views, last 14 days | Unique visitors, last 14 days | Views, all time |
+| Site | Views, last 14 days | Unique visitors, last 14 days | Views, all time (≈) |
 |---|---:|---:|---:|
-| reddit.com | 145 | <mark>107</mark> | 1 563 |
-| Google | 115 | <mark>94</mark> | 661 |
-| com.reddit.frontpage | 28 | <mark>23</mark> | 501 |
-| github.com | 92 | <mark>53</mark> | 496 |
-| orfeo.cc | 24 | <mark>18</mark> | 100 |
-| chatgpt.com | 22 | <mark>18</mark> | 73 |
-| search.brave.com | 12 | <mark>9</mark> | 53 |
-| Bing | 10 | <mark>9</mark> | 53 |
-| DuckDuckGo | 5 | <mark>4</mark> | 33 |
+| reddit.com | 177 | <mark>131</mark> | 1 576 |
+| Google | 132 | <mark>108</mark> | 670 |
+| com.reddit.frontpage | 47 | <mark>39</mark> | 504 |
+| github.com | 101 | <mark>61</mark> | 503 |
+| orfeo.cc | 23 | <mark>18</mark> | 102 |
+| chatgpt.com | 24 | <mark>20</mark> | 75 |
+| Bing | 12 | <mark>10</mark> | 54 |
+| search.brave.com | 15 | <mark>10</mark> | 54 |
+| DuckDuckGo | 6 | <mark>5</mark> | 33 |
 | t.co | – | – | 17 |
 | out.reddit.com | 5 | <mark>5</mark> | 5 |
 | hoai-droid.github.io | – | – | 5 |
 | teams.public.onecdn.static.microsoft | – | – | 4 |
-| m.facebook.com | – | – | 3 |
 | audio-file.org | – | – | 3 |
+| m.facebook.com | – | – | 3 |
+| search.naver.com | – | – | 2 |
 | yandex.com.tr | – | – | 2 |
 | copilot.microsoft.com | – | – | 2 |
-| search.naver.com | – | – | 2 |
-| yandex.ru | – | – | 1 |
-| ntp.msn.com | – | – | 1 |
 | Yahoo | – | – | 1 |
 | aocr.org | – | – | 1 |
+| ntp.msn.com | – | – | 1 |
+| yandex.ru | – | – | 1 |
 
-GitHub only reports referring sites as 14-day totals. All-time adds up non-overlapping 14-day periods recorded since 2026-10-17. Search engines and AI assistants don't pass on what was searched.
+GitHub only reports referring sites as 14-day totals. All-time adds up non-overlapping 14-day periods recorded since 2026-10-17, plus an estimate for the days since the last full period (≈). Search engines and AI assistants don't pass on what was searched.
 
 ## Most visited pages, last 14 days
 
 | Page | Views | Unique visitors |
 |---|---:|---:|
-| [/](https://github.com/Squarebow/Orfeo) | 768 | <mark>498</mark> |
-| [/releases](https://github.com/Squarebow/Orfeo/releases) | 100 | <mark>80</mark> |
-| [/releases/tag/v2.0.0](https://github.com/Squarebow/Orfeo/releases/tag/v2.0.0) | 77 | <mark>61</mark> |
-| [/releases/tag/v1.8.3](https://github.com/Squarebow/Orfeo/releases/tag/v1.8.3) | 58 | <mark>50</mark> |
-| [/issues](https://github.com/Squarebow/Orfeo/issues) | 36 | <mark>20</mark> |
-| [/blob/main/.github/images/orfeo-hero.webp](https://github.com/Squarebow/Orfeo/blob/main/.github/images/orfeo-hero.webp) | 31 | <mark>28</mark> |
-| [/pulls](https://github.com/Squarebow/Orfeo/pulls) | 19 | <mark>10</mark> |
-| [/commits/main](https://github.com/Squarebow/Orfeo/commits/main) | 14 | <mark>6</mark> |
-| [/blob/main/docs/CHANGELOG.md](https://github.com/Squarebow/Orfeo/blob/main/docs/CHANGELOG.md) | 12 | <mark>5</mark> |
-| [/blob/main/docs/INSTALLATION.md](https://github.com/Squarebow/Orfeo/blob/main/docs/INSTALLATION.md) | 8 | <mark>6</mark> |
+| [/](https://github.com/Squarebow/Orfeo) | 912 | <mark>609</mark> |
+| [/releases](https://github.com/Squarebow/Orfeo/releases) | 112 | <mark>93</mark> |
+| [/releases/tag/v2.0.0](https://github.com/Squarebow/Orfeo/releases/tag/v2.0.0) | 105 | <mark>85</mark> |
+| [/releases/tag/v1.8.3](https://github.com/Squarebow/Orfeo/releases/tag/v1.8.3) | 48 | <mark>41</mark> |
+| [/blob/main/.github/images/orfeo-hero.webp](https://github.com/Squarebow/Orfeo/blob/main/.github/images/orfeo-hero.webp) | 38 | <mark>35</mark> |
+| [/issues](https://github.com/Squarebow/Orfeo/issues) | 35 | <mark>21</mark> |
+| [/pulls](https://github.com/Squarebow/Orfeo/pulls) | 17 | <mark>9</mark> |
+| [/commits/main](https://github.com/Squarebow/Orfeo/commits/main) | 17 | <mark>6</mark> |
+| [/blob/main/docs/INSTALLATION.md](https://github.com/Squarebow/Orfeo/blob/main/docs/INSTALLATION.md) | 10 | <mark>8</mark> |
+| [/issues/18](https://github.com/Squarebow/Orfeo/issues/18) | 10 | <mark>5</mark> |
 
 ---
 Raw data, one row per day: [data/](https://github.com/Squarebow/Orfeo/tree/stats/data) (downloads.csv, views.csv, clones.csv, referrers_daily.csv, referrers_periods.csv). Collected by [tools/stats/collect.py](https://github.com/Squarebow/Orfeo/blob/main/tools/stats/collect.py).
