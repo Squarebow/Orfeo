@@ -1,7 +1,8 @@
-import { useLayoutEffect, useEffect, useState, type DragEvent, type ReactNode } from 'react'
+import { useLayoutEffect, useEffect, useRef, useState, type DragEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { FolderOpen, X } from 'lucide-react'
 import { t } from '../../utils/i18n'
+import { folderBoxHeight, folderBoxTop } from '../../utils/folderBoxSize'
 import { getKeyboardHeaderTop, getPianoRollAreaRect } from '../../utils/modalAnchors'
 import { modalCloseButtonStyle, modalCloseButtonHoverColor, modalCloseButtonIdleColor } from '../../utils/modalCloseButtonStyle'
 
@@ -17,6 +18,11 @@ const POINTER_DEPTH = 9
 const POINTER_HALF = 8
 const CORNER_RADIUS = 8
 const POINTER_ROUND = 2
+const POINTER_EDGE = CORNER_RADIUS + 10
+
+// A song's row and the box's header, for a folder without songs to measure
+const ROW_H = 37
+const HEADER_H = 39
 
 type Box = { left: number; top: number; width: number; height: number; pointerY: number }
 
@@ -92,16 +98,27 @@ export default function LibraryFolderBox({ folder, count, closing, dropTarget, o
 }) {
   // stays on the piano roll while the window, the Library or the keyboard changes size
   const [box, setBox] = useState<Box | null>(null)
+  // a song's row and the header as drawn; the figures here only until the first look
+  const headerRef = useRef<HTMLDivElement>(null)
+  const listRef = useRef<HTMLDivElement>(null)
+  const [rowH, setRowH] = useState(ROW_H)
+  const [headerH, setHeaderH] = useState(HEADER_H)
+  useLayoutEffect(() => {
+    if (headerRef.current) setHeaderH(headerRef.current.offsetHeight)
+    // the lowest row: a selected one is a pixel taller for its border
+    if (count > 0 && listRef.current) setRowH(Math.min(...Array.from(listRef.current.children, c => (c as HTMLElement).offsetHeight)))
+  }, [!box, folder, count])
   useLayoutEffect(() => {
     const roll = document.querySelector('[data-piano-roll-area]')
     const place = () => {
       const r = getPianoRollAreaRect()
       if (!r) return
       const left = r.left + OFFSET_X
-      const top = r.top + OFFSET_Y
+      const roomTop = r.top + OFFSET_Y
       const width = Math.max(0, Math.min(WIDTH, r.width - OFFSET_X))
-      const height = Math.max(0, Math.min(r.bottom, getKeyboardHeaderTop()) - OFFSET_Y - top)
-      let mid = top + height / 2
+      const room = Math.max(0, Math.min(r.bottom, getKeyboardHeaderTop()) - OFFSET_Y - roomTop)
+      const height = folderBoxHeight(count, rowH, headerH, room)
+      let mid = roomTop + height / 2
       const row = findFolderRow(folder)
       if (row) {
         const rr = row.getBoundingClientRect()
@@ -114,8 +131,9 @@ export default function LibraryFolderBox({ folder, count, closing, dropTarget, o
           mid = Math.max(0, Math.min(mid, window.innerHeight))
         }
       }
-      const minY = CORNER_RADIUS + 10
-      const maxY = height - CORNER_RADIUS - 10
+      const top = folderBoxTop(roomTop, room, height, mid, POINTER_EDGE)
+      const minY = POINTER_EDGE
+      const maxY = height - POINTER_EDGE
       const pointerY = maxY < minY ? height / 2 : Math.max(minY, Math.min(maxY, mid - top))
       setBox(prev => prev && prev.left === left && prev.top === top && prev.width === width && prev.height === height && prev.pointerY === pointerY
         ? prev
@@ -131,7 +149,7 @@ export default function LibraryFolderBox({ folder, count, closing, dropTarget, o
       window.removeEventListener('resize', place)
       window.removeEventListener('scroll', place, true)
     }
-  }, [folder])
+  }, [folder, count, rowH, headerH])
 
   useEffect(() => {
     const onDown = (e: PointerEvent) => { if ((e.target as HTMLElement).closest?.('[data-piano-roll-area]')) onClose() }
@@ -177,7 +195,7 @@ export default function LibraryFolderBox({ folder, count, closing, dropTarget, o
           display: 'flex', flexDirection: 'column',
           borderRadius: 'var(--radius-lg)', overflow: 'hidden',
         }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '6px 8px 6px 12px', flexShrink: 0, borderBottom: '1px solid var(--border2)' }}>
+          <div ref={headerRef} style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '6px 8px 6px 12px', flexShrink: 0, borderBottom: '1px solid var(--border2)' }}>
             <FolderOpen size={12} style={{ color: 'var(--text-amber)', flexShrink: 0 }} />
             <span style={{ flex: 1, minWidth: 0, fontSize: 'var(--text-sm)', fontWeight: 600, color: 'var(--text-amber)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t`Files in ${folder}`}</span>
             <span style={{ fontSize: 10, color: 'var(--text-muted)', fontFamily: 'var(--font-mono)' }}>{count}</span>
@@ -187,7 +205,7 @@ export default function LibraryFolderBox({ folder, count, closing, dropTarget, o
               <X size={14} />
             </button>
           </div>
-          <div onScroll={onScroll} style={{ flex: 1, minHeight: 0, overflowY: 'auto' }}>
+          <div ref={listRef} onScroll={onScroll} style={{ flex: 1, minHeight: 0, overflowY: 'auto' }}>
             {count === 0
               ? <div style={{ padding: '16px 14px', fontSize: 'var(--text-xs)', color: 'var(--text-muted)', textAlign: 'center' }}>{t`Nothing in this folder yet. Drag songs here from the Library.`}</div>
               : children}
