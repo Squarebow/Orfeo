@@ -1653,5 +1653,9 @@
   "Zoom {{v0}}%": "Ampliar {{v0}}%",
   "Zoom {{v0}}% (max)": "Ampliar {{v0}}% (máx.)",
   "Zoom in": "Ampliar",
-  "Zoom out": "Amenizar o zoom"
+  "Zoom out": "Amenizar o zoom",
+  ", and a lesson is one piano split into a left and a right hand.": ", e a lição divide o piano entre a mão esquerda e a mão direita.",
+  ", arranged from {{v0}}": ", arranjo de {{v0}}",
+  ", of {{v0}}": ", de {{v0}}",
+  ", or repeat faster than a hand can play.": ", ou repetem mais rápido do que a mão consegue tocar."
 }
