@@ -9,6 +9,7 @@ import { usePractice } from '../../practice/practiceMode'
 import { useSession, practiseBars, currentSession, toggleCard, type SessionTab } from '../../practice/session'
 import { cachedHistory, allTakes } from '../../practice/history'
 import { takesCsv } from '../../practice/words'
+import { closeTutor, useTutor } from '../../practice/tutorSession'
 import { openReview, closeReview, reviewableTakes } from '../../practice/review'
 import { useReview } from '../../practice/reviewState'
 import { ProgressTab, openProgress, closeProgress, useProgress } from './PracticeProgress'
@@ -114,6 +115,11 @@ export default function SessionPanel() {
   const hasLog = useSession(s => s.hasLog || !!s.card)
   const sample = useProgress(s => s.sample)
   const { off, dragProps } = useDragAnywhere('practice-session')
+
+  // it and the Tutor take turns: opening one closes the other
+  const tutoring = useTutor(s => s.open)
+  useEffect(() => { if (tutoring) closeSession() }, [tutoring])
+  useEffect(() => { if (tab) closeTutor() }, [tab])
 
   // Esc closes it (the review has its own keys: PracticeReview)
   useEffect(() => {

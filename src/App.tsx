@@ -11,7 +11,7 @@ import PracticeTrialCard from './components/Practice/PracticeTrialCard'
 import FirstLessonNotice from './components/Practice/FirstLessonNotice'
 import ScoreView from './components/Practice/ScoreView'
 import Tutor from './components/Practice/Tutor'
-import { tutorOpen } from './practice/tutorSession'
+import { tutorOpen, useTutor } from './practice/tutorSession'
 import './practice/listen'      // Orfeo listens in practice mode
 import { useMovedSongs } from './hooks/useMovedSongs'
 import './practice/practiceMovesSync'   // Hands apart and Octave in move the notes while practising
@@ -111,6 +111,7 @@ export default function App() {
   useEffect(() => { applyColourSight(colourSight) }, [colourSight])
   const presentationMode = useStore((s) => s.presentationMode)
   const practicing = usePractice((s) => s.active)
+  const tutoring = useTutor(s => s.open)
   const tabletScreen = useStore((s) => s.tabletScreen)
   const scoreView = usePractice((s) => s.active && s.view === 'score')
   // Split: the score above, the piano roll below it (by the keyboard), half and half
@@ -588,7 +589,7 @@ export default function App() {
       <FirstLessonNotice />
       {practicing ? (
         // ── Practice mode: its own narrow top bar, nothing else around the roll ──
-        <><PracticeTopBar /><PracticePickSong /><ListenPanel /><SessionPanel /><PracticeTrialCard />{tabletScreen && <RemoteActions />}</>
+        <><PracticeTopBar />{!tutoring && <PracticePickSong />}<ListenPanel /><SessionPanel />{!tutoring && <PracticeTrialCard />}{tabletScreen && <RemoteActions />}</>
       ) : presentationMode ? (
         <>
           {/* Hover zone — 8px strip at top edge that reveals the header ────── */}

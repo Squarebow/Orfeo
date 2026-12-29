@@ -4,6 +4,7 @@ import { usePractice, practisedHand } from './practiceMode'
 import { useWaiting } from './listen'
 import { FINGER_VERSION } from '../utils/fingering'
 import { shownFinger, useFingerHints } from './fingerHints'
+import { tutorOpen, useTutor } from './tutorState'
 
 // ── Fingering on the virtual keyboard (practice stage 10) ────────────────────
 // In practice mode all eyes are on the keyboard, so that's where the fingering
@@ -39,7 +40,7 @@ function update() {
   const s = useStore.getState(), p = usePractice.getState(), w = useWaiting.getState()
   const fingers = new Map<number, number>()
   const suggested = new Set<number>()
-  if (p.active && s.practiceFingering && s.midi) {
+  if (p.active && s.practiceFingering && s.midi && !tutorOpen()) {
     const c = song()
     const shift = s.detectedKey?.transpose ?? 0
     const holding = w.holding && w.at !== null
@@ -69,4 +70,5 @@ useStore.subscribe((s, prev) => {
 })
 usePractice.subscribe((p, prev) => { if (p.active !== prev.active || p.hand !== prev.hand || p.way !== prev.way) update() })
 useWaiting.subscribe(update)
+useTutor.subscribe((s, prev) => { if (s.open !== prev.open) update() })
 useFingerHints.subscribe(update)

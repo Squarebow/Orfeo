@@ -10,14 +10,14 @@ import { drawSystem, lineLayout } from '../../notation/draw'
 import type { Spelled } from '../../notation/spelling'
 import { OUTERMOST, ROUND, noteBar, noteId, spellKey, stepRange, writtenName, type TutorNote } from '../../practice/tutor'
 import { anotherRound, closeTutor, setTutorChoices, showNote, useTutor } from '../../practice/tutorSession'
-import { AMBER, featLabel, useDragAnywhere } from './practiceBar'
+import { AMBER, UNDER_HEADER, featLabel, useDragAnywhere } from './practiceBar'
 import { btnMain, btnSecond, cardDivider, cardText } from '../LessonArranger/cardStyles'
 import { OptionBtn, Switch } from '../Settings/controls'
 import { DragGrip } from '../DragGrip'
 import TutorTestRow from './TutorTestRow'
 
 // ── Tutor: Orfeo shows a note, you play it ───────────────────────────────────
-// A small card of its own, no song needed. The rules are in practice/tutor.ts,
+// A small card in practice mode, no song needed. The rules are in practice/tutor.ts,
 // the listening in practice/tutorSession.ts. Every line keeps its room, so
 // nothing moves while you play.
 
@@ -124,8 +124,8 @@ function Card() {
 
   return (
     <div {...dragProps} role="dialog" aria-label={t`Tutor`} className="orfeo-modal-glow app-no-drag" style={{
-      position: 'fixed', top: 72 + off.y, left: `calc(50% + ${off.x}px)`, transform: 'translateX(-50%)', cursor: 'grab', zIndex: 402, width: WIDTH,
-      maxHeight: 'calc(100vh - 88px)', overflowY: 'auto', boxSizing: 'border-box', padding: '12px 16px 14px', display: 'grid', rowGap: 10,
+      position: 'fixed', top: UNDER_HEADER + 12 + off.y, left: `calc(50% + ${off.x}px)`, transform: 'translateX(-50%)', cursor: 'grab', zIndex: 402, width: WIDTH,
+      maxHeight: `calc(100vh - ${UNDER_HEADER + 24}px)`, overflowY: 'auto', boxSizing: 'border-box', padding: '12px 16px 14px', display: 'grid', rowGap: 10,
       background: 'var(--bg-modal)', border: '1px solid var(--accent-amber-strong)', borderRadius: 'var(--radius-md)',
       '--_modal-shadow': 'var(--elevation-popover)',
     } as CSSProperties}>

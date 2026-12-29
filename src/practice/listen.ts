@@ -8,6 +8,7 @@ import { usePractice, practisedHand } from './practiceMode'
 import { Matcher, type Expected, type Outcome, type Summary } from './matcher'
 import type { TakeEnd } from './take'
 import { reviewing } from './reviewState'
+import { tutorOpen } from './tutorState'
 import { shownFinger, useFingerHints } from './fingerHints'
 import { isHomogeneousHandTrack, practicePartHand } from '../utils/handColors'
 import { beyondReach, foldToKeyboard, type Reach } from './keyboardReach'
@@ -68,7 +69,7 @@ export const useListen = create<ListenState>(() => ({ listening: false, summary:
 // The song waiting for your notes (practice/waiting.ts): stopped, but still
 // "playing" as far as you're concerned, so keys still count
 export const useWaiting = create<{ holding: boolean; at: number | null }>(() => ({ holding: false, at: null }))
-const takingKeys = () => !reviewing() && (useStore.getState().playbackState === 'playing' || useWaiting.getState().holding)
+const takingKeys = () => !reviewing() && !tutorOpen() && (useStore.getState().playbackState === 'playing' || useWaiting.getState().holding)
 
 let matcher: Matcher | null = null
 let lastRange = ''   // the keyboard's reach the listening was built for (see below)

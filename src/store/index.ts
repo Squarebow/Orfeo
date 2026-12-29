@@ -601,6 +601,8 @@ interface OrfeoStore {
   // never in Split (the notes fall straight onto the keyboard), its own switch
   // in the piano roll view. Null outside practice mode: playbarVisible rules.
   practicePlaybar: boolean                 // the switch, kept with the settings
+  practiceTutor: boolean                   // the Tutor, a word in the practice footer (off at first)
+  setPracticeTutor: (on: boolean) => void
   setPracticePlaybar: (v: boolean) => void
   practiceFingering: boolean               // finger numbers on the piano roll in practice mode
   fingerHints: boolean                     // suggested fingering where you haven't set your own (practice/fingerHints.ts)
@@ -1432,6 +1434,8 @@ export const useStore = create<OrfeoStore>((set, get) => ({
   setPlaybarVisible: (playbarVisible) => set({ playbarVisible }),
   practicePlaybar: true,
   setPracticePlaybar: (practicePlaybar) => set({ practicePlaybar }),
+  practiceTutor: false,
+  setPracticeTutor: (practiceTutor) => set({ practiceTutor }),
   practiceFingering: true,
   setPracticeFingering: (practiceFingering) => set({ practiceFingering }),
   fingerHints: true,
@@ -1677,6 +1681,7 @@ async function restoreLibraryPrefs() {
     if (typeof prefs.practiceSummaryEnabled === 'boolean') store.setPracticeSummaryEnabled(prefs.practiceSummaryEnabled)
     if (prefs.scoreOptions) useStore.setState({ scoreOptions: readScoreOptions(prefs.scoreOptions) })
     if (typeof prefs.practicePlaybar === 'boolean') store.setPracticePlaybar(prefs.practicePlaybar)
+    if (typeof prefs.practiceTutor === 'boolean') store.setPracticeTutor(prefs.practiceTutor)
     if (typeof prefs.practiceFingering === 'boolean') store.setPracticeFingering(prefs.practiceFingering)
     if (typeof prefs.fingerHints === 'boolean') store.setFingerHints(prefs.fingerHints)
     if (typeof prefs.handsApart === 'boolean') store.setHandsApart(prefs.handsApart)
@@ -1935,6 +1940,7 @@ let _prevThemeFollowsSystem: boolean | null = null
 let _prevPracticeSummaryEnabled: boolean | null = null
 let _prevScoreOptions: ScoreOptions | null = null
 let _prevPracticePlaybar: boolean | null = null
+let _prevPracticeTutor: boolean | null = null
 let _prevPracticeFingering: boolean | null = null
 let _prevFingerHints: boolean | null = null
 let _prevHandsApart: boolean | null = null
@@ -2038,6 +2044,7 @@ const _unsubPrefs = useStore.subscribe((state) => {
     _prevPracticeSummaryEnabled = state.practiceSummaryEnabled
     _prevScoreOptions = state.scoreOptions
     _prevPracticePlaybar = state.practicePlaybar
+    _prevPracticeTutor = state.practiceTutor
     _prevPracticeFingering = state.practiceFingering
     _prevFingerHints = state.fingerHints
     _prevHandsApart = state.handsApart
@@ -2143,6 +2150,7 @@ const _unsubPrefs = useStore.subscribe((state) => {
     state.practiceSummaryEnabled !== _prevPracticeSummaryEnabled ||
     state.scoreOptions !== _prevScoreOptions ||
     state.practicePlaybar !== _prevPracticePlaybar ||
+    state.practiceTutor !== _prevPracticeTutor ||
     state.practiceFingering !== _prevPracticeFingering ||
     state.fingerHints !== _prevFingerHints ||
     state.handsApart !== _prevHandsApart ||
@@ -2241,6 +2249,7 @@ const _unsubPrefs = useStore.subscribe((state) => {
     _prevPracticeSummaryEnabled = state.practiceSummaryEnabled
     _prevScoreOptions = state.scoreOptions
     _prevPracticePlaybar = state.practicePlaybar
+    _prevPracticeTutor = state.practiceTutor
     _prevPracticeFingering = state.practiceFingering
     _prevFingerHints = state.fingerHints
     _prevHandsApart = state.handsApart
@@ -2344,6 +2353,7 @@ const _unsubPrefs = useStore.subscribe((state) => {
       practiceSummaryEnabled: state.practiceSummaryEnabled,
       scoreOptions: state.scoreOptions,
       practicePlaybar: state.practicePlaybar,
+      practiceTutor: state.practiceTutor,
       practiceFingering: state.practiceFingering,
       fingerHints: state.fingerHints,
       handsApart: state.handsApart,

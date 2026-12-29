@@ -839,10 +839,12 @@ one:
   are counted and never waited for, or moved an octave in.
 
 - **Tutor** (`tutor.ts`, `tutorSession.ts`, `components/Practice/Tutor.tsx`): one
-  random note on the staff, played on the keyboard; a card of its own outside
-  practice mode, no song needed. `tutor.ts` is pure (which notes, which comes
-  next, what counts as right). It has the keyboard to itself: it closes when a
-  song plays or an Explorer, practice mode or the Note Editor opens. The last 20
+  random note on the staff, played on the keyboard; a card in practice mode,
+  opened from the footer when `practiceTutor` is on (off at first), no song
+  needed. `tutorState.ts` holds what's open, for the modules that must stand
+  aside (listening, key lights, fingering). `tutor.ts` is pure (which notes, which comes
+  next, what counts as right). It has the keyboard to itself: it closes when
+  the song plays, the Session window opens or practice mode ends. The last 20
   answers per written note (`treble:f#/4`) are kept in the settings file as
   `tutorAnswers`.
 

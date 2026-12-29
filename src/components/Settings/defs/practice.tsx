@@ -358,8 +358,8 @@ export function TutorTestPanel() {
 
 export const PRACTICE_DEFS: SettingDef[] = [
   {
-    id: 'tutor', icon: GraduationCap, kind: 'choice',
-    Control: () => <OptionBtn active={false} onClick={() => { useStore.getState().closeSettingsWindow(); openTutor() }}>{t`Open the Tutor`}</OptionBtn>,
+    id: 'tutor', icon: GraduationCap, kind: 'switch',
+    Control: () => { const v = useStore(s => s.practiceTutor); return <Switch value={v} onChange={useStore.getState().setPracticeTutor} label={t`Tutor`} /> },
   },
   {
     // dev mode and test builds only until 2.0

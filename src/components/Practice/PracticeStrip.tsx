@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Piano, Spotlight, Hand, History, FoldVertical, Hourglass, Ear, EarOff, Check, Layers, Columns3, SixteenthNotes, SquareAxisHorizontal, type LucideIcon } from 'lucide-react'
+import { closeTutor, openTutor, useTutor } from '../../practice/tutorSession'
 import { useStore } from '../../store'
 import { useMidiSettings } from '../../store/midiSettings'
 import { detectChord, localizeChord } from '../../utils/chordDetection'
@@ -128,6 +129,8 @@ function ChordMenu({ x, y, chord, which, playing, onClose }: { x: number; y: num
 
 export default function PracticeStrip() {
   const playbar = useStore(s => s.practicePlaybar)
+  const tutor = useStore(s => s.practiceTutor)
+  const tutoring = useTutor(s => s.open)
   const fingerHints = useStore(s => s.fingerHints)
   const { way, hand, waitOn, level, view, onlyHand, ramp, hearMine, trial } = usePractice()
   const streak = useSession(s => s.ramp.streak)
@@ -196,7 +199,7 @@ export default function PracticeStrip() {
     score: { name: t`Score`, icon: SixteenthNotes, tip: t`The notes written out, a page at a time.` },
   }
   const ViewIcon = views[view].icon
-  const [rightRef, compactRight] = useCompact([view, showVersions, versions.current])
+  const [rightRef, compactRight] = useCompact([view, showVersions, versions.current, tutor])
   // ── Keyboards ──
   const allDevices = useMidiSettings(s => s.devices)
   const devices = allDevices.filter(d => d.connected)
@@ -431,6 +434,14 @@ export default function PracticeStrip() {
               {t`Orfeo's finger numbers where you haven't set your own. A suggestion, not the only right way.`}
             </div>
           </BarPop>
+        )}
+
+        {tutor && (
+          <Tooltip title={t`Tutor`} placement="top" description={t`Learn to read notes: Orfeo shows one, you play it on your keyboard.`}>
+            <button onClick={() => { close(); if (tutoring) closeTutor(); else openTutor() }} style={toolBtn()} aria-pressed={tutoring}>
+              <span style={{ ...featValue, ...(tutoring ? { color: AMBER } : {}) }}>{t`Tutor`}</span>
+            </button>
+          </Tooltip>
         )}
 
         {view === 'roll' && (

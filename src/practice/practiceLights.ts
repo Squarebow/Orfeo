@@ -7,6 +7,7 @@ import { setLightSource } from '../hooks/keyLightsOutput'
 import { usePractice } from './practiceMode'
 import { currentMatcher, useListen, useWaiting } from './listen'
 import { useReview, reviewing } from './reviewState'
+import { tutorOpen, useTutor } from './tutorState'
 import type { Expected } from './matcher'
 import { useFingerHints } from './fingerHints'
 
@@ -159,7 +160,7 @@ function update() {
   const s = useStore.getState(), p = usePractice.getState(), w = useWaiting.getState()
   const m = currentMatcher()
   let next: Map<number, LitKey> | null = null
-  if (p.active && m && !reviewing()) {
+  if (p.active && m && !reviewing() && !tutorOpen()) {
     if (!prepared || prepared.exp !== m.expected) prepared = prepareLights(m.expected)
     next = practiceLights(prepared, s.currentTime, {
       playing: s.playbackState === 'playing',
@@ -207,6 +208,7 @@ const unsubs = [
   useListen.subscribe(update),      // a key you played (a waited-for key goes dark), a fresh take
   usePractice.subscribe(update),
   useReview.subscribe(update),
+  useTutor.subscribe((s, prev) => { if (s.open !== prev.open) update() }),   // its note, not the song's
   useFingerHints.subscribe(update), // suggested fingers changed: a keyboard lighting per finger follows
 ]
 setLightSource(source)

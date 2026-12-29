@@ -1,28 +1,22 @@
-import { create } from 'zustand'
 import { useStore } from '../store'
 import { useMidiSettings } from '../store/midiSettings'
 import { deviceOf, isSimDevice, onPlayedKey, rangeOf } from '../hooks/useMidiInput'
 import { cancelCountIn, isCountingIn } from '../utils/countInRunner'
-import { keyboardConnected, leavePractice, usePractice } from './practiceMode'
+import { enterPractice, keyboardConnected, usePractice } from './practiceMode'
+import { endHold } from './waiting'
+import { tutorOpen, useTutor } from './tutorState'
 import {
-  CHORD_MS, FIRST_CHOICES, OneKey, addAnswer, answer, goOn, nextNote, noteId, notePool, readAnswers, readChoices, showMe, startRound,
-  type Round, type TutorAnswers, type TutorChoices, type TutorNote,
+  CHORD_MS, OneKey, addAnswer, answer, goOn, nextNote, noteId, notePool, readAnswers, readChoices, showMe, startRound,
+  type TutorAnswers, type TutorChoices, type TutorNote,
 } from './tutor'
 
 // ── Tutor, running: the open card, its round, and the keyboard it listens to ──
-// The rules are in tutor.ts. The Tutor owns the keyboard while it's open: it
-// closes as soon as something else wants it (a song playing, an Explorer,
-// practice mode, the Note Editor), so two never listen at once.
+// The rules are in tutor.ts. It lives in practice mode (the word Tutor in
+// the footer, switched on in Settings › Practice) and owns the keyboard while
+// it's open: the song waits, and playing it closes the Tutor, so two never
+// listen at once.
 
-interface Tutor {
-  open: boolean
-  test: boolean            // opened from Dev Tools: nothing kept
-  choices: TutorChoices
-  round: Round
-  answers: TutorAnswers    // what the next note is picked by
-}
-export const useTutor = create<Tutor>(() => ({ open: false, test: false, choices: FIRST_CHOICES, round: startRound(null), answers: {} }))
-export const tutorOpen = () => useTutor.getState().open
+export { tutorOpen, useTutor }
 
 // ── Kept in Orfeo's settings file: the choices, and the answers given on a
 // real keyboard. A simulated keyboard's answers only last until Orfeo closes ──
@@ -103,12 +97,11 @@ onPlayedKey(k => {
 // ── What the card does ───────────────────────────────────────────────────────
 export function openTutor(test = false): void {
   if (tutorOpen()) { if (test !== useTutor.getState().test) { closeTutor() } else return }
-  leavePractice()
+  if (!usePractice.getState().active) { if (test) enterPractice(true); else return }
   if (isCountingIn()) cancelCountIn()
   const s = useStore.getState()
+  endHold(false)   // the song was waiting for a note of its own
   if (s.playbackState === 'playing') useStore.setState({ playbackState: 'paused' })
-  if (s.chordExplorerOpen) s.setChordExplorerOpen(false)
-  if (s.scaleExplorerOpen) s.setScaleExplorerOpen(false)
   s.clearLockedKeys()
   useTutor.setState({ open: true, test })
   newRound()
@@ -147,9 +140,10 @@ useStore.subscribe((s, was) => {
   if (!tutorOpen()) return
   if ((s.playbackState === 'playing' && was.playbackState !== 'playing') || (s.chordExplorerOpen && !was.chordExplorerOpen)
     || (s.scaleExplorerOpen && !was.scaleExplorerOpen) || (s.noteEditorActive && !was.noteEditorActive)
-    || (s.tapSession && !was.tapSession) || (s.presentationMode && !was.presentationMode)) closeTutor()
+    || (s.tapSession && !was.tapSession) || (s.presentationMode && !was.presentationMode)
+    || (!s.practiceTutor && was.practiceTutor && !useTutor.getState().test)) closeTutor()
 })
-usePractice.subscribe((p, was) => { if (p.active && !was.active) closeTutor() })
+usePractice.subscribe((p, was) => { if (!p.active && was.active) closeTutor() })
 
 // Another keyboard: a note it hasn't got is swapped for one it has. Unplugged:
 // the round waits, and a key on its way is forgotten

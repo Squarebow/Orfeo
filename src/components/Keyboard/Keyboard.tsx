@@ -12,7 +12,6 @@ import { isHomogeneousHandTrack, handOfColour } from '../../utils/handColors'
 import { liveHandColor } from '../../audio/liveHandColor'
 import Tooltip, { useTooltip } from '../Tooltip'
 import { usePractice } from '../../practice/practiceMode'
-import { openTutor, useTutor } from '../../practice/tutorSession'
 import { ContextMenu, ContextMenuItem } from '../ContextMenu'
 import { outputLatencySec } from '../../audio/engine'
 import { isShown } from '../../utils/trackShown'
@@ -23,6 +22,7 @@ import { useKeyFingers } from '../../practice/keyFingers'
 import { useWaitPulse } from '../../practice/practiceLights'
 import { useWaiting } from '../../practice/listen'
 import { devClickKey } from '../../practice/devPlay'
+import { useTutor } from '../../practice/tutorState'
 
 const GLISSANDO_COLOR = 'var(--roll-amber)'   // keys keep the bright amber in every theme
 
@@ -779,18 +779,7 @@ export default function Keyboard() {
             </div>
 
             {/* ── Right: SCALES trigger ─────────────────────────────────────────── */}
-            <div style={{ position: 'absolute', right: 10, display: 'flex', alignItems: 'center', gap: 'var(--space-3)' }}>
-              <Tooltip title={t`Tutor`} description={t`Learn to read notes: Orfeo shows one, you play it on your keyboard.`}>
-                <span
-                  onClick={() => openTutor()}
-                  role="button"
-                  tabIndex={0}
-                  onKeyDown={activateOnKey(() => openTutor())}
-                  style={{ fontFamily: 'var(--font-ui)', fontSize: 12, fontWeight: 700, color: 'var(--text-amber)', letterSpacing: '0.12em', textTransform: 'uppercase', cursor: 'pointer', userSelect: 'none' }}
-                >
-                  {t`Tutor`}
-                </span>
-              </Tooltip>
+            <div style={{ position: 'absolute', right: 10, display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
               <Tooltip title={t`Scales Explorer`} description={t`Opens a dedicated view for exploring scales and highlighting their notes on the keyboard.`}>
                 <span
                   data-tour="explorer-scales"
@@ -961,18 +950,7 @@ export default function Keyboard() {
             </div>
 
             {/* ── Right: SCALES trigger ─────────────────────────────────────────── */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)', flexShrink: 0 }}>
-              <Tooltip title={t`Tutor`} description={t`Learn to read notes: Orfeo shows one, you play it on your keyboard.`}>
-                <span
-                  onClick={() => openTutor()}
-                  role="button"
-                  tabIndex={0}
-                  onKeyDown={activateOnKey(() => openTutor())}
-                  style={{ fontFamily: 'var(--font-ui)', fontSize: 12, fontWeight: 700, color: 'var(--text-amber)', letterSpacing: '0.12em', textTransform: 'uppercase', cursor: 'pointer', userSelect: 'none' }}
-                >
-                  {t`Tutor`}
-                </span>
-              </Tooltip>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', flexShrink: 0 }}>
               <Tooltip title={t`Scales`} description={t`Opens a dedicated view for exploring scales and highlighting their notes on the keyboard.`}>
                 <span
                   data-tour="explorer-scales"
