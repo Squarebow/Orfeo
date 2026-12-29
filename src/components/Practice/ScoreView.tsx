@@ -1,13 +1,15 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent } from 'react'
 import { Settings2 } from 'lucide-react'
 import { useStore } from '../../store'
 import { t } from '../../utils/i18n'
+import { usePlayback } from '../../hooks/usePlayback'
 import { useWaiting } from '../../practice/listen'
+import { endHold } from '../../practice/waiting'
 import { usePractice } from '../../practice/practiceMode'
 import { buildScore, onTheGrid, fifthsOf, timeChangesAt, SUGGESTED_FINGER, type Score, type ScoreNote } from '../../notation/score'
 import { matchWritten, type WrittenScore } from '../../notation/written'
 import { shownFinger, useFingerHints } from '../../practice/fingerHints'
-import { drawSystem, fitPage, type PageLayout, type SystemLayout } from '../../notation/draw'
+import { drawSystem, fitPage, lineHead, barWidth, barNeed, barsFit, type PageLayout, type SystemLayout } from '../../notation/draw'
 import type { ScoreOptions } from '../../notation/scoreOptions'
 
 // ── The score, Full notation (practice stage 8) ──────────────────────────────
@@ -92,8 +94,8 @@ function pedalDownAt(score: Score, i: number): boolean {
 }
 
 /** One line of the page: drawn once per line of bars, then only lit up */
-function Line({ score, from, to, width, scale, first, page, options, onLayout }: {
-  score: Score; from: number; to: number; width: number; scale: number; first: boolean; page: PageLayout; options: ScoreOptions; onLayout: (l: SystemLayout) => void
+function Line({ score, from, to, width, scale, head, barW, page, options, onLayout }: {
+  score: Score; from: number; to: number; width: number; scale: number; head: number; barW: number; page: PageLayout; options: ScoreOptions; onLayout: (l: SystemLayout) => void
 }) {
   const ref = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
@@ -104,7 +106,7 @@ function Line({ score, from, to, width, scale, first, page, options, onLayout }:
     const colours = PAGE
     try {
       const l = drawSystem(ref.current, bars, {
-        width: width / scale, fifths: bars[0]?.fifths ?? score.keyFifths, pedalIn: pedalDownAt(score, from), page,
+        width: width / scale, fifths: bars[0]?.fifths ?? score.keyFifths, pedalIn: pedalDownAt(score, from), page, head, barWidth: barW,
         chords: options.chords, pedal: options.pedal, fingering: options.fingering, barNumbers: options.barNumbers, textScale: scale,
         showTime: (_b, i) => timeChangesAt(score.bars, from + i),
         tieIn: { R: tiedOver('R'), L: tiedOver('L') },
@@ -112,7 +114,7 @@ function Line({ score, from, to, width, scale, first, page, options, onLayout }:
       })
       onLayout(l)
     } catch (e) { console.error('[score] could not draw bars', from + 1, '–', to, e) }
-  }, [score, from, to, width, scale, first, page, options])
+  }, [score, from, to, width, scale, head, barW, page, options])
   return <div ref={ref} style={{ width: width / scale, transform: `scale(${scale})`, transformOrigin: '0 0', height: page.height }} />
 }
 
@@ -131,23 +133,24 @@ export default function ScoreView() {
     return () => ro.disconnect()
   }, [!score])   // the page is there once the song is
 
-  // lines of bars that fit the width, all given the same room
-  const perLine = Math.max(2, Math.min(6, Math.floor(size.w / 250)))
-  const lines = useMemo(() => {
-    if (!score) return [] as [number, number][]
-    const out: [number, number][] = []
-    for (let i = 0; i < score.bars.length; i += perLine) out.push([i, Math.min(score.bars.length, i + perLine)])
-    return out
-  }, [score, perLine])
-  // every line whole, whatever the height: nothing of the bass is ever cut off
-  // (in a low window one line fewer, rather than notes too small to read)
-  const { fit, LINES } = useMemo(() => {
-    if (!score || size.h <= 20) return { fit: null, LINES: wanted }
-    for (let n = wanted; ; n--) {
-      const p = fitPage(score, lines, { chords: options.chords !== 'off', pedal: options.pedal, fingering: options.fingering }, size.h - 8, n)
-      if (p.scale >= 0.3 || n === 1) return { fit: p, LINES: n }
+  // the bars on each line: as many as fit the width, the same for the whole song,
+  // fewer when its bars are too full for that; every line whole, whatever the
+  // height: nothing of the bass is ever cut off (in a low window one line fewer,
+  // rather than notes too small to read)
+  const width = size.w - 12
+  const { lines, fit, LINES, head, barW } = useMemo(() => {
+    const none = { lines: [] as [number, number][], fit: null, LINES: wanted, head: 0, barW: 0 }
+    if (!score || size.h <= 20 || width < 100) return none
+    const needs = score.bars.map((_, i) => barNeed(score, i))
+    for (let per = Math.max(1, Math.min(score.bars.length, Math.max(2, Math.min(6, Math.floor(size.w / 250))))); ; per--) {
+      const lines: [number, number][] = []
+      for (let i = 0; i < score.bars.length; i += per) lines.push([i, Math.min(score.bars.length, i + per)])
+      let n = wanted, fit = fitPage(score, lines, { chords: options.chords !== 'off', pedal: options.pedal, fingering: options.fingering }, size.h - 8, n)
+      while (fit.scale < 0.3 && n > 1) fit = fitPage(score, lines, { chords: options.chords !== 'off', pedal: options.pedal, fingering: options.fingering }, size.h - 8, --n)
+      const head = lineHead(score, lines), barW = barWidth(width / fit.scale, head, per)
+      if (per <= 2 || barsFit(needs, barW)) return { lines, fit, LINES: n, head, barW }
     }
-  }, [score, lines, options, size.h, wanted])
+  }, [score, options, size.w, size.h, width, wanted])
   const scale = fit?.scale ?? 1
 
   // where the song is: the bar, and the line it's on
@@ -184,6 +187,27 @@ export default function ScoreView() {
     }
   })
 
+  // Shift+click a bar: the song goes there (the page, the playbar and the roll with it)
+  const { pause, seek, seekAndPlay } = usePlayback()
+  const goToBar = (e: PointerEvent<HTMLDivElement>) => {
+    if (!e.shiftKey || e.button !== 0 || !score || !fit) return
+    e.preventDefault()
+    const r = e.currentTarget.getBoundingClientRect(), y = e.clientY - r.top, x = (e.clientX - r.left - 6) / scale
+    // the line whose staves are nearest, then the bar under the mouse
+    let line: number | null = null, best = Infinity
+    slots.forEach((j, k) => {
+      if (j === null) return
+      const top = 4 + fit.staffY[k] * scale, bottom = top + (fit.lines[j].lowerTop + 40 - fit.lines[j].upperTop) * scale
+      const away = Math.max(top - y, y - bottom, 0)
+      if (away < best) { best = away; line = j }
+    })
+    const bar = line === null ? undefined : layouts.current.get(line)?.bars.find(b => x >= b.x && x < b.x + b.w)
+    if (!bar) return
+    if (useWaiting.getState().holding) endHold(false)
+    const to = score.bars[bar.n - 1].start
+    if (useStore.getState().playbackState === 'playing') { pause(); seekAndPlay(to) } else seek(to)
+  }
+
   if (!score) return null
   const colours = PAGE
   const lit = layouts.current.get(cur)?.bars.find(b => b.n === barIdx + 1)
@@ -203,7 +227,7 @@ export default function ScoreView() {
         {written === 'some' && <span style={note}>{t`Written as in the imported file, except the bars that have changed since.`}</span>}
         {simple && !written && <span style={note}>{t`Many notes here fall between the sixteenths (played in by hand), so the timing is rounded to eighths to read clearly: the score won't match every note exactly.`}</span>}
       </div>
-      <div ref={box} className="score-sheet" data-score-sheet style={{ flex: 1, minHeight: 0, position: 'relative', overflow: 'hidden', borderTop: `1px solid ${PAGE.dim}55` }}>
+      <div ref={box} className="score-sheet" data-score-sheet onPointerDown={goToBar} style={{ userSelect: 'none', flex: 1, minHeight: 0, position: 'relative', overflow: 'hidden', borderTop: `1px solid ${PAGE.dim}55` }}>
         {fit && slots.map((j, k) => {
           const page = fit.lines[j ?? 0]
           return (
@@ -212,7 +236,7 @@ export default function ScoreView() {
               <div style={{ position: 'absolute', left: lit.x * scale, width: lit.w * scale, top: (page.upperTop - 14) * scale, height: (page.lowerTop + 54 - page.upperTop) * scale, background: colours.lit, borderRadius: 4 }} />
             )}
             {j !== null && (
-              <Line score={score} from={lines[j][0]} to={lines[j][1]} width={size.w - 12} scale={scale} first={j === 0} page={page} options={options}
+              <Line score={score} from={lines[j][0]} to={lines[j][1]} width={width} scale={scale} head={head} barW={barW} page={page} options={options}
                 onLayout={l => { layouts.current.set(j, l); bump(x => x + 1) }} />
             )}
           </div>

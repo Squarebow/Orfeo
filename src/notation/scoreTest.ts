@@ -1,5 +1,5 @@
 import { buildScore, clefPlan, shownTime, timeChangesAt, splitLength, onTheGrid, isSwung, fifthsOf, keySpecOf, spell, type ScoreNote, type ScoreEvent } from './score'
-import { fitPage, lineLayout } from './draw'
+import { fitPage, lineLayout, pedalSpans, lineHead, barWidth, barNeed, barsFit } from './draw'
 
 // 4/4 at 120: a beat every half second. Lengths below are in 48ths of a whole
 // note: 12 a quarter, 6 an eighth, 3 a sixteenth, 4 a triplet eighth.
@@ -242,6 +242,46 @@ export function runScoreTest(): number {
     check(clefPlan(mk([high, high, low]), 'L', true)[0] === 'treble', 'a high start begins in treble clef')
     check(clefPlan(mk([low, high, high, low]), 'L', false).every(c => c === 'bass'), 'clef changes off: always bass clef for the left hand')
     check(clefPlan(mk([low, high, high]), 'R', true).every(c => c === 'treble'), 'the right hand is checked against its own notes (none here): treble')
+  }
+
+  // ── a hand low on its staff stays in bass clef while its notes fit there ──
+  {
+    const rh = (keys: number[][]) => keys.map((k, i) => ({ n: i + 1, num: 4, den: 4, units: 48, start: i * 2, end: i * 2 + 2, L: [], R: [{ pos: 0, len: 48, keys: k, tie: false, time: i * 2 }] }))
+    const c = clefPlan(rh([[72, 76], [48, 55], [48, 55], [52, 59], [52, 59], [52, 55], [72, 76], [72, 76]]), 'R', true)
+    check(c.join() === 'treble,bass,bass,bass,bass,bass,treble,treble', 'E3 and B3 between low bars: no clef change there and back', c)
+  }
+
+  // ── the pedal along a line ──
+  {
+    const spots = [{ time: 0, x: 50 }, { time: 1, x: 150 }, { time: 2, x: 250 }, { time: 4, x: 400 }]
+    const P = (...e: [number, boolean][]) => e.map(([time, down]) => ({ time, down }))
+    const between = pedalSpans(P([1.3, true], [1.6, false]), spots, false)
+    check(between.length === 1 && between[0].from > 150 && between[0].to < 250 && between[0].to > between[0].from, 'pressed and lifted between two notes: drawn between them', between)
+    check(pedalSpans(P([0.05, true], [0.95, false]), spots, false).map(p => [p.from, p.to]).join() === '50,150', 'just after a note, just before the next: at the notes')
+    const over = pedalSpans(P([1, false], [1.05, true]), spots, true)
+    check(over.length === 2 && over[0].open && over[0].from === 50 && over[0].to === 150 && over[1].from === 150 && over[1].goesOn && over[1].to === 400, 'down since the line before, changed, on to the next line', over)
+    const long = pedalSpans(P([0, true], [3, false]), [{ time: 0, x: 50 }, { time: 4, x: 400 }], false)
+    check(long.length === 1 && long[0].to > 250, 'under one long note', long)
+    // any presses at all: always left to right, never over one another
+    let seed = 7, ok = true
+    const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647
+    for (let r = 0; r < 300; r++) {
+      const ev = Array.from({ length: 12 }, () => rnd() * 4.2).sort((a, b) => a - b).map((time, i) => ({ time, down: i % 2 === 0 }))
+      let x = -Infinity
+      for (const p of pedalSpans(ev, spots, r % 2 === 0)) { if (p.from < x || p.to <= p.from) ok = false; x = p.to }
+    }
+    check(ok, 'spans always run left to right')
+    check(pedalSpans(P([0, true]), [], false).length === 0, 'nothing drawn: no pedal')
+  }
+
+  // ── bars the same width, fewer to a line when they're full ──
+  {
+    const s = one([N(60, 0, 2), ...Array.from({ length: 16 }, (_, i) => N(61 + (i % 5), 2 + i * 0.125, 0.125))])
+    const needs = s.bars.map((_, i) => barNeed(s, i))
+    check(needs[1] > needs[0] * 3, 'a bar of sixteenths needs more room than a whole note', needs)
+    check(!barsFit(needs, 100) && barsFit(needs, Math.max(...needs)), 'too narrow for the full bar, wide enough')
+    const head = lineHead(s, [[0, 2], [2, 4]])
+    check(Math.abs(barWidth(1000, head, 4) * 4 + head + 12 - 1000) < 1e-9, 'the bars and the room for the clef fill the line')
   }
 
   console.log(`${pass} passed, ${fail} failed`)

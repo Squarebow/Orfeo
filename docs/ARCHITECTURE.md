@@ -882,6 +882,11 @@ places, looped one by one on the main piano roll), listening through
   (`rollsTogether`), and a quick slide from the next key is a grace note. The
   rules were measured against printed piano sonatas and pop, rock, jazz and film
   scores.
+- **Page layout** (`src/notation/draw.ts`): every bar has the same width and every
+  line the same room for clef and key (`barWidth`, `lineHead`); one number of bars
+  per line for the whole song, fewer when they're full (`barNeed`, `barsFit`).
+  Staff and bar lines are drawn once, on whole screen pixels. The pedal line is
+  Orfeo's own (`pedalSpans`): VexFlow's refuses a press and release between two notes.
 - **Imported scores** (`src/notation/written.ts`): opening MusicXML, Guitar Pro
   or Capella keeps the file's own notation (names, values, voices, clefs, keys,
   grace notes, articulations, and slurs, dynamics and pedal for later)

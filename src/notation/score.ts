@@ -99,7 +99,7 @@ export function clefPlan(bars: ScoreBar[], hand: 'R' | 'L', on = true): Clef[] {
   const wants = (keys: number[], cur: Clef): Clef => {
     const lo = keys[0], hi = keys[keys.length - 1], mid = keys[keys.length >> 1]
     if (hand === 'L') return cur === 'bass' ? (lo >= 60 && mid >= 64 ? 'treble' : 'bass') : (lo < 57 || mid < 62 ? 'bass' : 'treble')
-    return cur === 'treble' ? (hi <= 60 && mid <= 55 ? 'bass' : 'treble') : (hi > 64 || mid > 57 ? 'treble' : 'bass')
+    return cur === 'treble' ? (hi <= 60 && mid <= 55 ? 'bass' : 'treble') : (hi > 64 || mid >= 60 ? 'treble' : 'bass')
   }
   const keys = bars.map(keysIn)
   const out: Clef[] = []

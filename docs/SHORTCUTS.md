@@ -114,6 +114,10 @@ Available on the Piano Roll once Note Editor edit mode is active.
 
 The transport keys above (`Space`, `Escape`, `←` / `→`, `Alt` + `↓` / `↑`) work in practice mode too.
 
+| Gesture | Action |
+|---|---|
+| `Shift` + click a bar on the score (Score and Split views) | Go to the start of that bar |
+
 | Shortcut | Action |
 |---|---|
 | Double-click the tempo | Type a tempo |
