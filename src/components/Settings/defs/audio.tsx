@@ -1,5 +1,5 @@
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
-import { Volume2, Gauge, Upload, FileAudio, Check, AudioWaveform } from 'lucide-react'
+import { Volume2, Upload, FileAudio, Check, AudioWaveform } from 'lucide-react'
 import { useStore } from '../../../store'
 import { t } from '../../../utils/i18n'
 import { OptionBtn, Switch, SoundfontActionLink, HelpText, ButtonRow, useSurface } from '../controls'
@@ -346,10 +346,6 @@ export const AUDIO_DEFS: SettingDef[] = [
   { id: 'soundEngine', icon: Volume2, kind: 'choice', layout: 'columns', Description: SoundEngineDescription,
     Control: SoundEngineControl, Glance: SoundEngineGlance, Extra: SoundEngineExtra, QuickExtra: SoundEngineQuickExtra },
   { id: 'soundFonts', icon: AudioWaveform, kind: 'choice', Control: SoundFontsControl },
-  {
-    id: 'autoLevel', icon: Gauge, kind: 'switch',
-    Control: () => { const v = useStore(s => s.autoLevelOnLoad); return <Switch value={v} onChange={useStore.getState().setAutoLevelOnLoad} label={t`Auto-Level on Load`} /> },
-  },
   {
     id: 'exportAudio', icon: FileAudio, kind: 'switch',
     Control: () => { const v = useStore(s => s.exportAudioEnabled); return <Switch value={v} onChange={useStore.getState().setExportAudioEnabled} label={t`Export to audio`} /> },

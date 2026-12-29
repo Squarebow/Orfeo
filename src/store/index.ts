@@ -18,7 +18,6 @@ import { songKey as computeSongKey } from '../utils/songIdentity'
 import { applyTempoCorrection, sanitizeCorrections, correctionToSong, correctionToFile, type SongTempoCorrection } from '../utils/tempoCorrection'
 import { prepareSong } from '../utils/prepareSong'
 import { TRUST_VERSION, type TrustResult } from '../utils/tempoTrust'
-import { velocityDropRatio, suggestCompressorPreset } from '../utils/velocityAnalysis'
 import { systemTheme } from '../theme/systemTheme'
 import { rememberedTheme, rememberedEdits, rememberedFollows, type ColourSight } from '../theme/applyTheme'
 import { isThemeId, readThemeEdits, type ThemeId, type ThemeKey, type ThemeBase, type ThemeEdit, type ThemeEdits } from '../theme/themes'
@@ -415,16 +414,6 @@ interface OrfeoStore {
   setMasterCompEnabled: (v: boolean) => void
   masterCompPreset: number
   setMasterCompPreset: (v: number) => void
-
-  // ── Auto-Level on load — off by default (a new file's playback shouldn't
-  // change unexpectedly for existing users). When on, setMidi() analyzes the
-  // newly-loaded file's velocity fluctuation (src/utils/velocityAnalysis.ts)
-  // and, if it dips enough to be worth it, enables the compressor and bumps
-  // its preset up to at least what the analysis suggests — never down, so
-  // it only ever adds correction, never undoes a stronger preset the user
-  // already had set for a reason. ──────────────────────────────────────────
-  autoLevelOnLoad: boolean
-  setAutoLevelOnLoad: (v: boolean) => void
 
   audioEngine: 'gm' | 'samples' | 'native'
   setAudioEngine: (engine: 'gm' | 'samples' | 'native') => void
@@ -844,19 +833,6 @@ export const useStore = create<OrfeoStore>((set, get) => ({
       loopEnd: null,
       loopRegionActive: false,
     })
-
-    // ── Auto-Level on load (Settings → Audio) — analyze this file's velocity
-    // fluctuation and, if it dips enough to be worth it, make sure the
-    // compressor is on and bumped to at least the suggested preset. Never
-    // lowers an existing stronger preset — this only ever adds correction,
-    // it never undoes a choice the user already made for a reason. ─────────
-    if (get().autoLevelOnLoad) {
-      const suggested = suggestCompressorPreset(velocityDropRatio(midi.tracks))
-      if (suggested !== null) {
-        if (!get().masterCompEnabled) set({ masterCompEnabled: true })
-        if (get().masterCompPreset < suggested) set({ masterCompPreset: suggested })
-      }
-    }
   },
 
   playbackState: 'stopped',
@@ -1077,8 +1053,6 @@ export const useStore = create<OrfeoStore>((set, get) => ({
   masterCompPreset: 1,
   setMasterCompPreset: (masterCompPreset) => set({ masterCompPreset: Math.max(0, Math.min(4, Math.round(masterCompPreset))) }),
 
-  autoLevelOnLoad: false,
-  setAutoLevelOnLoad: (autoLevelOnLoad) => set({ autoLevelOnLoad }),
 
   resetAll: () => {
     ;(window as any).__orfeoPlayer?.stop?.()
@@ -1662,7 +1636,6 @@ async function restoreLibraryPrefs() {
     if (typeof prefs.masterVolume === 'number') store.setMasterVolume(prefs.masterVolume)
     if (typeof prefs.masterCompEnabled === 'boolean') store.setMasterCompEnabled(prefs.masterCompEnabled)
     if (typeof prefs.masterCompPreset === 'number') store.setMasterCompPreset(prefs.masterCompPreset)
-    if (typeof prefs.autoLevelOnLoad === 'boolean') store.setAutoLevelOnLoad(prefs.autoLevelOnLoad)
     if (prefs.audioEngine === 'samples') store.setAudioEngine('samples')
     // before the engine: Native starts with it
     if (prefs.nativeOutput === 'jack') store.setNativeOutput('jack')
@@ -2012,7 +1985,6 @@ let _prevHitEffectColor: string | null | undefined = undefined
 let _prevSelectedSoundfont: string | null = null
 let _prevMasterCompEnabled: boolean | null = null
 let _prevMasterCompPreset: number | null = null
-let _prevAutoLevelOnLoad: boolean | null = null
 let _prevChordTrackingMode: string | null = null
 let _prevChordFollowSubMode: string | null = null
 let _prevChordFollowGroup: string | null | undefined = undefined
@@ -2114,7 +2086,6 @@ const _unsubPrefs = useStore.subscribe((state) => {
     _prevSelectedSoundfont = state.selectedSoundfont
     _prevMasterCompEnabled = state.masterCompEnabled
     _prevMasterCompPreset = state.masterCompPreset
-    _prevAutoLevelOnLoad = state.autoLevelOnLoad
     _prevChordTrackingMode = state.chordTrackingMode
     _prevChordFollowSubMode = state.chordFollowSubMode
     _prevChordFollowGroup = state.chordFollowGroup
@@ -2131,7 +2102,6 @@ const _unsubPrefs = useStore.subscribe((state) => {
     state.masterVolume !== _prevMasterVolume ||
     state.masterCompEnabled !== _prevMasterCompEnabled ||
     state.masterCompPreset !== _prevMasterCompPreset ||
-    state.autoLevelOnLoad !== _prevAutoLevelOnLoad ||
     state.audioEngine !== _prevAudioEngine ||
     state.nativeOutput !== _prevNativeOutput ||
     state.showBarNumbers !== _prevShowBarNumbers ||
@@ -2317,7 +2287,6 @@ const _unsubPrefs = useStore.subscribe((state) => {
     _prevSelectedSoundfont = state.selectedSoundfont
     _prevMasterCompEnabled = state.masterCompEnabled
     _prevMasterCompPreset = state.masterCompPreset
-    _prevAutoLevelOnLoad = state.autoLevelOnLoad
     _prevChordTrackingMode = state.chordTrackingMode
     _prevChordFollowSubMode = state.chordFollowSubMode
     _prevChordFollowGroup = state.chordFollowGroup
@@ -2332,7 +2301,6 @@ const _unsubPrefs = useStore.subscribe((state) => {
       masterVolume: state.masterVolume,
       masterCompEnabled: state.masterCompEnabled,
       masterCompPreset: state.masterCompPreset,
-      autoLevelOnLoad: state.autoLevelOnLoad,
       audioEngine: state.audioEngine,
       nativeOutput: state.nativeOutput,
       showBarNumbers: state.showBarNumbers,
