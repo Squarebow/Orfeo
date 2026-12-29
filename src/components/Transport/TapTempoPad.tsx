@@ -11,6 +11,8 @@ import { confirmDialog } from '../../utils/confirmController'
 import { useTapTempo } from '../../hooks/useTapTempo'
 import { describeCorrection, correctionToSong, formatBarPattern, type TempoSegment } from '../../utils/tempoCorrection'
 import { TempoWarning } from './TempoWarning'
+import { FixTimingPanel } from './FixTimingPanel'
+import { openFixTiming, finishPlace } from '../../utils/fixTimingSession'
 import { startCountIn } from '../../utils/countInRunner'
 import {
   armTapSession, finishFromPad, shiftPreviewDownbeat, nudgePreview,
@@ -25,14 +27,13 @@ const MENU_WIDTH = 250
 // "clicked" by the next Space press (Space is the tap / listen-back key).
 const keepFocus = (e: React.MouseEvent) => e.preventDefault()
 
-// ── Tap Tempo pad — red round TAP button beside the BPM box (Settings →
-// Playback & Editing → "Tap Tempo"). Click #1 starts a session from the
-// playhead; taps come from Space or any MIDI key (never the mouse — the
-// mouse is needed for everything else). Click #2 finishes: the song pauses
-// and a panel shows the measured tempo, where the "1" sits, a fine-tune
-// nudge, and Keep / Tap again / Cancel. A small amber dot on the pad means
-// this song has saved tapped tempos; right-click lists them (each removable)
-// and offers a full reset. ───────────────────────────────────────────────
+// ── FIX — red round button beside the BPM box (Settings → Playback & Editing →
+// "Fix timing"). A click opens the Fix timing panel (FixTimingPanel.tsx): the
+// bars Orfeo found, to hear, change and keep. Right-click lists what's kept for
+// this song (each removable), and has Tap Tempo: tap a steady tempo from the
+// playhead on Space or any MIDI key, click the button again when done, and a
+// panel shows the tempo, where the "1" sits, a fine-tune nudge, and Keep / Tap
+// again / Cancel. A small amber dot on the button means something is kept. ───────────────────────────────────────────────
 export function TapTempoPad() {
   useTapTempo()
   const enabled = useStore((s) => s.tapTempoPadEnabled)
@@ -82,8 +83,8 @@ export function TapTempoPad() {
   const onPadDown = (e: React.MouseEvent) => {
     if (e.button !== 0 || disabled) return
     e.preventDefault()
-    if (!ses) armTapSession()
-    else if (capturing) finishFromPad()
+    if (!ses) openFixTiming()
+    else if (capturing) { if (ses.fix) finishPlace(); else finishFromPad() }
   }
 
   const onReset = async () => {
@@ -91,7 +92,7 @@ export function TapTempoPad() {
     const choice = await confirmDialog({
       title: t`Reset tempo`,
       message: t`Go back to this song's own tempo and bar lines?`,
-      detail: t`All tapped tempos saved for this song will be removed.`,
+      detail: t`The bars and tempos kept for this song will be removed.`,
       buttons: [t`Reset`, t`Cancel`],
     })
     if (choice === 0) resetSongTempo()
@@ -124,7 +125,7 @@ export function TapTempoPad() {
         setMenu({ x: Math.max(8, r.left + r.width / 2 - MENU_WIDTH / 2), y: r.bottom + 6 })
       }}
       disabled={disabled}
-      aria-label={t`Tap Tempo`}
+      aria-label={t`Fix timing`}
       style={{
         position: 'relative',
         width: 24, height: 24, borderRadius: '50%', border: 'none',
@@ -134,7 +135,7 @@ export function TapTempoPad() {
         boxShadow: ses ? '0 0 0 2px var(--accent-amber-strong)' : 'none',
       }}
     >
-      {capturing ? ses!.taps.length : t`TAP`}
+      {capturing ? ses!.taps.length : t`FIX`}
       {saved.length > 0 && !ses && (
         <span aria-hidden style={{
           position: 'absolute', top: -1, right: -1, width: 8, height: 8, borderRadius: '50%',
@@ -151,17 +152,16 @@ export function TapTempoPad() {
       {ses ? pad : (
         <Tooltip
           disabled={!!menu}
-          title={t`Tap Tempo`}
-          description={(savedText ? savedText + ' ' : '') + (mode === 'bar'
-            ? t`Fix tempo: click, then tap SPACE on the 1. Click again when done to keep or discard.`
-            : t`Fix tempo: click, then tap SPACE on every beat. Click again when done to keep or discard.`)}
+          title={t`Fix timing`}
+          description={(savedText ? savedText + ' ' : '') + t`Finds the beats and bars of a song whose bar lines don't match the music. Nothing changes until you press Keep.`}
           placement="bottom"
         >
           {pad}
         </Tooltip>
       )}
 
-      {ses && panelPos && createPortal(
+      {ses?.fix && panelPos && <FixTimingPanel x={panelPos.x} y={panelPos.y} />}
+      {ses && !ses.fix && panelPos && createPortal(
         <div
           {...dragProps}
           className="app-no-drag orfeo-modal-glow"
@@ -184,16 +184,16 @@ export function TapTempoPad() {
               <span style={{ fontFamily: 'var(--font-mono)' }}>
                 {ses.message ?? t`Taps: ${ses.taps.length}`}
               </span>
-              <span style={hint}>{t`Click TAP again when you're done · Esc cancels`}</span>
+              <span style={hint}>{t`Click the red button again when you're done · Esc cancels`}</span>
             </>
           ) : seg && (
             <>
               <span style={{ fontFamily: 'var(--font-mono)', fontSize: 16, fontWeight: 700, color: 'var(--text-amber)' }}>
-                {seg.map ? t`Copied bars` : <>{fittedBpm} {t`bpm`} · {seg.pattern ? formatBarPattern(seg) : `${seg.beatsPerBar}/${seg.den}`}</>}
+                {seg.map && !seg.pattern ? t`Copied bars` : <>{fittedBpm} {t`bpm`} · {seg.pattern ? formatBarPattern(seg) : `${seg.beatsPerBar}/${seg.den}`}</>}
               </span>
               <span style={hint}>
-                {seg.map ? null : t`From ${fmtSongTime(seg.start)} onward. `}
-                {seg.map ? t`Bars and tempo copied from: ${ses.copiedFrom ?? t`another version`}. Your song's notes stay exactly as they are.`
+                {seg.map && !seg.pattern ? null : t`From ${fmtSongTime(seg.start)} onward. `}
+                {seg.map && !seg.pattern ? t`Bars and tempo copied from: ${ses.copiedFrom ?? t`another version`}. Your song's notes stay exactly as they are.`
                   : ses.insert ? t`Same tempo, new bars. What comes later stays as it is.`
                   : ses.editIndex != null ? t`Adjusting a kept tempo.`
                   : ses.snapped ? t`Lined up with the song's notes.`
@@ -224,6 +224,7 @@ export function TapTempoPad() {
                 </>
               )}
 
+              {seg.map && seg.pattern && <BarPatternField seg={seg} labelStyle={rowLabel} hintStyle={hint} />}
               {!seg.map && <RepeatHintRow seg={seg} buttonStyle={btn} hintStyle={hint} />}
 
               {seg.map ? (
@@ -260,7 +261,7 @@ export function TapTempoPad() {
                 {!seg.map && <button onMouseDown={keepFocus} style={btn} onClick={tapAgain}>{t`Tap again`}</button>}
                 <button onMouseDown={keepFocus} style={btn} onClick={cancelTap}>{t`Cancel`}</button>
               </div>
-              <span style={hint}>{t`Kept tempos are remembered by Orfeo every time you open this song (your MIDI file isn't changed). Right-click TAP later to adjust or remove them.`}</span>
+              <span style={hint}>{t`Kept tempos are remembered by Orfeo every time you open this song (your MIDI file isn't changed). Right-click FIX later to adjust or remove them.`}</span>
             </>
           )}
         </div>,
@@ -268,21 +269,21 @@ export function TapTempoPad() {
       )}
 
       {menu && (
-        <ContextMenu ref={menuRef} x={menu.x} y={menu.y} minWidth={MENU_WIDTH} ariaLabel={t`Tap Tempo menu`} className="app-no-drag">
+        <ContextMenu ref={menuRef} x={menu.x} y={menu.y} minWidth={MENU_WIDTH} ariaLabel={t`Fix timing menu`} className="app-no-drag">
           <div style={{ padding: '6px 14px 4px', fontSize: 10, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.08em' }}>
-            {saved.length ? t`Tapped tempos for this song` : t`No tapped tempos for this song`}
+            {saved.length ? t`Kept for this song` : t`Nothing kept for this song`}
           </div>
           {saved.map((x, i) => (
             <div key={i} style={{ display: 'flex', alignItems: 'center' }}>
               <div style={{ flex: 1 }}>
-                <ContextMenuItem onClick={() => { setMenu(null); editKeptTempo(i) }}>
+                <ContextMenuItem onClick={() => { setMenu(null); if (correction?.segments[i]?.found) openFixTiming(); else editKeptTempo(i) }}>
                   <span style={{ fontFamily: 'var(--font-mono)', flex: 1 }}>{x.bpm.toFixed(1)} {t`bpm from`} {fmtSongTime(x.start)}</span>
                   <span style={{ fontSize: 10, color: 'var(--text-muted)' }}>{t`Adjust`}</span>
                 </ContextMenuItem>
               </div>
               <button
                 onClick={() => { removeTappedTempo(i); if (saved.length <= 1) setMenu(null) }}
-                aria-label={t`Remove this tapped tempo`}
+                aria-label={t`Remove this tempo`}
                 style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', padding: '6px 12px', display: 'flex' }}
               >
                 <X size={12} />
@@ -290,6 +291,7 @@ export function TapTempoPad() {
             </div>
           ))}
           <ContextMenuDivider />
+          <ContextMenuItem onClick={() => { setMenu(null); armTapSession() }} disabled={!midi || noteEditorActive}>{t`Tap the tempo from here`}</ContextMenuItem>
           <ContextMenuItem onClick={() => { setMenu(null); changeBarsFromHere() }} disabled={!midi || noteEditorActive}>{t`Change bars from here`}</ContextMenuItem>
           {warningsOn && dismissed && (
             <ContextMenuItem onClick={() => { const k = useStore.getState().songKey; if (k) useStore.setState((s) => { const next = { ...s.tempoWarningDismissed }; delete next[k]; return { tempoWarningDismissed: next } }); setMenu(null) }}>{t`Show tempo warning again`}</ContextMenuItem>

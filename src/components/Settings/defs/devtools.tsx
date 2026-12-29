@@ -1,8 +1,8 @@
-import { Palette, Hand, Combine, KeyboardMusic, Music2, TriangleAlert, ListOrdered, MicVocal, MousePointerClick, Heart, Ruler, Lightbulb, Languages, Keyboard, UserRound, Ear, History, Music, FolderSync, Scissors, Share2, TabletSmartphone, Scaling } from 'lucide-react'
+import { Palette, Hand, Combine, KeyboardMusic, Music2, TriangleAlert, ListOrdered, MicVocal, MousePointerClick, Heart, Ruler, Lightbulb, Languages, Keyboard, UserRound, Ear, History, Music, FolderSync, Scissors, Share2, TabletSmartphone, Scaling, Timer } from 'lucide-react'
 import { PracticeKeysPanel, PianistPanel, ListenTestPanel, PracticeHistoryPanel, ScoreTestPanel, HandReadingPanel, ArrangerPanel, LessonArrangerPanel, TabletTestPanel } from './practice'
 import type { SettingDef } from '../types'
 import { SimulatorPanel, KeyRangeTestPanel, KeyLightsTestPanel } from './midi'
-import { ExplorersHearPreview, UnsavedWarningPreview } from './playback'
+import { ExplorersHearPreview, UnsavedWarningPreview, FixTimingTestPanel } from './playback'
 import { QueueTestPanel, LyricsTestPanel, OpenWithTestPanel, MovedSongsTestPanel } from './library'
 import { TranslationsTestPanel } from './language'
 import { SupportNotePreview, ThemePreviewPanel, WindowFitPanel } from './appearance'
@@ -27,6 +27,7 @@ export const DEVTOOLS_DEFS: SettingDef[] = [
   { id: 'devArranger', icon: Combine, kind: 'choice', Control: ArrangerPanel },
   { id: 'devTablet', icon: TabletSmartphone, kind: 'choice', Control: TabletTestPanel },
   { id: 'devLessonArranger', icon: Combine, kind: 'choice', Control: LessonArrangerPanel },
+  { id: 'devFixTiming', icon: Timer, kind: 'choice', Control: FixTimingTestPanel },
   { id: 'devExplorers', icon: Music2, kind: 'choice', Control: ExplorersHearPreview },
   { id: 'devClosingWarning', icon: TriangleAlert, kind: 'choice', Control: UnsavedWarningPreview },
   { id: 'devQueue', icon: ListOrdered, kind: 'choice', Control: QueueTestPanel },

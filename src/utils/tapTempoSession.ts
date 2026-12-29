@@ -4,6 +4,7 @@ import { fitTaps, MIN_TAPS } from './tapTempoFit'
 import { refineToNotes, matchFileBeat } from './tapRefine'
 import { applyTempoCorrection, buildSegment, upsertSegment, shiftDownbeat, nudgeSegment, fileGridOf, sigAt, nearestIndex, parseBarPattern, formatBarPattern, type TempoSegment } from './tempoCorrection'
 import { copiedSegment, matchSongs, SAME_SONG } from './copyBars'
+import { gridMap } from './fixTiming/bars'
 import { findRepeats, type RepeatHint } from './repeatHint'
 import { parseMidiBuffer } from './midiParser'
 import { songKey as fileKey } from './songIdentity'
@@ -96,7 +97,7 @@ export function armTapSession() {
   s.setMetronomeEnabled(false)
 }
 
-// File Info's "Rebuild tempo": tap the whole song's tempo from the top. Kept
+// For a song Fix timing can't hear: tap the whole song's tempo from the top. Kept
 // tempos stay until Keep — a tap from the start replaces them all, and Cancel
 // leaves them as they were. A playing song stops first, so the engines see the
 // jump back to the start before they're started again.
@@ -120,7 +121,12 @@ export function rebuildSongTempo() {
 export function setBarPattern(text: string): boolean {
   const ses = useStore.getState().tapSession
   const pattern = parseBarPattern(text)
-  if (ses?.phase !== 'preview' || !ses.segment || ses.segment.snap || ses.segment.map || !pattern) return false
+  if (ses?.phase !== 'preview' || !ses.segment || ses.segment.snap || !pattern) return false
+  if (ses.segment.map) {
+    if (!ses.segment.pattern) return false   // copied or found bars: not a pattern
+    preview(newBarsOn(ses.segment.map.beats, ses.segment.start, pattern, ses.segment.den))
+    return true
+  }
   const { pattern: _old, ...seg } = ses.segment
   preview({ ...seg, beatsPerBar: pattern[0], ...(pattern.length > 1 ? { pattern } : {}) })
   return true
@@ -150,7 +156,16 @@ export function tryRepeatHint(hint: RepeatHint) {
   setBarPattern(hint.pattern.join(' '))
 }
 
-// TAP menu: new bars from the beat under the playhead, same tempo, no tapping.
+// The song's beats from here on, as they are, in bars of these lengths: for beats
+// that follow the music (found or copied), where one even tempo would undo them.
+function newBarsOn(allBeats: number[], start: number, pattern: number[], den: number): TempoSegment {
+  const beats = allBeats.filter(b => b >= start - 1e-6), ones: number[] = []
+  for (let i = 0, k = 0; i < beats.length; i += pattern[k++ % pattern.length]) ones.push(i)
+  const map = gridMap({ beats, ones, perBar: pattern[0] }, beats[beats.length - 1], den, false)
+  return { start, anchor: beats[0], period: Math.min(3, Math.max(0.15, (beats[beats.length - 1] - beats[0]) / (beats.length - 1))), beatsPerBar: pattern[0], den, pattern, map }
+}
+
+// Menu: new bars from the beat under the playhead, same tempo, no tapping.
 // What comes after keeps its own bars, so sections can be set in any order.
 export function changeBarsFromHere() {
   const s = useStore.getState()
@@ -161,13 +176,15 @@ export function changeBarsFromHere() {
   const sig = sigAt(((s.midi as any)._timeSigMap ?? []), start)
   if (!s.tapTempoPadEnabled) s.setTapTempoPadEnabled(true)
   useStore.setState({ currentTime: start, ...(s.playbackState === 'playing' ? { playbackState: 'paused' as const } : {}) })
-  const seg: TempoSegment = { start, anchor: start, period: beats[i + 1] - start, beatsPerBar: sig.num, den: sig.den }
+  const follows = (baseCorrection()?.segments ?? []).filter(x => x.start <= start + 1e-6).at(-1)?.map && beats.length - i >= 8
+  const seg: TempoSegment = follows ? newBarsOn(beats, start, [sig.num], sig.den)
+    : { start, anchor: start, period: beats[i + 1] - start, beatsPerBar: sig.num, den: sig.den }
   s.setTapSession({ phase: 'preview', start, taps: [], segment: seg, prevMetronome: s.metronomeEnabled, message: null, lastTapAt: 0, editIndex: null, insert: true })
   preview(seg)
 }
 
 // File Info's "Copy bars": hear another version's bars on this song, then Keep
-// or Cancel. Replaces every kept tempo, like Rebuild tempo.
+// or Cancel. Replaces every kept tempo, like Fix timing.
 export function copyBarsFrom(file: ArrayBuffer, name: string): boolean {
   const s = useStore.getState()
   if (!s.midi) return false
@@ -197,7 +214,10 @@ export function registerTap() {
   update({ phase: 'tapping', taps: [...ses.taps, heardTime()], message: null, lastTapAt: performance.now() })
 }
 
-function preview(seg: TempoSegment) {
+/** Fix timing taps one marked place: start tapping, or back to listening */
+export function setTapPhase(phase: TapSession['phase']) { update({ phase, taps: phase === 'preview' ? useStore.getState().tapSession?.taps ?? [] : [], message: null, lastTapAt: 0 }) }
+
+export function preview(seg: TempoSegment) {
   const s = useStore.getState()
   const ses = s.tapSession
   if (!s.midi || !ses) return
@@ -322,7 +342,8 @@ export function keepTap() {
   const ses = s.tapSession
   if (ses?.phase !== 'preview' || !ses.segment || !s.songKey) return
   s.setSongCorrection(s.songKey, withSegment(ses.segment, ses.editIndex))
-  if (ses.copiedFrom) logTempoEvent(`Bars copied from ${ses.copiedFrom}`)
+  if (ses.fix) logTempoEvent(`Fix timing: ${(60 / ses.segment.period).toFixed(1)} bpm, ${ses.segment.beatsPerBar} beats a bar`)
+  else if (ses.copiedFrom) logTempoEvent(`Bars copied from ${ses.copiedFrom}`)
   else if (ses.insert) logTempoEvent(`Bars changed to ${formatBarPattern(ses.segment)} from ${fmtSongTime(ses.segment.start)}`)
   else logTempoEvent((ses.editIndex != null ? 'Tap Tempo: adjusted to ' : 'Tap Tempo: ') + `${(60 / ses.segment.period).toFixed(1)} bpm from ${fmtSongTime(ses.segment.start)}`)
   end()

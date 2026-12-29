@@ -37,7 +37,7 @@ export type SettingId =
   | 'midiKeyboards' | 'midiReconnect' | 'liveResponse' | 'latencyOffset' | 'gmOutput' | 'touchResponse' | 'duplicateFilter'
   | 'pedalsControls' | 'delayCheck' | 'midiTools'
   | 'resetSettings' | 'devReset' | 'devFreshWindow'
-  | 'keyLights' | 'devKeyboard' | 'devKeyRange' | 'devKeyLights' | 'devExplorers' | 'devClosingWarning' | 'devQueue' | 'devLyrics' | 'devOpenWith' | 'devSupportNote' | 'devTranslations' | 'devPracticeKeys' | 'devPianist' | 'devListen' | 'devPracticeHistory' | 'devScore' | 'devHands' | 'devShareHands' | 'devArranger' | 'devLessonArranger' | 'devMovedSongs' | 'devChoppedNotes' | 'devTheme' | 'devTablet' | 'devWindowFit' | 'scoreSource' | 'scoreAccidentals' | 'scoreSyncopation' | 'scoreClefChanges' | 'scoreBarNumbers'
+  | 'keyLights' | 'devKeyboard' | 'devKeyRange' | 'devKeyLights' | 'devExplorers' | 'devFixTiming' | 'devClosingWarning' | 'devQueue' | 'devLyrics' | 'devOpenWith' | 'devSupportNote' | 'devTranslations' | 'devPracticeKeys' | 'devPianist' | 'devListen' | 'devPracticeHistory' | 'devScore' | 'devHands' | 'devShareHands' | 'devArranger' | 'devLessonArranger' | 'devMovedSongs' | 'devChoppedNotes' | 'devTheme' | 'devTablet' | 'devWindowFit' | 'scoreSource' | 'scoreAccidentals' | 'scoreSyncopation' | 'scoreClefChanges' | 'scoreBarNumbers'
 
 export interface SettingInfo {
   id: SettingId
@@ -90,7 +90,7 @@ export const GROUPS: GroupInfo[] = [
       { key: 'dev-language', name: 'Language', ids: ['devTranslations'] },
       { key: 'dev-look', name: 'Look', ids: ['devTheme', 'devWindowFit'] },
       { key: 'dev-start', name: 'Starting over', ids: ['devFreshWindow', 'devReset'] },
-      { key: 'dev-other', name: 'Other', ids: ['devClosingWarning', 'devLyrics', 'devMovedSongs', 'devOpenWith', 'devSupportNote', 'devChoppedNotes'] },
+      { key: 'dev-other', name: 'Other', ids: ['devFixTiming', 'devClosingWarning', 'devLyrics', 'devMovedSongs', 'devOpenWith', 'devSupportNote', 'devChoppedNotes'] },
     ] },
 ]
 
@@ -125,11 +125,11 @@ export const SETTINGS: SettingInfo[] = [
     description: t`Adds a Practice queue button to the top bar, after the key. Click it to see and edit the queue. Add songs by right-clicking them in the Library › Add to practice queue (which also turns this on), or drag them onto the button; drag to reorder. Alt + ↓ and Alt + ↑ (Option on a Mac) open the next and previous song. The queue is kept when you close Orfeo.`,
     keywords: 'queue playlist session plan next previous order practice setlist karaoke' },
   // ── Playback & Editing
-  { id: 'tapTempo', group: 'playback-editing', name: t`Tap Tempo`, summary: t`A TAP pad for fixing songs whose bar lines don't match the music.`,
-    description: t`Adds a red TAP pad next to the tempo, for fixing songs whose bar lines and metronome don't match the music. To start a whole song over, right-click it in the Library, open File Info and choose Rebuild tempo or Copy bars. For bars that change length, type a pattern like 3 3 3 4 in the result, or right-click TAP and choose Change bars from here.`,
-    keywords: 'tap tempo bpm metronome beat' },
+  { id: 'tapTempo', group: 'playback-editing', name: t`Fix timing`, summary: t`A FIX button for songs whose bar lines don't match the music.`,
+    description: t`Turn on to show a red FIX button next to the tempo. It finds the beats and bars of a song whose bar lines and metronome don't match the music, and marks the places to check. Right-click it to tap a tempo yourself or change the bars from the playhead on.`,
+    keywords: 'fix timing tap tempo rebuild bpm metronome beat bars' },
   { id: 'tempoWarnings', group: 'playback-editing', name: t`Tempo warnings`, summary: t`Mark songs whose bar lines miss the music's beat.`,
-    description: t`Marks songs whose bar lines and metronome don't match the music's steady beat — the ones Tap Tempo can fix. Shown next to Key in the top bar and in the Library.`,
+    description: t`Marks songs whose bar lines and metronome don't match the music's steady beat — the ones Fix timing is for. Shown next to Key in the top bar and in the Library.`,
     keywords: 'tempo warning dot bpm' },
   { id: 'countIn', group: 'playback-editing', name: t`Count-in`, summary: t`Clicks 1–4 bars before the music starts.`,
     description: t`Clicks 1–4 bars at the song's tempo before Play, skipping empty bars at the start, so you come in on time.\nAlso in the metronome's right-click menu.`,
@@ -455,6 +455,9 @@ with octave buttons to move them. Notes beyond their edges show fainter on the k
   { id: 'devOpenWith', group: 'devtools', name: 'Double click', summary: 'Open a song as the system would.',
     description: 'Opens a song exactly as a double click on a MIDI file in the system would, through the same path.',
     keywords: 'dev test open with double click file association' },
+  { id: 'devFixTiming', group: 'devtools', name: 'Fix timing', summary: 'Try the FIX panel on any song.',
+    description: 'Makes the open song look wrong (its bars slide off the beat and the amber dot shows), so Fix timing has something to fix, and says what Orfeo found. Nothing is saved; opening the song again puts it right.',
+    keywords: 'dev test fix timing tempo bars beat dot warning' },
   { id: 'devSupportNote', group: 'devtools', name: 'Support note', summary: 'Show the note and the new-version dot.',
     description: 'Shows the small note that offers ways to support Orfeo, in its usual and Microsoft Store forms, and the dot on the update button.',
     keywords: 'dev test support note store update dot' },

@@ -7,19 +7,20 @@ import { DragGrip } from '../DragGrip'
 import { useDragAnywhere } from '../Practice/practiceBar'
 import { useMenuDismiss } from '../ContextMenu'
 import { warningVisible } from '../../utils/tempoWarningRules'
-import { armTapSession, fmtSongTime } from '../../utils/tapTempoSession'
+import { fmtSongTime } from '../../utils/tapTempoSession'
+import { openFixTiming } from '../../utils/fixTimingSession'
 import type { TrustResult } from '../../utils/tempoTrust'
 
 // ── Tempo warning (Settings → Playback & Editing → Tempo warnings) — a
-// pulsing amber dot (centred under the TAP pad when the pad is on, else on
+// pulsing amber dot (centred under the FIX button when it's on, else on
 // the Key/Transpose box's corner) when the open song's bar lines and
 // metronome miss its steady beat (utils/tempoTrust.ts). Click → what's off,
-// "Fix with Tap Tempo", or "It's fine, don't warn me for this song". ─────
+// "Fix timing", or "It's fine, don't warn me for this song". ─────
 
 export function warningText(r: TrustResult, tapped = false): string {
   const where = r.throughout ? t`through most of the song` : t`from ${fmtSongTime(r.from ?? 0)} onward`
   // the notes can't tell "right speed, shifted" from "double/half speed" — say so
-  if (r.shifted) return t`The bar lines and metronome clicks sit off the played notes ${where}. The tempo may be right, or counted at double or half speed — tap along to check.`
+  if (r.shifted) return t`The bar lines and metronome clicks sit off the played notes ${where}. The tempo may be right, or counted at double or half speed. Listen with the clicks to check.`
   const base = t`The bar lines and metronome drift off the music's beat ${where}.`
   if (!r.hintBpm) return base + ' ' + t`Check by ear.`
   return base + ' ' + (tapped
@@ -49,9 +50,7 @@ export function TempoWarning({ anchor }: { anchor: 'pad' | 'key' }) {
 
   const fix = () => {
     close()
-    const s = useStore.getState()
-    if (!s.tapTempoPadEnabled) s.setTapTempoPadEnabled(true)
-    armTapSession()
+    openFixTiming()
   }
   const btn: React.CSSProperties = {
     background: 'none', border: '1px solid var(--border)', borderRadius: 'var(--radius-sm)',
@@ -62,7 +61,7 @@ export function TempoWarning({ anchor }: { anchor: 'pad' | 'key' }) {
   return (
     <>
       {/* Absolutely positioned — no layout width (the left top-bar group has no
-          spare room at 1366 px): centred under the TAP circle, or on the
+          spare room at 1366 px): centred under the red button, or on the
           Key/Transpose box's corner when the pad is off */}
       <Tooltip title={t`Tempo looks off`} description={t`The bar lines don't match the music's beat. Click for details.`} placement="bottom" disabled={!!panel}
         wrapperStyle={anchor === 'pad'
@@ -100,10 +99,10 @@ export function TempoWarning({ anchor }: { anchor: 'pad' | 'key' }) {
             <span style={{ fontSize: 9, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', color: 'var(--text-amber)' }}>{t`Tempo looks off`}</span>
           </div>
           <span style={{ lineHeight: 1.45 }}>{warningText(trust)}</span>
-          <span style={{ color: 'var(--text-faint)', fontSize: 10, lineHeight: 1.4 }}>{t`Tap Tempo fixes this: park the playhead where it goes wrong and tap along. Your MIDI file isn't changed.`}</span>
+          <span style={{ color: 'var(--text-faint)', fontSize: 10, lineHeight: 1.4 }}>{t`Fix timing shows the bars Orfeo hears, for you to listen to and keep. Your MIDI file isn't changed.`}</span>
           <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
             <button onMouseDown={keepFocus} disabled={noteEditorActive}
-              style={{ ...btn, borderColor: 'var(--accent-amber-strong)', color: 'var(--text-amber)', opacity: noteEditorActive ? 0.4 : 1, cursor: noteEditorActive ? 'default' : 'pointer' }} onClick={fix}>{t`Fix with Tap Tempo`}</button>
+              style={{ ...btn, borderColor: 'var(--accent-amber-strong)', color: 'var(--text-amber)', opacity: noteEditorActive ? 0.4 : 1, cursor: noteEditorActive ? 'default' : 'pointer' }} onClick={fix}>{t`Fix timing`}</button>
             <button onMouseDown={keepFocus} style={btn} onClick={() => { useStore.getState().dismissTempoWarning(key); close() }}>{t`It's fine, don't warn me for this song`}</button>
           </div>
         </div>,
@@ -118,7 +117,7 @@ export function TempoWarningDot({ path, onHoverChange }: { path: string; onHover
   const show = useStore((s) => warningVisible(s, s.libraryTrustIndex[path]?.songKey))
   if (!show) return null
   return (
-    <Tooltip title={t`Tempo looks off`} description={t`Open it and use Tap Tempo to fix its bar lines and metronome.`} placement="right">
+    <Tooltip title={t`Tempo looks off`} description={t`Open it and press FIX beside the tempo to correct its bar lines and metronome.`} placement="right">
       <span
         aria-label={t`Tempo looks off`}
         // hide the row's own "Right-click for options" tooltip while over the dot

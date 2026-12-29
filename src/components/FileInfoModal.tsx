@@ -550,10 +550,10 @@ export default function FileInfoModal({ filePath, fileName, onClose, onRenamed, 
             </div>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8, marginTop: 8 }}>
             <Tooltip
-              title={t`Rebuild tempo`}
+              title={t`Fix timing`}
               description={noteEditorActive
                 ? t`Close the Note Editor first.`
-                : t`For songs with the wrong tempo or bar lines.\nPlays from the start so you can tap the beat.\nNothing changes until you press Keep.`}
+                : t`For songs with the wrong tempo or bar lines.\nOrfeo finds the beats and bars for you to hear.\nNothing changes until you press Keep.`}
               placement="top"
               wrapperStyle={{ display: 'block', flex: 1 }}
             >
@@ -570,7 +570,7 @@ export default function FileInfoModal({ filePath, fileName, onClose, onRenamed, 
                 onMouseEnter={e => { if (noteEditorActive) return; e.currentTarget.style.color = 'var(--text-amber)'; e.currentTarget.style.borderColor = 'var(--accent-amber-strong)' }}
                 onMouseLeave={e => { e.currentTarget.style.color = 'var(--text-muted)'; e.currentTarget.style.borderColor = 'var(--border2)' }}
               >
-                <Timer size={13} /> {t`Rebuild tempo`}
+                <Timer size={13} /> {t`Fix timing`}
               </button>
             </Tooltip>
             <Tooltip

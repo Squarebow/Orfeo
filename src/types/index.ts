@@ -395,6 +395,18 @@ export interface TapSession {
   nearOriginal?: boolean     // tapped tempo is within ±3% of the file's own (offer "Original is fine")
   insert?: boolean           // a bar change at one point: what comes after it stays
   copiedFrom?: string        // bars copied from this file (copyBars.ts)
+  fix?: FixState             // the Fix timing panel (utils/fixTimingSession.ts)
+}
+
+export interface FixState {
+  stage: 'finding' | 'first' | 'marked' | 'all'   // how far Orfeo has got: bars, places to check, other choices
+  choices: import('../utils/fixTiming/bars').FoundBars[]
+  cur: number
+  kept: boolean              // the first choice is what the song has now
+  touched: boolean           // …and the player has changed it here (until then it stays exactly as kept)
+  tempoOnly: boolean         // …and it keeps the file's bars with another tempo number (TempoSegment.snap): nothing to move
+  spot: number | null        // the place being checked or tapped (index in the choice's places)
+  note: 'tapped' | 'few' | null
 }
 
 // ── Settings window / Quick Settings group ids — same keys the drawer's

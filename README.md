@@ -60,12 +60,13 @@ telemetry; MIDI files are processed entirely on your device.
   tempo, leading straight into the first note
 - **Skip empty bars** — songs open where the music starts, with silent lead-in
   bars left out (a drum count-in can stay); the file itself is never changed
-- **Tap Tempo** — fix songs whose bar lines and metronome don't match the music:
-  tap along on Space or a MIDI key, and Orfeo lines your beat up with the song's
-  own drums and bass, remembers it for that song, and never touches the file
-- **Rebuild tempo** — for a song that's wrong from the start, tap it again from
-  the beginning in File Info, or copy the bars and tempo from a better version of
-  the song in your Library
+- **Fix timing** — for songs whose bar lines and metronome don't match the music:
+  Orfeo finds the beats and bars from the notes, you listen, pick another beat or
+  move the 1, and tap only the places it isn't sure of. It's remembered for that
+  song, and the file is never touched
+- **Tap Tempo and Copy bars** — tap a tempo yourself on Space or a MIDI key, from
+  any point in a song, or copy the bars and tempo from a better version of the
+  song in your Library
 - **Bars of any length** — type the beats in a bar or a repeating pattern like
   *3 3 3 4*, change the bars from any point in a song, and get a hint when the
   music repeats over a length your bars can't fit
@@ -170,7 +171,7 @@ telemetry; MIDI files are processed entirely on your device.
 
 ### Settings
 
-- **Setup** — the everyday switches (sound engine, Focus mode, Tap Tempo, note
+- **Setup** — the everyday switches (sound engine, Focus mode, Fix timing, note
   names, key range, zoom…) in the left panel, each with a one-line explanation
 - **Settings window** (`Ctrl` `,`) — every setting in eleven groups with full
   descriptions, a search box, and a link to the matching page of the online

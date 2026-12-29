@@ -32,8 +32,8 @@ combinations, modifiers, and gestures that are not obvious from the UI.
 
 | Shortcut | Action |
 |---|---|
-| `Space` | Play / Pause (ignored while the Chord or Scale Explorer is open). During a count-in it stops the count-in. While tapping in a Tap Tempo session it's a tap instead; once the result is showing it plays/pauses as usual so you can listen back |
-| `Escape` | Stop playback. During a count-in it cancels the count-in; during a Tap Tempo session it cancels the session instead. If Presentation Mode, the Chord Explorer, the Scale Explorer, or the Locked-Chord modal is open, that closes first instead — without stopping playback |
+| `Space` | Play / Pause (ignored while the Chord or Scale Explorer is open). During a count-in it stops the count-in. While tapping a tempo, or a place in Fix timing, it's a tap instead; once the result is showing it plays/pauses as usual so you can listen back |
+| `Escape` | Stop playback. During a count-in it cancels the count-in; with Fix timing or Tap Tempo open it cancels that instead. If Presentation Mode, the Chord Explorer, the Scale Explorer, or the Locked-Chord modal is open, that closes first instead — without stopping playback |
 | `→` / `←` | Step to the next / previous played moment: a single note or a whole chord sounds, lights up and the playhead moves there. Notes that start within 30 ms count as one step; tracks not shown on the piano roll (hidden, muted, or not the soloed one) and drums are skipped. Pressed while playing, it pauses on the next one; `Space` plays on from there. Ignored while a fader or knob has focus |
 | `Shift+→` / `Shift+←` | Step to the first note of the next / previous bar |
 | Click the amber ← / → in the keyboard bar | Same as `←` / `→` (Shift+click: a bar). Step Through can be switched off in Settings → Practice, which hides the arrows and frees the arrow keys |
@@ -43,11 +43,11 @@ combinations, modifiers, and gestures that are not obvious from the UI.
 | `Ctrl+Shift+M` | Toggle the Console Mixer |
 | Long-press the BPM `▲` / `▼` | Repeatedly nudge tempo by ±1 while held |
 | Double-click the BPM number | Type a tempo: `Enter` sets it, `Esc` cancels |
-| Click the **TAP** pad | Start a Tap Tempo session; click again to finish and see the result |
-| Right-click the **TAP** pad | List this song's kept tapped tempos — click one to adjust it, ✕ to remove it, or reset to the file's own tempo |
+| Click **FIX** | Open Fix timing: the beats and bars Orfeo found, to hear, change and keep |
+| Right-click **FIX** | What's kept for this song (click to adjust, ✕ to remove), tap the tempo from here, change the bars from here, or reset to the file's own tempo |
 | Right-click the metronome | Metronome volume, and Count-in on/off with 1–4 bars |
-| Click the pulsing amber light next to Key | Tempo warning details — fix with Tap Tempo, or dismiss for this song (Settings → Tempo warnings) |
-| Any key on a MIDI keyboard | A tap, during a Tap Tempo session |
+| Click the pulsing amber light next to Key | Tempo warning details — open Fix timing, or dismiss for this song (Settings → Tempo warnings) |
+| Any key on a MIDI keyboard | A tap, while tapping a tempo or a place in Fix timing |
 | `Ctrl` `+` (also `Ctrl` `=` and numpad `+`) | Zoom the whole app in one step (80/90/100/110/125/150/175/200%) |
 | `Ctrl` `-` (also numpad `-`) | Zoom the whole app out one step |
 | `Ctrl` `0` (also numpad `0`) | Reset app zoom to 100% |

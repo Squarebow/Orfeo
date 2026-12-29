@@ -15,7 +15,9 @@ export interface TempoSegment {
   den: number
   snap?: { ratio: number; barShift: number }
   pattern?: number[]   // bar lengths in beats, repeating from the anchor: 3 3 3 4
-  map?: GridMap        // a whole beat layer copied from another version (copyBars.ts)
+  map?: GridMap        // a whole beat layer: copied from another version (copyBars.ts) or found by Fix timing
+  found?: true         // …found by Fix timing (fixTiming/), not copied
+  check?: [number, number][]  // …with the places the player hasn't checked yet
 }
 export interface SongTempoCorrection { segments: TempoSegment[] }
 export interface FileGrid { beats: number[]; bars: number[]; tempoMap: TempoEvent[]; timeSigMap: TimeSigEvent[] }
@@ -161,6 +163,7 @@ function validSeg(s: any): s is TempoSegment {
     && (s.snap === undefined || (!!s.snap && typeof s.snap.ratio === 'number' && s.snap.ratio > 0 && Number.isInteger(s.snap.barShift)))
     && (s.pattern === undefined || (finiteList(s.pattern, (n: any) => Number.isInteger(n) && n >= 1 && n <= MAX_BAR_BEATS) && s.pattern.length >= 1 && s.pattern.length <= MAX_PATTERN))
     && (s.map === undefined || validMap(s.map))
+    && (s.check === undefined || finiteList(s.check, (p: any) => Array.isArray(p) && p.length === 2 && p.every(isTime)))
 }
 
 export function applyTempoCorrection(midi: ParsedMidi, c: SongTempoCorrection | null | undefined): ParsedMidi {
@@ -219,7 +222,7 @@ function retimeMap(m: GridMap, f: (t: number) => number, bpmScale = 1): GridMap 
 }
 
 function slid(seg: TempoSegment, sec: number): TempoSegment {
-  return { ...seg, anchor: seg.anchor + sec, ...(seg.map ? { map: retimeMap(seg.map, t => t + sec) } : {}) }
+  return { ...seg, anchor: seg.anchor + sec, ...(seg.map ? { map: retimeMap(seg.map, t => t + sec) } : {}), ...(seg.check ? { check: seg.check.map(([a, b]) => [a + sec, b + sec] as [number, number]) } : {}) }
 }
 
 // Fine-tune: slide the whole grid earlier/later by a few milliseconds
@@ -241,6 +244,7 @@ export function scaleCorrection(c: SongTempoCorrection, k: number): SongTempoCor
     segments: c.segments.map(s => ({
       ...s, start: s.start * k, anchor: s.anchor * k, period: s.period * k,
       ...(s.map ? { map: retimeMap(s.map, t => t * k, 1 / k) } : {}),
+      ...(s.check ? { check: s.check.map(([a, b]) => [a * k, b * k] as [number, number]) } : {}),
     })),
   }
 }
@@ -258,6 +262,14 @@ export function correctionToSong(c: SongTempoCorrection, lead: number): SongTemp
   return { segments: out }
 }
 
+const sameTimes = (a: number[], b: number[]) => a.length === b.length && a.every((t, i) => Math.abs(t - b[i]) < 1e-6)
+function sameMap(a: GridMap | undefined, b: GridMap | undefined): boolean {
+  if (!a || !b) return !a === !b
+  return sameTimes(a.beats, b.beats) && sameTimes(a.bars, b.bars)
+    && sameTimes(a.tempo.flatMap(e => [e.time, e.bpm]), b.tempo.flatMap(e => [e.time, e.bpm]))
+    && sameTimes(a.sigs.flatMap(e => [e.time, e.num, e.den]), b.sigs.flatMap(e => [e.time, e.num, e.den]))
+}
+
 // …and back, for storing: `stored` is what's kept now, so the skipped bars'
 // segments survive, and a segment edited from the song's new start begins
 // where its stored one did. Unchanged segments come back exactly as stored.
@@ -271,7 +283,7 @@ export function correctionToFile(c: SongTempoCorrection, lead: number, stored: S
     if (s.start <= EPS && live) f.start = live.start
     const same = (stored?.segments ?? []).find(o => near(o.start, f.start) && near(o.anchor, f.anchor) && near(o.period, f.period)
       && o.beatsPerBar === f.beatsPerBar && o.den === f.den && JSON.stringify(o.snap) === JSON.stringify(f.snap)
-      && JSON.stringify(o.pattern) === JSON.stringify(f.pattern) && !o.map === !f.map)
+      && JSON.stringify(o.pattern) === JSON.stringify(f.pattern) && sameMap(o.map, f.map) && sameTimes((o.check ?? []).flat(), (f.check ?? []).flat()))
     return same ?? f
   })
   const startsAtZero = c.segments.some(s => s.start <= EPS)

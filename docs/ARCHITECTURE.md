@@ -22,7 +22,7 @@ feature list see the [README](../README.md).
 - [Music theory — tonal.js](#music-theory--tonaljs)
 - [Chord and Scales Explorers — shared logic](#chord-and-scales-explorers--shared-logic)
 - [Metadata embedded in the MIDI file](#metadata-embedded-in-the-midi-file)
-- [Tap Tempo — beat-grid corrections](#tap-tempo--beat-grid-corrections)
+- [Fix timing and Tap Tempo — beat-grid corrections](#fix-timing-and-tap-tempo--beat-grid-corrections)
 - [Hand-assignment engine](#hand-assignment-engine)
 - [Trained hand model](#trained-hand-model)
 - [Hand colours, track colours and Focus](#hand-colours-track-colours-and-focus)
@@ -620,10 +620,11 @@ handed to the store goes through `prepareSong` (`utils/prepareSong.ts`) in
 
 ---
 
-## Tap Tempo — beat-grid corrections
+## Fix timing and Tap Tempo — beat-grid corrections
 
 Some files carry wrong tempo metadata while their notes are timed correctly.
-Tap Tempo replaces only the **beat layer** of the parsed file — `_beatTimes`,
+Fix timing (found by Orfeo) and Tap Tempo (tapped by the player) replace only
+the **beat layer** of the parsed file — `_beatTimes`,
 `_barTimes`/`_barStarts`, `_tempoMap`, `_timeSigMap` — from a chosen point
 onward. Every consumer (piano-roll bar lines, metronome, bar counter, BPM /
 time-signature readout, chord detector) already reads those fields, so none of
@@ -637,9 +638,14 @@ control's ratio) are never touched.
 | Repeat hint | `src/utils/repeatHint.ts` | From the tapped beat, finds music that repeats over a length the bars on screen can't fit and suggests bar lengths in the Tap result |
 | Copy bars | `src/utils/copyBars.ts` | Lines the notes of two versions up into a time map and carries the good file's beat layer across it (`TempoSegment.map`) |
 | Grid rewrite | `src/utils/tempoCorrection.ts` | `TempoSegment`s (start, anchor, period, beats per bar) → rewritten beat layer; a segment with `snap` passes the file's own bars / time signatures through and only rescales the tempo number (double-time files) |
-| Rebuild tempo | `src/components/FileInfoModal.tsx` | Plays the song from the start for tapping; the one tempo tapped then replaces any kept before |
+| Finder | `src/utils/fixTiming/finder.ts` (+ `beatSigns`, `speedSigns`, `weights`) | Beats, beats per bar and every 1 from the notes alone: onset curve → likely tempos → a tracker that follows each → bars. The weights were measured on songs with known beats; don't tune by ear |
+| How sure | `src/utils/fixTiming/sure.ts` | Listens four more times, slightly differently; stretches where the readings agree are sure, the rest are places to check |
+| Other choices | `src/utils/fixTiming/choices.ts` | *Hear another*: other beats, likeliest first, and the same beat in another metre last |
+| Found bars | `src/utils/fixTiming/bars.ts` | Beats put on their notes, moving the 1, tapping one place, and the result as a `TempoSegment` (`map`, `found`, `check` = places still open) |
+| Worker | `src/utils/fixTiming/finderClient.ts`, `fixTiming.worker.ts` | Off the main thread, in three steps (bars, places, choices); started early for a song with the amber dot |
+| Fix timing session | `src/utils/fixTimingSession.ts` | The panel's actions, in the same `tapSession` as Tap Tempo; `tapping` only while one marked place is tapped |
 | Session | `src/utils/tapTempoSession.ts`, `src/hooks/useTapTempo.ts` | Arm → tap (Space / MIDI note-on) → result → keep / adjust / cancel; taps stamped in *heard* time (output-latency compensated) |
-| UI | `src/components/Transport/TapTempoPad.tsx` | TAP pad, result panel, right-click list of kept tempos |
+| UI | `src/components/Transport/TapTempoPad.tsx`, `FixTimingPanel.tsx` | FIX button, Fix timing panel, Tap Tempo result, right-click list of what's kept |
 
 Corrections are stored in the app prefs (`tempoCorrections`), keyed by a hash
 of the file's bytes (`src/utils/songIdentity.ts`), so they follow a file

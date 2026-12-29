@@ -26,7 +26,8 @@ import { detectForeignFormat, resolveAndTrackImport, base64ToBytes, confirmPendi
 import { parseMidiBuffer } from '../../utils/midiParser'
 import { detectKeyFromTracks, parseKeySignature } from '../../utils/keyDetection'
 import FileInfoModal from '../FileInfoModal'
-import { rebuildSongTempo, copyBarsFrom } from '../../utils/tapTempoSession'
+import { copyBarsFrom } from '../../utils/tapTempoSession'
+import { openFixTiming } from '../../utils/fixTimingSession'
 import ExportAudioDialog from '../ExportAudioDialog'
 import Tooltip, { TooltipBox, useTooltip } from '../Tooltip'
 import { ContextMenu, ContextMenuItem, ContextMenuDivider, ContextMenuLabel } from '../ContextMenu'
@@ -1713,7 +1714,7 @@ Star a file with ★`
           filePath={fileInfoTarget.path}
           fileName={fileInfoTarget.name}
           onClose={() => setFileInfoTarget(null)}
-          onRebuildTempo={async (path) => { if (await openForTempo(path)) rebuildSongTempo() }}
+          onRebuildTempo={async (path) => { if (await openForTempo(path)) openFixTiming() }}
           onCopyBars={async (path, source) => {
             if (await openForTempo(path)) copyBarsFrom(source.bytes.slice().buffer as ArrayBuffer, source.name)
           }}

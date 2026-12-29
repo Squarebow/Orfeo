@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react'
 import { AudioLines, Timer, TriangleAlert, Save, Hand, Repeat, Focus, Pause, SkipForward, Gauge, ArrowUpRight, Eye, SquareDashed } from 'lucide-react'
 import { Numbers } from '../../../utils/extraIcons'
 import { useStore } from '../../../store'
@@ -10,6 +11,9 @@ import { simAvailable } from '../../../utils/midiSimulator'
 import { holdNotesForTest } from '../../../hooks/useMidiInput'
 import { unsavedDetail } from '../../../utils/unsavedChanges'
 import { EditMarksControl } from './editMarks'
+import { forgetFound, lastFound, prepareBars } from '../../../utils/fixTiming/finderClient'
+import { bpmOf } from '../../../utils/fixTiming/bars'
+import { spoiltGrid } from '../../../utils/fixTiming/spoil'
 
 // Test builds: see the closing warning without changing a song and closing Orfeo
 export function UnsavedWarningPreview() {
@@ -39,7 +43,7 @@ function TapTempoExtra() {
   if (!on) return null
   return (
     <>
-      <SubLabel>{t`Tap Tempo counting`}</SubLabel>
+      <SubLabel>{t`When you tap`}</SubLabel>
       <ButtonRow>
         <OptionBtn active={mode === 'beat'} onClick={() => setMode('beat')}>{t`Every beat`}</OptionBtn>
         <OptionBtn active={mode === 'bar'} onClick={() => setMode('bar')}>{t`Only the 1`}</OptionBtn>
@@ -110,6 +114,50 @@ function tryExplorerListening(which: 'chords' | 'scales') {
   if (which === 'chords') s.setChordExplorerOpen(true); else s.setScaleExplorerOpen(true)
   HELD_CHORDS.forEach((notes, i) => setTimeout(() => holdNotesForTest(notes, 1600), 700 + i * 2200))
 }
+// ── Test builds: any song made to look wrong, for trying FIX ─────────────────
+export function FixTimingTestPanel() {
+  const midi = useStore(s => s.midi)
+  const key = useStore(s => s.songKey)
+  const [, tick] = useState(0)
+  useEffect(() => { const id = setInterval(() => tick(n => n + 1), 500); return () => clearInterval(id) }, [])
+  if (!simAvailable) return null
+  const f = midi && key ? lastFound(midi, key) : null
+  const spoil = () => {
+    const s = useStore.getState()
+    if (!s.midi || !s.songKey || s.tapSession) return
+    s.setBeatGrid(spoiltGrid(s.midi))
+    // the song's own reading comes back when another one (or none) is opened
+    const key = s.songKey, own = s.tempoTrustCache[key]
+    const stop = useStore.subscribe(n => {
+      if (n.songKey === key) return
+      stop()
+      const next = { ...n.tempoTrustCache }
+      if (own) next[key] = own; else delete next[key]
+      useStore.setState({ tempoTrustCache: next })
+    })
+    const wrong = { flagged: true, from: 0, throughout: true, hintBpm: null, shifted: false, fileBpm: 0, okWindows: 0, offWindows: 1, unclearWindows: 0 }
+    // the dot reads the song's kept reading; the next real reading replaces it
+    setTimeout(() => { const n = useStore.getState(); n.setCurrentTrust(wrong); n.setTrustEntry(null, null, s.songKey!, wrong); prepareBars(n.midi!, s.songKey!) }, 500)
+  }
+  const btn = (label: string, onClick: () => void) => (
+    <button onClick={onClick} disabled={!midi}
+      style={{ padding: '3px 6px', borderRadius: 4, border: '1px dashed var(--border2)', background: 'transparent', color: 'var(--text-default)',
+        fontSize: 10, fontFamily: 'var(--font-ui)', cursor: midi ? 'pointer' : 'default', opacity: midi ? 1 : 0.4 }}>{label}</button>
+  )
+  return (
+    <div style={{ marginTop: 12, padding: 8, border: '1px dashed var(--border2)', borderRadius: 4 }}>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
+        {btn('Make this song look wrong', spoil)}
+        {btn('Forget what was found', forgetFound)}
+      </div>
+      <div style={{ marginTop: 6, fontSize: 10, color: 'var(--text-muted)' }}>
+        {!midi ? 'Open a song first.' : !f ? 'Nothing found yet for this song.' : f.choices.length === 0 ? (f.stage === 'all' ? 'No beat found.' : 'Listening…')
+          : `${f.choices.map(c => `${Math.round(bpmOf(c))} bpm in ${c.perBar}`).join(', ')} · places to check: ${f.choices[0].places.length} · ${(f.ms / 1000).toFixed(1)} s${f.stage === 'all' ? '' : ', still listening'}`}
+      </div>
+    </div>
+  )
+}
+
 export function ExplorersHearPreview() {
   if (!simAvailable) return null
   const btn = (label: string, which: 'chords' | 'scales') => (
@@ -145,12 +193,12 @@ export const PLAYBACK_DEFS: SettingDef[] = [
   { id: 'editMarks', icon: SquareDashed, kind: 'choice', Control: EditMarksControl },
   {
     id: 'tapTempo', icon: Timer, kind: 'switch', Extra: TapTempoExtra,
-    Control: () => { const v = useStore(s => s.tapTempoPadEnabled); return <Switch value={v} onChange={useStore.getState().setTapTempoPadEnabled} label={t`Tap Tempo`} /> },
+    Control: () => { const v = useStore(s => s.tapTempoPadEnabled); return <Switch value={v} onChange={useStore.getState().setTapTempoPadEnabled} label={t`Fix timing`} /> },
   },
   {
     id: 'tempoWarnings', icon: TriangleAlert, kind: 'switch', Extra: TempoWarningsExtra,
     Description: () => <>
-      {t`Marks songs whose bar lines and metronome don't match the music's steady beat — the ones Tap Tempo can fix.`}
+      {t`Marks songs whose bar lines and metronome don't match the music's steady beat — the ones Fix timing is for.`}
       <br /><br />
       {t`Shown`} <span aria-hidden style={{ display: 'inline-block', width: 6, height: 6, borderRadius: '50%', background: 'var(--accent-mark)', verticalAlign: '1px', margin: '0 2px' }} /> {t`next to Key in the top bar and in the Library.`}
     </>,

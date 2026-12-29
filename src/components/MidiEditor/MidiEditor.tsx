@@ -45,7 +45,7 @@ import { followTrackFlags, type TrackFlags } from '../../utils/editorRowFollow'
 import { useClampPositionOnZoom } from '../../hooks/useClampPositionOnZoom'
 import Tooltip from '../Tooltip'
 import { timingCheck } from '../../practice/timingCheck'
-import { armTapSession } from '../../utils/tapTempoSession'
+import { openFixTiming } from '../../utils/fixTimingSession'
 import { applySkipEmptyBarsChange } from '../../utils/reloadOpenSong'
 import PianoKeysIcon from '../PianoKeysIcon'
 import { shownCss } from '../../theme/noteShades'
@@ -1097,13 +1097,10 @@ export default function MidiEditor() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [lessonCheck, (midi as any)?._raw, beatSet, tempoDismissed, skipping, keepCountIn])
   const tapAlong = async () => {
-    // the editor closes so you can hear and tap (TempoWarning's Fix with Tap
-    // Tempo), the usual way: changes not saved yet are asked about first
+    // the editor closes so you can hear the bars Fix timing found, the usual
+    // way: changes not saved yet are asked about first
     await handleClose()
-    const s = useStore.getState()
-    if (s.midiEditorOpen) return
-    if (!s.tapTempoPadEnabled) s.setTapTempoPadEnabled(true)
-    armTapSession()
+    if (!useStore.getState().midiEditorOpen) openFixTiming()
   }
   // the rows before the check's changes (for Undo), and which suggestions went in
   const [checkApplied, setCheckApplied] = useState<{ rows: EditorTrack[]; done: boolean[] } | null>(null)

@@ -3,6 +3,8 @@ import { useStore } from '../store'
 import { runTrustScan } from '../utils/tempoTrustScan'
 import { analyzeBuffer, analyzeParsed } from '../utils/tempoTrustAnalyze'
 import { songKey } from '../utils/songIdentity'
+import { warningVisible } from '../utils/tempoWarningRules'
+import { prepareBars } from '../utils/fixTiming/finderClient'
 
 function b64ToBuffer(b64: string): ArrayBuffer {
   const bin = atob(b64)
@@ -56,6 +58,8 @@ export function useCurrentTempoTrust() {
       const r = analyzeParsed(midi)
       s.setCurrentTrust(r)
       s.setTrustEntry(null, null, key, r)
+      // the fix is ready by the time the amber dot is clicked
+      if (warningVisible(useStore.getState(), key)) prepareBars(midi, key)
     }, 300)
     return () => clearTimeout(id)
   }, [enabled, midi, key, tapping, playing])

@@ -843,7 +843,7 @@ function ReadyStep(p: ArrangerProps & { busy: string | null; run: Run; rebuild: 
         {timing?.tempo && (
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <span style={{ flex: 1, ...cardText }}>{warningText(timing.tempo)}</span>
-            <button data-no-drag="true" style={btnSmall} onClick={p.onTapAlong}>{t`Tap along`}</button>
+            <button data-no-drag="true" style={btnSmall} onClick={p.onTapAlong}>{t`Fix timing`}</button>
           </div>
         )}
         {meter && (
