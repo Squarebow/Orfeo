@@ -640,7 +640,7 @@ THE SOFTWARE.
 | `pdfkit@0.21.0` | foliojs/pdfkit | Copyright (c) 2014 Devon Govett |
 | `pixi-filters@6.1.5` | pixijs/filters | Copyright (c) 2013-2025 Mathew Groves, Chad Engler |
 | `pixi.js@8.24.0` | pixijs/pixijs | Copyright (c) 2013-2023 Mathew Groves, Chad Engler |
-| `png-js@3.0.0` | devongovett/png.js | Copyright (c) 2017 Devon Govett |
+| `png-js@3.2.0` | devongovett/png.js | Copyright (c) 2017 Devon Govett |
 | `qrcode-generator@2.0.4` | kazuhikoarase/qrcode-generator | Kazuhiko Arase |
 | `react@19.3.1` | react/react | Copyright (c) Meta Platforms, Inc. and affiliates. |
 | `react-dom@19.3.1` | react/react | Copyright (c) Meta Platforms, Inc. and affiliates. |
@@ -653,7 +653,7 @@ THE SOFTWARE.
 | `universalify@2.0.1` | RyanZim/universalify | Copyright (c) 2017, Ryan Zimmerman <opensrc@ryanzim.com> |
 | `vexflow@5.11.0` | vexflow/vexflow | Copyright (c) 2023-2026 VexFlow contributors (see AUTHORS.md) |
 | `wasm-media-encoders@0.7.0` | arseneyr/wasm-media-encoders | Copyright (c) 2020-2024 arseneyr |
-| `zustand@5.1.0` | pmndrs/zustand | Copyright (c) 2019 Paul Henschel |
+| `zustand@5.1.1` | pmndrs/zustand | Copyright (c) 2019 Paul Henschel |
 
 ---
 
