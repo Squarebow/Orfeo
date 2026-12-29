@@ -844,7 +844,7 @@ one:
   next, what counts as right). It has the keyboard to itself: it closes when a
   song plays or an Explorer, practice mode or the Note Editor opens. The last 20
   answers per written note (`treble:f#/4`) are kept in the settings file as
-  `tutorAnswers`, for real keyboards only.
+  `tutorAnswers`.
 
 A song is a **lesson** when its piano is two tracks, one per hand, and the hands
 carry the approved mark (`ORFEO_HANDS_APPROVED`, `utils/handMetadata.ts`). `currentSongPractice()` reads that state;

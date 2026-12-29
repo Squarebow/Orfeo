@@ -22,6 +22,7 @@ import TutorTestRow from './TutorTestRow'
 // nothing moves while you play.
 
 const WIDTH = 460
+const NAMED = 6   // missed notes named at the end: what fits in two lines
 // the staff: paper and ink as on the score, both staves always there
 const PAPER = '#e8e7e4', INK = '#13131c', DIM = '#7c7c86'
 const SCALE = 1.1, HEAD = 58, BAR = 150, PAGE_W = HEAD + BAR + 12
@@ -104,7 +105,8 @@ function Card() {
   let big: string, small = ''
   if (done) {
     big = t`${round.right} of ${ROUND} right`
-    small = missed.length ? t`Worth another look: ${missed.map(n => name(n.spelled)).join(', ')}` : t`Every note at the first try.`
+    const names = missed.slice(0, NAMED).map(n => name(n.spelled)).join(', '), more = missed.length - NAMED
+    small = !missed.length ? t`Every note at the first try.` : more > 0 ? t`Worth another look: ${names} and ${more} more` : t`Worth another look: ${names}`
   } else if (!connected) {
     big = t`Connect your keyboard`
     small = t`The Tutor listens to a USB keyboard. The round waits for it.`
