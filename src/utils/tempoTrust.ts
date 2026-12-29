@@ -2,11 +2,11 @@
 // Per 20 s window: `g` = share of the grid's beats that have a strong note
 // on them; `b` = the same share for the best steady beat the notes
 // themselves suggest. A window is "off" only when the file's grid clearly
-// misses AND some steady beat clearly fits — that's what separates "wrong
-// tempo info" (fixable with Tap Tempo) from music with no steady beat at
-// all (rubato, free time, sparse), which is never flagged. Pure. ─────────
+// misses AND some steady beat clearly fits: wrong tempo info. A song played
+// without any regard to the file's bars (`free`: a recording, its bars just a
+// default) is flagged too, since Fix timing can find its bars. Pure. ─────────
 
-export const TRUST_VERSION = 2
+export const TRUST_VERSION = 3
 
 const WINDOW = 20          // s
 const MIN_BEATS = 8        // grid beats needed to judge a window
@@ -35,6 +35,7 @@ export interface TrustResult {
   throughout: boolean
   hintBpm: number | null     // the steady beat the notes suggest, when the evidence agrees
   shifted: boolean           // the speed looks right (same / double / half), the beat is just offset
+  free?: boolean             // the notes ignore the file's bars altogether: recorded without them
   fileBpm: number
   okWindows: number
   offWindows: number
@@ -182,6 +183,33 @@ export function hintFromWindows(offW: TrustWindow[], fileBpm: number): { hintBpm
   return { hintBpm: Math.round(speed), shifted: false }
 }
 
+// ── Recorded with no regard to the file's bars? On any grid the music was made
+// on (or played along to), notes gather at the same few spots between two beats:
+// halves, thirds, quarters… When they fall anywhere at all, window after window,
+// the grid has nothing to do with the music. ──────────────────────────────────
+const FREE_ONSETS = 24, FREE_WINDOWS = 4, FREE_SHARE = 0.6
+const CHANCE = 3   // gathering no stronger than this (in √n) is what scattered notes do by themselves
+export function playedFreely(beats: number[], onsets: { t: number }[], duration: number): boolean {
+  const on = [...new Set(onsets.map(o => o.t))].sort((a, b) => a - b)
+  let judged = 0, loose = 0
+  for (let w0 = 0; w0 < duration; w0 += WINDOW) {
+    const phases: number[] = []
+    for (const x of on.slice(lowerBound(on, w0), lowerBound(on, w0 + WINDOW))) {
+      const i = lowerBound(beats, x + 1e-9) - 1
+      if (i >= 0 && i + 1 < beats.length) phases.push((x - beats[i]) / (beats[i + 1] - beats[i]))
+    }
+    if (phases.length < FREE_ONSETS) continue
+    judged++
+    const gather = Math.max(...[1, 2, 3, 4, 6, 8].map(k => {
+      let c = 0, s = 0
+      for (const p of phases) { c += Math.cos(2 * Math.PI * k * p); s += Math.sin(2 * Math.PI * k * p) }
+      return Math.hypot(c, s) / Math.sqrt(phases.length)
+    }))
+    if (gather < CHANCE) loose++
+  }
+  return judged >= FREE_WINDOWS && loose >= judged * FREE_SHARE
+}
+
 // fileBpm: a number, or the file's tempo at a given time (multi-tempo files —
 // the tempo quoted and checked is the one in force where it goes off)
 export function judgeTempo(beats: number[], onsets: { t: number; w: number }[], duration: number, fileBpm: number | ((t: number) => number)): TrustResult {
@@ -193,11 +221,13 @@ export function judgeTempo(beats: number[], onsets: { t: number; w: number }[], 
   const from = offW.length ? offW[0].from : null
   const hints = offW.map(w => w.steadyBpm!).filter(Boolean)
   const decided = ok + off
-  const flagged = off >= MIN_OFF_WINDOWS && off >= decided * 0.5 && off >= wins.length * MIN_OFF_SHARE
+  const steadyOff = off >= MIN_OFF_WINDOWS && off >= decided * 0.5 && off >= wins.length * MIN_OFF_SHARE
+  const free = !steadyOff && ok <= wins.length * 0.5 && playedFreely(beats, onsets, duration)
+  const flagged = steadyOff || free
   const bpmHere = Math.round(typeof fileBpm === 'function' ? fileBpm(from ?? 0) : fileBpm)
-  const { hintBpm, shifted } = flagged ? hintFromWindows(offW, bpmHere) : { hintBpm: null, shifted: false }
+  const { hintBpm, shifted } = steadyOff ? hintFromWindows(offW, bpmHere) : { hintBpm: null, shifted: false }
   return {
-    flagged, from: flagged ? from : null, throughout: flagged && from !== null && from < WINDOW,
+    flagged, from: steadyOff ? from : free ? 0 : null, throughout: free || (steadyOff && from !== null && from < WINDOW), ...(free ? { free } : {}),
     hintBpm, shifted, fileBpm: bpmHere, okWindows: ok, offWindows: off, unclearWindows: unclear,
   }
 }

@@ -7,16 +7,15 @@ import Tooltip from '../Tooltip'
 import { DragGrip } from '../DragGrip'
 import { useDragAnywhere } from '../Practice/practiceBar'
 import { ContextMenu, ContextMenuItem, ContextMenuDivider, useMenuDismiss } from '../ContextMenu'
-import { confirmDialog } from '../../utils/confirmController'
 import { useTapTempo } from '../../hooks/useTapTempo'
 import { describeCorrection, correctionToSong, formatBarPattern, type TempoSegment } from '../../utils/tempoCorrection'
 import { TempoWarning } from './TempoWarning'
-import { FixTimingPanel } from './FixTimingPanel'
+import { FixTimingPanel, askToReset } from './FixTimingPanel'
 import { openFixTiming, finishPlace } from '../../utils/fixTimingSession'
 import { startCountIn } from '../../utils/countInRunner'
 import {
   armTapSession, finishFromPad, shiftPreviewDownbeat, nudgePreview,
-  keepTap, tapAgain, cancelTap, resetSongTempo, removeTappedTempo, fmtSongTime,
+  keepTap, tapAgain, cancelTap, removeTappedTempo, fmtSongTime,
   editKeptTempo, toggleListenMetronome, setUseFileGrid, keepOriginal, setBarPattern, changeBarsFromHere, repeatHintsNow, tryRepeatHint,
 } from '../../utils/tapTempoSession'
 
@@ -87,16 +86,7 @@ export function TapTempoPad() {
     else if (capturing) { if (ses.fix) finishPlace(); else finishFromPad() }
   }
 
-  const onReset = async () => {
-    setMenu(null)
-    const choice = await confirmDialog({
-      title: t`Reset tempo`,
-      message: t`Go back to this song's own tempo and bar lines?`,
-      detail: t`The bars and tempos kept for this song will be removed.`,
-      buttons: [t`Reset`, t`Cancel`],
-    })
-    if (choice === 0) resetSongTempo()
-  }
+  const onReset = () => { setMenu(null); void askToReset() }
 
   const seg = ses?.segment ?? null
   const fittedBpm = seg ? (60 / seg.period).toFixed(1) : null
@@ -136,7 +126,7 @@ export function TapTempoPad() {
       }}
     >
       {capturing ? ses!.taps.length : t`FIX`}
-      {saved.length > 0 && !ses && (
+      {midi && saved.length > 0 && !ses && (
         <span aria-hidden style={{
           position: 'absolute', top: -1, right: -1, width: 8, height: 8, borderRadius: '50%',
           background: 'var(--accent-fill)', border: '1px solid var(--bg-tooltip)',

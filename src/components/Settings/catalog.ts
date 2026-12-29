@@ -129,7 +129,7 @@ export const SETTINGS: SettingInfo[] = [
     description: t`Turn on to show a red FIX button next to the tempo. It finds the beats and bars of a song whose bar lines and metronome don't match the music, and marks the places to check. Right-click it to tap a tempo yourself or change the bars from the playhead on.`,
     keywords: 'fix timing tap tempo rebuild bpm metronome beat bars' },
   { id: 'tempoWarnings', group: 'playback-editing', name: t`Tempo warnings`, summary: t`Mark songs whose bar lines miss the music's beat.`,
-    description: t`Marks songs whose bar lines and metronome don't match the music's steady beat — the ones Fix timing is for. Shown next to Key in the top bar and in the Library.`,
+    description: t`Marks songs whose bar lines and metronome don't match the music — the ones Fix timing is for. Shown next to Key in the top bar and in the Library.`,
     keywords: 'tempo warning dot bpm' },
   { id: 'countIn', group: 'playback-editing', name: t`Count-in`, summary: t`Clicks 1–4 bars before the music starts.`,
     description: t`Clicks 1–4 bars at the song's tempo before Play, skipping empty bars at the start, so you come in on time.\nAlso in the metronome's right-click menu.`,

@@ -640,7 +640,7 @@ control's ratio) are never touched.
 | Grid rewrite | `src/utils/tempoCorrection.ts` | `TempoSegment`s (start, anchor, period, beats per bar) → rewritten beat layer; a segment with `snap` passes the file's own bars / time signatures through and only rescales the tempo number (double-time files) |
 | Finder | `src/utils/fixTiming/finder.ts` (+ `beatSigns`, `speedSigns`, `weights`) | Beats, beats per bar and every 1 from the notes alone: onset curve → likely tempos → a tracker that follows each → bars. The weights were measured on songs with known beats; don't tune by ear |
 | How sure | `src/utils/fixTiming/sure.ts` | Listens four more times, slightly differently; stretches where the readings agree are sure, the rest are places to check |
-| Other choices | `src/utils/fixTiming/choices.ts` | *Hear another*: other beats, likeliest first, and the same beat in another metre last |
+| Other choices | `src/utils/fixTiming/choices.ts` | *Count 1 of 4*: other beats, likeliest first, and the same beat in another metre last |
 | Found bars | `src/utils/fixTiming/bars.ts` | Beats put on their notes, moving the 1, tapping one place, and the result as a `TempoSegment` (`map`, `found`, `check` = places still open) |
 | Worker | `src/utils/fixTiming/finderClient.ts`, `fixTiming.worker.ts` | Off the main thread, in three steps (bars, places, choices); started early for a song with the amber dot |
 | Fix timing session | `src/utils/fixTimingSession.ts` | The panel's actions, in the same `tapSession` as Tap Tempo; `tapping` only while one marked place is tapped |
@@ -661,7 +661,9 @@ weighting. Per 20 s window they compare the share of the file's beats that
 land on a strong note against the best steady beat the notes suggest (inter-
 onset histogram candidates, phase + ±2% tempo search). A song is flagged only
 when the file's grid misses **and** a steady beat clearly fits through most of
-the song, which keeps free-time music out. Library songs are checked in the
+the song. A song whose notes fall anywhere between the file's beats, window after
+window, is flagged too (`playedFreely`, `free` in the result): it was recorded
+without the file's bars, so they mean nothing, and Fix timing can find real ones. Library songs are checked in the
 background (`src/utils/tempoTrustScan.ts`, `src/hooks/useTempoTrustScan.ts`)
 from a lean parse (`src/utils/tempoTrustAnalyze.ts`) sharing the parser's grid
 builder (`src/utils/beatGridBuild.ts`); results are cached by song key with a

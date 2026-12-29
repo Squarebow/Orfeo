@@ -266,6 +266,12 @@ async function prepareStart() {
 }
 ;(window as any).__orfeoPrepareStart = () => { if (useStore.getState().audioEngine === 'gm') void prepareStart() }
 
+/** Waking the synth takes a moment: paused meanwhile (a song waiting for you at
+ *  its first note), the sound must not start after all */
+function startIfPlaying(startSec: number) {
+  if (useStore.getState().playbackState === 'playing') buildPlayer(startSec)
+}
+
 function buildPlayer(startSec: number) {
   if (!_jzzReady || !_port) return
   try {
@@ -555,14 +561,14 @@ export function useAudioEngine() {
         if (schedulingRef.current) return
         schedulingRef.current = true
         initJZZ()
-          .then(() => buildPlayer(state.currentTime))
+          .then(() => startIfPlaying(state.currentTime))
           .catch(console.error)
           .finally(() => { schedulingRef.current = false })
       } else if (ps === 'playing' && pp !== 'playing') {
         if (schedulingRef.current) return
         schedulingRef.current = true
         initJZZ()
-          .then(() => buildPlayer(state.currentTime))
+          .then(() => startIfPlaying(state.currentTime))
           .catch(console.error)
           .finally(() => { schedulingRef.current = false })
       } else if (ps === 'paused' && pp === 'playing') {

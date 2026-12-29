@@ -6,7 +6,7 @@ import { withSureMarks } from './sure'
 import { barsOf, bpmOf, gridMap, hitsOf, moveOne, segmentOf, settle, tapPlace, type FoundBars } from './bars'
 import { applyTempoCorrection, correctionToFile, correctionToSong, sanitizeCorrections } from '../tempoCorrection'
 import { cancelTap, changeBarsFromHere, isTapCapturing, keepTap, registerTap, setBarPattern } from '../tapTempoSession'
-import { openFixTiming, hearAnother, moveTheOne, finishPlace, watchPlace, placeIsRight, keepFix } from '../fixTimingSession'
+import { openFixTiming, hearAnother, moveTheOne, finishPlace, followPlace, stepPlace, watchPlace, placeIsRight, keepFix } from '../fixTimingSession'
 
 // A tune with a clear beat: bass on 1, chords, a melody, drums. `at` = the time of beat b.
 function tune(bars: number, perBar: number, at: (b: number) => number): FNote[] {
@@ -115,8 +115,21 @@ export function runFixTimingTest(): number {
   moveTheOne(-1)
   hearAnother(1)
   check(fix().cur === 0, 'no other choice, nothing happens')
-  // tapping the place, as Tap here does once the song has jumped there
   const patch = (p: any) => useStore.setState({ tapSession: { ...S().tapSession, ...p } } as any)
+  // going through the unsure parts, and playing into one
+  const one = fix().choices[0], part = (from: number, done = false) => ({ from, to: from + 3, done })
+  patch({ fix: { ...fix(), choices: [{ ...one, places: [part(4), part(12), part(20, true), part(28)] }] } })
+  useStore.setState({ currentTime: 0 } as any)
+  const go = (d: 1 | -1) => { stepPlace(d); return fix().spot }
+  check([go(1), go(1), go(1), go(1)].join() === '0,1,3,0', 'forward: part by part, checked ones left out, round to the first')
+  check([go(-1), go(-1)].join() === '3,1', 'and back')
+  followPlace(11); check(fix().spot === 1, 'the bar before a part is no other part')
+  followPlace(13); check(fix().spot === 1, 'still the same part')
+  followPlace(21); check(fix().spot === 1, 'a checked part asks nothing')
+  followPlace(29); check(fix().spot === 3, 'playing into an unsure part asks about it')
+  followPlace(5); check(fix().spot === 0, 'also after going back in the song')
+  patch({ fix: { ...fix(), choices: [one], spot: null } })
+  // tapping the place, as Tap it with Space does once the song has jumped there
   patch({ fix: { ...fix(), spot: 0 }, phase: 'armed', taps: [] })
   for (const x of taps) { useStore.setState({ currentTime: x } as any); registerTap() }
   check(isTapCapturing(), 'Space taps')

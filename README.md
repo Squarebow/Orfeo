@@ -61,9 +61,9 @@ telemetry; MIDI files are processed entirely on your device.
 - **Skip empty bars** — songs open where the music starts, with silent lead-in
   bars left out (a drum count-in can stay); the file itself is never changed
 - **Fix timing** — for songs whose bar lines and metronome don't match the music:
-  Orfeo finds the beats and bars from the notes, you listen, pick another beat or
-  move the 1, and tap only the places it isn't sure of. It's remembered for that
-  song, and the file is never touched
+  Orfeo finds the beats and bars from the notes, you listen, move the bar lines
+  or try another count, and tap only the parts it isn't sure of. It's remembered
+  for that song, and the file is never touched
 - **Tap Tempo and Copy bars** — tap a tempo yourself on Space or a MIDI key, from
   any point in a song, or copy the bars and tempo from a better version of the
   song in your Library

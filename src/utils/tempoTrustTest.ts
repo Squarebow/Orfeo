@@ -27,12 +27,17 @@ export function runTempoTrustTest(): number {
   const r3 = judgeTempo(grid(0.5, 120, 0.25), band(0.5, 0, 120), 120, 120)
   check(r3.flagged && r3.hintBpm === null && r3.shifted, `shifted grid: right speed, bars off, got ${JSON.stringify(r3)}`)
 
-  // 4. freely played (random onsets) -> never flagged
+  // 4. freely played (random onsets) -> its bars mean nothing: flagged, no tempo to suggest
   let seed = 3
   const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647 }
   const free: O[] = []; for (let t = 0; t < 120; t += 0.15 + rnd() * 0.7) free.push({ t, w: 0.9 })
   const r4 = judgeTempo(grid(0.5, 120), free, 120, 120)
-  check(!r4.flagged, `rubato not flagged, got ${JSON.stringify(r4)}`)
+  check(r4.flagged && !!r4.free && r4.throughout && r4.hintBpm === null, `free playing flagged, got ${JSON.stringify(r4)}`)
+  // …but not a loose player who does follow the bars, nor swing
+  const loosely: O[] = []; for (let t = 0; t < 120; t += 0.25) loosely.push({ t: t + (rnd() - 0.5) * 0.08, w: 0.9 })
+  check(!judgeTempo(grid(0.5, 120), loosely, 120, 120).free, 'a loose player on the bars is not free playing')
+  const swing: O[] = []; for (let t = 0; t < 120; t += 0.5) swing.push({ t, w: 0.9 }, { t: t + 0.33, w: 0.9 })
+  check(!judgeTempo(grid(0.5, 120), swing, 120, 120).flagged, 'swing not flagged')
 
   // 5. sparse whole notes -> never flagged
   const sparse: O[] = []; for (let t = 0; t < 120; t += 2) sparse.push({ t: t + 0.3, w: 0.9 })
@@ -52,14 +57,14 @@ export function runTempoTrustTest(): number {
   check(w8.length >= 5 && w8.every(w => near(w.steadyBpm, 92, 1)), `faster of equal fits, got ${w8.map(w => w.steadyBpm?.toFixed(1))}`)
 
   // 9. mostly free-time, with a few stretches that happen to fit a steady
-  // beat the file misses -> not flagged (most of the song has no steady beat)
+  // beat the file misses -> flagged as free, never as that one steady tempo
   const mostlyFree: O[] = []
   for (let t = 0; t < 200; t += 0.15 + rnd() * 0.7) mostlyFree.push({ t, w: 0.9 })
   mostlyFree.push(...band(0.652, 200, 280))
   for (let t = 280; t < 600; t += 0.15 + rnd() * 0.7) mostlyFree.push({ t, w: 0.9 })
   mostlyFree.sort((a, b) => a.t - b.t)
   const r9 = judgeTempo(grid(1.0, 600), mostlyFree, 600, 60)
-  check(!r9.flagged, `mostly free not flagged, got ${JSON.stringify(r9)}`)
+  check(r9.flagged && !!r9.free && r9.hintBpm === null, `mostly free flagged as free, got ${JSON.stringify(r9)}`)
 
   // 10. a few stretches lock onto half/double speed: the speed most
   // stretches agree on wins; a shift at exactly double the file's speed

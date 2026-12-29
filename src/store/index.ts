@@ -1057,7 +1057,7 @@ export const useStore = create<OrfeoStore>((set, get) => ({
   resetAll: () => {
     ;(window as any).__orfeoPlayer?.stop?.()
     set({
-      midi: null, tracks: [], barStarts: [],
+      midi: null, tracks: [], barStarts: [], songKey: null,
       bpm: 120, originalBpm: 120, detectedKey: null,
       activeKeys: new Set(), activeKeyColors: new Map(),
       explorerKeys: new Set(), explorerKeyColors: new Map(),

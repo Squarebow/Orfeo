@@ -18,6 +18,7 @@ import type { TrustResult } from '../../utils/tempoTrust'
 // "Fix timing", or "It's fine, don't warn me for this song". ─────
 
 export function warningText(r: TrustResult, tapped = false): string {
+  if (r.free) return t`This song was recorded without following any bars, so its bar lines, tempo and metronome don't fit the music. Fix timing can find the bars.`
   const where = r.throughout ? t`through most of the song` : t`from ${fmtSongTime(r.from ?? 0)} onward`
   // the notes can't tell "right speed, shifted" from "double/half speed" — say so
   if (r.shifted) return t`The bar lines and metronome clicks sit off the played notes ${where}. The tempo may be right, or counted at double or half speed. Listen with the clicks to check.`

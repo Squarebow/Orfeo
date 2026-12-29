@@ -126,14 +126,27 @@ export function goToPlace(spot: number) {
   goTo(leadIn(cur, spot))
 }
 
-/** The next unchecked place after the playhead, else the first one */
-export function goToNextPlace() {
+/** The unsure part after (or before) this one, round the ends. With none
+ *  chosen: counted from the playhead */
+export function stepPlace(dir: 1 | -1) {
   const fix = listening(), cur = fix?.choices[fix.cur]
   if (!cur) return
-  const now = useStore.getState().currentTime
   const open = cur.places.map((_, i) => i).filter(i => !cur.places[i].done)
-  const next = open.find(i => cur.places[i].from > now) ?? open[0]
-  if (next !== undefined) goToPlace(next)
+  if (!open.length) return
+  const now = useStore.getState().currentTime
+  const past = (i: number) => (fix!.spot !== null ? (i - fix!.spot) * dir > 0 : (cur.places[i].from - now) * dir > 0)
+  const next = dir > 0 ? open.find(past) ?? open[0] : [...open].reverse().find(past) ?? open[open.length - 1]
+  goToPlace(next)
+}
+
+/** Playing into an unsure part asks about it, without anything pressed */
+export function followPlace(now: number) {
+  const fix = listening(), cur = fix?.choices[fix.cur]
+  if (!cur) return
+  const at = cur.places.findIndex(p => !p.done && now >= p.from && now <= p.to)
+  // the bar before a part you jumped to may lie in the part before it: that isn't playing into it
+  if (at < 0 || at === fix!.spot || (fix!.spot !== null && at < fix!.spot && now >= leadIn(cur, fix!.spot) - 0.5)) return
+  patch({ spot: at, note: null })
 }
 
 export function playFromStart() { if (listening()) { patch({ spot: null, note: null }); goTo(0) } }
@@ -207,4 +220,6 @@ export function mostlyUnsure(cur: FoundBars): boolean {
   return cur.places.filter(p => !p.done).reduce((a, p) => a + p.to - p.from, 0) > 0.6 * all
 }
 
-export const readBars = (cur: FoundBars, bpm: number) => t`${cur.perBar} beats a bar · ${bpm} bpm`
+export const readBars = (cur: FoundBars, bpm: number, kept: boolean) => (kept
+  ? t`Kept: ${cur.perBar}/${cur.den ?? 4} at ${bpm} bpm`
+  : t`Orfeo hears ${cur.perBar}/${cur.den ?? 4} at ${bpm} bpm`)

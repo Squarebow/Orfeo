@@ -486,7 +486,6 @@
   "ready": "Keyboard state.",
   "Ready": "Name of the last step in the Lesson arranger: the lesson is ready.",
   "Fix timing": "A button and the name of its panel: Orfeo finds the beats and bars of a song whose bar lines are wrong.",
-  "Hear another ▶": "Button: listen to the song with another possible beat.",
   "Move the 1": "The 1 = the first beat of every bar.",
   "Recorder": "Instrument or instrument group from the General MIDI list. Keep the English if musicians in your language use it.",
   "Reddit": "The website. Don't translate.",
@@ -601,7 +600,6 @@
   "Tango Accordion": "Instrument or instrument group from the General MIDI list. Keep the English if musicians in your language use it.",
   "FIX": "Round button, room for about 4 letters. Opens Fix timing.",
   "Tap again": "Button, a command.",
-  "It's right": "Button: the clicks fit the music here, nothing to change.",
   "Taps: {{v0}}": "{{v0}} = how many times the user tapped.",
   "Telephone Ring": "Instrument or instrument group from the General MIDI list. Keep the English if musicians in your language use it.",
   "TEMPO": "Label beside the tempo number.",
@@ -723,5 +721,13 @@
   "half triplet": "Name of a note length in music, beside its symbol; a short label.",
   "quarter triplet": "Name of a note length in music, beside its symbol; a short label.",
   "eighth triplet": "Name of a note length in music, beside its symbol; a short label.",
-  "sixteenth triplet": "Name of a note length in music, beside its symbol; a short label."
+  "sixteenth triplet": "Name of a note length in music, beside its symbol; a short label.",
+  "Orfeo hears {{v0}}/{{v1}} at {{v2}} bpm": "{{v0}}/{{v1}} = a time signature such as 4/4, {{v2}} = the tempo. The beats and bars Orfeo found in the notes.",
+  "Kept: {{v0}}/{{v1}} at {{v2}} bpm": "{{v0}}/{{v1}} = a time signature such as 4/4, {{v2}} = the tempo. The bars already kept for this song.",
+  "Part {{v0}} of {{v1}}": "A part of the song Orfeo isn't sure about: the second of five.",
+  "Unsure parts: {{v0}}": "{{v0}} = how many parts of the song Orfeo isn't sure about.",
+  "Count {{v0}} of {{v1}}": "A way of counting the song (its beat and bars): the first of four that Orfeo suggests.",
+  "Orfeo isn't sure from {{v0}} to {{v1}}. Do the clicks fit the music there?": "{{v0}} and {{v1}} = times in the song, such as 1:05.",
+  "The clicks fit": "Button: the metronome clicks match the music in this part.",
+  "Tap SPACE to the music": "SPACE = the space bar. Shown big while the player taps along."
 }

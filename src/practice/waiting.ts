@@ -48,7 +48,9 @@ export function endHold(playOn: boolean) {
 }
 
 useStore.subscribe((s, prev) => {
-  if (s.currentTime === prev.currentTime && s.playbackState === prev.playbackState) return
+  // only as the song moves. Holding it in the very moment Play is pressed (Play
+  // after a pause at a wait) left the sound running on while the song stood still
+  if (s.currentTime === prev.currentTime) return
   if (s.playbackState !== 'playing' || !waitingOn()) return
   const w = current()
   const step = w?.check(s.currentTime)
