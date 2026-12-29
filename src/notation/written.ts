@@ -14,7 +14,8 @@ import { beatAt, timeAt, fifthsOf, TPW } from './score'
 //   hand: a bar whose notes still match is drawn as written, one changed since
 //   (edited, arranged, moved to the other hand) by Orfeo's own rules (score.ts).
 // Everything the library reads is kept, also what isn't drawn yet (slurs,
-// dynamics, 8va lines, the file's own fingering). Pure: no store, no drawing.
+// dynamics, 8va lines). The file's own fingering goes onto the notes themselves
+// at import (writtenFingers), like fingers set in Orfeo. Pure: no store, no drawing.
 
 export const SCORE_PREFIX = 'ORFEO_SCORE:'
 const VERSION = 1
@@ -168,7 +169,7 @@ const beatLen = (b: WBeat) => {   // in quarters
   return base * (2 - 2 ** -(b.o ?? 0)) * (b.t ? b.t[1] / b.t[0] : 1)
 }
 
-interface Expected { midi: number; q: number; len: number; bar: number; loose: number; free: boolean; trill: boolean }
+interface Expected { midi: number; q: number; len: number; bar: number; loose: number; free: boolean; trill: boolean; finger?: number }
 /** A staff's sounding notes, bar by bar as played, in quarters from the start */
 function expected(w: WrittenScore, part: WPart, starts: number[]): Expected[] {
   const out: Expected[] = []
@@ -182,10 +183,10 @@ function expected(w: WrittenScore, part: WPart, starts: number[]): Expected[] {
         const len = b.g ? 0 : beatLen(b)
         if (b.g) for (const e of last[vi] ?? []) e.free = true
         else last[vi] = []
-        for (const [midi, , marks] of b.n ?? []) {
+        for (const [midi, , marks, finger] of b.n ?? []) {
           const o = open.get(midi)
           if (marks & MARK.tieIn && o) { o.len += len; if (!(marks & MARK.tieOut)) open.delete(midi); continue }
-          const e: Expected = { midi, q: starts[p] + at, len, bar: p, loose: b.g ? 1.05 : Math.max(afterGrace ? 0.5 : p === 0 && at === 0 ? 0.3 : 0.07, tf, b.br || marks & MARK.ornament ? 0.5 : 0), free: !!(b.g || afterGrace || b.br || tf || marks & (MARK.staccato | MARK.ornament | MARK.ring)), trill: !!(marks & MARK.ornament) }
+          const e: Expected = { midi, q: starts[p] + at, len, bar: p, loose: b.g ? 1.05 : Math.max(afterGrace ? 0.5 : p === 0 && at === 0 ? 0.3 : 0.07, tf, b.br || marks & MARK.ornament ? 0.5 : 0), free: !!(b.g || afterGrace || b.br || tf || marks & (MARK.staccato | MARK.ornament | MARK.ring)), trill: !!(marks & MARK.ornament), finger }
           out.push(e)
           if (!b.g) last[vi].push(e)
           if (marks & MARK.tieOut) open.set(midi, e)
@@ -206,6 +207,44 @@ const near = (list: Played[] | undefined, q: number, tol: number, taken?: Set<Pl
   let best: Played | undefined
   for (; lo < list.length && list[lo].q <= q + tol; lo++) if (!taken?.has(list[lo]) && (!best || Math.abs(list[lo].q - q) < Math.abs(best.q - q))) best = list[lo]
   return best
+}
+
+/** The file's own fingering for each track's notes (`q`: quarters from the
+ *  start). Every staff with finger numbers goes to the track that plays it, a
+ *  repeat gets them each time. Empty for a track without any. */
+export function writtenFingers(w: WrittenScore, tracks: { midi: number; q: number }[][]): (number | undefined)[][] {
+  const out: (number | undefined)[][] = tracks.map(() => [])
+  const starts: number[] = []
+  w.len.reduce((at, l, i) => { starts[i] = at; return at + l / Q }, 0)
+  const played = tracks.map(notes => {
+    const byKey = new Map<number, (Played & { i: number })[]>()
+    notes.forEach((n, i) => { const p = { midi: n.midi, q: n.q, len: 0, note: null as never, i }, l = byKey.get(n.midi); if (l) l.push(p); else byKey.set(n.midi, [p]) })
+    for (const l of byKey.values()) l.sort((a, b) => a.q - b.q)
+    return byKey
+  })
+  const taken = new Set<number>()
+  for (const part of w.parts) {
+    const exp = expected(w, part, starts)
+    // the track with the most of this staff's notes, the first of equals not yet given to another staff
+    let track = -1, most = 0
+    if (exp.length) played.forEach((byKey, t) => {
+      if (taken.has(t)) return
+      const fit = exp.filter(e => near(byKey.get(e.midi), e.q, e.loose)).length / Math.max(exp.length, tracks[t].length)
+      if (fit > most) { most = fit; track = t }
+    })
+    if (track < 0 || most < 0.5) continue
+    taken.add(track)
+    if (!exp.some(e => e.finger)) continue
+    const used = new Set<Played>()
+    for (const e of exp) {
+      const p = near(played[track].get(e.midi), e.q, e.loose, used) as (Played & { i: number }) | undefined
+      if (!p) continue
+      used.add(p)
+      if (e.finger) out[track][p.i] = e.finger
+    }
+    if (out[track].length) out[track] = Array.from(tracks[track], (_, i) => out[track][i])
+  }
+  return out
 }
 
 // Letters along the circle of fifths: F C G D A E B, a sharp is seven further

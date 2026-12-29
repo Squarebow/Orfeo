@@ -5,9 +5,10 @@ import { t } from './i18n'
 // audio engine). Loaded lazily via dynamic import() to keep it out of the
 // startup bundle.
 
-import { extractWritten, writtenTexts, readWritten, timeForLength, attachWritten, attachedWritten, SCORE_PREFIX, type WrittenScore } from '../notation/written'
+import { extractWritten, writtenFingers, writtenTexts, readWritten, timeForLength, attachWritten, attachedWritten, SCORE_PREFIX, type WrittenScore } from '../notation/written'
 import { detectKeyFromTracks } from './keyDetection'
 import { readMidi } from './midiBytes'
+import { fingerMeta, restoreFingers, attachFingers, FILE_FINGERS } from './fingering'
 import { useStore } from '../store';
 import { confirmDialog } from './confirmController';
 
@@ -265,6 +266,71 @@ function fixStepBack(at: any): void {
   }
 }
 
+// ── More than one finger number on a note ────────────────────────────────
+// A finger changed while the key is held (3, then 1) is written as two numbers
+// or as "3-1", and an editor may offer another in brackets. The import library
+// keeps the last one, and nothing at all of "3-1". The note is struck with the
+// first. Keyboards only: a guitar counts its fingers another way.
+function fixFingering(at: any): void {
+  const base = at.importer?.ScoreImporter?.prototype
+  if (!base?.init || base._orfeoFingering) return
+  base._orfeoFingering = true
+  const init = base.init
+  base.init = function (this: any, ...args: unknown[]) {
+    const proto = Object.getPrototypeOf(this), technical = proto?._parseTechnical
+    if (typeof technical === 'function' && !technical.orfeo) {
+      const fixed: any = function (this: any, element: any, note: any, beat: any) {
+        technical.call(this, element, note, beat)
+        if (!note || !isHandAssignProgram(beat?.voice?.bar?.staff?.track?.playbackInfo?.program ?? -1)) return
+        for (const c of element.childElements()) {
+          if (c.localName !== 'fingering' || c.getAttribute('substitution') === 'yes' || c.getAttribute('alternate') === 'yes') continue
+          const first = /^\s*([1-5])(?!\d)/.exec(c.innerText)
+          if (first) { note.leftHandFinger = Number(first[1]) - 1; return }
+        }
+      }
+      fixed.orfeo = true
+      proto._parseTechnical = fixed
+    }
+    return init.apply(this, args)
+  }
+}
+
+// ── The file's fingering, on the notes ───────────────────────────────────
+// Finger numbers in the score become the notes' own, kept the way fingers set
+// in Orfeo are (utils/fingering.ts), so the keys, the score and the Note Editor
+// all show them and a suggestion only fills the rest. Keyboard parts only, and
+// not from Guitar Pro: its numbers are fingers on a guitar's strings.
+const fingerTracks = (bytes: Uint8Array) => {
+  const midi = readMidi(bytes)
+  return midi.tracks.filter(t => t.notes.length > 0).map((t, index) => ({
+    index, keyboard: t.channel !== 9 && isHandAssignProgram(t.instrument?.number ?? 0),
+    notes: t.notes.map(n => ({ midi: n.midi, q: n.ticks / midi.header.ppq })) as { midi: number; q: number; finger?: number }[],
+    meta: midi.header.meta,
+  }))
+}
+function fingerTexts(smf: Uint8Array, written: WrittenScore): string[] {
+  const tracks = fingerTracks(smf)
+  return writtenFingers(written, tracks.map(t => t.notes)).flatMap((fingers, i) => {
+    const meta = tracks[i].keyboard ? fingerMeta(tracks[i].index, fingers.map(finger => ({ finger }))) : null
+    return meta ? [meta.text] : []
+  })
+}
+
+/** For a copy converted before Orfeo read fingering: the finger marks it would
+ *  have, the original's numbers (from `fresh`, the same music) on the notes you
+ *  haven't fingered yourself. None when there's nothing to add. */
+export function fingersForCopy(copy: Uint8Array, fresh: Uint8Array): string[] {
+  const read = (bytes: Uint8Array) => { const tracks = fingerTracks(bytes); if (tracks[0]) restoreFingers(tracks, tracks[0].meta); return tracks.filter(t => t.keyboard) }
+  const at = (n: { midi: number; q: number }) => `${n.midi}:${Math.round(n.q * 16)}`
+  const file = new Map<string, number>()
+  for (const t of read(fresh)) for (const n of t.notes) if (n.finger) file.set(at(n), file.has(at(n)) && file.get(at(n)) !== n.finger ? 0 : n.finger)   // both hands on one key, two fingers: neither
+  return read(copy).flatMap(t => {
+    let added = false
+    for (const n of t.notes) { const f = file.get(at(n)); if (!n.finger && f) { n.finger = f; added = true } }
+    return added ? [fingerMeta(t.index, t.notes)!.text] : []
+  })
+}
+
 // ── Ties that lead nowhere ───────────────────────────────────────────────
 // A tie started and never ended in the file is joined to the next note on that
 // key, however many bars away, and sounds all the way there. A tie holds only
@@ -312,6 +378,7 @@ export async function convertForeignFileToMidiBuffer(
   }
 
   fixStepBack(at);
+  fixFingering(at);
   let score: any;
   try {
     score = (at as any).importer.ScoreLoader.loadScoreFromBytes(bytes, settings);
@@ -358,10 +425,10 @@ export async function convertForeignFileToMidiBuffer(
 
   // how the file is written, kept beside the notes (notation/written.ts); an
   // import never fails for its notation
-  let texts: string[] = [];
+  let texts: string[] = [], written: WrittenScore | undefined;
   try {
     const played = gen.tickLookup.masterBars.map((b: any) => ({ bar: b.masterBar.index, len: b.end - b.start }));
-    const written = extractWritten(score, played);
+    written = extractWritten(score, played);
     const quarters = written.parts.flatMap(p => p.bars.flatMap(b => b.v.flatMap(v => v.flatMap(x => (x.n ?? []).map(n => ({ midi: n[0], duration: 4 / Math.max(1, x.d), velocity: 1 }))))));
     writeTimesAndKey(midiFile, written, quarters, format, at);
     texts = writtenTexts(written);
@@ -370,7 +437,11 @@ export async function convertForeignFileToMidiBuffer(
   // Serialise to Standard MIDI File bytes.
   // Confirmed in docs/RESEARCH_alphatab-import.md: correct method is toBinary().
   // toUInt8Array() does NOT exist in alphaTab 1.8.4.
-  const bytes_out: Uint8Array = withNamesAndSource((midiFile as any).toBinary(), score.tracks.map((t: any) => t.name ?? ''), format, [IMPORT_PREFIX + IMPORT_VERSION, ...texts]);
+  const smf: Uint8Array = (midiFile as any).toBinary();
+  if (written && format !== 'guitarpro') try {
+    texts.push(...fingerTexts(smf, written));
+  } catch (e) { console.warn('[import] the fingering could not be read', e); }
+  const bytes_out: Uint8Array = withNamesAndSource(smf, score.tracks.map((t: any) => t.name ?? ''), format, [IMPORT_PREFIX + IMPORT_VERSION, ...texts]);
 
   if (!bytes_out || bytes_out.length === 0) {
     throw new Error(
@@ -423,8 +494,12 @@ export function getCachePath(sourcePath: string, libraryFolder: string | null): 
 // the old fault. Opening the original reads it again: with the same music the
 // copy only gets its notation (for this session, the file isn't touched); with
 // other notes or bar lines the player is asked. The earlier copy is never
-// thrown away. Raise IMPORT_VERSION when a fix changes what a file turns into.
-export const IMPORT_VERSION = 2
+// thrown away. Raise IMPORT_VERSION when an import reads more from a file, and
+// MUSIC_VERSION with it when a fix changes the notes or bar lines: only then can
+// a copy differ because of Orfeo, and only then is the player asked.
+// 3: the file's own fingering.
+export const IMPORT_VERSION = 3
+const MUSIC_VERSION = 2
 export const IMPORT_PREFIX = 'ORFEO_IMPORT:'
 
 /** Same notes at the same places, and the same bar lines? */
@@ -445,13 +520,14 @@ export const askAboutOldImport = () => { previewOldImport = true }
 async function refreshOldImport(cached: string, cachePath: string, originalBase64: string, format: ForeignFormat): Promise<string> {
   const preview = previewOldImport
   previewOldImport = false
-  const stamp = atob(cached).match(/ORFEO_IMPORT:(\d+)/)
+  const inCopy = atob(cached), stamp = inCopy.match(/ORFEO_IMPORT:(\d+)/)
   if (!preview && stamp && +stamp[1] >= IMPORT_VERSION) return cached
   try {
     const fresh = new Uint8Array(await convertForeignFileToMidiBuffer(base64ToBytes(originalBase64), format))
     const api = window.electronAPI as any, name = baseName(cachePath)
     const kept = ((await api.getPrefs?.())?.importsKept ?? {}) as Record<string, number>
-    if (preview || ((kept[cachePath] ?? 0) < IMPORT_VERSION && !sameMusic(base64ToBytes(cached), fresh))) {
+    const same = sameMusic(base64ToBytes(cached), fresh)
+    if (preview || (+(stamp?.[1] ?? 0) < MUSIC_VERSION && (kept[cachePath] ?? 0) < MUSIC_VERSION && !same)) {
       const choice = await confirmDialog({
         message: t`Update "${name}"?`,
         detail: t`An earlier version of Orfeo made this MIDI copy. Orfeo now reads the original file more accurately: some notes or bar lines were in the wrong place.\n\nUpdating makes the copy again. Hands and finger numbers you set in it have to be set again. The earlier copy stays beside it, with "earlier import" in its name, and versions you edited stay as they are.`,
@@ -460,12 +536,15 @@ async function refreshOldImport(cached: string, cachePath: string, originalBase6
       if (!preview && choice === 0) {
         const base64 = bytesToBase64(fresh)
         if (await api.updateCachedImport(cachePath, base64)) { useStore.getState().notifyLibrarySaved(cachePath); return base64 }
-      } else if (!preview) await api.setPrefs?.({ importsKept: { ...kept, [cachePath]: IMPORT_VERSION } })
+      } else if (!preview) await api.setPrefs?.({ importsKept: { ...kept, [cachePath]: MUSIC_VERSION } })
     }
-    if (!atob(cached).includes(SCORE_PREFIX) && !attachedWritten(cachePath)) {
+    if (!inCopy.includes(SCORE_PREFIX) && !attachedWritten(cachePath)) {
       const w = readWritten(readMidi(fresh).header.meta)
       if (w) attachWritten(cachePath, w)
     }
+    // like the notation: on the open song only. The copy's bytes stay as they are:
+    // your practice log and tapped tempo know the song by them (songIdentity.ts)
+    if (same && !inCopy.includes(FILE_FINGERS)) attachFingers(cachePath, fingersForCopy(base64ToBytes(cached), fresh))
   } catch (e) { console.warn('[import] the original could not be read again', e) }
   return cached
 }

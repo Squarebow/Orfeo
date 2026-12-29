@@ -61,6 +61,18 @@ export function restoreFingers(tracks: { index: number; notes: { finger?: number
   return n
 }
 
+// ── From the original of a song imported earlier ─────────────────────────────
+// A copy converted before Orfeo read a score's fingering gets it when the
+// original is opened again: on the open song, by the copy's path. Saving in the
+// Note Editor writes it into the file with this mark, and from then on the file
+// says it all (a number you take out stays out).
+export const FILE_FINGERS = 'ORFEO_FILE_FINGERS'
+const attached = new Map<string, string[]>()
+const pathKey = (p: string) => p.replace(/\\/g, '/').toLowerCase()
+export const attachFingers = (path: string, texts: string[]) => { if (texts.length) attached.set(pathKey(path), texts); else attached.delete(pathKey(path)) }
+export const attachedFingers = (path: string, headerMeta: { text?: string }[]): { text: string }[] =>
+  headerMeta.some(m => m.text === FILE_FINGERS) ? [] : (attached.get(pathKey(path)) ?? []).map(text => ({ text }))
+
 // ── Where the hand sits ──────────────────────────────────────────────────────
 // White keys counted from C-1; a black key counts as the white key below it.
 const WHITE = [0, 0, 1, 1, 2, 3, 3, 4, 4, 5, 5, 6]

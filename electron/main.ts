@@ -18,6 +18,7 @@ import { dropUnisons } from '../src/utils/mergeNotes'
 import { joinChopped } from '../src/utils/choppedNotes'
 import { setHandModelOn } from '../src/utils/handModelReader'
 import { addReadings, allReadings, forgetReadings, type StoredReadings } from '../src/utils/handReadCache'
+import { fingerMeta, isFingerMeta, restoreFingers } from '../src/utils/fingering'
 import { buildHandExportHint, withHandSuffix, nameHandFromSuffix, parseHandMapMeta, handsToRestore, RESTORED_CONFIDENCE, setHandsUnchecked } from '../src/utils/handMetadata'
 import { getGMGroup } from '../src/utils/gmInstruments'
 import { exportsDir, nextFreeName, safeExportBaseName } from './exportName'
@@ -1330,6 +1331,10 @@ ipcMain.handle('editor:save', async (_e, payload: {
       })
     }
 
+    // The fingering, on the notes themselves, so it stays with them whichever
+    // tracks are removed, split or merged below (written back at the end).
+    restoreFingers(midi.tracks.filter(t => t.notes.length > 0).map((t, index) => ({ index, notes: t.notes as { finger?: number }[] })), (midi.header as any).meta ?? [])
+
     // ── assignHandsRespectingManual — a manually-corrected note (handSource
     // 'manual') keeps its tag untouched; assignHands() only ever runs on
     // whatever's left. Returns hands/sources in the same order as `notes`,
@@ -1559,10 +1564,13 @@ ipcMain.handle('editor:save', async (_e, payload: {
       !(typeof m.text === 'string' && (
         m.text.startsWith('ORFEO_TRACK_NAME:') || m.text.startsWith('ORFEO_TRACK_COLOR:') ||
         m.text.startsWith('ORFEO_TRACK_VISIBLE:') || m.text.startsWith('ORFEO_TRACK_KEYBOARD:') ||
-        m.text.startsWith('ORFEO_TRACK_MUTED:')
+        m.text.startsWith('ORFEO_TRACK_MUTED:') || isFingerMeta(m.text)
       ))
     )
     includedInOrder.forEach((rawIdx, outIdx) => {
+      // in the order they're read back: a merged track's notes come one part after the other
+      const fingers = fingerMeta(outIdx, [...midi.tracks[rawIdx].notes].sort((a, b) => a.ticks - b.ticks) as { finger?: number }[])
+      if (fingers) (midi.header as any).meta.push(fingers)
       const entry = rawToEntry.get(rawIdx)
       if (entry?.name) (midi.header as any).meta.push({ type: 'text', text: `ORFEO_TRACK_NAME:${outIdx}:${entry.name}`, ticks: 0 })
       if (entry?.color) (midi.header as any).meta.push({ type: 'text', text: `ORFEO_TRACK_COLOR:${outIdx}:${entry.color}`, ticks: 0 })

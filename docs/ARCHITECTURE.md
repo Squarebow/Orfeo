@@ -884,7 +884,7 @@ places, looped one by one on the main piano roll), listening through
   scores.
 - **Imported scores** (`src/notation/written.ts`): opening MusicXML, Guitar Pro
   or Capella keeps the file's own notation (names, values, voices, clefs, keys,
-  grace notes, articulations, and slurs, dynamics, fingering and pedal for later)
+  grace notes, articulations, and slurs, dynamics and pedal for later)
   in the converted MIDI as `ORFEO_SCORE:i/n:json` text marks, so every saved
   version still has it. `matchWritten` compares it with the song's notes as they
   are now, bar by bar and hand by hand (tempo and key may have changed): bars that
@@ -894,7 +894,10 @@ places, looped one by one on the main piano roll), listening through
   scales the page to fit. A chord's finger numbers stand in one row above (right
   hand) or below (left hand) the notes.
 - **Fingering** (`src/utils/fingering.ts`): the player's numbers are saved in
-  the song as `ORFEO_FINGERS` without making a new version. **Suggested
+  the song as `ORFEO_FINGERS` without making a new version. An imported score's
+  own numbers become the notes' numbers the same way (`writtenFingers`, keyboard
+  parts, not Guitar Pro); a copy converted before that gets them beside the file
+  when its original is opened (`attachFingers`), its bytes unchanged. **Suggested
   fingering** (`practice/suggestFingering.ts`, off by default) is a
   shortest-path search over every possible finger per note, weighted by the
   ergonomic rules of Parncutt et al. (1997); suggestions are never saved and

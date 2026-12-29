@@ -1,9 +1,10 @@
-import { convertForeignFileToMidiBuffer, sameMusic } from '../utils/foreignFormatImport'
+import { convertForeignFileToMidiBuffer, sameMusic, fingersForCopy } from '../utils/foreignFormatImport'
 import { parseMidiBuffer } from '../utils/midiParser'
 import { readMidi, midiBytes } from '../utils/midiBytes'
 import { trimSmfLead } from '../utils/smfLead'
 import { buildScore, type ScoreNote } from './score'
 import { matchWritten, readWritten, writtenTexts, timeForLength, attachWritten, attachedWritten, MARK, SCORE_PREFIX, type WrittenScore } from './written'
+import { attachFingers, FILE_FINGERS } from '../utils/fingering'
 import { arrangeBytes } from '../practice/arrangeSong'
 
 // a small piano part: `bars` are the insides of each measure, two staves
@@ -167,6 +168,41 @@ export async function runWrittenTest(): Promise<number> {
     const m = parseMidiBuffer(buf.slice(0), 'x.mid', 'x.mid') as any
     const kept = parseMidiBuffer(ab(arrangeBytes(new Uint8Array(buf.slice(0)), { mode: 'easier' }).bytes), 'y.mid', 'y.mid') as any
     check(JSON.stringify(kept?._written) === JSON.stringify(m._written), 'an arranged song keeps it for the bars left alone')
+  }
+  // the file's own finger numbers are the notes' own
+  {
+    const f = (...n: (number | string)[]) => `<notations><technical>${n.map(x => typeof x === 'string' && x.startsWith('<') ? x : `<fingering>${x}</fingering>`).join('')}</technical></notations>`
+    const chord = (name: string, dur: number, extra: string) => note(name, dur, 1, 1, extra).replace('<note>', '<note><chord/>')
+    const tie = (type: string) => `<tie type="${type}"/><notations><tied type="${type}"/></notations>`
+    const bars = [
+      note('C5', 4, 1, 1, f(1)) + note('D5', 4, 1, 1, f(2)) + note('E5', 4) + note('F5', 4, 1, 1, f('3-1')) + back(16) + note('C3', 16, 2, 2, f(5)),
+      note('C5', 8, 1, 1, f(1)) + chord('E5', 8, f(3)) + chord('G5', 8, f(5)) + note('A5', 4, 1, 1, f(4, '<fingering substitution="yes">2</fingering>')) + note('G5', 4, 1, 1, tie('start') + f(3)) + back(16) + note('C3', 8, 2, 2, f(1)) + note('G2', 8, 2, 2, f(9)),
+      note('G5', 8, 1, 1, tie('stop')) + note('G5', 8, 1, 1, f(2)) + back(16) + note('C3', 16, 2, 2, f(4)),
+    ]
+    const fingers = (m: any) => m.tracks.map((t: any) => t.notes.map((n: any) => `${n.midi}${n.finger ? '=' + n.finger : ''}`).sort().join(' '))
+    const bytes = await convertForeignFileToMidiBuffer(xml(bars), 'musicxml'), { m, score } = open(bytes)
+    const want = ['72=1 72=1 74=2 76 76=3 77=3 79=2 79=3 79=5 81=4', '43 48=1 48=4 48=5']
+    check(fingers(m).join('|') === want.join('|'), 'every number on its note, the first of two; none where the file has none', fingers(m))
+    const drawn = matchWritten(m._written, { notes: m.tracks.flatMap((t: any, i: number) => t.notes.map((n: any) => ({ midi: n.midi, time: n.time, dur: n.duration, hand: i ? 'L' : 'R', finger: n.finger }))), beatTimes: m._beatTimes, bars: score.bars.map(b => ({ start: b.start, num: b.num, den: b.den })) })
+    check(drawn?.R[1]?.events[0].fingers?.join() === '1,3,5', 'and on the score as written', drawn?.R[1]?.events[0])
+    const twice = open(await convertForeignFileToMidiBuffer(xml([bars[0], bars[2] + '<barline location="right"><repeat direction="backward"/></barline>']), 'musicxml')).m
+    check(twice.tracks[0].notes.filter((n: any) => n.midi === 74 && n.finger === 2).length === 2, 'a repeat has them both times', fingers(twice))
+    const organ = open(await convertForeignFileToMidiBuffer(new TextEncoder().encode(new TextDecoder().decode(xml(bars)).replace('<midi-program>1<', '<midi-program>20<')), 'musicxml')).m
+    check(fingers(organ).join('|') === want.join('|'), 'an organ part too', fingers(organ))
+    const violin = open(await convertForeignFileToMidiBuffer(new TextEncoder().encode(new TextDecoder().decode(xml(bars)).replace('<midi-program>1<', '<midi-program>41<')), 'musicxml')).m
+    check(!violin.tracks.some((t: any) => t.notes.some((n: any) => n.finger)), 'not a violin part', fingers(violin))
+    // a copy made before: yours stay, the file's fill the rest
+    const old = readMidi(new Uint8Array(bytes.slice(0)))
+    old.header.meta = old.header.meta.filter(x => !String(x.text).startsWith('ORFEO_FINGERS:') && !String(x.text).startsWith('ORFEO_IMPORT:'))
+    old.header.meta.push({ type: 'text', text: 'ORFEO_IMPORT:2', ticks: 0 }, { type: 'text', text: 'ORFEO_FINGERS:1:5.3*0', ticks: 0 }, { type: 'text', text: 'ORFEO_FINGERS:0:4.9*0', ticks: 0 })
+    const copy = midiBytes(old), marks = fingersForCopy(copy, new Uint8Array(bytes.slice(0)))
+    attachFingers('C:\\Songs\\Old.mid', marks)
+    const again = (b: Uint8Array) => fingers(parseMidiBuffer(ab(b), 'x', 'c:/songs/old.mid')).join('|')
+    check(again(copy) === want.join('|').replace('72=1 72=1', '72=1 72=4'), 'an earlier copy: your number stays, the others come from the file', again(copy))
+    old.header.meta.push({ type: 'text', text: FILE_FINGERS, ticks: 0 })
+    check(again(midiBytes(old)) === fingers(parseMidiBuffer(ab(copy), 'x', 'other.mid')).join('|'), 'once saved, the file says it all: a number taken out stays out')
+    const none = await convertForeignFileToMidiBuffer(names, 'musicxml')
+    check(fingersForCopy(copy, new Uint8Array(none)).length === 0, 'nothing to add: nothing added')
   }
   // a MIDI file has none; another song's notation doesn't stick
   {

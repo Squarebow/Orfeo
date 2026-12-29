@@ -3,7 +3,7 @@ import { useStore } from '../store'
 import { editableCopyToBuffer, midiToEditableCopy, copyHandTagsOntoEditBuffer } from '../utils/noteEditorCommands'
 import { restoreLeadForSave } from '../utils/smfLead'
 import { buildHandExportHint, setHandsUnchecked, setHandsApproved } from '../utils/handMetadata'
-import { fingerMeta, isFingerMeta } from '../utils/fingering'
+import { fingerMeta, isFingerMeta, attachedFingers, FILE_FINGERS } from '../utils/fingering'
 import { parseMidiBuffer } from '../utils/midiParser'
 import { songKey } from '../utils/songIdentity'
 import { carryCorrection } from '../utils/tempoCorrection'
@@ -59,6 +59,7 @@ export async function saveEditedCopy({ editMidi, piano, changesMusic, approve = 
   // a new split is Orfeo's guess again; Approve is what makes it a lesson
   if (reshaped) { meta = setHandsUnchecked(meta, true); meta = setHandsApproved(meta, false) }
   if (approve) { meta = setHandsUnchecked(meta, false); meta = setHandsApproved(meta, true) }
+  if (attachedFingers(sourcePath, meta).length) meta.push({ type: 'text', text: FILE_FINGERS, ticks: 0 })
   ;(editMidi.header as any).meta = meta
   // the hands, kept in the file: a name for a one-hand track, a map for a
   // mixed one. (track as any).index is the compacted (non-empty tracks only)
