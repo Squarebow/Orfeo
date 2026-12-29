@@ -12,6 +12,7 @@ import { isHomogeneousHandTrack, handOfColour } from '../../utils/handColors'
 import { liveHandColor } from '../../audio/liveHandColor'
 import Tooltip, { useTooltip } from '../Tooltip'
 import { usePractice } from '../../practice/practiceMode'
+import { openTutor, useTutor } from '../../practice/tutorSession'
 import { ContextMenu, ContextMenuItem } from '../ContextMenu'
 import { outputLatencySec } from '../../audio/engine'
 import { isShown } from '../../utils/trackShown'
@@ -146,6 +147,7 @@ export default function Keyboard() {
   // time + which tracks + transpose) so the actual note scan only reruns
   // when one of those genuinely changes. ─────────────────────────────────
   const practicing = usePractice((s) => s.active)   // practice mode draws its own strip
+  const tutoring = useTutor((s) => s.open)
   // While the song waits for you, the keys it waits for pulse (WaitPulse) and go
   // dark as you play them: only notes still sounding from before stay lit
   const waitingAt = useWaiting((s) => (s.holding ? s.at : null))
@@ -156,6 +158,7 @@ export default function Keyboard() {
     // An Explorer on screen owns the keyboard: the song's notes at the
     // playhead would mix with its tiles' notes. They come back as it closes
     // or is minimised.
+    if (tutoring) return EMPTY_SOUNDING   // the Tutor's notes, not the song's
     if ((s.chordExplorerOpen && !s.chordExplorerMinimized) || (s.scaleExplorerOpen && !s.scaleExplorerMinimized)) return EMPTY_SOUNDING
     // ── Follows what the piano roll shows (trackShown.ts: the eye, mute and
     // solo — the same rule PianoRoll.tsx draws by), not "Lit on
@@ -776,7 +779,18 @@ export default function Keyboard() {
             </div>
 
             {/* ── Right: SCALES trigger ─────────────────────────────────────────── */}
-            <div style={{ position: 'absolute', right: 10, display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
+            <div style={{ position: 'absolute', right: 10, display: 'flex', alignItems: 'center', gap: 'var(--space-3)' }}>
+              <Tooltip title={t`Tutor`} description={t`Learn to read notes: Orfeo shows one, you play it on your keyboard.`}>
+                <span
+                  onClick={() => openTutor()}
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={activateOnKey(() => openTutor())}
+                  style={{ fontFamily: 'var(--font-ui)', fontSize: 12, fontWeight: 700, color: 'var(--text-amber)', letterSpacing: '0.12em', textTransform: 'uppercase', cursor: 'pointer', userSelect: 'none' }}
+                >
+                  {t`Tutor`}
+                </span>
+              </Tooltip>
               <Tooltip title={t`Scales Explorer`} description={t`Opens a dedicated view for exploring scales and highlighting their notes on the keyboard.`}>
                 <span
                   data-tour="explorer-scales"
@@ -947,7 +961,18 @@ export default function Keyboard() {
             </div>
 
             {/* ── Right: SCALES trigger ─────────────────────────────────────────── */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', flexShrink: 0 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)', flexShrink: 0 }}>
+              <Tooltip title={t`Tutor`} description={t`Learn to read notes: Orfeo shows one, you play it on your keyboard.`}>
+                <span
+                  onClick={() => openTutor()}
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={activateOnKey(() => openTutor())}
+                  style={{ fontFamily: 'var(--font-ui)', fontSize: 12, fontWeight: 700, color: 'var(--text-amber)', letterSpacing: '0.12em', textTransform: 'uppercase', cursor: 'pointer', userSelect: 'none' }}
+                >
+                  {t`Tutor`}
+                </span>
+              </Tooltip>
               <Tooltip title={t`Scales`} description={t`Opens a dedicated view for exploring scales and highlighting their notes on the keyboard.`}>
                 <span
                   data-tour="explorer-scales"

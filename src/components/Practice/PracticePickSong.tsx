@@ -10,8 +10,9 @@ import { reasonText } from './PracticeButton'
 import { songTitle } from '../../utils/songTitle'
 import { useSongVersions, hasVersionSwitch, switchVersion, VERSION_KINDS, type VersionKind } from '../../practice/songVersions'
 import { AMBER, featLabel, UNDER_HEADER, useDragAnywhere } from './practiceBar'
-import { cardText, cardSection, cardDivider, btnMain, btnSecond } from '../LessonArranger/cardStyles'
+import { cardText, cardSection, cardDivider, btnMain, btnSecond, btnSmall } from '../LessonArranger/cardStyles'
 import { DragGrip } from '../DragGrip'
+import { openTutor } from '../../practice/tutorSession'
 
 // ── Practice mode with no song ready to practise open: pick one from the
 // practice queue (also in the header's Playlist). Says why the open song can't
@@ -120,6 +121,8 @@ export default function PracticePickSong() {
           </span>
         </button>
       ) })}
+      <div style={{ ...cardDivider, margin: '6px 18px' }} />
+      <button onClick={() => openTutor()} style={{ ...btnSmall, margin: '4px 18px 8px' }}>{t`Learn to read notes with the Tutor`}</button>
     </div>
   )
 }

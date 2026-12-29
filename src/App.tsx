@@ -10,6 +10,8 @@ import PracticePickSong from './components/Practice/PracticePickSong'
 import PracticeTrialCard from './components/Practice/PracticeTrialCard'
 import FirstLessonNotice from './components/Practice/FirstLessonNotice'
 import ScoreView from './components/Practice/ScoreView'
+import Tutor from './components/Practice/Tutor'
+import { tutorOpen } from './practice/tutorSession'
 import './practice/listen'      // Orfeo listens in practice mode
 import { useMovedSongs } from './hooks/useMovedSongs'
 import './practice/practiceMovesSync'   // Hands apart and Octave in move the notes while practising
@@ -444,6 +446,11 @@ export default function App() {
       if (isConfirmOpen()) { if (e.key === ' ') e.preventDefault(); return }
       // Settings window open: only Esc (it closes itself) and Ctrl + , get through
       if (useStore.getState().settingsWindowOpen && e.key !== 'Escape' && !(e.ctrlKey && e.key === ',')) return
+      // The Tutor is open: Space and the arrows leave the song behind it alone (Esc closes the Tutor itself)
+      if (tutorOpen() && (e.key === ' ' || e.key.startsWith('Arrow'))) {
+        if (e.key === ' ' && !(e.target as HTMLElement | null)?.closest?.('button')) e.preventDefault()
+        return
+      }
       const { playbackState } = useStore.getState()
       switch (e.key) {
         case 'F11':
@@ -666,6 +673,7 @@ export default function App() {
       <SettingsWindow />
       <ChordExplorer />
       <ScaleExplorer />
+      <Tutor />
       <LockedChordModal />
       <RemotePopup />
       <QueueEndCard replay={replaySong} />

@@ -4,6 +4,7 @@ import { sim, simAvailable } from '../utils/midiSimulator'
 import { isTextEntry } from '../utils/keyTarget'
 import { usePractice } from './practiceMode'
 import { reviewing } from './reviewState'
+import { tutorOpen } from './tutorSession'
 import { expectedNotes, heardSongTime, onSongJump, useWaiting } from './listen'
 import { rangeOf } from '../hooks/useMidiInput'
 import { useMidiSettings } from '../store/midiSettings'
@@ -31,7 +32,7 @@ export const useDevPractice = create<DevPractice>(() => ({ keysPlay: false, list
 export function pluggedSim(): string | null {
   return sim.models.find(m => sim.isPlugged(m.key))?.key ?? null
 }
-const playing = () => simAvailable && usePractice.getState().active && useDevPractice.getState().keysPlay
+const playing = () => simAvailable && (usePractice.getState().active || tutorOpen()) && useDevPractice.getState().keysPlay
 
 // ── Clicking the on-screen keys (Keyboard.tsx asks first) ────────────────────
 const clicked = new Set<number>()

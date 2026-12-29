@@ -27,6 +27,7 @@ export type SettingId =
   | 'showDemo' | 'chordTranscription' | 'openWith' | 'showLyrics' | 'tags' | 'practiceQueue'
   | 'noteEditor' | 'editMarks' | 'unsavedWarning' | 'saveTrackChanges' | 'tapTempo' | 'tempoWarnings' | 'countIn' | 'skipEmptyBars' | 'maxFingers' | 'loopRegion' | 'focusMode'
   | 'scoreWriting' | 'scoreChords' | 'scoreTriplets' | 'scoreSwing' | 'scoreVoices' | 'scorePedal'
+  | 'tutor' | 'devTutor'
   | 'practiceMode' | 'practiceSummary' | 'tabletScreen' | 'practicePlaybar' | 'practiceFingering' | 'scoreFingering' | 'fingerHints' | 'handsApart' | 'octaveIn' | 'handSize' | 'toPlayShows' | 'stepThrough' | 'chordPrompter' | 'closePanels' | 'handTags' | 'trackVu'
   | 'displaySystem' | 'accidentals' | 'chordTracking' | 'chordReading' | 'chordNaming'
   | 'keyRange' | 'portableKeyboards' | 'showOctaves' | 'showNoteNames' | 'reflectPianoRoll' | 'preciseScrubTime' | 'explorerPause' | 'mutedOnRoll' | 'tempoDisplay'
@@ -64,7 +65,7 @@ export const GROUPS: GroupInfo[] = [
   { id: 'practice', name: t`Practice`, intro: t`Tools for practising`, manualUrl: 'https://orfeo.cc/docs/practicing-with-midi-files',
     tabs: [
       { key: 'practice-mode', name: t`Practice mode`, ids: ['practiceMode', 'practiceSummary', 'practicePlaybar', 'toPlayShows', 'handsApart', 'octaveIn', 'tabletScreen'] },
-      { key: 'tools', name: t`Practice tools`, ids: ['stepThrough', 'chordPrompter', 'closePanels', 'handTags', 'maxFingers', 'reflectPianoRoll', 'starmap'] },
+      { key: 'tools', name: t`Practice tools`, ids: ['tutor', 'stepThrough', 'chordPrompter', 'closePanels', 'handTags', 'maxFingers', 'reflectPianoRoll', 'starmap'] },
       { key: 'score', name: t`Score`, ids: ['scoreSource', 'scoreWriting', 'scoreChords', 'scoreAccidentals', 'scoreSyncopation', 'scoreTriplets', 'scoreSwing', 'scoreVoices', 'scoreClefChanges', 'scoreBarNumbers', 'scorePedal'] },
       { key: 'fingering', name: t`Fingering`, ids: ['fingerHints', 'handSize', 'practiceFingering', 'scoreFingering'] },
     ] },
@@ -86,7 +87,7 @@ export const GROUPS: GroupInfo[] = [
     // dev mode only: grouped so a test tool is found by what it tests
     tabs: [
       { key: 'dev-keyboards', name: 'MIDI keyboards', ids: ['devKeyboard', 'devKeyRange', 'devKeyLights', 'devExplorers'] },
-      { key: 'dev-practice', name: 'Practice mode', ids: ['devPracticeKeys', 'devPianist', 'devListen', 'devPracticeHistory', 'devScore', 'devHands', 'devShareHands', 'devArranger', 'devLessonArranger', 'devQueue', 'devTablet'] },
+      { key: 'dev-practice', name: 'Practice mode', ids: ['devPracticeKeys', 'devPianist', 'devListen', 'devPracticeHistory', 'devScore', 'devHands', 'devShareHands', 'devArranger', 'devLessonArranger', 'devQueue', 'devTablet', 'devTutor'] },
       { key: 'dev-language', name: 'Language', ids: ['devTranslations'] },
       { key: 'dev-look', name: 'Look', ids: ['devTheme', 'devWindowFit'] },
       { key: 'dev-start', name: 'Starting over', ids: ['devFreshWindow', 'devReset'] },
@@ -233,6 +234,9 @@ It's only a suggestion: it can't know your hand or how the music is phrased, and
   { id: 'scoreFingering', group: 'practice', name: t`Finger numbers on the score`, summary: t`Your finger numbers above and below the notes.`,
     description: t`Turn on to show your fingering on the score: above the right hand's notes, below the left's. You set it in the Note Editor: select notes and press 1 to 5 (0 clears), or right-click. The same switch is in practice mode, under View: Show on notation.`,
     keywords: 'score fingering fingers numbers' },
+  { id: 'tutor', group: 'practice', name: t`Tutor`, summary: t`Learn to read notes: Orfeo shows one, you play it.`,
+    description: t`Shows one note at a time on the staff and listens while you play it on your USB keyboard. Right: the next one. Wrong: it stays, and you see which key you pressed. You choose the clef, the lowest and highest note, and sharps or flats; notes you miss come back more often. No song needed. Open it here or with the word Tutor above the on-screen keys.`,
+    keywords: 'tutor trainer note reading sight reading read notes learn random staff treble bass clef flashcards beginner' },
   { id: 'stepThrough', group: 'practice', name: t`Step Through`, summary: t`Step through a song note by note with\n==←== and ==→==.`,
     description: t`Each press of ← or → (or the arrows in the keyboard bar) steps back or forward to the next note or chord, plays it, lights it and moves the playhead there. Shift jumps a whole bar.`,
     keywords: 'step through arrows next previous note chord solo transcribe learn slow' },
@@ -419,6 +423,9 @@ with octave buttons to move them. Notes beyond their edges show fainter on the k
   { id: 'devListen', group: 'devtools', name: 'Orfeo listens', summary: 'Show what Orfeo heard in practice mode.',
     description: 'A panel in practice mode lists right, missed and extra notes live, per hand, and how early or late, to check what Orfeo heard against what was played. Session only, nothing saved.',
     keywords: 'dev test practice listen match right missed extra' },
+  { id: 'devTutor', group: 'devtools', name: 'Tutor test', summary: 'Right and wrong answers without a keyboard.',
+    description: 'Opens the Tutor with a row of test buttons: a right key, a wrong one, another octave, a chord, a key held over, unplugging, and a pupil who plays the round. Answers and choices are forgotten when it closes.',
+    keywords: 'dev test tutor notes reading simulated' },
   { id: 'devPracticeHistory', group: 'devtools', name: 'Session panel', summary: 'The words after playing, and the practice numbers kept per song.',
     description: 'Shows the words for made-up takes without playing, the numbers kept for the open song, and forgets them. Saves nothing new.',
     keywords: 'dev test practice summary history words csv forget' },

@@ -10,7 +10,7 @@ export function runResetPrefsTest(): number {
     libraryFolder: 'D:/Songs', libraryTags: [{ id: 1 }], songTags: { a: [1] }, pinnedTags: [1], libraryFavourites: ['a'],
     hiddenLibraryFiles: ['b'], libraryTrustIndex: {}, lyricsIndex: {}, tempoCorrections: { k: 1 }, tempoTrustCache: {}, tempoWarningDismissed: ['k'],
     queuePaths: ['a'], queueIndex: 0, queueViews: { playback: 'lessons', practice: 'prepare' },
-    appZoom: 120, language: 'sl', practiceChoices: { way: 'practise' }, audioEngine: 'native', tours: { firstLaunch: true, firstSong: true, practice: true },
+    appZoom: 120, language: 'sl', practiceChoices: { way: 'practise' }, tutorChoices: { clef: 'bass' }, tutorAnswers: { 'treble:e/4': '10' }, audioEngine: 'native', tours: { firstLaunch: true, firstSong: true, practice: true },
     midiSettings: { latencyOffset: 12, keyRanges: { kb: { lo: 21, hi: 108 } }, seenDevices: ['kb'], lastDevice: 'kb', rangeAsked: ['kb'], keyLights: {} },
   }
 
@@ -18,6 +18,7 @@ export function runResetPrefsTest(): number {
   const s = resetSettings(prefs, { keyboards: false })
   check(SONG_KEYS.every(k => eq((s as any)[k], (prefs as any)[k])), 'library, tags, favourites, hidden songs, tempos and playlist stay')
   check(!('appZoom' in s) && !('language' in s) && !('practiceChoices' in s) && !('audioEngine' in s) && !('queueViews' in s), 'options go back to how they start')
+  check(eq(s.tutorAnswers, prefs.tutorAnswers) && !('tutorChoices' in s), 'how you read each note stays, the Tutor\'s choices go')
   check(eq(s.tours, FRESH_TOURS), 'the first-start tours show again')
   check(eq(s.midiSettings, { seenDevices: ['kb'], lastDevice: 'kb', keyRanges: { kb: { lo: 21, hi: 108 } }, rangeAsked: ['kb'], keyLights: {} }),
     'measured keyboards stay, the keyboard options go')
