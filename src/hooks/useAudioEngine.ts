@@ -16,6 +16,7 @@ import { useMidiSettings, latencyOffsetSec, midiPrefsReady } from '../store/midi
 import { useNativeEngine, nativeLivePiano } from '../audio/useNativeEngine'
 import { nativeCall } from '../audio/nativeClient'
 import { isShown } from '../utils/trackShown'
+import { songLevel, levelBytes } from '../audio/songLevel'
 
 let _jzzReady = false
 let _jzzInitP: Promise<void> | null = null
@@ -250,7 +251,9 @@ export function gmJumped(): void {
 // prepared player is used once, and only for the exact same song bytes. ──
 let _prepared: { raw: ArrayBuffer; player: any } | null = null
 function currentRaw(): ArrayBuffer | undefined {
-  return (NES.dirty && NES.editMidi) ? editableCopyToBuffer(NES.editMidi) : (useStore.getState().midi as any)?._raw
+  const midi = useStore.getState().midi
+  const raw: ArrayBuffer | undefined = (NES.dirty && NES.editMidi) ? editableCopyToBuffer(NES.editMidi) : (midi as any)?._raw
+  return raw && levelBytes(raw, songLevel(midi))   // only what sounds (audio/songLevel.ts)
 }
 async function prepareStart() {
   try {

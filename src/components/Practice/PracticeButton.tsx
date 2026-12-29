@@ -1,3 +1,4 @@
+import { useMemo } from 'react'
 import { Piano } from 'lucide-react'
 import { useStore } from '../../store'
 import { useMidiSettings } from '../../store/midiSettings'
@@ -26,16 +27,19 @@ export function reasonText(reason: GateReason | 'no-queue', n?: number): string 
 
 /** The way in, the same for the icon and the button by the play controls */
 function usePracticeEntry() {
-  // what the gate reads, so it is worked out again when any of it changes
-  useStore(s => s.midi); useStore(s => s.tracks); useStore(s => s.practiceModeEnabled)
-  useStore(s => s.noteEditorActive); useStore(s => s.handCheckRev)
+  // what the gate reads: it goes through the whole song, so it is worked out again
+  // only when any of this changes, never with the clock (the top bar draws itself
+  // many times a second while a song plays)
+  const midi = useStore(s => s.midi), tracks = useStore(s => s.tracks), enabled = useStore(s => s.practiceModeEnabled)
+  const editing = useStore(s => s.noteEditorActive), rev = useStore(s => s.handCheckRev)
+  const rhMax = useStore(s => s.rhMaxFingers), lhMax = useStore(s => s.lhMaxFingers)
   const playing = useStore(s => s.playbackState === 'playing'), shown = useStore(s => s.practiceButtonEnabled)
-  useMidiSettings(s => s.devices); useStore(s => s.queue.paths.length)
+  const devices = useMidiSettings(s => s.devices), queued = useStore(s => s.queue.paths.length)
 
-  const can = canEnterPractice()
-  const gate = practiceGate()
+  const { can, gate, trial } = useMemo(() => ({ can: canEnterPractice(), gate: practiceGate(), trial: !!trialHands() }),
+    [midi, tracks, enabled, editing, rev, rhMax, lhMax, devices, queued])
   // a song that isn't a lesson yet: practice mode opens to try it as it is
-  const tryable = !gate.ok && ['prepare', 'check', 'too-many', 'messy', 'no-piano'].includes(gate.reason) && !!trialHands()
+  const tryable = !gate.ok && ['prepare', 'check', 'too-many', 'messy', 'no-piano'].includes(gate.reason) && trial
   const ready = can.ok || tryable
   const why = gate.ok ? t`Practise this song's piano part with your keyboard.`
     : tryable ? `${reasonText(gate.reason, gate.reason === 'too-many' ? gate.pianos : gate.passages)} ${t`Click to play it as it is.`}`

@@ -12,6 +12,7 @@ import type { ParsedMidi, ParsedTrack, TrackState } from '../types'
 import { focusRole } from '../utils/keyboardGroups'
 import { programTimeline } from './programTimeline'
 import { volumeRatio } from './songVolume'
+import { songLevel, strike } from './songLevel'
 
 export type ExportVersion = 'original' | 'focus' | 'heard'
 export interface ExportEvent { time: number; track: number; status: number; d1: number; d2: number }
@@ -67,6 +68,7 @@ export function buildExportSong(midi: ParsedMidi, tracks: TrackState[], version:
   type Raw = [time: number, order: number, track: number, status: number, d1: number, d2: number]
   const raw: Raw[] = []
   const transpose = h?.transpose ?? 0
+  const level = songLevel(midi)
   for (const t of midi.tracks) {
     const ch = t.channel & 0x0f
     if (sounds(t)) {
@@ -78,7 +80,7 @@ export function buildExportSong(midi: ParsedMidi, tracks: TrackState[], version:
           if (outOfRange === 'drop') continue   // no note-on, no note-off: as Studio plays it
           key = Math.max(0, Math.min(127, wanted))
         } else key = wanted
-        const vel = Math.max(1, Math.min(127, Math.round(n.velocity * 127)))
+        const vel = strike(n.velocity, level)
         raw.push([n.time, 2, t.index, 0x90 | ch, key, vel])
         raw.push([n.time + Math.max(n.duration, MIN_NOTE), 0, t.index, 0x80 | ch, key, 0])
       }

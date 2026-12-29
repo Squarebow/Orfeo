@@ -6,6 +6,7 @@ import { t } from './i18n'
 // startup bundle.
 
 import { extractWritten, writtenFingers, writtenTexts, readWritten, timeForLength, attachWritten, attachedWritten, SCORE_PREFIX, type WrittenScore } from '../notation/written'
+import { fixPlayback, keepLongBars, applyLoudness, useLoudness } from './importPlayback'
 import { detectKeyFromTracks } from './keyDetection'
 import { readMidi } from './midiBytes'
 import { fingerMeta, restoreFingers, attachFingers, FILE_FINGERS } from './fingering'
@@ -379,6 +380,8 @@ export async function convertForeignFileToMidiBuffer(
 
   fixStepBack(at);
   fixFingering(at);
+  fixPlayback(at, isHandAssignProgram);
+  useLoudness(at);
   let score: any;
   try {
     score = (at as any).importer.ScoreLoader.loadScoreFromBytes(bytes, settings);
@@ -388,6 +391,7 @@ export async function convertForeignFileToMidiBuffer(
     );
   }
 
+  if (format === 'musicxml') { keepLongBars(score); applyLoudness(score); }
   splitMultiStaffKeyboardTracks(score, at);
   cutLooseTies(score);
 
@@ -497,9 +501,10 @@ export function getCachePath(sourcePath: string, libraryFolder: string | null): 
 // thrown away. Raise IMPORT_VERSION when an import reads more from a file, and
 // MUSIC_VERSION with it when a fix changes the notes or bar lines: only then can
 // a copy differ because of Orfeo, and only then is the player asked.
-// 3: the file's own fingering.
-export const IMPORT_VERSION = 3
-const MUSIC_VERSION = 2
+// 3: the file's own fingering. 4: small notes, bars longer than their time
+// signature, loudness marks and hairpins (importPlayback.ts).
+export const IMPORT_VERSION = 4
+const MUSIC_VERSION = 4
 export const IMPORT_PREFIX = 'ORFEO_IMPORT:'
 
 /** Same notes at the same places, and the same bar lines? */
@@ -510,6 +515,12 @@ export function sameMusic(a: Uint8Array, b: Uint8Array): boolean {
     const times = m.header.timeSignatures.map(s => [q(s.ticks), s.timeSignature.join('/')] as const).filter((s, i, l) => s[1] !== l[i - 1]?.[1])
     return JSON.stringify([notes, times])
   }
+  return of(a) === of(b)
+}
+
+/** …and as loud? */
+export function sameLoudness(a: Uint8Array, b: Uint8Array): boolean {
+  const of = (bytes: Uint8Array) => JSON.stringify(readMidi(bytes).tracks.flatMap(t => t.notes.map(n => `${n.midi}:${n.ticks}:${Math.round(n.velocity * 127)}`)).sort())
   return of(a) === of(b)
 }
 
@@ -527,10 +538,10 @@ async function refreshOldImport(cached: string, cachePath: string, originalBase6
     const api = window.electronAPI as any, name = baseName(cachePath)
     const kept = ((await api.getPrefs?.())?.importsKept ?? {}) as Record<string, number>
     const same = sameMusic(base64ToBytes(cached), fresh)
-    if (preview || (+(stamp?.[1] ?? 0) < MUSIC_VERSION && (kept[cachePath] ?? 0) < MUSIC_VERSION && !same)) {
+    if (preview || (+(stamp?.[1] ?? 0) < MUSIC_VERSION && (kept[cachePath] ?? 0) < MUSIC_VERSION && !(same && sameLoudness(base64ToBytes(cached), fresh)))) {
       const choice = await confirmDialog({
         message: t`Update "${name}"?`,
-        detail: t`An earlier version of Orfeo made this MIDI copy. Orfeo now reads the original file more accurately: some notes or bar lines were in the wrong place.\n\nUpdating makes the copy again. Hands and finger numbers you set in it have to be set again. The earlier copy stays beside it, with "earlier import" in its name, and versions you edited stay as they are.`,
+        detail: t`An earlier version of Orfeo made this MIDI copy. Orfeo now reads the original file more accurately: some notes, bar lines or loudness marks weren't as written.\n\nUpdating makes the copy again. Hands and finger numbers you set in it have to be set again. The earlier copy stays beside it, with "earlier import" in its name, and versions you edited stay as they are.`,
         buttons: [t`Update`, t`Keep the earlier copy`],
       })
       if (!preview && choice === 0) {

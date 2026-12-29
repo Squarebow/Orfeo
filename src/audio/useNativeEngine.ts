@@ -16,6 +16,7 @@ import { clearKeyLights, lightKey, planLift } from './songKeyLights'
 import { startNative, stopNative, nativeCall, isNativeRunning, useNativeAudio, onNativeRestart, onNativeGiveUp } from './nativeClient'
 import { programTimeline } from './programTimeline'
 import { volumeRatio } from './songVolume'
+import { songLevel, strike } from './songLevel'
 import type { ControlEvent, ParsedTrack } from '../types'
 import { isShown } from '../utils/trackShown'
 import { clickBeats } from '../utils/clickBeats'
@@ -111,11 +112,12 @@ function sendSong() {
   type E = [time: number, order: number, track: number, s: number, d1: number, d2: number]
   const ev: E[] = []
   let trackCount = 0
+  const level = songLevel(midi)
   for (const t of midi.tracks) {
     const ch = t.channel & 0x0f
     trackCount = Math.max(trackCount, t.index + 1)
     for (const n of t.notes) {
-      const vel = Math.max(1, Math.min(127, Math.round(n.velocity * 127)))
+      const vel = strike(n.velocity, level)
       ev.push([n.time, 2, t.index, 0x90 | ch, n.midi, vel])
       ev.push([n.time + Math.max(n.duration, 0.04), 0, t.index, 0x80 | ch, n.midi, 0])
     }

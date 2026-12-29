@@ -202,6 +202,39 @@ export async function runForeignFormatImportTest(): Promise<number> {
         `8 instruments on 8 channels of their own, got ${JSON.stringify(real.map(t => t.channel))}`)
     }
 
+    // ── Case I: small notes, a bar longer than its time signature, loudness ─────
+    {
+      const n = (step: string, oct: number, dur: number, staff: number, more = '') => `<note>${more}<pitch><step>${step}</step><octave>${oct}</octave></pitch>${more.includes('grace') ? '' : `<duration>${dur}</duration>`}<voice>${staff}</voice><type>${dur === 4 ? 'whole' : dur === 2 ? 'half' : 'quarter'}</type><staff>${staff}</staff></note>`
+      const rest = (dur: number, staff: number) => `<note><rest/><duration>${dur}</duration><voice>${staff}</voice><staff>${staff}</staff></note>`
+      const mark = (what: string, staff = 1) => `<direction><direction-type>${what}</direction-type><staff>${staff}</staff></direction>`
+      const back = (d: number) => `<backup><duration>${d}</duration></backup>`
+      const four = (staff: number, oct: number) => ['C', 'D', 'E', 'F'].map(x => n(x, oct, 1, staff)).join('')
+      const score = (program: number) => {
+        const p = { id: 'P1', name: 'Keys', channel: 1, program }
+        return scoreXml([p], [`<part id="P1"><measure number="1"><attributes><divisions>1</divisions><time><beats>4</beats><beat-type>4</beat-type></time><staves>2</staves><clef number="1"><sign>G</sign><line>2</line></clef><clef number="2"><sign>F</sign><line>4</line></clef></attributes>
+          ${mark('<dynamics><p/></dynamics>')}${rest(4, 1)}${back(4)}${four(2, 3)}</measure>
+          <measure number="2">${rest(1, 1)}${n('G', 5, 4, 1)}${back(5)}${n('G', 2, 1, 2, '<cue/>')}${four(2, 3)}</measure>
+          <measure number="3">${mark('<wedge type="crescendo" number="1"/>')}${four(1, 5)}${mark('<wedge type="stop" number="1"/>')}${back(4)}${four(2, 3)}</measure>
+          <measure number="4">${mark('<dynamics><f/></dynamics>')}${four(1, 5)}${back(4)}${four(2, 3)}</measure></part>`])
+      }
+      const midi = new Midi(await convertForeignFileToMidiBuffer(score(0), 'musicxml'))
+      const all = midi.tracks.flatMap(t => t.notes.map(x => ({ midi: x.midi, q: x.ticks / midi.header.ppq, v: Math.round(x.velocity * 127) }))).sort((a, b) => a.q - b.q)
+      const at = (m: number, q: number) => all.find(x => x.midi === m && Math.abs(x.q - q) < 0.01)
+      check(all.filter(x => x.q < 4).length === 4 && all.filter(x => x.q < 4).every(x => x.v === 47), `a mark over the right hand's rest counts for the left at once, got ${JSON.stringify(all.filter(x => x.q < 4).map(x => x.v))}`)
+      check(!!at(43, 4) && !!at(48, 5) && !!at(53, 8), 'a small note is played, and what follows stays in its place')
+      check(!!at(72, 9) && !!at(48, 9), 'a bar of five beats under 4/4 keeps all five: the next starts after it')
+      check(JSON.stringify(midi.header.timeSignatures.map(s => [s.ticks / midi.header.ppq, s.timeSignature.join('/')])) === '[[0,"4/4"],[4,"5/4"],[9,"4/4"]]', `its bar line is where it's written, got ${JSON.stringify(midi.header.timeSignatures)}`)
+      const grow = [72, 74, 76, 77].map((m, i) => at(m, 9 + i)?.v ?? 0)
+      check(grow[0] === 47 && grow[1] > grow[0] && grow[2] > grow[1] && grow[3] > grow[2] && grow[3] < 95 && at(72, 13)?.v === 95, `a crescendo grows from p to f, got ${JSON.stringify(grow)}`)
+      check([48, 50, 52, 53].every((m, i) => at(m, 9 + i)?.v === grow[i]), 'both hands grow together')
+      const sf = (m: string) => { const p = { id: 'P1', name: 'Keys', channel: 1, program: 0 }; return scoreXml([p], [`<part id="P1"><measure number="1"><attributes><divisions>1</divisions><time><beats>4</beats><beat-type>4</beat-type></time></attributes>${mark('<dynamics><mp/></dynamics>')}${n('C', 5, 1, 1)}${mark(`<dynamics><${m}/></dynamics>`)}${['D', 'E', 'F'].map(x => n(x, 5, 1, 1)).join('')}</measure></part>`]) }
+      const heard = async (m: string) => new Midi(await convertForeignFileToMidiBuffer(sf(m), 'musicxml')).tracks.flatMap(t => t.notes.map(x => Math.round(x.velocity * 127)))
+      check(JSON.stringify(await heard('sf')) === '[63,111,63,63]', `sf is one note, then back, got ${JSON.stringify(await heard('sf'))}`)
+      check(JSON.stringify(await heard('fp')) === '[63,95,47,47]', `fp: one loud note, then soft, got ${JSON.stringify(await heard('fp'))}`)
+      const violin = new Midi(await convertForeignFileToMidiBuffer(score(40), 'musicxml'))
+      check(!violin.tracks.some(t => t.notes.some(x => x.midi === 43)), "another instrument's cue notes stay silent")
+    }
+
   } finally {
     g.window = savedWindow
     g.document = savedDocument

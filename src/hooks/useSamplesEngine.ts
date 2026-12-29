@@ -18,6 +18,7 @@ import { programTimeline, programAt } from '../audio/programTimeline'
 import { volumeAt, expressionAt, valueAt, volumeRatio } from '../audio/songVolume'
 import { useMidiSettings, latencyOffsetSec, midiPrefsReady } from '../store/midiSettings'
 import { isShown } from '../utils/trackShown'
+import { songLevel, strike } from '../audio/songLevel'
 import { t } from '../utils/i18n'
 
 // ── Live edit-buffer awareness — mirrors useAudioEngine.ts's activeMidiData().
@@ -702,6 +703,7 @@ function refillSchedule() {
     _schedule.push(setTimeout(() => { try { _synth?.programChange(sw.ch, sw.program) } catch {} }, delay))
   }
 
+  const level = songLevel(_epochMidiData)
   for (const track of _epochMidiData.tracks) {
     const ts = _epochTracks.find(t => t.index === track.index)
     // a track you hear; whether it lights the keyboard is what the roll shows
@@ -724,7 +726,7 @@ function refillSchedule() {
       if (audible) _schedule.push(setTimeout(() => {
         if (!_synth) return
         try {
-          _synth.noteOn(ch, midiNum, Math.round(note.velocity * 127))
+          _synth.noteOn(ch, midiNum, strike(note.velocity, level))
           const offT = setTimeout(() => { try { _synth?.noteOff(ch, midiNum) } catch {} }, durMs)
           _schedule.push(offT)
         } catch (e) {

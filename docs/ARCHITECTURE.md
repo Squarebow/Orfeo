@@ -407,6 +407,14 @@ indistinguishable stream on write. This restores the shape
 imported file's hands come from its staves exactly as a native MIDI export's
 would, instead of falling back to the generic per-track guess.
 
+`src/utils/importPlayback.ts` corrects what alphaTab gets wrong for playback of a MusicXML file: cue-size
+notes in a keyboard part are played, a bar longer than its time signature keeps its length, and loudness marks
+and hairpins apply from where they are written, on every staff of the part. Raise `MUSIC_VERSION` with any
+change here, so existing converted copies are offered an update.
+
+`src/audio/songLevel.ts` levels a song that is far too loud or too weak. It is applied only where sound is made
+(GM bytes, Studio, Native, exports), never to `_raw`, the notes or anything saved.
+
 ---
 
 ## Music theory — tonal.js
