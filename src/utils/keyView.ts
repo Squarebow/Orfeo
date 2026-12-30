@@ -83,9 +83,12 @@ export function startKeyView(): void {
 // Keys are 4 times as tall as they are wide, between 80 and 140 px, on every
 // size. A portable keyboard's keys are wider but no taller than a full
 // keyboard's (the user found 25 and 37 keys "enormous" when they grew).
+// On a phone the keys are so narrow that 80 px would make them stilts: never
+// taller than a real piano's keys for their width (6.4 times).
+const REAL_KEY_RATIO = 6.4
 export function keyHeightFor(containerWidth: number, view: KeyView, _windowHeight: number): number {
   const whiteW = containerWidth / view.vw
-  return Math.round(Math.max(80, Math.min(140, whiteW * 4.0)))
+  return Math.round(Math.max(Math.min(80, whiteW * REAL_KEY_RATIO), Math.min(140, whiteW * 4.0)))
 }
 
 // Labels on the keys grow a little on a smaller keyboard (1 = as before)

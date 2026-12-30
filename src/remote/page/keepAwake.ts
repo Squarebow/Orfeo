@@ -9,7 +9,7 @@
 // Low Power Mode (iPhone) and battery saving can stop that video: the page then
 // says so (`useAwake.stopped`), and the next tap starts it again.
 import { create } from 'zustand'
-import { nearEnd, videoStopped } from './awakeRules'
+import { nearEnd, videoStopped, missesBeforeNote, isAppleTouch } from './awakeRules'
 
 export const useAwake = create<{ stopped: boolean }>(() => ({ stopped: false }))
 
@@ -20,6 +20,7 @@ let watch: ReturnType<typeof setInterval> | null = null
 let lastTime = -1
 let misses = 0
 const WATCH_MS = 4000
+const APPLE = isAppleTouch(navigator.userAgent, navigator.platform, navigator.maxTouchPoints ?? 0)
 
 const replay = () => { if (videoWanted && video?.paused) void video.play().catch(() => {}) }
 // a hidden page stops the video: start it again when it's back (allowed once a tap has started it)
@@ -36,8 +37,8 @@ function check() {
   if (!stopped) { misses = 0; if (useAwake.getState().stopped) useAwake.setState({ stopped: false }); return }
   misses++
   replay()
-  // one miss can be the moment the page came back; two in a row means the system holds it
-  if (misses >= 2 && !useAwake.getState().stopped) useAwake.setState({ stopped: true })
+  // a miss or two can be the moment the page came back, or another sound on the phone
+  if (misses >= missesBeforeNote(APPLE) && !useAwake.getState().stopped) useAwake.setState({ stopped: true })
 }
 
 export async function keepAwake(): Promise<'lock' | 'video' | 'none'> {
@@ -66,7 +67,8 @@ export async function keepAwake(): Promise<'lock' | 'video' | 'none'> {
     await video.play()
     return 'video'
   } catch {
-    useAwake.setState({ stopped: true })
+    // an iPhone says no at once in Low Power Mode; elsewhere one refusal means little: check() keeps looking
+    if (APPLE) useAwake.setState({ stopped: true })
     return 'none'
   }
 }

@@ -1,7 +1,7 @@
 // ── The buttons a tablet or phone presses (the computer does the work) ──────
 // Each shows the computer's state (mirrored into this page's stores) and sends
 // a press; the change comes back from the computer, so both always agree.
-import type { CSSProperties, ReactNode } from 'react'
+import { createContext, useContext, useEffect, useState, type CSSProperties, type ReactNode } from 'react'
 import { Play, Pause, SkipBack, Minus, Plus, Hourglass, Repeat, Piano, Spotlight, NotebookText } from 'lucide-react'
 import { useStore } from '../../store'
 import { usePractice, type PracticeHand } from '../../practice/practiceMode'
@@ -15,6 +15,23 @@ import { t } from '../../utils/i18n'
 import { press } from './tabletLink'
 
 const AMBER = 'var(--text-amber)'
+
+/** A phone held sideways: hardly any height, so everything saves on it. */
+const SHORT = '(orientation: landscape) and (max-height: 500px)'
+export function useShortScreen(): boolean {
+  const [short, setShort] = useState(() => window.matchMedia(SHORT).matches)
+  useEffect(() => {
+    const m = window.matchMedia(SHORT)
+    const on = () => setShort(m.matches)
+    on()
+    m.addEventListener('change', on)
+    return () => m.removeEventListener('change', on)
+  }, [])
+  return short
+}
+/** Buttons in one line: a little smaller, the ones with an icon without their word. */
+export const Compact = createContext(false)
+const Word = ({ children }: { children: string }) => (useContext(Compact) ? null : <>{children}</>)
 
 export function useRemoteView() {
   const midi = useStore((s) => s.midi)
@@ -45,9 +62,10 @@ export function useRemoteView() {
 export function Btn({ onPress, on, label, children, big, wide, disabled }: {
   onPress: () => void; on?: boolean; label: string; children: ReactNode; big?: boolean; wide?: boolean; disabled?: boolean
 }) {
-  const size = big ? 64 : 48
+  const compact = useContext(Compact)
+  const size = compact ? 40 : big ? 64 : 48
   const style: CSSProperties = {
-    minWidth: wide ? size * 1.6 : size, height: size, borderRadius: big ? 18 : 12, padding: '0 12px',
+    minWidth: wide ? size * (compact ? 1.4 : 1.6) : size, height: size, borderRadius: big ? 18 : 12, padding: compact ? '0 9px' : '0 12px', boxSizing: 'border-box',
     display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6,
     background: on ? 'var(--accent-amber-tint-bg)' : 'var(--bg-raised, rgba(255,255,255,0.06))',
     color: on ? AMBER : 'var(--text-primary)', border: 'none', fontSize: big ? 17 : 14, fontWeight: 600,
@@ -71,10 +89,11 @@ export function BarStartButton({ big }: { big?: boolean }) {
 
 export function TempoButtons({ big }: { big?: boolean }) {
   const v = useRemoteView()
+  const compact = useContext(Compact)
   return (
-    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+    <span style={{ display: 'inline-flex', alignItems: 'center', gap: compact ? 2 : 8 }}>
       <Btn big={big} label={t`Slower`} onPress={() => press({ action: 'tempo', args: { step: -1 } })}><Minus size={big ? 24 : 18} /></Btn>
-      <span style={{ minWidth: 58, textAlign: 'center', fontVariantNumeric: 'tabular-nums', fontSize: big ? 18 : 14 }}>{t`${v.speed} %`}</span>
+      <span style={{ minWidth: compact ? 46 : 58, textAlign: 'center', fontVariantNumeric: 'tabular-nums', fontSize: big ? 18 : 14 }}>{t`${v.speed} %`}</span>
       <Btn big={big} label={t`Faster`} onPress={() => press({ action: 'tempo', args: { step: 1 } })}><Plus size={big ? 24 : 18} /></Btn>
     </span>
   )
@@ -82,10 +101,11 @@ export function TempoButtons({ big }: { big?: boolean }) {
 
 export function HandButtons({ big }: { big?: boolean }) {
   const v = useRemoteView()
+  const compact = useContext(Compact)
   if (!v.handsChoice) return null
   const names: Record<PracticeHand, string> = { L: t`Left`, B: t`Both`, R: t`Right` }
   return (
-    <span style={{ display: 'inline-flex', gap: 6 }}>
+    <span style={{ display: 'inline-flex', gap: compact ? 4 : 6 }}>
       {(['L', 'B', 'R'] as PracticeHand[]).map((h) => (
         <Btn key={h} big={big} on={v.hand === h} label={names[h]} onPress={() => press({ action: 'hand', args: { hand: h } })}>{names[h]}</Btn>
       ))}
@@ -96,20 +116,21 @@ export function HandButtons({ big }: { big?: boolean }) {
 export function WaitButton({ big }: { big?: boolean }) {
   const v = useRemoteView()
   if (!v.waitShown) return null
-  return <Btn big={big} on={v.waitOn} label={t`Wait`} onPress={() => press({ action: 'wait', args: { on: !v.waitOn } })}><Hourglass size={big ? 22 : 18} />{t`Wait`}</Btn>
+  return <Btn big={big} on={v.waitOn} label={t`Wait`} onPress={() => press({ action: 'wait', args: { on: !v.waitOn } })}><Hourglass size={big ? 22 : 18} /><Word>{t`Wait`}</Word></Btn>
 }
 
 export function LoopButton({ big }: { big?: boolean }) {
   const v = useRemoteView()
-  return <Btn big={big} on={v.loopOn} label={t`Loop`} onPress={() => press({ action: 'loop', args: { on: !v.loopOn } })}><Repeat size={big ? 22 : 18} />{t`Loop`}</Btn>
+  return <Btn big={big} on={v.loopOn} label={t`Loop`} onPress={() => press({ action: 'loop', args: { on: !v.loopOn } })}><Repeat size={big ? 22 : 18} /><Word>{t`Loop`}</Word></Btn>
 }
 
 export function WayButtons({ big }: { big?: boolean }) {
   const v = useRemoteView()
+  const compact = useContext(Compact)
   return (
-    <span style={{ display: 'inline-flex', gap: 6 }}>
-      <Btn big={big} on={v.way === 'practise' || v.way === 'wait'} label={t`Play along`} onPress={() => press({ action: 'way', args: { way: 'practise' } })}><Piano size={18} />{t`Play along`}</Btn>
-      <Btn big={big} on={v.way === 'perform'} disabled={v.trial} label={t`Spotlight`} onPress={() => press({ action: 'way', args: { way: 'perform' } })}><Spotlight size={18} />{t`Spotlight`}</Btn>
+    <span style={{ display: 'inline-flex', gap: compact ? 4 : 6 }}>
+      <Btn big={big} on={v.way === 'practise' || v.way === 'wait'} label={t`Play along`} onPress={() => press({ action: 'way', args: { way: 'practise' } })}><Piano size={18} /><Word>{t`Play along`}</Word></Btn>
+      <Btn big={big} on={v.way === 'perform'} disabled={v.trial} label={t`Spotlight`} onPress={() => press({ action: 'way', args: { way: 'perform' } })}><Spotlight size={18} /><Word>{t`Spotlight`}</Word></Btn>
     </span>
   )
 }

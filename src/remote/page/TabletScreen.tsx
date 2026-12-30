@@ -2,7 +2,7 @@
 // The same falling notes, score and keyboard as on the computer, drawn here
 // from the mirrored stores, with touch buttons underneath. Drag a finger up or
 // down across the falling notes to loop those bars.
-import { useRef, useState, type PointerEvent } from 'react'
+import { useRef, useState, type PointerEvent, type ReactNode } from 'react'
 import PianoRoll from '../../components/PianoRoll/PianoRoll'
 import Keyboard from '../../components/Keyboard/Keyboard'
 import ScoreView from '../../components/Practice/ScoreView'
@@ -12,7 +12,7 @@ import { rollGeometry, hitLineY } from '../../utils/rollGeometry'
 import { barAt } from '../../practice/loopBars'
 import { t } from '../../utils/i18n'
 import { press } from './tabletLink'
-import { useRemoteView, PlayButton, BarStartButton, TempoButtons, HandButtons, WaitButton, LoopButton, WayButtons, LogButton } from './RemoteButtons'
+import { Compact, useShortScreen, useRemoteView, PlayButton, BarStartButton, TempoButtons, HandButtons, WaitButton, LoopButton, WayButtons, LogButton } from './RemoteButtons'
 
 /** Where a finger on the falling notes is in the song (s). */
 function timeAtFinger(el: HTMLElement, clientY: number): number {
@@ -56,27 +56,34 @@ function LoopByFinger() {
   )
 }
 
-export default function TabletScreen() {
+/** `corner`: the buttons at the right end of the top line */
+export default function TabletScreen({ corner }: { corner: ReactNode }) {
   const view = usePractice((s) => s.view)
   const v = useRemoteView()
+  const short = useShortScreen()
   return (
-    <div style={{ height: '100%', display: 'grid', gridTemplateRows: 'auto 1fr auto auto', gridTemplateColumns: 'minmax(0, 1fr)', overflow: 'hidden' }}>
-      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto', alignItems: 'center', gap: 12, padding: '8px 110px 8px 14px', borderBottom: '1px solid var(--state-hover-bg)' }}>
+    <div style={{ height: '100%', display: 'grid', gridTemplateRows: 'auto minmax(0, 1fr) auto auto', gridTemplateColumns: 'minmax(0, 1fr)', overflow: 'hidden' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto auto', alignItems: 'center', gap: 12, padding: 'env(safe-area-inset-top) 4px 0 14px', borderBottom: '1px solid var(--state-hover-bg)' }}>
         <div style={{ fontSize: 15, fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{v.title}</div>
         <div style={{ fontSize: 14, color: 'var(--text-secondary)', fontVariantNumeric: 'tabular-nums' }}>{t`Bar ${v.bar} of ${v.bars}`}</div>
+        {corner}
       </div>
-      <div style={{ display: 'grid', gridTemplateRows: view === 'split' ? '1fr 1fr' : '1fr', minHeight: 0 }}>
+      {/* minmax(0, …): the notes' canvas has a width of its own, and would keep a turned phone's
+          column as wide as before, with everything right of the left hand cut off */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gridTemplateRows: view === 'split' ? 'minmax(0, 1fr) minmax(0, 1fr)' : 'minmax(0, 1fr)', minHeight: 0 }}>
         {view !== 'roll' && <div data-score-area style={{ position: 'relative', minHeight: 0 }}><ScoreView /></div>}
         {view !== 'score' && (
-          <div data-piano-roll-area style={{ position: 'relative', minHeight: 0, paddingTop: 6 }}>
+          <div data-piano-roll-area style={{ position: 'relative', isolation: 'isolate', minHeight: 0, paddingTop: 6 }}>
             <PianoRoll />
             <LoopByFinger />
           </div>
         )}
       </div>
       <Keyboard />
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center', justifyContent: 'center', padding: '8px 10px calc(8px + env(safe-area-inset-bottom))', borderTop: '1px solid var(--state-hover-bg)' }}>
-        <BarStartButton /><PlayButton /><TempoButtons /><HandButtons /><WaitButton /><LoopButton /><WayButtons /><LogButton />
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: short ? 4 : 8, alignItems: 'center', justifyContent: 'center', padding: short ? '4px 6px calc(4px + env(safe-area-inset-bottom))' : '8px 10px calc(8px + env(safe-area-inset-bottom))', borderTop: '1px solid var(--state-hover-bg)' }}>
+        <Compact.Provider value={short}>
+          <BarStartButton /><PlayButton /><TempoButtons /><HandButtons /><WaitButton /><LoopButton /><WayButtons /><LogButton />
+        </Compact.Provider>
       </div>
     </div>
   )

@@ -84,6 +84,10 @@ export function runKeyLayoutTest(): number {
       check(keyHeightFor(w, viewOfRange(min, max), 1000) === before(w, whites), `${size} keys at ${w} px: same height as before`)
     }
   }
+  // a phone: 88 keys on 360 px, upright and turned
+  const v88 = viewOfRange(21, 108)
+  check(keyHeightFor(360, v88, 780) === 44, 'phone upright: keys as long as a real piano\'s for their width')
+  check(keyHeightFor(780, v88, 360) === 80, 'phone turned: 80 px')
   const h25 = keyHeightFor(1600, viewOfRange(48, 72), 1000), h37 = keyHeightFor(1600, viewOfRange(48, 84), 1000)
   check(h25 === 140 && h37 === 140, `portable keys are no taller than the others (${h25}, ${h37})`)
   check(labelScaleFor(viewOfRange(48, 72)) <= 1.2, 'labels grow only a little')
