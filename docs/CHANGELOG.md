@@ -8,7 +8,7 @@
 ## [Unreleased]
 
 ### New
-- **Five themes, and your own colours.** Dark, Medium grey, Light, Lagoon and Plum, in Settings › Appearance; the first three are in Setup too. The whole of Orfeo follows the theme, the area behind the falling notes too; Orfeo's own note colours turn a little deeper or brighter where the background needs it, so they always read. In Settings you can change any of a theme's six colours, with a number that says how clearly each one reads, *Fix weak colours* for those that don't, and *Back to the original*. A *Contrast* slider makes words, lines and the accent stronger. The themes follow the WCAG 2.2 AA contrast guidelines for words and buttons ([#64](https://github.com/Squarebow/Orfeo/issues/64), thanks to CStarker).
+- **Five themes, and your own colours.** Dark, Medium grey, Light, Lagoon and Plum, in Settings › Appearance; the first three are in Setup too. The whole of Orfeo follows the theme, the area behind the falling notes too; Orfeo's own note colours turn a little deeper or brighter where the background needs it, so they always read. In Settings you can change any of a theme's six colours, with a number that says how clearly each one reads, *Fix weak colours* for those that don't, and *Back to the original*. A *Contrast* slider makes words, lines and the accent stronger. The themes follow the WCAG 2.2 AA contrast guidelines for words and buttons.
 - **Theme: System.** Orfeo is Dark or Light, whichever your computer is set to, and changes with it ([#76](https://github.com/Squarebow/Orfeo/issues/76), thanks to InAnYan).
 - **Colour the notes by their name.** Settings › Appearance › Theme › *Colour the notes by* gives each of the twelve notes its own colour, on the falling notes and on the keys, instead of one colour per hand or instrument. Practice mode always shows the hands.
 - **See Orfeo as with colour blindness.** A check in the same place, to see whether the colours you picked still tell the hands apart.
@@ -51,7 +51,7 @@
 - **Native goes back to Studio when it keeps stopping.** If the Native engine stops while starting, or twice within a minute, Orfeo now plays with Studio and says why under Settings › Audio, on every system, instead of trying again and again.
 - **A folder's box in the Library fits its songs.** It has room for six songs, grows by a row for each one more, and scrolls once it fills the height above the keyboard. Until now it always took the full height, even for one song.
 - **Audio delay offset says what to do.** Settings › MIDI Keyboard › Sound & Latency › *Audio delay offset* now explains step by step how to line up a song's key lights with what you hear, and which value to start from.
-- **Dark is easier to read.** The small grey text and red warning words are brighter, and so are the bar and octave lines and the thin left/right hand edge on each note ([#64](https://github.com/Squarebow/Orfeo/issues/64), thanks to CStarker).
+- **Dark is easier to read.** The small grey text and red warning words are brighter, and so are the bar and octave lines and the thin left/right hand edge on each note (asked for in #64).
 
 ### Fixed
 - **Wait for me: Play after a pause.** Pausing while the song waited for your note and pressing Play again could leave the sound running on while the song stood still.
