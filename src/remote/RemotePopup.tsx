@@ -6,11 +6,9 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
 import { create } from 'zustand'
 import qrcode from 'qrcode-generator'
-import { X, RotateCw, Trash2, TabletSmartphone, Copy, Check } from 'lucide-react'
+import { X, RotateCw, Trash2, TabletSmartphone, Check } from 'lucide-react'
 import { t } from '../utils/i18n'
 import { useDragAnywhere } from '../components/Practice/practiceBar'
-import Tooltip from '../components/Tooltip'
-import { writeClipboard } from '../utils/clipboard'
 import { DragGrip } from '../components/DragGrip'
 import { useRemoteLink, restartLink, forgetDevices, refreshStatus } from './computerLink'
 import { formatPin } from './pin'
@@ -24,25 +22,6 @@ function qrSvg(text: string, px: number): string {
   qr.addData(text)
   qr.make()
   return qr.createSvgTag({ cellSize: Math.max(2, Math.floor(px / (qr.getModuleCount() + 8))), margin: 4, scalable: true })
-}
-
-/** A centred text with a copy icon beside it; the tick shows for a moment after a copy. */
-function CopyRow({ text, copy, tip, style }: { text: string; copy: string; tip: string; style: CSSProperties }) {
-  const [done, setDone] = useState(false)
-  useEffect(() => { setDone(false) }, [copy])
-  useEffect(() => { if (!done) return; const id = setTimeout(() => setDone(false), 1500); return () => clearTimeout(id) }, [done])
-  return (
-    <div data-no-drag style={{ display: 'grid', gridTemplateColumns: '1fr auto 1fr', alignItems: 'center', gap: 6, cursor: 'default' }}>
-      <span />
-      <span style={{ textAlign: 'center', userSelect: 'text', cursor: 'text', fontFamily: 'var(--font-mono)', ...style }}>{text}</span>
-      <Tooltip title={done ? t`Copied` : tip} oneLine>
-        <button aria-label={tip} onClick={() => setDone(writeClipboard(copy))}
-          style={{ display: 'inline-flex', padding: 4, border: 'none', background: 'none', cursor: 'pointer', color: done ? 'var(--text-amber)' : 'var(--text-muted)' }}>
-          {done ? <Check size={14} strokeWidth={1.75} /> : <Copy size={14} strokeWidth={1.75} />}
-        </button>
-      </Tooltip>
-    </div>
-  )
 }
 
 export default function RemotePopup() {
@@ -74,6 +53,7 @@ export default function RemotePopup() {
   if (!open) return null
 
   const small = { fontSize: 'var(--text-xs)', color: 'var(--text-muted)', lineHeight: 1.5 } as const
+  const typed = { textAlign: 'center', userSelect: 'text', cursor: 'text', fontFamily: 'var(--font-mono)' } as const
   const btn = { display: 'inline-flex', alignItems: 'center', gap: 6, padding: '6px 10px', borderRadius: 'var(--radius-md)', border: '1px solid var(--border2)', background: 'transparent', color: 'var(--text-default)', fontSize: 'var(--text-xs)', cursor: 'pointer' } as const
 
   return createPortal(
@@ -97,9 +77,9 @@ export default function RemotePopup() {
           <div style={{ ...small, color: 'var(--text-default)' }}>{t`Scan with the tablet's or phone's camera. It must be on the same home network as this computer: the computer can be on a cable, the tablet or phone on the Wi-Fi.`}</div>
           <div data-no-drag style={{ background: '#fff', borderRadius: 8, padding: 6, justifySelf: 'center', width: 220, height: 220, cursor: 'default' }}
             dangerouslySetInnerHTML={{ __html: svg }} />
-          <div style={{ ...small, textAlign: 'center' }}>{t`No camera? Type this address in the browser, then these numbers:`}</div>
-          <CopyRow text={page.replace(/^https?:\/\//, '')} copy={page} tip={t`Copy the address`} style={{ wordBreak: 'break-all', fontSize: 'var(--text-sm)', color: 'var(--text-default)' }} />
-          <CopyRow text={formatPin(status.pin)} copy={status.pin.replace(/\D/g, '')} tip={t`Copy the numbers`} style={{ fontSize: 22, letterSpacing: 2, color: 'var(--text-amber)', fontWeight: 600 }} />
+          <div style={{ ...small, textAlign: 'center', whiteSpace: 'pre-line' }}>{t`No camera? Type this address in the browser,\nthen these numbers:`}</div>
+          <div data-no-drag style={{ ...typed, wordBreak: 'break-all', fontSize: 'var(--text-sm)', color: 'var(--text-default)' }}>{page.replace(/^https?:\/\//, '')}</div>
+          <div data-no-drag style={{ ...typed, fontSize: 22, letterSpacing: 2, color: 'var(--text-amber)', fontWeight: 600 }}>{formatPin(status.pin)}</div>
           {status.addresses.length > 1 && (
             <label style={{ ...small, display: 'grid', gridTemplateColumns: 'auto 1fr', gap: 8, alignItems: 'center' }}>
               {t`Network`}
@@ -108,7 +88,7 @@ export default function RemotePopup() {
               </select>
             </label>
           )}
-          <div style={small}>{t`The first time, your computer may ask whether Orfeo may use your home network: allow it.`}</div>
+          <div style={small}>{t`The first time, your computer may ask whether Orfeo may use your home network:`} <b style={{ color: 'var(--text-white)' }}>{t`allow it.`}</b></div>
           <div style={{ display: 'grid', gap: 4 }}>
             <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-amber)', fontWeight: 600 }}>{t`Connected`}</div>
             {devices.length === 0
