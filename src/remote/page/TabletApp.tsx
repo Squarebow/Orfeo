@@ -53,12 +53,13 @@ function PinForm() {
   )
 }
 
-// Everything before practice mode: Orfeo's logo in the upper part, always in the same place, with room around it, then the words
-function Center({ children }: { children: ReactNode }) {
+// Everything before practice mode: Orfeo's logo in the upper part, always in the same place, with room around it, then the words; `foot` sits at the bottom of the screen
+function Center({ children, foot }: { children: ReactNode; foot?: ReactNode }) {
   return (
-    <div style={{ height: '100%', overflow: 'auto', display: 'grid', alignContent: 'start', justifyItems: 'center', textAlign: 'center', boxSizing: 'border-box', padding: 'calc(clamp(20px, 14vh, 140px) + env(safe-area-inset-top)) 24px calc(20px + env(safe-area-inset-bottom))' }}>
+    <div style={{ height: '100%', overflow: 'auto', display: 'grid', gridTemplateRows: 'auto auto 1fr', justifyItems: 'center', textAlign: 'center', boxSizing: 'border-box', padding: 'calc(clamp(20px, 14vh, 140px) + env(safe-area-inset-top)) 24px calc(20px + env(safe-area-inset-bottom))' }}>
       <OrfeoMark height={96} style={{ width: 'auto', height: 'clamp(56px, 12vh, 112px)', marginBottom: 'clamp(24px, 9vh, 88px)' }} />
-      <div style={{ display: 'grid', gap: 12, maxWidth: 420 }}>{children}</div>
+      <div style={{ display: 'grid', gap: 12, maxWidth: 420, alignContent: 'start' }}>{children}</div>
+      {foot && <div style={{ alignSelf: 'end', paddingTop: 24, maxWidth: 420, color: 'var(--text-secondary)', fontSize: 13 }}>{foot}</div>}
     </div>
   )
 }
@@ -105,12 +106,11 @@ export default function TabletApp() {
   if (phase === 'badKey') body = <Center><div style={{ fontSize: 18 }}>{t`Scan the code on Orfeo, or type the six numbers shown under it.`}</div><div style={{ color: 'var(--text-secondary)' }}>{t`In Orfeo, click the tablet and phone icon next to Presentation mode.`}</div><PinForm /></Center>
   else if (phase === 'connecting') body = <Center><div style={{ fontSize: 18 }}>{t`Connecting to Orfeo…`}</div></Center>
   else if (!started) body = (
-    <Center>
+    <Center foot={APPLE && t`On iPhone and iPad, Low Power Mode can still turn the screen off.`}>
       <div style={{ fontSize: 20, fontWeight: 600 }}>{t`Connected to Orfeo`}</div>
       <DeviceName />
       <button onClick={start} style={{ fontSize: 18, padding: '16px 28px', borderRadius: 14, border: 'none', background: 'var(--accent-amber-tint-bg)', color: 'var(--text-amber)', fontWeight: 600 }}>{t`Tap to start`}</button>
       <div style={{ color: 'var(--text-secondary)', fontSize: 14 }}>{t`The screen stays on while you practise.`}</div>
-      {APPLE && <div style={{ color: 'var(--text-secondary)', fontSize: 13 }}>{t`On iPhone and iPad, Low Power Mode can still turn the screen off.`}</div>}
     </Center>
   )
   else if (!practising) body = <Center><div style={{ fontSize: 18 }}>{t`Open practice mode on Orfeo`}</div>{midi && <div style={{ color: 'var(--text-secondary)' }}>{songTitle(midi.fileName)}</div>}<DeviceName /></Center>
