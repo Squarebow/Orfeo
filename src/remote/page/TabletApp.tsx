@@ -86,10 +86,16 @@ export default function TabletApp() {
     return () => window.removeEventListener('resize', onResize)
   }, [])
 
+  // on from the first tap anywhere (typing the numbers, naming the device), not only Tap to start
+  useEffect(() => {
+    const on = () => { void keepAwake() }
+    document.addEventListener('click', on, { capture: true, once: true })
+    return () => document.removeEventListener('click', on, { capture: true })
+  }, [])
+
   const chooseLook = (l: Look) => { try { localStorage.setItem(LOOK_STORE, l) } catch {} ; setLook(l) }
   const start = () => {
     setStarted(true)
-    void keepAwake()
     // Android: full screen on the first tap (an iPad does this from the home-screen icon)
     const el = document.documentElement as any
     if (look === 'full') void el.requestFullscreen?.().catch?.(() => {})

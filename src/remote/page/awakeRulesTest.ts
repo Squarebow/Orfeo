@@ -1,4 +1,4 @@
-import { isAppleTouch, videoStopped } from './awakeRules'
+import { isAppleTouch, nearEnd, videoStopped } from './awakeRules'
 
 export function runAwakeRulesTest(): number {
   console.group('[remote keep-awake rules] self-check')
@@ -20,6 +20,9 @@ export function runAwakeRulesTest(): number {
   check(!videoStopped({ wanted: true, visible: true, paused: false, before: 1.9, now: 0.2 }), 'looped back to the start: still moving')
   check(!videoStopped({ wanted: true, visible: false, paused: true, before: 1, now: 1 }), 'page hidden: not a problem yet')
   check(!videoStopped({ wanted: false, visible: true, paused: true, before: 1, now: 1 }), 'not wanted: not a problem')
+
+  check(!nearEnd(56, 60) && nearEnd(57.5, 60), 'back to the start shortly before the end')
+  check(!nearEnd(0, NaN) && !nearEnd(0, 0), 'length not known yet: leave it')
 
   console.log(`remote keep-awake rules: ${pass} passed, ${fail} failed`)
   console.groupEnd()

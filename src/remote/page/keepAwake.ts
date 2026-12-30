@@ -1,11 +1,15 @@
 // ── Keep the tablet's screen on while practising ────────────────────────────
 // The Screen Wake Lock is the proper way, but browsers allow it only on secure
 // (https) pages, and Orfeo's page comes over plain http on the home network.
-// The usual fallback: a tiny silent video playing in a loop, started by a tap.
+// The fallback: a tiny video with a silent sound track, started by a tap. Phones
+// only stay awake for a video that counts as being watched, so it must be:
+//  - NOT muted (Safari and Chrome both ignore a muted one this small);
+//  - NOT `loop` (Safari never keeps the screen on for a looping video), and it
+//    must never end: it's sent back to its start shortly before the end.
 // Low Power Mode (iPhone) and battery saving can stop that video: the page then
 // says so (`useAwake.stopped`), and the next tap starts it again.
 import { create } from 'zustand'
-import { videoStopped } from './awakeRules'
+import { nearEnd, videoStopped } from './awakeRules'
 
 export const useAwake = create<{ stopped: boolean }>(() => ({ stopped: false }))
 
@@ -18,10 +22,11 @@ let misses = 0
 const WATCH_MS = 4000
 
 const replay = () => { if (videoWanted && video?.paused) void video.play().catch(() => {}) }
-// a hidden page stops the video: start it again when it's back (a muted video may play without a tap)
+// a hidden page stops the video: start it again when it's back (allowed once a tap has started it)
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') replay() })
-// a tap may start what the system wouldn't start by itself (Low Power Mode)
-document.addEventListener('pointerdown', replay, { capture: true })
+// a tap may start what the system wouldn't start by itself. The finger lifting, not
+// landing: only that counts as a tap that may start sound on a touch screen
+for (const e of ['touchend', 'click']) document.addEventListener(e, replay, { capture: true })
 
 function check() {
   if (!video) return
@@ -48,8 +53,12 @@ export async function keepAwake(): Promise<'lock' | 'video' | 'none'> {
     }
   } catch { /* the video below */ }
   try {
-    video ??= Object.assign(document.createElement('video'), { src: '/remote-awake.mp4', loop: true, muted: true, playsInline: true })
-    video.setAttribute('playsinline', ''); video.setAttribute('muted', '')
+    if (!video) {
+      const v = video = Object.assign(document.createElement('video'), { src: '/remote-awake.mp4', playsInline: true })
+      v.setAttribute('playsinline', '')
+      v.addEventListener('timeupdate', () => { if (nearEnd(v.currentTime, v.duration)) v.currentTime = 0 })
+      v.addEventListener('ended', () => { v.currentTime = 0; replay() })
+    }
     Object.assign(video.style, { position: 'fixed', width: '1px', height: '1px', opacity: '0.01', pointerEvents: 'none', left: '0', top: '0' })
     if (!video.isConnected) document.body.appendChild(video)
     videoWanted = true

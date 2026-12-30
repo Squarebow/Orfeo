@@ -5,6 +5,9 @@ export function isAppleTouch(ua: string, platform: string, touchPoints: number):
   return /iPhone|iPad|iPod/.test(ua) || (platform === 'MacIntel' && touchPoints > 1)
 }
 
+// Time to send the silent video back to its start: it must never reach its end
+export const nearEnd = (now: number, duration: number): boolean => duration > 0 && now > duration - 3
+
 // The silent video is meant to play and the page is in front, but it stands still:
 // the system stopped it (Low Power Mode on an iPhone, battery saving elsewhere).
 export function videoStopped(s: { wanted: boolean; visible: boolean; paused: boolean; before: number; now: number }): boolean {
