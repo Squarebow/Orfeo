@@ -287,9 +287,9 @@ Orfeo only goes online when you ask it to, or to check for updates:
   button in Settings → Audio, and kept in `%APPDATA%\Orfeo\soundfonts\`
   (your own imported `.sf2` / `.sf3` files go there too).
 - **Updates:** the Windows installer, portable, Mac and Linux versions check
-  GitHub for a new release when they start. The installer version then updates
-  itself; the others show a dot on the update button that opens the download
-  page. *Check for updates* in the Microsoft Store version opens Orfeo's Store
+  GitHub for a new release when they start. The installer and Linux versions then
+  update themselves; the portable and Mac versions show a dot on the update
+  button that opens the download page. *Check for updates* in the Microsoft Store version opens Orfeo's Store
   page. Offline, this simply doesn't happen.
 - **Links** (user manual, GitHub) open in your web browser.
 

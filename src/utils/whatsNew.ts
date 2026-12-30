@@ -23,7 +23,19 @@ export interface WhatsNewEntry { version: string; features: WhatsNewFeature[] } 
  *    ] }
  * Every text, including each path part, is wrapped in t`...`. Exactly three, new first, or [] for no card. */
 export function whatsNewEntries(): WhatsNewEntry[] {
-  return []
+  return [
+    { version: '2.1', features: [
+      { kind: 'new', title: t`Five themes, and your own colours`,
+        text: t`Pick Dark, Medium grey, Light, Lagoon or Plum, or let Orfeo follow your computer. Then change any colour until it looks the way you like.`,
+        path: [t`Settings`, t`Appearance`, t`Theme`], open: { group: 'appearance' } },
+      { kind: 'new', title: t`Second screen`,
+        text: t`Put a tablet on your keyboard's music rest and see the notes right in front of you, or use your phone as a remote for practising.`,
+        path: [t`Settings`, t`Practice`, t`Second screen`], open: { group: 'practice', tab: 'practice-mode' } },
+      { kind: 'new', title: t`Fix timing`,
+        text: t`When a song's bar lines don't match the music, Orfeo finds the beats and bars. Turn it on, then click the red FIX button beside the tempo.`,
+        path: [t`Settings`, t`Playback`, t`Fix timing`], open: { group: 'playback-editing' } },
+    ] },
+  ]
 }
 
 /** The x.y of a version string, or null when it isn't one */

@@ -5,7 +5,7 @@
      list of 2–4 one-line bullets, then ### New / ### Changed / ### Fixed.
      Newest version at the top. -->
 
-## [Unreleased] — Themes, a second screen, and Fix timing
+## [2.1] — 30. 12. 2026 — Themes, a second screen, and Fix timing
 
 **In short**
 - **Five themes and your own colours**, or let Orfeo follow your computer.
