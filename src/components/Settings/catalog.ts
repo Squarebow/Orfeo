@@ -37,7 +37,7 @@ export type SettingId =
   | 'midiKeyboards' | 'midiReconnect' | 'liveResponse' | 'latencyOffset' | 'gmOutput' | 'touchResponse' | 'duplicateFilter'
   | 'pedalsControls' | 'delayCheck' | 'midiTools'
   | 'resetSettings' | 'devReset' | 'devFreshWindow'
-  | 'keyLights' | 'devKeyboard' | 'devKeyRange' | 'devKeyLights' | 'devExplorers' | 'devFixTiming' | 'devClosingWarning' | 'devQueue' | 'devLyrics' | 'devOpenWith' | 'devSupportNote' | 'devTranslations' | 'devPracticeKeys' | 'devPianist' | 'devListen' | 'devPracticeHistory' | 'devScore' | 'devHands' | 'devShareHands' | 'devArranger' | 'devLessonArranger' | 'devMovedSongs' | 'devChoppedNotes' | 'devTheme' | 'devTablet' | 'devWindowFit' | 'scoreSource' | 'scoreAccidentals' | 'scoreSyncopation' | 'scoreClefChanges' | 'scoreBarNumbers'
+  | 'keyLights' | 'devKeyboard' | 'devKeyRange' | 'devKeyLights' | 'devExplorers' | 'devFixTiming' | 'devClosingWarning' | 'devQueue' | 'devLyrics' | 'devOpenWith' | 'devSupportNote' | 'devWhatsNew' | 'devTranslations' | 'devPracticeKeys' | 'devPianist' | 'devListen' | 'devPracticeHistory' | 'devScore' | 'devHands' | 'devShareHands' | 'devArranger' | 'devLessonArranger' | 'devMovedSongs' | 'devChoppedNotes' | 'devTheme' | 'devTablet' | 'devWindowFit' | 'scoreSource' | 'scoreAccidentals' | 'scoreSyncopation' | 'scoreClefChanges' | 'scoreBarNumbers'
 
 export interface SettingInfo {
   id: SettingId
@@ -90,7 +90,7 @@ export const GROUPS: GroupInfo[] = [
       { key: 'dev-language', name: 'Language', ids: ['devTranslations'] },
       { key: 'dev-look', name: 'Look', ids: ['devTheme', 'devWindowFit'] },
       { key: 'dev-start', name: 'Starting over', ids: ['devFreshWindow', 'devReset'] },
-      { key: 'dev-other', name: 'Other', ids: ['devFixTiming', 'devClosingWarning', 'devLyrics', 'devMovedSongs', 'devOpenWith', 'devSupportNote', 'devChoppedNotes'] },
+      { key: 'dev-other', name: 'Other', ids: ['devFixTiming', 'devClosingWarning', 'devLyrics', 'devMovedSongs', 'devOpenWith', 'devSupportNote', 'devWhatsNew', 'devChoppedNotes'] },
     ] },
 ]
 
@@ -306,7 +306,7 @@ with octave buttons to move them. Notes beyond their edges show fainter on the k
   // ── Appearance
   { id: 'theme', group: 'appearance', name: t`Theme`, summary: t`How Orfeo looks. More themes and your own colours in Settings.`,
     description: t`Choose how Orfeo looks, then change any of the theme's six colours to your taste. Orfeo makes every other shade from them. System is Dark or Light, whichever your computer is set to, and changes with it.\nThe notes keep their colours, a little deeper or brighter where the background needs it.`,
-    keywords: 'theme system automatic auto follow computer dark light grey gray medium petrol plum colours colors custom own contrast bright note name colour blind blindness color' },
+    keywords: 'theme system automatic auto follow computer dark light grey gray medium lagoon teal plum colours colors custom own contrast bright note name colour blind blindness color' },
   { id: 'handColors', group: 'appearance', name: t`Hand colours`, summary: t`Pick the colours for your left and right hand.`,
     description: t`The colours that show which hand plays each note, on the piano roll, the keyboard and the split preview.\nPick a ready-made pair or your own. Bright, Sky and Mint stay easy to tell apart with colour blindness.`,
     keywords: 'hand colours colors left right palette colour blind colorblind color blindness custom pink blue split' },
@@ -461,6 +461,9 @@ with octave buttons to move them. Notes beyond their edges show fainter on the k
   { id: 'devSupportNote', group: 'devtools', name: 'Support note', summary: 'Show the note and the new-version dot.',
     description: 'Shows the small note that offers ways to support Orfeo, in its usual and Microsoft Store forms, and the dot on the update button.',
     keywords: 'dev test support note store update dot' },
+  { id: 'devWhatsNew', group: 'devtools', name: "What's new card", summary: 'Show the card people see after an update.',
+    description: "Shows the card people see once after an update, with this version's three features, or samples while they aren't written yet. Nothing is saved.",
+    keywords: 'dev test whats new update card features popup' },
   { id: 'devChoppedNotes', group: 'devtools', name: 'Chopped notes', summary: 'Chop long notes into short ones, to try joining them.',
     description: 'In the open Note Editor, chops every long note into sixteenths (to try Join notes) or into very short ones (to try the Lesson arranger), as a damaged file would arrive. One undo step; nothing is saved unless you press Save.',
     keywords: 'dev test chop join merge split notes editor' },

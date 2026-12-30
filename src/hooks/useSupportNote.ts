@@ -27,8 +27,8 @@ export function useSupportNoteService() {
     window.electronAPI.getSupportNoteInfo().then((info) => {
       useSupportNote.setState(info)
       if (info.prompt) timer = setTimeout(() => {
-        // Settings › Appearance › Enjoying Orfeo? can switch it off
-        if (useStore.getState().supportNoteEnabled) useSupportNote.setState({ noteOpen: true })
+        // Settings › Appearance › Enjoying Orfeo? can switch it off; never on top of the what's-new card
+        if (useStore.getState().supportNoteEnabled && !useStore.getState().whatsNewShown) useSupportNote.setState({ noteOpen: true })
       }, NOTE_DELAY_MS)
     }).catch(() => {})
     return () => clearTimeout(timer)

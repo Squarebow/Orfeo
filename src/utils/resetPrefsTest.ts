@@ -11,6 +11,7 @@ export function runResetPrefsTest(): number {
     hiddenLibraryFiles: ['b'], libraryTrustIndex: {}, lyricsIndex: {}, tempoCorrections: { k: 1 }, tempoTrustCache: {}, tempoWarningDismissed: ['k'],
     queuePaths: ['a'], queueIndex: 0, queueViews: { playback: 'lessons', practice: 'prepare' },
     appZoom: 120, language: 'sl', practiceChoices: { way: 'practise' }, audioEngine: 'native', tours: { firstLaunch: true, firstSong: true, practice: true },
+    whatsNewSeen: '2.0',
     midiSettings: { latencyOffset: 12, keyRanges: { kb: { lo: 21, hi: 108 } }, seenDevices: ['kb'], lastDevice: 'kb', rangeAsked: ['kb'], keyLights: {} },
   }
 
@@ -19,10 +20,11 @@ export function runResetPrefsTest(): number {
   check(SONG_KEYS.every(k => eq((s as any)[k], (prefs as any)[k])), 'library, tags, favourites, hidden songs, tempos and playlist stay')
   check(!('appZoom' in s) && !('language' in s) && !('practiceChoices' in s) && !('audioEngine' in s) && !('queueViews' in s), 'options go back to how they start')
   check(eq(s.tours, FRESH_TOURS), 'the first-start tours show again')
+  check(!SONG_KEYS.includes('whatsNewSeen') && s.whatsNewSeen === '2.0', "the what's-new mark stays: Reset settings never brings the card back")
   check(eq(s.midiSettings, { seenDevices: ['kb'], lastDevice: 'kb', keyRanges: { kb: { lo: 21, hi: 108 } }, rangeAsked: ['kb'], keyLights: {} }),
     'measured keyboards stay, the keyboard options go')
   const k = resetSettings(prefs, { keyboards: true })
-  check(!('midiSettings' in k), 'with keyboards ticked: Orfeo meets every keyboard anew')
+  check(!('midiSettings' in k) && k.whatsNewSeen === '2.0', "with keyboards ticked: Orfeo meets every keyboard anew, the what's-new mark still stays")
   check(eq(resetSettings({}, { keyboards: false }), { tours: FRESH_TOURS }), 'nothing saved: a new install')
 
   // Reset Library: only the parts chosen

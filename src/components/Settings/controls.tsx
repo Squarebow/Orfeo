@@ -114,8 +114,10 @@ export function CollapsibleSection({ icon, label, defaultCollapsed = false, coll
 // one's words, lined up from the left, the rest of the row left empty.
 // Setup (the narrow drawer): the buttons share the whole row, as before.
 // `vertical` (window only): one under another, all as wide as the widest.
-export function ButtonRow({ children, gap = 'var(--space-1)', vertical }: { children: ReactNode; gap?: string | number; vertical?: boolean }) {
+// `wrap`: two per row (four buttons sit in two rows of two).
+export function ButtonRow({ children, gap = 'var(--space-1)', vertical, wrap }: { children: ReactNode; gap?: string | number; vertical?: boolean; wrap?: boolean }) {
   const surface = useSurface()
+  if (wrap) return <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap, width: surface === 'window' ? 'max-content' : undefined, maxWidth: '100%' }}>{children}</div>
   if (surface === 'setup') return <div style={{ display: 'flex', gap }}>{children}</div>
   if (vertical) return <div style={{ display: 'grid', gap, width: 'max-content', maxWidth: '100%' }}>{children}</div>
   return <div style={{ display: 'grid', gridAutoFlow: 'column', gridAutoColumns: 'minmax(0, 1fr)', gap, width: 'max-content', maxWidth: '100%' }}>{children}</div>

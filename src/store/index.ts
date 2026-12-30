@@ -34,6 +34,7 @@ import { addToQueue, removeFromQueue, moveInQueue, followOpenSong, remapQueue, r
 import { clampLibraryWidth, LIBRARY_MIN_WIDTH } from '../utils/libraryWidth'
 import { PIANO_RANGES, viewOfRange, isPortableSize, clampOctave, type KeyView } from '../utils/keyLayout'
 import { toursFromPrefs, type TourId, type ToursSeen } from '../utils/tours'
+import { minorOf, type WhatsNewEntry } from '../utils/whatsNew'
 import { syncMutedOnRoll } from '../utils/trackShown'
 import { NATIVE_AVAILABLE } from '../utils/platform'
 
@@ -187,6 +188,13 @@ interface OrfeoStore {
   tourActive: TourId | null
   startTour: (id: TourId) => void
   endTour: () => void
+  // the "What's new" card after an update (utils/whatsNew.ts): the saved x.y
+  // mark, the open card (preview never saves), and whether it showed this launch
+  whatsNewSeen: string | null
+  whatsNewOpen: { entry: WhatsNewEntry; preview: boolean } | null
+  whatsNewShown: boolean
+  openWhatsNew: (entry: WhatsNewEntry, preview?: boolean) => void
+  closeWhatsNew: () => void
 
   chordExplorerOpen: boolean
   chordExplorerMinimized: boolean
@@ -969,6 +977,19 @@ export const useStore = create<OrfeoStore>((set, get) => ({
   startTour: (tourActive) => set({ tourActive }),
   // ending a tour, by Done, Skip or Esc, counts it as seen
   endTour: () => set((s) => (s.tourActive ? { toursSeen: { ...s.toursSeen, [s.tourActive]: true }, tourActive: null } : {})),
+  whatsNewSeen: null,
+  whatsNewOpen: null,
+  whatsNewShown: false,
+  openWhatsNew: (entry, preview = false) => set(preview ? { whatsNewOpen: { entry, preview: true } } : { whatsNewOpen: { entry, preview: false }, whatsNewShown: true }),
+  // closing the card itself marks this x.y as seen; a preview saves nothing
+  closeWhatsNew: () => {
+    const open = get().whatsNewOpen
+    set({ whatsNewOpen: null })
+    if (!open || open.preview) return
+    const whatsNewSeen = minorOf(__APP_VERSION__)
+    set({ whatsNewSeen })
+    window.electronAPI?.setPrefs?.({ whatsNewSeen })?.catch?.(() => {})
+  },
 
   chordExplorerOpen: false,
   chordExplorerMinimized: false,
@@ -1697,6 +1718,7 @@ async function restoreLibraryPrefs() {
       useStore.setState({ toursSeen: tours.seen })
       // an existing user's settings: written down as seen, once
       if (tours.needsSave) window.electronAPI?.setPrefs?.({ tours: tours.seen })?.catch?.(() => {})
+      if (typeof prefs.whatsNewSeen === 'string') useStore.setState({ whatsNewSeen: prefs.whatsNewSeen })
     }
     {
       const tags: TagState = restoreTagState({ libraryTags: prefs.libraryTags, songTags: prefs.songTags, pinnedTags: prefs.pinnedTags })

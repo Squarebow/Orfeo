@@ -10,6 +10,7 @@ import { previewNewVersion } from '../../../hooks/useUpdateCheck'
 import { previewSupportNote } from '../../../hooks/useSupportNote'
 import type { SettingDef } from '../types'
 import type { TourId } from '../../../utils/tours'
+import { entryFor, whatsNewEntries, type WhatsNewEntry } from '../../../utils/whatsNew'
 import { usePractice } from '../../../practice/practiceMode'
 import { THEME_BASES, THEME_IDS, COLOUR_KEYS, NEED, derive, contrast, parseThemeBase, pickedBase, resolveTheme, worstContrast, fixWeak, type ColourKey, type ThemeBase, type ThemeEdit, type ThemeId, type ThemeKey } from '../../../theme/themes'
 import { pretendSystemTheme, pretendedSystemTheme } from '../../../theme/systemTheme'
@@ -29,7 +30,7 @@ export function ThemeSwatch({ base }: { base: ThemeBase }) {
   )
 }
 
-export const THEME_LABELS: Record<ThemeId, () => string> = { dark: () => t`Dark`, grey: () => t`Medium grey`, light: () => t`Light`, petrol: () => t`Petrol`, plum: () => t`Plum` }
+export const THEME_LABELS: Record<ThemeId, () => string> = { dark: () => t`Dark`, grey: () => t`Medium grey`, light: () => t`Light`, petrol: () => t`Lagoon`, plum: () => t`Plum` }
 
 function ThemeControl() {
   const appTheme = useStore(s => s.appTheme), edits = useStore(s => s.themeEdits), follows = useStore(s => s.themeFollowsSystem)
@@ -173,10 +174,16 @@ function HexField({ label, value, onPick }: { label: string; value: string; onPi
 function ToursControl() {
   const songOpen = useStore(s => !!s.midi)
   const practising = usePractice(s => s.active)
+  const whatsNew = entryFor(__APP_VERSION__, whatsNewEntries())
   const start = (id: TourId) => {
     const s = useStore.getState()
     s.closeSettingsWindow()
     setTimeout(() => useStore.getState().startTour(id), 250)
+  }
+  const previewWhatsNew = () => {
+    if (!whatsNew) return
+    useStore.getState().closeSettingsWindow()
+    setTimeout(() => useStore.getState().openWhatsNew(whatsNew, true), 250)
   }
   const btn = (label: string, onClick: () => void, enabled = true, tip?: string) => (
     <button onClick={enabled ? onClick : undefined} disabled={!enabled} title={tip}
@@ -188,10 +195,11 @@ function ToursControl() {
     </button>
   )
   return (
-    <ButtonRow gap={6}>
+    <ButtonRow gap={6} wrap={!!whatsNew}>
       {btn(t`First launch`, () => start('firstLaunch'))}
       {btn(t`First song`, () => start('firstSong'), songOpen, songOpen ? undefined : t`Open a song first`)}
       {btn(t`Practice mode`, () => start('practice'), practising, practising ? undefined : t`Open practice mode first`)}
+      {whatsNew && btn(t`What's new`, previewWhatsNew)}
     </ButtonRow>
   )
 }
@@ -320,10 +328,39 @@ export function SupportNotePreview() {
   )
 }
 
+// Test builds: see the what's-new card now, with this version's entry or a sample
+const whatsNewSample = (improvedLastTwo: boolean): WhatsNewEntry => ({
+  version: '2.1',
+  features: [
+    { kind: 'new', title: 'Five themes, and your own colours', text: 'Dark, grey, light, Lagoon and Plum, or follow your computer.',
+      path: ['Settings', 'Appearance', 'Theme'], open: { group: 'appearance' } },
+    { kind: improvedLastTwo ? 'improved' : 'new', title: 'Second screen', text: 'A tablet on the music rest, or a phone as a remote.',
+      path: ['Settings', 'Practice', 'Second screen'], open: { group: 'practice', tab: 'practice-mode' } },
+    { kind: improvedLastTwo ? 'improved' : 'new', title: 'Fix timing', text: 'Orfeo finds the beats and bars in recorded playing.',
+      path: ['FIX button beside the tempo'] },
+  ],
+})
+export function WhatsNewTestPanel() {
+  if (!simAvailable) return null
+  const real = entryFor(__APP_VERSION__, whatsNewEntries())
+  const show = (entry: WhatsNewEntry) => {
+    useStore.getState().closeSettingsWindow()
+    setTimeout(() => useStore.getState().openWhatsNew(entry, true), 250)
+  }
+  return (
+    <div style={{ marginTop: 4, padding: 8, border: '1px dashed var(--border2)', borderRadius: 4, fontSize: 10, color: 'var(--text-muted)', fontFamily: 'var(--font-ui)', display: 'grid', rowGap: 6 }}>
+      <ButtonRow gap={6}>
+        <OptionBtn active={false} onClick={() => show(real ?? whatsNewSample(false))}>Show the card</OptionBtn>
+        <OptionBtn active={false} onClick={() => show(whatsNewSample(true))}>Sample: 1 new, 2 improved</OptionBtn>
+      </ButtonRow>
+    </div>
+  )
+}
+
 // ── Dev Tools: theme preview — any theme, 2.0's own look, or six pasted colours,
 // on the whole app, never saved. F8 flips between the two picked for comparing. ──
 type PreviewKey = ThemeKey
-const PREVIEW_NAMES: Record<PreviewKey, string> = { today: '2.0 as released', dark: 'Charcoal & Amber', grey: 'Graphite & Amber', light: 'Paper & Deep amber', petrol: 'Porcelain & Petrol', plum: 'Soft paper & Plum' }
+const PREVIEW_NAMES: Record<PreviewKey, string> = { today: '2.0 as released', dark: 'Charcoal & Amber', grey: 'Graphite & Amber', light: 'Paper & Deep amber', petrol: 'Porcelain & Lagoon', plum: 'Soft paper & Plum' }
 const PREVIEW_KEYS: PreviewKey[] = ['today', ...THEME_IDS]
 let flipPair: [PreviewKey, PreviewKey] = ['today', 'dark']
 if (simAvailable && typeof window !== 'undefined') {

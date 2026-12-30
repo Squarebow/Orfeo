@@ -10,6 +10,7 @@ import { readFileSync, writeFileSync, existsSync, readdirSync, createWriteStream
 import { readPrefsFile, writePrefsFile } from './prefsFile'
 import { mkdir, access, copyFile, readdir, rename, rmdir, writeFile, readFile, stat, rm, cp } from 'fs/promises'
 import { resetSettings, resetLibrary, libraryParts, PART_FILES } from '../src/utils/resetPrefs'
+import { minorOf } from '../src/utils/whatsNew'
 import { Midi } from '@tonejs/midi'
 import { Chord, Note } from 'tonal'
 import PDFDocument from 'pdfkit'
@@ -2646,10 +2647,11 @@ ipcMain.handle('openWith:simulate', (_e, filePath: string) => {
 // ── Launch: open the main window (the demo songs follow, see demoSongsReady) ──
 app.whenReady().then(async () => {
   if (!isOnlyCopy) return // the open copy got the song; this one is quitting
-  // A first start (no settings file yet) marks both tours as still to show. A copy
-  // updated from an earlier version has settings but no mark, and the page counts
-  // that as already seen (src/utils/tours.ts), so existing users never get them.
-  if (!existsSync(getPrefsPath())) savePrefs({ tours: { firstLaunch: false, firstSong: false } })
+  // A first start (no settings file yet) marks both tours as still to show and the
+  // whats-new card as seen for this x.y. A copy updated from an earlier version has
+  // settings but no tour mark, and the page counts that as already seen (src/utils/tours.ts),
+  // so existing users never get them; a missing whats-new mark means it is due.
+  if (!existsSync(getPrefsPath())) savePrefs({ tours: { firstLaunch: false, firstSong: false }, whatsNewSeen: minorOf(app.getVersion()) })
   // after ready: the computer's language isn't known before it
   applyChoice(loadPrefs().language ?? defaultChoice())
   // ── No default menu — this app has its own custom title bar and no menu

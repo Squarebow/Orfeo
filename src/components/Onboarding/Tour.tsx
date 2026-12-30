@@ -242,6 +242,7 @@ export default function Tour() {
   const playing = useStore(s => s.playbackState === 'playing')
   // waits for the Settings window and the keyboard-range pop-up to close
   const settingsOpen = useStore(s => s.settingsWindowOpen)
+  const whatsNewOpen = useStore(s => !!s.whatsNewOpen)
   const ranging = useMidiSettings(s => !!s.rangePrompt)
   const [restored, setRestored] = useState(false)
   useEffect(() => { void libraryRestored.then(() => setRestored(true)) }, [])
@@ -249,18 +250,18 @@ export default function Tour() {
   // practice mode's own tour, the first time it opens (a new feature: everyone sees it once)
   const practising = usePractice(s => s.active)
   useEffect(() => {
-    if (!restored || active || settingsOpen || ranging) return
+    if (!restored || active || settingsOpen || whatsNewOpen || ranging) return
     const due: TourId | null = practising ? (!seen.practice && !playing ? 'practice' : null)
       : !seen.firstLaunch ? 'firstLaunch' : !seen.firstSong && midi && !playing ? 'firstSong' : null
     if (!due) return
     const id = setTimeout(() => {
       const s = useStore.getState()
-      if (s.tourActive || s.settingsWindowOpen || useMidiSettings.getState().rangePrompt || (due !== 'firstLaunch' && s.playbackState === 'playing') || (due === 'firstSong' && !s.midi)) return
+      if (s.tourActive || s.settingsWindowOpen || s.whatsNewOpen || useMidiSettings.getState().rangePrompt || (due !== 'firstLaunch' && s.playbackState === 'playing') || (due === 'firstSong' && !s.midi)) return
       if (due === 'practice' && !usePractice.getState().active) return
       s.startTour(due)
     }, due === 'firstLaunch' ? 700 : 1200)
     return () => clearTimeout(id)
-  }, [restored, active, seen, midi, playing, settingsOpen, ranging, practising])
+  }, [restored, active, seen, midi, playing, settingsOpen, whatsNewOpen, ranging, practising])
 
   // a song playing behind a tour is paused (a replay can start mid-song)
   useEffect(() => {

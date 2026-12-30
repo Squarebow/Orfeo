@@ -17,6 +17,7 @@
 // numbers passed WCAG 2.2 AA on every background; themeContrastTest.ts keeps
 // them passing.
 
+// 'petrol' is called Lagoon in the app; the id stays for saved settings
 export type ThemeId = 'dark' | 'grey' | 'light' | 'petrol' | 'plum'
 export type ThemeKey = ThemeId | 'today'
 
@@ -56,7 +57,7 @@ export const THEME_BASES: Record<ThemeId, ThemeBase> = {
   grey:  { bg: '#292929', sf: '#323232', line: '#8e8e8e', text: '#e6e6e6', quiet: '#b2b2b2', acc: '#eaa632' },
   // Paper & Deep amber
   light: { bg: '#ededec', sf: '#f8f8f7', line: '#82807c', text: '#32302f', quiet: '#605d5a', acc: '#8e4d00' },
-  // Porcelain & Petrol
+  // Porcelain & Lagoon
   petrol: { bg: '#ebeded', sf: '#f7f8f8', line: '#788285', text: '#2d3133', quiet: '#575f61', acc: '#006a66' },
   // Soft paper & Plum
   plum:  { bg: '#edecee', sf: '#f8f8f8', line: '#827f86', text: '#323034', quiet: '#5f5d63', acc: '#7e43a2' },
