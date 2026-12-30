@@ -9,8 +9,8 @@ export type FeatureKind = 'new' | 'improved'
 export interface WhatsNewFeature {
   kind: FeatureKind
   title: string
-  text: string            // one short line
-  path: string[]          // where to find it, e.g. [t`Settings`, t`Appearance`, t`Theme`]; shown joined with ' › '
+  text: string            // one or two sentences, two lines on the card (about 100 to 140 characters)
+  path: string[]          // where to find it, e.g. [t`Settings`, t`Appearance`, t`Theme`]; shown joined with ' › '. Always say where to find it or turn it on
   open?: { group: SettingsGroupId; tab?: string }   // set when the path is in Settings: a click opens it there
 }
 export interface WhatsNewEntry { version: string; features: WhatsNewFeature[] }  // version 'x.y'; features: exactly three, new ones first, or [] = no card for this version

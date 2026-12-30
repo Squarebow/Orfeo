@@ -332,12 +332,12 @@ export function SupportNotePreview() {
 const whatsNewSample = (improvedLastTwo: boolean): WhatsNewEntry => ({
   version: '2.1',
   features: [
-    { kind: 'new', title: 'Five themes, and your own colours', text: 'Dark, grey, light, Lagoon and Plum, or follow your computer.',
+    { kind: 'new', title: 'Five themes, and your own colours', text: 'Pick Dark, Medium grey, Light, Lagoon or Plum, or let Orfeo follow your computer. Then change any colour until it looks the way you like.',
       path: ['Settings', 'Appearance', 'Theme'], open: { group: 'appearance' } },
-    { kind: improvedLastTwo ? 'improved' : 'new', title: 'Second screen', text: 'A tablet on the music rest, or a phone as a remote.',
+    { kind: improvedLastTwo ? 'improved' : 'new', title: 'Second screen', text: 'Put a tablet on your keyboard\'s music rest and see the notes right in front of you, or use your phone as a remote for practising.',
       path: ['Settings', 'Practice', 'Second screen'], open: { group: 'practice', tab: 'practice-mode' } },
-    { kind: improvedLastTwo ? 'improved' : 'new', title: 'Fix timing', text: 'Orfeo finds the beats and bars in recorded playing.',
-      path: ['FIX button beside the tempo'] },
+    { kind: improvedLastTwo ? 'improved' : 'new', title: 'Fix timing', text: 'When a song\'s bar lines don\'t match the music, Orfeo finds the beats and bars for you. Turn it on, then click the red FIX button beside the tempo.',
+      path: ['Settings', 'Playback', 'Fix timing'], open: { group: 'playback-editing' } },
   ],
 })
 export function WhatsNewTestPanel() {

@@ -12,6 +12,9 @@ import { whatsNewDue, whatsNewEntries, releaseUrl, type WhatsNewEntry } from '..
 // them. Enter/Esc/× / Got it close it and mark this x.y as seen; nothing behind
 // it can be clicked or played while it is open. ──────────────────────────────
 
+// at full brightness this font's normal weight looks bold: between the title's colour and the path's
+const SOFT = 'color-mix(in srgb, var(--text-default) 45%, var(--text-muted))'
+
 function WhatsNewCard({ entry }: { entry: WhatsNewEntry }) {
   const { off, dragProps } = useDragAnywhere('whats-new')
   const close = () => useStore.getState().closeWhatsNew()
@@ -53,7 +56,7 @@ function WhatsNewCard({ entry }: { entry: WhatsNewEntry }) {
       ? { background: 'var(--accent-fill)', color: 'var(--text-on-amber)' }
       : { border: '1px solid var(--accent-amber-strong)', color: 'var(--text-amber)' }),
   })
-  const pathText: React.CSSProperties = { marginTop: 3, fontSize: 'var(--text-sm)', color: 'var(--text-muted)' }
+  const pathText: React.CSSProperties = { marginTop: 3, fontSize: 'var(--text-sm)', fontWeight: 400, color: 'var(--text-muted)' }
   const pathButton: React.CSSProperties = {
     ...pathText, border: 'none', background: 'none', padding: 0, marginLeft: 0, textAlign: 'left',
     cursor: 'pointer', fontFamily: 'var(--font-ui)', display: 'block',
@@ -87,7 +90,7 @@ function WhatsNewCard({ entry }: { entry: WhatsNewEntry }) {
               <span style={badge(f.kind)}>{f.kind === 'new' ? t`New` : t`Improved`}</span>
               <div style={{ minWidth: 0 }}>
                 <div style={{ fontSize: 'var(--text-lg)', fontWeight: 600, color: 'var(--text-default)' }}>{f.title}</div>
-                <div style={{ fontSize: 'var(--text-base)', color: 'var(--text-default)', lineHeight: 1.45 }}>{f.text}</div>
+                <div style={{ marginTop: 2, fontSize: 'var(--text-base)', fontWeight: 400, color: SOFT, lineHeight: 1.45 }}>{f.text}</div>
                 {f.open ? (
                   <button style={pathButton}
                     onMouseEnter={e => { e.currentTarget.style.color = 'var(--text-amber)' }}
