@@ -5,7 +5,13 @@
      list of 2–4 one-line bullets, then ### New / ### Changed / ### Fixed.
      Newest version at the top. -->
 
-## [Unreleased]
+## [Unreleased] — Themes, a second screen, and Fix timing
+
+**In short**
+- **Five themes and your own colours**, or let Orfeo follow your computer.
+- **Second screen:** a tablet on your keyboard's music rest shows the notes, and a phone becomes a remote.
+- **Fix timing** finds the beats and bars of songs whose bar lines don't match the music.
+- **Also new:** a clearer score that keeps an imported file's own notation, and the Native sound engine on Linux and Mac.
 
 ### New
 - **Five themes, and your own colours.** Dark, Medium grey, Light, Lagoon and Plum, in Settings › Appearance; the first three are in Setup too. The whole of Orfeo follows the theme, the area behind the falling notes too; Orfeo's own note colours turn a little deeper or brighter where the background needs it, so they always read. In Settings you can change any of a theme's six colours, with a number that says how clearly each one reads, *Fix weak colours* for those that don't, and *Back to the original*. A *Contrast* slider makes words, lines and the accent stronger. The themes follow the WCAG 2.2 AA contrast guidelines for words and buttons.
