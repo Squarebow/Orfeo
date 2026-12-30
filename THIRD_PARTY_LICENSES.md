@@ -370,8 +370,8 @@ the Store review helper (`orfeo-review.exe`). All of these are under permissive 
 |---|---|
 | Apache-2.0 OR MIT | `ctor 1.0.15`, `nohash-hasher 0.2.0`, `pin-project-lite 0.2.19`, `rustc-hash 2.1.5` |
 | ISC | `libloading 0.9.1` |
-| MIT | `midir 0.11.2`, `napi 3.16.3`, `napi-sys 3.4.1`, `slab 0.4.12`, `wasapi 0.26.0` |
-| MIT OR Apache-2.0 | `bitflags 2.13.2`, `cfg-if 1.0.5`, `crossbeam-deque 0.8.8`, `crossbeam-epoch 0.9.21`, `crossbeam-utils 0.8.23`, `either 1.19.0`, `futures 0.3.34`, `futures-channel 0.3.34`, `futures-core 0.3.34`, `futures-executor 0.3.34`, `futures-io 0.3.34`, `futures-sink 0.3.34`, `futures-task 0.3.34`, `futures-util 0.3.34`, `lock_api 0.4.14`, `log 0.4.35`, `num-integer 0.1.47`, `num-traits 0.2.19`, `parking_lot 0.12.5`, `parking_lot_core 0.9.12`, `rayon 1.12.0`, `rayon-core 1.13.0`, `rtrb 0.4.1`, `scopeguard 1.2.0`, `smallvec 1.16.6`, `thiserror 2.0.21`, `windows 0.62.2`, `windows-collections 0.3.2`, `windows-core 0.62.2`, `windows-future 0.3.2`, `windows-link 0.2.1`, `windows-numerics 0.3.1`, `windows-result 0.4.1`, `windows-strings 0.5.1`, `windows-threading 0.2.1` |
+| MIT | `midir 0.11.2`, `napi 3.18.0`, `napi-sys 3.4.1`, `slab 0.4.12`, `wasapi 0.26.0` |
+| MIT OR Apache-2.0 | `bitflags 2.13.2`, `cfg-if 1.0.5`, `crossbeam-deque 0.8.8`, `crossbeam-epoch 0.9.21`, `crossbeam-utils 0.8.23`, `either 1.19.0`, `futures 0.3.34`, `futures-channel 0.3.34`, `futures-core 0.3.34`, `futures-executor 0.3.34`, `futures-io 0.3.34`, `futures-sink 0.3.34`, `futures-task 0.3.34`, `futures-util 0.3.34`, `lock_api 0.4.14`, `log 0.4.35`, `num-integer 0.1.47`, `num-traits 0.2.19`, `parking_lot 0.12.5`, `parking_lot_core 0.9.12`, `rayon 1.12.0`, `rayon-core 1.13.0`, `rtrb 0.4.1`, `scopeguard 1.2.0`, `smallvec 1.16.7`, `thiserror 2.0.21`, `windows 0.62.2`, `windows-collections 0.3.2`, `windows-core 0.62.2`, `windows-future 0.3.2`, `windows-link 0.2.1`, `windows-numerics 0.3.1`, `windows-result 0.4.1`, `windows-strings 0.5.1`, `windows-threading 0.2.1` |
 | Unlicense | `midly 0.5.3` |
 | Unlicense OR MIT | `memchr 2.8.4` |
 <!-- rust-crates:end -->
@@ -410,8 +410,8 @@ engine uses the JACK library already on your system, and only when you choose JA
 | Apache-2.0 | `cpal 0.18.2` |
 | Apache-2.0 OR MIT | `alsa 0.11.0`, `ctor 1.0.15`, `dbus 0.6.5`, `libdbus-sys 0.2.7`, `nohash-hasher 0.2.0`, `pin-project-lite 0.2.19`, `rustc-hash 2.1.5` |
 | ISC | `libloading 0.7.4`, `libloading 0.9.1` |
-| MIT | `alsa-sys 0.4.0`, `jack 0.13.5`, `midir 0.11.2`, `mio 1.2.6`, `napi 3.16.3`, `napi-sys 3.4.1`, `pulseaudio 0.3.2`, `slab 0.4.12` |
-| MIT OR Apache-2.0 | `bitflags 2.13.2`, `cfg-if 1.0.5`, `crossbeam-deque 0.8.8`, `crossbeam-epoch 0.9.21`, `crossbeam-utils 0.8.23`, `dasp_sample 0.11.0`, `either 1.19.0`, `futures 0.3.34`, `futures-channel 0.3.34`, `futures-core 0.3.34`, `futures-executor 0.3.34`, `futures-io 0.3.34`, `futures-sink 0.3.34`, `futures-task 0.3.34`, `futures-util 0.3.34`, `jack-sys 0.5.1`, `lazy_static 1.5.1`, `libc 0.2.191`, `log 0.4.35`, `num-traits 0.2.19`, `rayon 1.12.0`, `rayon-core 1.13.0`, `rtrb 0.4.1`, `thiserror 1.0.69` |
+| MIT | `alsa-sys 0.4.0`, `jack 0.13.5`, `midir 0.11.2`, `mio 1.2.6`, `napi 3.18.0`, `napi-sys 3.4.1`, `pulseaudio 0.3.2`, `slab 0.4.12` |
+| MIT OR Apache-2.0 | `bitflags 2.13.2`, `cfg-if 1.0.5`, `crossbeam-deque 0.8.8`, `crossbeam-epoch 0.9.21`, `crossbeam-utils 0.8.23`, `dasp_sample 0.11.0`, `either 1.19.0`, `futures 0.3.34`, `futures-channel 0.3.34`, `futures-core 0.3.34`, `futures-executor 0.3.34`, `futures-io 0.3.34`, `futures-sink 0.3.34`, `futures-task 0.3.34`, `futures-util 0.3.34`, `jack-sys 0.5.1`, `lazy_static 1.5.1`, `libc 0.2.192`, `log 0.4.35`, `num-traits 0.2.19`, `rayon 1.12.0`, `rayon-core 1.13.0`, `rtrb 0.4.1`, `thiserror 1.0.69` |
 | MPL-2.0 | `audio_thread_priority 0.35.1` |
 | Unlicense | `midly 0.5.3` |
 | Unlicense OR MIT | `byteorder 1.5.1`, `memchr 2.8.4` |
@@ -439,8 +439,8 @@ signed again, the same way the download is signed:
 | Apache-2.0 OR MIT | `ctor 1.0.15`, `nohash-hasher 0.2.0`, `pin-project-lite 0.2.19`, `rustc-hash 2.1.5` |
 | BSD-2-Clause OR MIT OR Apache-2.0 | `mach2 0.6.0` |
 | ISC | `libloading 0.7.4`, `libloading 0.9.1` |
-| MIT | `block2 0.6.2`, `coremidi 0.9.2`, `coremidi-sys 3.2.1`, `jack 0.13.5`, `midir 0.11.2`, `napi 3.16.3`, `napi-sys 3.4.1`, `objc2 0.6.5`, `objc2-encode 4.1.0`, `objc2-foundation 0.3.2`, `slab 0.4.12` |
-| MIT OR Apache-2.0 | `bitflags 2.13.2`, `cfg-if 1.0.5`, `core-foundation 0.10.1`, `core-foundation-sys 0.8.7`, `coreaudio-rs 0.14.2`, `crossbeam-deque 0.8.8`, `crossbeam-epoch 0.9.21`, `crossbeam-utils 0.8.23`, `dasp_sample 0.11.0`, `either 1.19.0`, `futures 0.3.34`, `futures-channel 0.3.34`, `futures-core 0.3.34`, `futures-executor 0.3.34`, `futures-io 0.3.34`, `futures-sink 0.3.34`, `futures-task 0.3.34`, `futures-util 0.3.34`, `jack-sys 0.5.1`, `lazy_static 1.5.1`, `libc 0.2.191`, `log 0.4.35`, `rayon 1.12.0`, `rayon-core 1.13.0`, `rtrb 0.4.1` |
+| MIT | `block2 0.6.2`, `coremidi 0.9.2`, `coremidi-sys 3.2.1`, `jack 0.13.5`, `midir 0.11.2`, `napi 3.18.0`, `napi-sys 3.4.1`, `objc2 0.6.5`, `objc2-encode 4.1.0`, `objc2-foundation 0.3.2`, `slab 0.4.12` |
+| MIT OR Apache-2.0 | `bitflags 2.13.2`, `cfg-if 1.0.5`, `core-foundation 0.10.1`, `core-foundation-sys 0.8.7`, `coreaudio-rs 0.14.2`, `crossbeam-deque 0.8.8`, `crossbeam-epoch 0.9.21`, `crossbeam-utils 0.8.23`, `dasp_sample 0.11.0`, `either 1.19.0`, `futures 0.3.34`, `futures-channel 0.3.34`, `futures-core 0.3.34`, `futures-executor 0.3.34`, `futures-io 0.3.34`, `futures-sink 0.3.34`, `futures-task 0.3.34`, `futures-util 0.3.34`, `jack-sys 0.5.1`, `lazy_static 1.5.1`, `libc 0.2.192`, `log 0.4.35`, `rayon 1.12.0`, `rayon-core 1.13.0`, `rtrb 0.4.1` |
 | Unlicense | `midly 0.5.3` |
 | Unlicense OR MIT | `memchr 2.8.4` |
 | Zlib OR Apache-2.0 OR MIT | `dispatch2 0.3.1`, `objc2-audio-toolbox 0.3.2`, `objc2-core-audio 0.3.2`, `objc2-core-audio-types 0.3.2`, `objc2-core-foundation 0.3.2` |
@@ -682,7 +682,7 @@ OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 |---|---|---|
 | `earcut@3.2.3` | mapbox/earcut | Copyright (c) 2026, Mapbox |
 | `graceful-fs@4.2.11` | isaacs/node-graceful-fs | Copyright (c) 2011-2022 Isaac Z. Schlueter, Ben Noordhuis, and Contributors |
-| `lucide-react@1.93.0` | lucide-icons/lucide | Copyright (c) 2026 Lucide Icons and Contributors |
+| `lucide-react@1.96.0` | lucide-icons/lucide | Copyright (c) 2026 Lucide Icons and Contributors |
 | `semver@7.8.6` | npm/node-semver | Copyright (c) Isaac Z. Schlueter and Contributors |
 | `structured-clone-es@1.0.0` | antfu/structured-clone-es | Copyright (c) 2021, Andrea Giammarchi, @WebReflection |
 
