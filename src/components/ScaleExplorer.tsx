@@ -340,6 +340,9 @@ function buildScaleChord(
   }
 }
 
+// ── A chord's wedge on the circle, as "ring:root" ("null:…" = none) ─────────
+const wedgeOf = (c: DiatonicChord) => `${circleRingOf(c.harmonicRootPC, c.tonePcs)}:${c.harmonicRootPC}`
+
 // ── Component ────────────────────────────────────────────────────────────────
 export default function ScaleExplorer() {
   // ── Store subscriptions ───────────────────────────────────────────────────
@@ -394,6 +397,8 @@ export default function ScaleExplorer() {
   // Starmap is on. Kept for the session (closing the explorer keeps it). ──
   const [starmapView, setStarmapView] = useState(false)
   const showStarmap = starmapEnabled && starmapView
+  // ── Wedge under the mouse ("ring:root") — its chord's tiles light up below ──
+  const [hoverWedge, setHoverWedge] = useState<string | null>(null)
   // ── Starmap ring order: by semitone (default) or by fifths ───────────────
   const [ringLayout, setRingLayout] = useState<RingLayout>('chromatic')
 
@@ -940,7 +945,7 @@ export default function ScaleExplorer() {
   // ── The scale's chords on the circle: "ring:root" of every major or minor
   // chord among the tiles, lit softly while Highlight chords is on ─────────
   const litWedges = new Set(circleHighlight
-    ? diatonicChords.map(c => `${circleRingOf(c.harmonicRootPC, c.tonePcs)}:${c.harmonicRootPC}`)
+    ? diatonicChords.map(wedgeOf)
     : [])
 
   // ── CoF label helpers ─────────────────────────────────────────────────────
@@ -1167,16 +1172,16 @@ export default function ScaleExplorer() {
                     fill={outerFill} stroke="var(--state-hover-bg)" strokeWidth={1}
                     style={{ cursor: 'pointer', transition: 'fill 0.15s' }}
                     onClick={() => pickKey(COF_MAJOR_PC[i], 'major', false)}
-                    onMouseEnter={e => { if (!isSelOuter) (e.target as SVGPathElement).setAttribute('fill', 'var(--state-hover-bg)') }}
-                    onMouseLeave={e => { if (!isSelOuter) (e.target as SVGPathElement).setAttribute('fill', outerFill) }} />
+                    onMouseEnter={e => { setHoverWedge(`major:${COF_MAJOR_PC[i]}`); if (!isSelOuter) (e.target as SVGPathElement).setAttribute('fill', litWedges.has(`major:${COF_MAJOR_PC[i]}`) ? 'color-mix(in srgb, var(--text-amber) 22%, var(--border))' : 'var(--state-hover-bg)') }}
+                    onMouseLeave={e => { setHoverWedge(null); if (!isSelOuter) (e.target as SVGPathElement).setAttribute('fill', outerFill) }} />
                   {/* Inner ring wedge — minor key */}
                   <path
                     d={wedgePath(CX, CY, R_INNER1, R_INNER2, startDeg, endDeg)}
                     fill={innerFill} stroke="var(--state-hover-bg)" strokeWidth={1}
                     style={{ cursor: 'pointer', transition: 'fill 0.15s' }}
                     onClick={() => pickKey(COF_MINOR_PC[i], 'minor', false)}
-                    onMouseEnter={e => { if (!isSelInner) (e.target as SVGPathElement).setAttribute('fill', 'var(--state-hover-bg-inner)') }}
-                    onMouseLeave={e => { if (!isSelInner) (e.target as SVGPathElement).setAttribute('fill', innerFill) }} />
+                    onMouseEnter={e => { setHoverWedge(`minor:${COF_MINOR_PC[i]}`); if (!isSelInner) (e.target as SVGPathElement).setAttribute('fill', litWedges.has(`minor:${COF_MINOR_PC[i]}`) ? 'color-mix(in srgb, var(--text-amber) 22%, var(--border-row))' : 'var(--state-hover-bg-inner)') }}
+                    onMouseLeave={e => { setHoverWedge(null); if (!isSelInner) (e.target as SVGPathElement).setAttribute('fill', innerFill) }} />
                   <circle cx={CX} cy={CY} r={R_INNER1} fill="var(--bg-circle-center)" stroke="var(--state-hover-bg)" strokeWidth={1} style={{ pointerEvents: 'none' }} />
                   {/* Major key label */}
                   <text x={outerLabel.x} y={outerLabel.y}
@@ -1210,7 +1215,7 @@ export default function ScaleExplorer() {
             {circleHighlight && cofPos !== null && cofRing !== null && (
               <path
                 d={wedgePath(CX, CY, cofRing === 'major' ? R_OUTER1 : R_INNER1, cofRing === 'major' ? R_OUTER2 : R_INNER2, -105 + cofPos * 30, -75 + cofPos * 30)}
-                fill="none" stroke="var(--text-amber)" strokeWidth={1.5} strokeLinejoin="round" style={{ pointerEvents: 'none' }} />
+                fill="none" stroke="var(--text-amber)" strokeWidth={1} vectorEffect="non-scaling-stroke" strokeLinejoin="round" style={{ pointerEvents: 'none' }} />
             )}
             {/* Centre label — hand-lettered "Circle of Fifths" title */}
             <CofTitleMark cx={CX} cy={CY} width={80} fill="var(--text-amber)" />
@@ -1305,6 +1310,8 @@ export default function ScaleExplorer() {
             {[...diatonicChords, ...(diatonicChords[0] ? [diatonicChords[0]] : [])].map((chord, idx) => {
               const isOctave = idx === diatonicChords.length
               const sel = isOctave ? octaveTileSelected : selectedDegree === idx
+              // its wedge on the circle is under the mouse
+              const pointed = !showStarmap && circleHighlight && hoverWedge === wedgeOf(chord)
               const voicing = tileVoicings[idx]
               const notes = voicing ? [...voicing].sort((a, b) => a - b) : chord.midiNotes
               return (
@@ -1313,8 +1320,8 @@ export default function ScaleExplorer() {
                   key={isOctave ? 'octave' : chord.degree}
                   onMouseDown={() => { stopChordSequence(); playTile(idx, 'click') }}
                   style={{
-                    flex: 1, minWidth: 0, background: sel ? 'var(--accent-amber-medium)' : 'var(--bg-tile)',
-                    border: `1px solid ${sel ? 'var(--text-amber)' : 'var(--state-hover-bg)'}`,
+                    flex: 1, minWidth: 0, background: sel || pointed ? 'var(--accent-amber-medium)' : 'var(--bg-tile)',
+                    border: `1px solid ${sel || pointed ? 'var(--text-amber)' : 'var(--state-hover-bg)'}`,
                     borderRadius: 6,
                     paddingTop: 6, paddingBottom: 'var(--space-2)', paddingLeft: 6, paddingRight: 6,
                     cursor: 'pointer', textAlign: 'left',
