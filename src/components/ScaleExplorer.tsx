@@ -24,7 +24,7 @@ import {
   EXPLORER_RANGE, explorerLowRoot, SPEED_MS, VOICING_ICON, ALL_PROGRESSIONS, progressionLabel, rotationLabel,
   resolveProgressionStep, nextInversionSet, prevInversionSet, ringChord, strikeStep, inversionOf,
   explorerKeyColors, captureStruckShape, restoreStruckShape, EXPLORER_SWITCH_STYLE, type ProgSpeed, type StruckShape,
-  explorerPosInWindow, scalesThatFit, playedLabel,
+  explorerPosInWindow, scalesThatFit, playedLabel, circleRingOf,
 } from '../utils/explorerShared'
 import { usePlayedNotes } from '../hooks/usePlayedNotes'
 import { ALL_CHORDS } from '../utils/chordVocabulary'
@@ -90,7 +90,7 @@ const SCALES: ScaleDef[] = [
 ]
 
 // ── Minor scale names — used to append 'm' to the Key display ───────────────
-const MINOR_SCALES = new Set(['Natural Minor', 'Harmonic Minor', 'Melodic Minor', 'Minor Pentatonic', 'Minor Blues', 'Phrygian'])
+const MINOR_SCALES = new Set(['Natural Minor', 'Harmonic Minor', 'Melodic Minor', 'Minor Pentatonic', 'Minor Blues', 'Dorian', 'Phrygian'])
 // ── The scales as the shared "which scales do these notes fit" reads them ──
 const SCALE_FITS = SCALES.map(sc => ({ intervals: sc.intervals, minor: MINOR_SCALES.has(sc.name) }))
 
@@ -362,6 +362,8 @@ export default function ScaleExplorer() {
   const setAccidentals = useStore(s => s.setAccidentals)
   const explorerOctave = useStore(s => s.explorerOctave)
   const starmapEnabled = useStore(s => s.starmapEnabled)
+  const circleHighlight = useStore(s => s.circleHighlight)
+  const setCircleHighlight = useStore(s => s.setCircleHighlight)
   const midiHeldKeys = useStore(s => s.midiHeldKeys)
 
   // ── Window position — where you last dragged it, else centred on the window
@@ -935,6 +937,12 @@ export default function ScaleExplorer() {
     window.addEventListener('mouseup', onUp)
   }, [pos])
 
+  // ── The scale's chords on the circle: "ring:root" of every major or minor
+  // chord among the tiles, lit softly while Highlight chords is on ─────────
+  const litWedges = new Set(circleHighlight
+    ? diatonicChords.map(c => `${circleRingOf(c.harmonicRootPC, c.tonePcs)}:${c.harmonicRootPC}`)
+    : [])
+
   // ── CoF label helpers ─────────────────────────────────────────────────────
   // Major key name for outer ring position
   function getMajorLabel(p: number): string {
@@ -1134,13 +1142,14 @@ export default function ScaleExplorer() {
               />
             ) : (<>
             {Array.from({ length: 12 }, (_, i) => {
-              const startDeg = -90 + i * 30
+              // each wedge is centred on its clock position, C straight up
+              const startDeg = -105 + i * 30
               const endDeg   = startDeg + 30
               const midDeg   = startDeg + 15
               const isSelOuter = cofPos === i && cofRing === 'major'
               const isSelInner = cofPos === i && cofRing === 'minor'
-              const outerFill = isSelOuter ? 'var(--accent-amber-medium)' : 'var(--border)'
-              const innerFill = isSelInner ? 'var(--accent-amber-medium)' : 'var(--border-row)'
+              const outerFill = isSelOuter ? 'var(--accent-amber-medium)' : litWedges.has(`major:${COF_MAJOR_PC[i]}`) ? 'color-mix(in srgb, var(--text-amber) 9%, var(--border))' : 'var(--border)'
+              const innerFill = isSelInner ? 'var(--accent-amber-medium)' : litWedges.has(`minor:${COF_MINOR_PC[i]}`) ? 'color-mix(in srgb, var(--text-amber) 9%, var(--border-row))' : 'var(--border-row)'
               const outerLabel = labelPos(CX, CY, (R_OUTER1 + R_OUTER2) / 2, midDeg)
               const innerLabel = labelPos(CX, CY, (R_INNER1 + R_INNER2) / 2, midDeg)
               const keySig = getKeySigSymbol(i)
@@ -1159,7 +1168,7 @@ export default function ScaleExplorer() {
                     style={{ cursor: 'pointer', transition: 'fill 0.15s' }}
                     onClick={() => pickKey(COF_MAJOR_PC[i], 'major', false)}
                     onMouseEnter={e => { if (!isSelOuter) (e.target as SVGPathElement).setAttribute('fill', 'var(--state-hover-bg)') }}
-                    onMouseLeave={e => { if (!isSelOuter) (e.target as SVGPathElement).setAttribute('fill', 'var(--border)') }} />
+                    onMouseLeave={e => { if (!isSelOuter) (e.target as SVGPathElement).setAttribute('fill', outerFill) }} />
                   {/* Inner ring wedge — minor key */}
                   <path
                     d={wedgePath(CX, CY, R_INNER1, R_INNER2, startDeg, endDeg)}
@@ -1167,7 +1176,7 @@ export default function ScaleExplorer() {
                     style={{ cursor: 'pointer', transition: 'fill 0.15s' }}
                     onClick={() => pickKey(COF_MINOR_PC[i], 'minor', false)}
                     onMouseEnter={e => { if (!isSelInner) (e.target as SVGPathElement).setAttribute('fill', 'var(--state-hover-bg-inner)') }}
-                    onMouseLeave={e => { if (!isSelInner) (e.target as SVGPathElement).setAttribute('fill', 'var(--border-row)') }} />
+                    onMouseLeave={e => { if (!isSelInner) (e.target as SVGPathElement).setAttribute('fill', innerFill) }} />
                   <circle cx={CX} cy={CY} r={R_INNER1} fill="var(--bg-circle-center)" stroke="var(--state-hover-bg)" strokeWidth={1} style={{ pointerEvents: 'none' }} />
                   {/* Major key label */}
                   <text x={outerLabel.x} y={outerLabel.y}
@@ -1196,6 +1205,13 @@ export default function ScaleExplorer() {
                 </g>
               )
             })}
+            {/* The chosen key is outlined while its scale's chords are lit, so it
+                stands out from them (drawn last: neighbours would cover it) */}
+            {circleHighlight && cofPos !== null && cofRing !== null && (
+              <path
+                d={wedgePath(CX, CY, cofRing === 'major' ? R_OUTER1 : R_INNER1, cofRing === 'major' ? R_OUTER2 : R_INNER2, -105 + cofPos * 30, -75 + cofPos * 30)}
+                fill="none" stroke="var(--text-amber)" strokeWidth={1.5} strokeLinejoin="round" style={{ pointerEvents: 'none' }} />
+            )}
             {/* Centre label — hand-lettered "Circle of Fifths" title */}
             <CofTitleMark cx={CX} cy={CY} width={80} fill="var(--text-amber)" />
             </>)}
@@ -1231,6 +1247,25 @@ export default function ScaleExplorer() {
         {/* Chords in the Scale — label + play on top, hint below, centred
             under the circle (same columns as the grid above) */}
         <div style={{ marginTop: 'auto', paddingTop: 32, display: 'grid', gridTemplateColumns: '250px minmax(0,1fr)' }}>
+        {/* Highlight chords — on the label's line; the Starmap has no wedges
+            to light, so it's greyed out there */}
+        <div style={{ justifySelf: 'start', minWidth: 0 }}>
+          <Tooltip title={t`Highlight chords`} description={t`Lights up the chords of the scale on the circle.`}>
+            <button
+              onClick={() => setCircleHighlight(!circleHighlight)}
+              disabled={showStarmap}
+              aria-pressed={circleHighlight}
+              style={{
+                display: 'flex', alignItems: 'center', gap: 8, height: 17, background: 'none', border: 'none', padding: 0,
+                cursor: showStarmap ? 'default' : 'pointer', textAlign: 'left',
+                color: showStarmap ? 'var(--state-disabled)' : circleHighlight ? 'var(--text-amber)' : 'var(--text-inactive)',
+              }}
+            >
+              {circleHighlight ? <ToggleRight size={20} strokeWidth={1.5} style={{ flexShrink: 0 }} /> : <ToggleLeft size={20} strokeWidth={1.5} style={{ flexShrink: 0 }} />}
+              <span style={{ fontFamily: 'var(--font-ui)', fontSize: 12, whiteSpace: 'nowrap', color: showStarmap ? 'var(--state-disabled)' : 'var(--text-muted)' }}>{t`Highlight chords`}</span>
+            </button>
+          </Tooltip>
+        </div>
         <div style={{ gridColumn: 2, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             <span style={{ ...ROW_LABEL, fontSize: 13 }}>{t`Chords in the Scale`}</span>

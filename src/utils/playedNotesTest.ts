@@ -1,4 +1,4 @@
-import { readPlayedNotes, keyWentDown, scalesThatFit, playedLabel } from './explorerShared'
+import { circleRingOf, readPlayedNotes, keyWentDown, scalesThatFit, playedLabel } from './explorerShared'
 
 // The Explorers listening to your keyboard (explorerShared): reading held keys,
 // when to read again, and which scales the notes fit.
@@ -40,6 +40,11 @@ export function runPlayedNotesTest(): number {
   check(scalesThatFit([0, 1, 2, 3], 0, SCALES).length === 0, 'four semitones in a row fit none of the scales')
   const fitsAm = scalesThatFit([9, 0, 4], 9, SCALES)
   check(label(fitsAm[0]) === '9:1', `A minor comes first for an A minor chord, got ${fitsAm.map(label)}`)
+
+  // Which ring of the Circle of Fifths a chord lights
+  check(circleRingOf(7, [7, 11, 2]) === 'major' && circleRingOf(9, [0, 4, 9]) === 'minor', 'G lights the outer ring, Am (any inversion) the inner one')
+  check(circleRingOf(0, [0, 4, 7, 10]) === 'major' && circleRingOf(0, [0, 3, 7, 10]) === 'minor' && circleRingOf(0, [0, 4, 7, 10, 3]) === 'major', 'C7 and C7♯9 count as major, Cm7 as minor')
+  check([[11, 2, 5], [0, 4, 8], [0, 5, 7], [0, 2, 7]].every(p => circleRingOf(p[0], p) === null), 'diminished, augmented and suspended chords light nothing')
 
   // How it's written
   const l1 = playedLabel(c1, 'english', 'flat', 'abbreviation')

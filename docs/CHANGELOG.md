@@ -9,8 +9,13 @@
 
 ### New
 - **Orfeo on Discord.** Chat with other players, ask a quick question or share an idea. The link is in Settings › Community, next to Reddit, and in the "Enjoying Orfeo?" note.
+- **See a scale's chords on the Circle of Fifths.** In the Scales Explorer, the major and minor chords of the chosen scale light up softly on the circle: three wedges side by side for a major or minor key, and further round for the chords that make other scales special. Diminished chords have no place on the circle, so they stay dark. The *Highlight chords* switch, below the list of scales, turns it off.
+
+### Changed
+- **The Circle of Fifths has C straight up.** In the Scales Explorer, the middle of the C wedge now sits at 12 o'clock, with G to its right and F to its left.
 
 ### Fixed
+- **Dorian is a minor scale.** In the Scales Explorer, C Dorian now shows its key as Cm and marks Cm on the circle, not C major.
 - **"Enjoying Orfeo?" in the Microsoft Store version.** In languages with long words, the buttons no longer run over the edge of the note.
 
 ## [2.1] — 30. 12. 2026 — Themes, a second screen, and Fix timing

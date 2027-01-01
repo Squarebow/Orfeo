@@ -288,6 +288,15 @@ const fifthsApart = (a: number, b: number) => {
   return 6
 }
 
+/** Where a chord sits on the Circle of Fifths: the outer ring for major chords
+ *  (a dominant 7th too), the inner ring for minor ones. Null for diminished,
+ *  augmented and suspended chords, which have no wedge. */
+export function circleRingOf(rootPc: number, pcs: number[]): 'major' | 'minor' | null {
+  const has = (semis: number) => pcs.includes((rootPc + semis) % 12)
+  if (!has(7)) return null
+  return has(4) ? 'major' : has(3) ? 'minor' : null // major first: 7♯9 holds both thirds
+}
+
 /** The scales the played notes fit, most likely first. Major and natural minor
  *  keys come first, then keys starting on the chord's root, then the nearest keys
  *  on the circle of fifths (a minor key counts from its relative major, so C major

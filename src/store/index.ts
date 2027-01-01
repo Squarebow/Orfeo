@@ -682,6 +682,9 @@ interface OrfeoStore {
   setSupportNoteEnabled: (v: boolean) => void
   // Opening the Chords or Scales Explorer pauses the song (Settings › Playback)
   explorerPausesPlayback: boolean
+  // Scales Explorer: light the scale's chords on the Circle of Fifths
+  circleHighlight: boolean
+  setCircleHighlight: (v: boolean) => void
   setExplorerPausesPlayback: (v: boolean) => void
   // Settings › Playback › Muted tracks stay on the roll (off by default: muting takes a track off the roll as
   // always; on: a muted track's notes stay on the roll only). TEMPORARY, asked for by players until practice
@@ -1507,6 +1510,8 @@ export const useStore = create<OrfeoStore>((set, get) => ({
   setSupportNoteEnabled: (supportNoteEnabled) => set({ supportNoteEnabled }),
   explorerPausesPlayback: true,
   setExplorerPausesPlayback: (explorerPausesPlayback) => set({ explorerPausesPlayback }),
+  circleHighlight: true,
+  setCircleHighlight: (circleHighlight) => set({ circleHighlight }),
   mutedOnRoll: false,
   fitToWindow: true,
   setFitToWindow: (fitToWindow) => { set({ fitToWindow }); void window.electronAPI?.setFitToWindow?.(fitToWindow) },
@@ -1753,6 +1758,7 @@ async function restoreLibraryPrefs() {
     if (typeof prefs.tooltipsEnabled === 'boolean') store.setTooltipsEnabled(prefs.tooltipsEnabled)
     if (typeof prefs.supportNoteEnabled === 'boolean') store.setSupportNoteEnabled(prefs.supportNoteEnabled)
     if (typeof prefs.explorerPausesPlayback === 'boolean') store.setExplorerPausesPlayback(prefs.explorerPausesPlayback)
+    if (typeof prefs.circleHighlight === 'boolean') store.setCircleHighlight(prefs.circleHighlight)
     if (typeof prefs.mutedOnRoll === 'boolean') store.setMutedOnRoll(prefs.mutedOnRoll)
     // 'warm' (an old placeholder that was never offered) reads as Dark
     // always set: after Reset the prefs have no theme, and the page started from its own copy
@@ -1983,6 +1989,7 @@ let _prevEditMarks: EditMarks | null = null
 let _prevTooltipsEnabled: boolean | null = null
 let _prevSupportNoteEnabled: boolean | null = null
 let _prevExplorerPausesPlayback: boolean | null = null
+let _prevCircleHighlight: boolean | null = null
 let _prevMutedOnRoll: boolean | null = null
 let _prevFitToWindow: boolean | null = null
 let _prevAppTheme: AppTheme | null = null
@@ -2085,6 +2092,7 @@ const _unsubPrefs = useStore.subscribe((state) => {
     _prevTooltipsEnabled = state.tooltipsEnabled
     _prevSupportNoteEnabled = state.supportNoteEnabled
     _prevExplorerPausesPlayback = state.explorerPausesPlayback
+    _prevCircleHighlight = state.circleHighlight
     _prevMutedOnRoll = state.mutedOnRoll
     _prevFitToWindow = state.fitToWindow
     _prevAppTheme = state.appTheme
@@ -2188,6 +2196,7 @@ const _unsubPrefs = useStore.subscribe((state) => {
     state.tooltipsEnabled !== _prevTooltipsEnabled ||
     state.supportNoteEnabled !== _prevSupportNoteEnabled ||
     state.explorerPausesPlayback !== _prevExplorerPausesPlayback ||
+    state.circleHighlight !== _prevCircleHighlight ||
     state.mutedOnRoll !== _prevMutedOnRoll ||
     state.fitToWindow !== _prevFitToWindow ||
     state.appTheme !== _prevAppTheme ||
@@ -2286,6 +2295,7 @@ const _unsubPrefs = useStore.subscribe((state) => {
     _prevTooltipsEnabled = state.tooltipsEnabled
     _prevSupportNoteEnabled = state.supportNoteEnabled
     _prevExplorerPausesPlayback = state.explorerPausesPlayback
+    _prevCircleHighlight = state.circleHighlight
     _prevMutedOnRoll = state.mutedOnRoll
     _prevFitToWindow = state.fitToWindow
     _prevAppTheme = state.appTheme
@@ -2388,6 +2398,7 @@ const _unsubPrefs = useStore.subscribe((state) => {
       tooltipsEnabled: state.tooltipsEnabled,
       supportNoteEnabled: state.supportNoteEnabled,
       explorerPausesPlayback: state.explorerPausesPlayback,
+      circleHighlight: state.circleHighlight,
       mutedOnRoll: state.mutedOnRoll,
       fitToWindow: state.fitToWindow,
       appTheme: state.appTheme,
