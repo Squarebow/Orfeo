@@ -1,6 +1,6 @@
 # Orfeo on GitHub: downloads and traffic
 
-**Last updated: 1. 1. 2027 at 13:56** Ljubljana time (CET) · updates daily from 07:00
+**Last updated: 1. 1. 2027 at 14:14** Ljubljana time (CET) · updates daily from 07:00
 
 [Squarebow/Orfeo](https://github.com/Squarebow/Orfeo) · ★ 964 stars · 82 forks · 5 watching
 
@@ -10,14 +10,14 @@
 
 | | All time | Last 7 days |
 |---|---:|---:|
-| **Downloads** (all systems) | <mark>**10 134**</mark> | <mark>**1 320**</mark> |
-| — Windows installer (`Orfeo-Setup-x.y.z.exe`) | 5 120 | 679 |
-| — Windows portable (`Orfeo-x.y.z-portable.exe`) | 2 452 | 200 |
-| — macOS (`.dmg`, `.zip`) | 1 375 | 233 |
-| — Linux (`.AppImage`, `.deb`, `.rpm`) | 1 187 | 208 |
-| Installed copies updating in the app (`Orfeo-Update-x.y.z.exe`, from v1.8.1) | 2 873 | 552 |
-| App starts checking for updates (`latest.yml`) | 10 044 | 1 318 |
-| Updates installed (`.blockmap`) | 1 983 | 317 |
+| **Downloads** (all systems) | <mark>**10 140**</mark> | <mark>**1 326**</mark> |
+| — Windows installer (`Orfeo-Setup-x.y.z.exe`) | 5 122 | 681 |
+| — Windows portable (`Orfeo-x.y.z-portable.exe`) | 2 454 | 202 |
+| — macOS (`.dmg`, `.zip`) | 1 376 | 234 |
+| — Linux (`.AppImage`, `.deb`, `.rpm`) | 1 188 | 209 |
+| Installed copies updating in the app (`Orfeo-Update-x.y.z.exe`, from v1.8.1) | 2 874 | 553 |
+| App starts checking for updates (`latest.yml`) | 10 048 | 1 322 |
+| Updates installed (`.blockmap`) | 1 985 | 319 |
 | Repository page views (since 2026-10-03) | 11 314 | 869 |
 | Unique visitors (added up per day) | <mark>6 179</mark> | <mark>495</mark> |
 | Repository clones | 10 777 | 1 581 |
@@ -32,9 +32,9 @@ Highlighted numbers are the ones closest to real people: downloads of the app an
 
 | Release | Published | Windows installer | Updated in the app | Windows portable | macOS | Linux | Total downloads | App starts | Updates |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| [v2.1.0](https://github.com/Squarebow/Orfeo/releases/tag/v2.1.0) | 2026-12-30 | 251 | 115 | 70 | 69 | 71 | <mark>**461**</mark> | 296 | 109 |
+| [v2.1.0](https://github.com/Squarebow/Orfeo/releases/tag/v2.1.0) | 2026-12-30 | 253 | 116 | 72 | 70 | 72 | <mark>**467**</mark> | 300 | 110 |
 | [v2.0.0](https://github.com/Squarebow/Orfeo/releases/tag/v2.0.0) | 2026-12-22 | 499 | 699 | 200 | 264 | 212 | <mark>**1 175**</mark> | 1 555 | 292 |
-| [v1.8.3](https://github.com/Squarebow/Orfeo/releases/tag/v1.8.3) | 2026-12-02 | 853 | 1 319 | 393 | 384 | 363 | <mark>**1 993**</mark> | 2 891 | 402 |
+| [v1.8.3](https://github.com/Squarebow/Orfeo/releases/tag/v1.8.3) | 2026-12-02 | 853 | 1 319 | 393 | 384 | 363 | <mark>**1 993**</mark> | 2 891 | 403 |
 | [v1.8.2](https://github.com/Squarebow/Orfeo/releases/tag/v1.8.2) | 2026-11-22 | 217 | 734 | 222 | 255 | 168 | <mark>**862**</mark> | 1 494 | 311 |
 | [v1.8.1](https://github.com/Squarebow/Orfeo/releases/tag/v1.8.1) | 2026-11-22 | 6 | 6 | 3 | 12 | 9 | <mark>**30**</mark> | 7 | 10 |
 | [v1.8.0](https://github.com/Squarebow/Orfeo/releases/tag/v1.8.0) | 2026-11-19 | 409 | – | 91 | 80 | 70 | <mark>**650**</mark> | 461 | 101 |
@@ -52,7 +52,7 @@ Highlighted numbers are the ones closest to real people: downloads of the app an
 | [v1.4.3](https://github.com/Squarebow/Orfeo/releases/tag/v1.4.3) | 2026-10-15 | 9 | – | 1 | 0 | 0 | <mark>**10**</mark> | 9 | 6 |
 | [v1.4.2](https://github.com/Squarebow/Orfeo/releases/tag/v1.4.2) | 2026-10-15 | 7 | – | 4 | 0 | 0 | <mark>**11**</mark> | 2 | 2 |
 | [v1.4.1](https://github.com/Squarebow/Orfeo/releases/tag/v1.4.1) | 2026-10-11 | 63 | – | 28 | 0 | 0 | <mark>**91**</mark> | 69 | 13 |
-| **All releases** | | **5 120** | **2 873** | **2 452** | **1 375** | **1 187** | <mark>**10 134**</mark> | **10 044** | **1 983** |
+| **All releases** | | **5 122** | **2 874** | **2 454** | **1 376** | **1 188** | <mark>**10 140**</mark> | **10 048** | **1 985** |
 
 ## Last 7 days, day by day
 
@@ -64,7 +64,7 @@ Highlighted numbers are the ones closest to real people: downloads of the app an
 | Tue 29 Dec | 78 | 16 | 23 | 31 | 150 | 124 | <mark>62</mark> | 257 |
 | Wed 30 Dec | 54 | 15 | 17 | 15 | 190 | 122 | <mark>68</mark> | 179 |
 | Thu 31 Dec | 99 | 30 | 53 | 46 | 189 | 106 | <mark>51</mark> | 131 |
-| Fri 01 Jan | 210 | 62 | 42 | 39 | 222 | – | – | – |
+| Fri 01 Jan | 212 | 64 | 43 | 40 | 226 | – | – | – |
 
 Downloads per day start with the second day of tracking (they are the difference between two daily snapshots); views and clones go back 14 days before tracking started. Today's row is still growing.
 
@@ -72,7 +72,7 @@ Downloads per day start with the second day of tracking (they are the difference
 
 | Week (Mon) | Downloads | — Windows installer | — Windows portable | — macOS | — Linux | App starts | Page views |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| 2026-12-28 | 991 | 512 | 143 | 173 | 163 | 931 | 497 |
+| 2026-12-28 | 997 | 514 | 145 | 174 | 164 | 935 | 497 |
 | 2026-12-21 | 1 057 | 466 | 172 | 239 | 180 | 1 287 | 1 191 |
 | 2026-12-14 | 729 | 308 | 151 | 131 | 139 | 993 | 391 |
 | 2026-12-07 | 725 | 302 | 141 | 140 | 142 | 954 | 400 |
@@ -106,13 +106,13 @@ Downloads before 2026-10-17 (when tracking started) are in the all-time totals a
 | out.reddit.com | 6 | <mark>6</mark> | 8 |
 | hoai-droid.github.io | – | – | 5 |
 | teams.public.onecdn.static.microsoft | – | – | 4 |
-| m.facebook.com | – | – | 3 |
 | audio-file.org | – | – | 3 |
-| yandex.com.tr | – | – | 2 |
+| m.facebook.com | – | – | 3 |
 | search.naver.com | – | – | 2 |
 | copilot.microsoft.com | – | – | 2 |
-| yandex.ru | – | – | 1 |
+| yandex.com.tr | – | – | 2 |
 | ntp.msn.com | – | – | 1 |
+| yandex.ru | – | – | 1 |
 | aocr.org | – | – | 1 |
 | Yahoo | – | – | 1 |
 
