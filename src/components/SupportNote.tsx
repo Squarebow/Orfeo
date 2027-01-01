@@ -85,7 +85,8 @@ export function SupportNote() {
           <div style={{ color: 'var(--text-muted)', fontSize: 'var(--text-sm)', fontWeight: 400, lineHeight: 1.55 }}>
             {t`Orfeo is here to make your musical journey a little more enjoyable, one note at a time. A rating in the Microsoft Store helps other musicians find it, and it only takes a moment.`}
           </div>
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 14 }}>
+          {/* long words in some languages: the last button moves to a second line */}
+          <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'flex-end', gap: 8, marginTop: 14 }}>
             <button style={btn(true)} onClick={() => void requestStoreReview()}>{t`Rate Orfeo`}</button>
             <button style={btn(false)} onClick={() => closeSupportNote('later')}>{t`Later`}</button>
             <button style={btn(false)} onClick={() => closeSupportNote('never')}>{t`Don't show again`}</button>
