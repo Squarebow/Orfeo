@@ -3,9 +3,11 @@
 **From MIDI to mastery.** Turn any MIDI file into an interactive piano-learning
 experience.
 
-[![Version](https://img.shields.io/github/v/release/Squarebow/Orfeo?label=Version&color=blue)](https://github.com/Squarebow/Orfeo/releases/latest) [![License](https://img.shields.io/badge/License-GPLv3-blue)](LICENSE.md) [![Platform](https://img.shields.io/badge/Platform-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey)](https://github.com/Squarebow/Orfeo/releases)
+[![Version](https://img.shields.io/github/v/release/Squarebow/Orfeo?label=Version&color=blue)](https://github.com/Squarebow/Orfeo/releases/latest) [![License](https://img.shields.io/badge/License-GPLv3-blue)](LICENSE.md) [![Platform](https://img.shields.io/badge/Platform-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey)](https://github.com/Squarebow/Orfeo/releases) [![Discord](https://img.shields.io/badge/Discord-Orfeo-5865F2?logo=discord&logoColor=white)](https://discord.gg/EhtMQRgYKh)
 
 📖 **User manual: [orfeo.cc/docs](https://orfeo.cc/docs)**
+
+💬 **Community: [Discord](https://discord.gg/EhtMQRgYKh) · [Reddit](https://www.reddit.com/r/Orfeo_Piano/)**
 
 Orfeo is free. If it helps your playing, you can support it on [Ko-fi](https://ko-fi.com/squarebow) or [GitHub Sponsors](https://github.com/sponsors/Squarebow).
 
