@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react'
-import { BookOpen, GitBranch, Languages, MessagesSquare, UsersRound } from 'lucide-react'
+import { BookOpen, GitBranch, Languages, MessageCircle, MessagesSquare, UsersRound } from 'lucide-react'
 import { t } from '../../../utils/i18n'
 import { OptionBtn } from '../controls'
 import type { SettingDef } from '../types'
@@ -7,6 +7,7 @@ import { useShareHands, shareMyHands, stopSharing } from '../../../practice/shar
 import { WEBLATE } from './language'
 
 export const REDDIT_URL = 'https://www.reddit.com/r/Orfeo_Piano/'
+export const DISCORD_URL = 'https://discord.gg/EhtMQRgYKh'
 export const GITHUB_URL = 'https://github.com/Squarebow/Orfeo'
 export const MANUAL_URL = 'https://orfeo.cc/docs'
 export const WEBLATE_ENGAGE = 'https://hosted.weblate.org/engage/orfeo/'
@@ -40,10 +41,12 @@ function HelpTranslateControl() {
   )
 }
 
-// ── Join the community: three equal tiles in one row ──
+// ── Join the community: four equal tiles, in one row or two by two
+// when the card is narrow (.community-tiles in index.css) ──
 const TILES = [
-  { name: t`Reddit`, line: t`Questions, tips and songs, with other players.`, url: REDDIT_URL, Icon: MessagesSquare },
   { name: t`GitHub`, line: t`Report a problem, ask for a feature, see what's being built.`, url: GITHUB_URL, Icon: GitBranch },
+  { name: t`Reddit`, line: t`Questions, tips and songs, with other players.`, url: REDDIT_URL, Icon: MessagesSquare },
+  { name: t`Discord`, line: t`Quick questions, ideas and a chat with other players.`, url: DISCORD_URL, Icon: MessageCircle },
   { name: t`User manual`, line: t`How everything works, step by step.`, url: MANUAL_URL, Icon: BookOpen },
 ]
 
@@ -57,17 +60,19 @@ const tile: CSSProperties = {
 function JoinCommunityControl() {
   const open = (url: string) => window.electronAPI.openExternal(url)
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8, alignItems: 'stretch' }}>
-      {TILES.map(({ name, line, url, Icon }) => (
-        <button key={name} type="button" onClick={() => open(url)} style={tile}
-          onMouseEnter={e => { e.currentTarget.style.borderColor = 'var(--accent-amber-strong)' }}
-          onMouseLeave={e => { e.currentTarget.style.borderColor = 'var(--border2)' }}>
-          <span style={{ display: 'flex', alignItems: 'center', gap: 6, color: 'var(--text-amber)', fontWeight: 600 }}>
-            <Icon size={13} strokeWidth={1.5} style={{ flexShrink: 0 }} />{name}
-          </span>
-          <span style={{ color: 'var(--text-faint)', lineHeight: 1.45 }}>{line}</span>
-        </button>
-      ))}
+    <div style={{ containerType: 'inline-size' }}>
+      <div className="community-tiles">
+        {TILES.map(({ name, line, url, Icon }) => (
+          <button key={name} type="button" onClick={() => open(url)} style={tile}
+            onMouseEnter={e => { e.currentTarget.style.borderColor = 'var(--accent-amber-strong)' }}
+            onMouseLeave={e => { e.currentTarget.style.borderColor = 'var(--border2)' }}>
+            <span style={{ display: 'flex', alignItems: 'center', gap: 6, color: 'var(--text-amber)', fontWeight: 600 }}>
+              <Icon size={13} strokeWidth={1.5} style={{ flexShrink: 0 }} />{name}
+            </span>
+            <span style={{ color: 'var(--text-faint)', lineHeight: 1.45 }}>{line}</span>
+          </button>
+        ))}
+      </div>
     </div>
   )
 }

@@ -1,6 +1,6 @@
 import { GROUPS, SETTINGS, SETTING_BY_ID, QUICK_LAYOUT } from './catalog'
 import { searchSettings, gridColumns, MIN_CARD_WIDTH, CARD_GAP } from './search'
-import { REDDIT_URL, GITHUB_URL, MANUAL_URL } from './defs/community'
+import { REDDIT_URL, DISCORD_URL, GITHUB_URL, MANUAL_URL } from './defs/community'
 
 export function runCatalogTest(): number {
   console.group('[settings catalog] self-check')
@@ -40,7 +40,7 @@ export function runCatalogTest(): number {
   check(ids0('soundfont').includes('soundFonts'), 'by keyword')
   check(ids0('metronome count').includes('countIn') && !ids0('metronome count').includes('tapTempo'), 'all words must match')
   check(ids0('weblate translation language volunteer').includes('helpTranslate'), 'helpTranslate findable')
-  check(ids0('reddit github forum help manual docs community').includes('joinCommunity'), 'joinCommunity findable')
+  check(ids0('reddit discord github forum help manual docs community').includes('joinCommunity'), 'joinCommunity findable')
   const grouped = searchSettings('show')
   check(grouped.every((r, i) => i === 0 || GROUPS.indexOf(r.group) > GROUPS.indexOf(grouped[i - 1].group)), 'results in group order')
   check(searchSettings('zzzqqq').length === 0, 'no match -> empty')
@@ -52,7 +52,7 @@ export function runCatalogTest(): number {
   check(gridColumns(7, 300) === 1 && gridColumns(7, 0) === 1, 'narrow / unmeasured: 1')
 
   // 6. community links and full-width card
-  check(REDDIT_URL === 'https://www.reddit.com/r/Orfeo_Piano/' && GITHUB_URL === 'https://github.com/Squarebow/Orfeo' && MANUAL_URL === 'https://orfeo.cc/docs', 'community links')
+  check(REDDIT_URL === 'https://www.reddit.com/r/Orfeo_Piano/' && DISCORD_URL === 'https://discord.gg/EhtMQRgYKh' && GITHUB_URL === 'https://github.com/Squarebow/Orfeo' && MANUAL_URL === 'https://orfeo.cc/docs', 'community links')
   const community = GROUPS.find(g => g.id === 'community')
   check(community?.wide?.includes('joinCommunity') === true, 'community join card is full width at the bottom')
 

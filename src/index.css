@@ -796,3 +796,14 @@ html:not([data-theme="today"]) :is([style*="border: 1px solid var(--state-hover-
   border-color: transparent !important;
   box-shadow: 0 0 4px 0.4px var(--edge-glow-hover) !important;
 }
+
+/* Settings › Community: the link tiles, two by two when the card is narrow */
+.community-tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  align-items: stretch;
+}
+@container (min-width: 600px) {
+  .community-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}

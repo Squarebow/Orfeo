@@ -353,7 +353,7 @@ business days).
 - Without the one-time setup below it stops and says what's missing; the
   `.appx` is in the Release run's `store-package` artifact for a manual upload.
 - **Rate Orfeo** (Store build only): a star beside the update check, plus the
-  "Enjoying Orfeo?" note every 5th launch (other builds get review, Reddit and
+  "Enjoying Orfeo?" note every 5th launch (other builds get review, Reddit, Discord and
   Ko-fi links there instead), opens the Store's review window. A small helper,
   `native/orfeo-review` (built by `npm run native:build`), opens it, so a
   failure there can never close Orfeo. It only works with the Store identity,

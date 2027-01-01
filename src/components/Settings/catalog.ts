@@ -324,7 +324,7 @@ with octave buttons to move them. Notes beyond their edges show fainter on the k
     keywords: 'tour tours walkthrough onboarding guide introduction help first start getting started tips' },
   { id: 'supportNote', group: 'appearance', name: t`Enjoying Orfeo?`, summary: t`A small note now and then with ways to support Orfeo.`,
     description: t`Every fifth time you open Orfeo, a small note in the corner offers ways to help it grow, such as a review. Turn it off and it never appears.`,
-    keywords: 'support review rate rating reddit community sponsor ko-fi donate note reminder enjoying' },
+    keywords: 'support review rate rating reddit discord community sponsor ko-fi donate note reminder enjoying' },
   { id: 'starmap', group: 'practice', name: t`Starmap`, summary: t`Adds the Starmap view to the Scales Explorer.`,
     description: t`Makes the Starmap available in the Scales Explorer: switch it on in the explorer's Starmap row to swap the Circle of Fifths\nfor a constellation of the 12 notes.`,
     keywords: 'starmap star shape circle scales explorer chord geometry' },
@@ -386,7 +386,7 @@ with octave buttons to move them. Notes beyond their edges show fainter on the k
     keywords: 'weblate translation language volunteer' },
   { id: 'joinCommunity', group: 'community', name: t`Join the community`, summary: t`Talk to other players, follow the work, read the manual.`,
     description: t`Ask, show what you play, report what doesn't work, or just look around.`,
-    keywords: 'reddit github forum help manual docs community' },
+    keywords: 'reddit discord github forum help manual docs community' },
 
   // ── Dev Tools (dev mode only): plain strings, kept out of the translations
   { id: 'devTheme', group: 'devtools', name: 'Theme preview', summary: 'Try any theme, or 2.0 as released, without saving.',

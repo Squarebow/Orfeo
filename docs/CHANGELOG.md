@@ -5,6 +5,11 @@
      list of 2–4 one-line bullets, then ### New / ### Changed / ### Fixed.
      Newest version at the top. -->
 
+## [Unreleased] — Orfeo on Discord
+
+### New
+- **Orfeo on Discord.** Chat with other players, ask a quick question or share an idea. The link is in Settings › Community, next to Reddit, and in the "Enjoying Orfeo?" note.
+
 ## [2.1] — 30. 12. 2026 — Themes, a second screen, and Fix timing
 
 **In short**
