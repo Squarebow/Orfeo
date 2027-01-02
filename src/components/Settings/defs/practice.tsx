@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { openLessonArranger, useArrangerPretend, type ArrangerPretend } from '../../../practice/arrangerHands'
-import { BookOpen, PanelLeftClose, Hand, Activity, Expand, StepForward, MessageSquareText, Minus, Music, Piano, HandMetal, Numbers, Tag, TabletSmartphone, QrCode } from 'lucide-react'
+import { ArrowRightToLine, BookOpen, PanelLeftClose, Hand, Activity, Expand, StepForward, MessageSquareText, Minus, Music, Piano, HandMetal, Numbers, Tag, TabletSmartphone, QrCode } from 'lucide-react'
 import { openRemotePopup } from '../../../remote/RemotePopup'
 import { useRemoteLink, setFakeDelay, stallFor, sentCounts } from '../../../remote/computerLink'
 import { useStore } from '../../../store'
@@ -408,6 +408,10 @@ export const PRACTICE_DEFS: SettingDef[] = [
   {
     id: 'practiceSummary', icon: MessageSquareText, kind: 'switch',
     Control: () => { const v = useStore(s => s.practiceSummaryEnabled); return <Switch value={v} onChange={useStore.getState().setPracticeSummaryEnabled} label={t`Session overview`} /> },
+  },
+  {
+    id: 'loopLeadIn', icon: ArrowRightToLine, kind: 'switch',
+    Control: () => { const v = useStore(s => s.loopLeadIn); return <Switch value={v} onChange={useStore.getState().setLoopLeadIn} label={t`Lead-in bar`} /> },
   },
   {
     // Second screen (remote/): the home-network link, the code in the footer

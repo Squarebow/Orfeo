@@ -56,6 +56,15 @@ export function PopItem({ on, onClick, children, hint, disabled }: {
   )
 }
 
+/** A small on/off switch inside a choice (Speed up, the loop's lead-in bar) */
+export function MiniSwitch({ on }: { on: boolean }) {
+  return (
+    <span aria-hidden style={{ position: 'relative', display: 'inline-block', width: 26, height: 14, borderRadius: 7, flex: 'none', background: on ? 'var(--accent-fill)' : 'var(--bg-input)' }}>
+      <span style={{ position: 'absolute', top: 2, left: on ? 14 : 2, width: 10, height: 10, borderRadius: '50%', background: on ? 'var(--text-on-amber)' : 'var(--text-default)', transition: 'left .15s' }} />
+    </span>
+  )
+}
+
 /** The title on top of a panel: one size in all of them (the playlist, what you hear) */
 export const popTitle: CSSProperties = { fontSize: 13, color: AMBER }
 export const popHeading: CSSProperties = { ...featLabel, fontSize: POP_SIZE, padding: '6px 14px 4px' }

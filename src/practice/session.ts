@@ -6,6 +6,7 @@ import { onTake, freshTake, currentMatcher, useWaiting, heardSongTime } from './
 import { onPlayedKey } from '../hooks/useMidiInput'
 import { useReview } from './reviewState'
 import { waitingOn } from './waiting'
+import { loopPlayStart } from './leadIn'
 import { buildTake, worthKeeping, cleanTake, rampAfterRound, RAMP_START, type TakeRecord, type TakeEnd, type Hold, type PlayedLog } from './take'
 import { howItWent, type HowItWent } from './words'
 import { t, currentLanguage } from '../utils/i18n'
@@ -64,6 +65,8 @@ interface Open {
   activeMs: number; activeSince: number | null
   holds: Hold[]; holdStart: { perf: number; bar: number } | null
   played: PlayedLog
+  countFrom: number        // what you play before it isn't counted (the loop's lead-in bar); else -Infinity
+  leadIn: boolean          // still in the lead-in bar
 }
 
 let song: string | null = null
@@ -89,9 +92,11 @@ function startSession() {
   if (forSong) void loadHistory(forSong).then(h => { if (song === forSong && allTakes(h).length) useSession.setState({ hasLog: true }) })
 }
 
-function openTake(at: number) {
+function openTake(at: number, countFrom: number | null) {
   sounding.clear()
-  open = { from: at, maxTo: at, activeMs: 0, activeSince: isActive() ? performance.now() : null, holds: [], holdStart: null, played: [] }
+  // from the loop's lead-in bar: the take is the bars you chose, and its clock starts with them
+  const from = countFrom ?? at
+  open = { from, maxTo: from, countFrom: countFrom ?? -Infinity, leadIn: countFrom !== null, activeMs: 0, activeSince: isActive() ? performance.now() : null, holds: [], holdStart: null, played: [] }
 }
 
 function closeTake(why: TakeEnd) {
@@ -147,10 +152,11 @@ function stretchEnded() {
 onTake(e => {
   // the review plays passages over: none of that is practice
   if (useReview.getState().open) { open = null; return }
-  if (e.type === 'start') { if (open) closeTake('jump'); openTake(e.at); return }
+  if (e.type === 'start') { if (open) closeTake('jump'); openTake(e.at, e.countFrom); return }
   if (e.type === 'end') { closeTake(e.why); return }
   if (!open) return
   const o = e.o
+  if ((o.kind === 'extra' ? o.played.time : o.exp.time) < open.countFrom - 1e-6) return   // the lead-in bar
   if (o.kind === 'hit') open.played.push([r3(o.played.time), o.played.midi, o.played.vel ?? 0, 0, Math.round(o.offset / ratio() * 1000)])
   else if (o.kind === 'extra') open.played.push([r3(o.played.time), o.played.midi, o.played.vel ?? 0, 1, 0])
   else open.played.push([r3(o.exp.time), o.exp.midi, 0, 2, 0, r3(o.exp.dur ?? 0.25)])
@@ -201,13 +207,18 @@ function activity() {
 useStore.subscribe((s, prev) => {
   // Hands apart moving the notes is the same song: the session goes on
   if (s.midi !== prev.midi && usePractice.getState().active && s.midi && !sameSongSwap(s.midi, prev.midi)) startSession()
-  if (open && s.currentTime !== prev.currentTime && s.playbackState === 'playing') open.maxTo = Math.max(open.maxTo, s.currentTime)
+  if (open && s.currentTime !== prev.currentTime && s.playbackState === 'playing') {
+    if (open.leadIn && s.currentTime >= open.from) { open.leadIn = false; open.activeMs = 0; open.activeSince = performance.now() }
+    open.maxTo = Math.max(open.maxTo, s.currentTime)
+  }
   if (s.playbackState !== prev.playbackState) activity()
 })
 useWaiting.subscribe((w, prev) => {
   if (w.holding === prev.holding) return
   if (open) {
-    if (w.holding) open.holdStart = { perf: performance.now(), bar: bar(w.at ?? useStore.getState().currentTime) }
+    // a wait in the lead-in bar isn't counted
+    if (w.holding && (w.at ?? useStore.getState().currentTime) < open.countFrom - 1e-6) open.holdStart = null
+    else if (w.holding) open.holdStart = { perf: performance.now(), bar: bar(w.at ?? useStore.getState().currentTime) }
     else if (open.holdStart) { open.holds.push({ bar: open.holdStart.bar, sec: (performance.now() - open.holdStart.perf) / 1000 }); open.holdStart = null }
   }
   activity()
@@ -230,7 +241,7 @@ usePractice.subscribe((p, prev) => {
   if (!p.active) speedBeforeRamp = null
 })
 
-/** Practise the bars worth another go: loop them in Practise */
+/** Practise the bars worth another go: loop them in Practise. Gives back where to start playing. */
 export function practiseBars(from: number, to: number): number | null {
   const s = useStore.getState()
   if (!s.midi || !s.barStarts.length) return null
@@ -243,7 +254,7 @@ export function practiseBars(from: number, to: number): number | null {
   if (p.way !== 'practise') usePractice.setState({ way: 'practise', hand: 'B', waitOn: p.way === 'wait' })
   // the card goes out of the way for the playing, and stays in the log
   useSession.setState({ cardOpen: false, cardNew: false })
-  return start
+  return loopPlayStart() ?? start
 }
 
 /** Dev Tools: the session so far, and the song it's for */

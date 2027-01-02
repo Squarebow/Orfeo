@@ -12,6 +12,7 @@ import { useWaiting } from './listen'
 import { endHold } from './waiting'
 import { reviewing } from './reviewState'
 import { togglePassage } from './review'
+import { loopPlayStart } from './leadIn'
 import { usePractice, speedPercent, setSpeedPercent, tempoLimits } from './practiceMode'
 
 /** The tempo the song is at right now (it may change along the way), before your speed. */
@@ -35,7 +36,7 @@ export function usePracticeControls() {
   const back = useCallback(() => {
     const s = useStore.getState()
     const hasLoop = s.loopStart !== null && s.loopEnd !== null && s.loopEnd > s.loopStart
-    const to = hasLoop && s.loopRegionActive ? s.loopStart! : 0
+    const to = hasLoop && s.loopRegionActive ? loopPlayStart()! : 0
     const playing = s.playbackState === 'playing' || useWaiting.getState().holding
     if (playing) seekAndPlay(to); else seek(to)
   }, [seek, seekAndPlay])

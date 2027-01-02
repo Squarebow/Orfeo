@@ -8,6 +8,7 @@ import { usePractice, practisedHand } from './practiceMode'
 import { Matcher, type Expected, type Outcome, type Summary } from './matcher'
 import type { TakeEnd } from './take'
 import { reviewing } from './reviewState'
+import { countsFrom, loopPlayStart } from './leadIn'
 import { shownFinger, useFingerHints } from './fingerHints'
 import { isHomogeneousHandTrack, practicePartHand } from '../utils/handColors'
 import { beyondReach, foldToKeyboard, type Reach } from './keyboardReach'
@@ -82,7 +83,8 @@ const RECENT = 14
 
 // ── Takes (practice stage 4): each fresh start begins one, each jump, the loop
 // going round, the song's end or leaving ends it; practice/session.ts keeps them ──
-export type TakeEvent = { type: 'start'; at: number } | { type: 'outcome'; o: Outcome } | { type: 'end'; why: TakeEnd }
+export type TakeEvent = { type: 'start'; at: number; countFrom: number | null }   // countFrom: you start in the loop's lead-in bar, and count from here
+   | { type: 'outcome'; o: Outcome } | { type: 'end'; why: TakeEnd }
 const _takeListeners = new Set<(e: TakeEvent) => void>()
 export function onTake(fn: (e: TakeEvent) => void): () => void { _takeListeners.add(fn); return () => { _takeListeners.delete(fn) } }
 const emit = (e: TakeEvent) => { for (const fn of _takeListeners) fn(e) }
@@ -111,20 +113,23 @@ export function rebuildListening(): void {
   const now = s.currentTime
   matcher.skip(e => e.time < now - 1e-6)
   if (range) matcher.skip(e => e.midi < range.low || e.midi > range.high, true)
+  const from = countsFrom(now)
+  matcher.countFrom = from ?? -Infinity
   useListen.setState({ reach })
   anchorTime = lastTime = now; anchorPerf = performance.now()
   useListen.setState({ listening: true, recent: [], summary: matcher.summary() })
   jumpTo(now)
-  emit({ type: 'start', at: now })
+  emit({ type: 'start', at: now, countFrom: from })
 }
 
 /** Play after a pause: a fresh take from where the song is */
 export function freshTake(): void {
   if (!matcher) return
   const t = useStore.getState().currentTime
-  matcher.restartAt(t)
+  const from = countsFrom(t)
+  matcher.restartAt(t, from)
   useListen.setState({ summary: matcher.summary(), recent: [] })
-  emit({ type: 'start', at: t })
+  emit({ type: 'start', at: t, countFrom: from })
 }
 
 // ── Wiring ───────────────────────────────────────────────────────────────────
@@ -134,6 +139,7 @@ onPlayedKey(k => {
 })
 
 useStore.subscribe((s, prev) => {
+  let jumpedNow = false
   if (s.currentTime !== prev.currentTime || s.playbackState !== prev.playbackState) {
     const t = s.currentTime
     const expectedNow = lastTime + (performance.now() - anchorPerf) / 1000 * ratio()
@@ -143,20 +149,27 @@ useStore.subscribe((s, prev) => {
       : t !== lastTime   // paused or stopped: any move is a seek
     const before = lastTime
     anchorTime = lastTime = t; anchorPerf = performance.now()
+    jumpedNow = jumped
     if (jumped) jumpTo(t)
     if (matcher && jumped) {
       // why the take ends: the song's end, the loop going round, or a jump
-      const loopAt = s.loopRegionActive ? (s.loopStart ?? 0) : null
+      const loopAt = s.loopRegionActive ? (loopPlayStart() ?? 0) : null
       const why: TakeEnd = s.playbackState === 'stopped' && !!s.midi && t >= s.midi.duration - 0.01 ? 'end'
         : loopAt !== null && Math.abs(t - loopAt) < 0.05 && before > t ? 'loop' : 'jump'
       // played to the end (of the song or the loop): what's behind it is missed
       if (why !== 'jump') { const missed = matcher.advance(why === 'end' ? t + win : before + win); if (missed.length) publish(missed) }
       emit({ type: 'end', why })
-      matcher.restartAt(t); useListen.setState({ summary: matcher.summary(), recent: [] })
-      emit({ type: 'start', at: t })
+      const from = countsFrom(t)
+      matcher.restartAt(t, from); useListen.setState({ summary: matcher.summary(), recent: [] })
+      emit({ type: 'start', at: t, countFrom: from })
     }
     if (matcher && s.playbackState === 'playing') { const missed = matcher.advance(heardSongTime()); if (missed.length) publish(missed) }
   }
+  // the loop or its lead-in changed while stopped: where you stand may count from
+  // another place now (while playing, the next round takes it up)
+  if (matcher && !jumpedNow && s.playbackState !== 'playing' && !useWaiting.getState().holding && !reviewing()
+    && (s.loopStart !== prev.loopStart || s.loopEnd !== prev.loopEnd || s.loopRegionActive !== prev.loopRegionActive || s.loopLeadIn !== prev.loopLeadIn)
+    && (countsFrom(s.currentTime) ?? -Infinity) !== matcher.countFrom) freshTake()
   // another tempo (you, or Speed up gradually): the same take goes on, with the
   // window stretched to the new tempo
   if (s.bpm !== prev.bpm && matcher) { win = MATCH_WINDOW_SEC * ratio(); matcher.setWindow(win) }

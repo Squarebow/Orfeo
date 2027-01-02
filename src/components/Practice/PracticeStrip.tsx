@@ -18,7 +18,7 @@ import { useSession } from '../../practice/session'
 import { RAMP_ROUNDS, RAMP_START, RAMP_STEP } from '../../practice/take'
 import { useListen } from '../../practice/listen'
 import { useSongVersions, hasVersionSwitch, switchVersion, VERSION_KINDS, type VersionKind } from '../../practice/songVersions'
-import { AMBER, barIcon, featLabel, featValue, toolBtn, BarPop, PopItem, popHeading, PopDivider, HandMarks, Reserve, useCompact } from './practiceBar'
+import { MiniSwitch, AMBER, barIcon, featLabel, featValue, toolBtn, BarPop, PopItem, popHeading, PopDivider, HandMarks, Reserve, useCompact } from './practiceBar'
 
 // ── Practice mode's footer, between the piano roll and the keyboard ──────────
 // Left: how you play (MODE), which hands, and the waiting. Centre: the chord
@@ -508,11 +508,3 @@ function LevelRow({ level, onPick }: { level: 1 | 2 | 3; onPick: (n: 1 | 2 | 3) 
   )
 }
 
-// a small on/off switch inside a choice (Speed up)
-function MiniSwitch({ on }: { on: boolean }) {
-  return (
-    <span aria-hidden style={{ position: 'relative', display: 'inline-block', width: 26, height: 14, borderRadius: 7, flex: 'none', background: on ? 'var(--accent-fill)' : 'var(--bg-input)' }}>
-      <span style={{ position: 'absolute', top: 2, left: on ? 14 : 2, width: 10, height: 10, borderRadius: '50%', background: on ? 'var(--text-on-amber)' : 'var(--text-default)', transition: 'left .15s' }} />
-    </span>
-  )
-}

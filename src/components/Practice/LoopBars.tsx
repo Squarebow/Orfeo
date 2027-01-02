@@ -1,11 +1,13 @@
 import { useRef, useState, type CSSProperties } from 'react'
-import { Repeat, Minus, Plus } from 'lucide-react'
+import { Repeat, Minus, Plus, ArrowRightToLine } from 'lucide-react'
 import { useStore } from '../../store'
 import { usePlayback } from '../../hooks/usePlayback'
 import { t } from '../../utils/i18n'
 import { TBtn } from '../Transport/TopBar'
-import { AMBER, BarPop, PopItem, PopDivider, popHeading } from './practiceBar'
+import { AMBER, BarPop, MiniSwitch, PopItem, PopDivider, popHeading } from './practiceBar'
 import { barAt, barsOfLoop, loopOfBars } from '../../practice/loopBars'
+import { loopPlayStart } from '../../practice/leadIn'
+import { useWaiting } from '../../practice/listen'
 
 // ── Practice mode's Loop: pick the bars by number (5. 12. review: a loop
 // could only be made with Alt+drag on the roll, which nobody finds). Each
@@ -17,6 +19,7 @@ export default function LoopBars({ disabled }: { disabled?: boolean }) {
   const loopStart = useStore(s => s.loopStart)
   const loopEnd = useStore(s => s.loopEnd)
   const active = useStore(s => s.loopRegionActive)
+  const leadOn = useStore(s => s.loopLeadIn)
   const playing = useStore(s => s.playbackState === 'playing')
   const { seek } = usePlayback()
   const [open, setOpen] = useState(false)
@@ -34,8 +37,16 @@ export default function LoopBars({ disabled }: { disabled?: boolean }) {
     const s = useStore.getState()
     s.setLoopRegion(l.start, l.end)
     s.setLoopRegionActive(true)
-    // stopped outside the new loop: start from its first bar
-    if (!playing && (s.currentTime < l.start - 1e-3 || s.currentTime >= l.end)) seek(l.start)
+    // stopped outside the new loop: start from its first bar (or the lead-in bar before it)
+    if (!playing && (s.currentTime < l.start - 1e-3 || s.currentTime >= l.end)) seek(loopPlayStart() ?? l.start)
+  }
+  // stopped at the loop's start: the playhead moves to the new one with the switch
+  const setLeadIn = (on: boolean) => {
+    const was = loopPlayStart()
+    useStore.getState().setLoopLeadIn(on)
+    const s = useStore.getState(), now = loopPlayStart()
+    if (!looping || playing || useWaiting.getState().holding || was === null || now === null || was === now) return
+    if (Math.abs(s.currentTime - was) < 0.05 || (!on && s.currentTime >= was && s.currentTime < now)) seek(now)
   }
   const openPop = () => {
     // no loop yet: the four bars from where you are, offered (opening the panel changes nothing)
@@ -66,6 +77,13 @@ export default function LoopBars({ disabled }: { disabled?: boolean }) {
             <BarStepper value={to} min={from} max={total} label={t`Last bar`} onChange={v => loopBars(from, v)} />
           </div>
           {!looping && <PopItem onClick={() => loopBars(from, to)}>{t`Loop bars ${from}–${to}`}</PopItem>}
+          <PopDivider />
+          <PopItem on={leadOn} onClick={() => setLeadIn(!leadOn)}
+            hint={t`Each round starts one bar early, so your hands are in place when your bars come. That bar isn't counted. Bar 1 has no bar before it.`}>
+            <ArrowRightToLine size={14} color={AMBER} />
+            <span style={{ flex: 1 }}>{t`Lead-in bar`}</span>
+            <MiniSwitch on={leadOn} />
+          </PopItem>
           <PopDivider />
           <PopItem on={looping && whole} onClick={() => loopBars(1, total)}>{t`The whole song`}</PopItem>
           <PopItem on={!looping} onClick={() => { useStore.getState().setLoopRegionActive(false); setOpen(false) }}

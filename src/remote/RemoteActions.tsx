@@ -5,6 +5,7 @@ import { useStore } from '../store'
 import { usePractice } from '../practice/practiceMode'
 import { usePracticeControls } from '../practice/practiceControls'
 import { loopOfBars, barAt } from '../practice/loopBars'
+import { loopPlayStart } from '../practice/leadIn'
 import { useSession } from '../practice/session'
 import { toggleSession } from '../components/Practice/SessionPanel'
 import { useReview } from '../practice/reviewState'
@@ -52,7 +53,7 @@ export default function RemoteActions() {
       const l = loopOfBars(from, to, s.barStarts, s.midi?.duration ?? 0)
       s.setLoopRegion(l.start, l.end)
       s.setLoopRegionActive(true)
-      if (!songGoingOn(s.playbackState, useWaiting.getState().holding) && (s.currentTime < l.start - 1e-3 || s.currentTime >= l.end)) seek(l.start)
+      if (!songGoingOn(s.playbackState, useWaiting.getState().holding) && (s.currentTime < l.start - 1e-3 || s.currentTime >= l.end)) seek(loopPlayStart() ?? l.start)
     }
     return () => setActionRunner(null)
   }, [playPause, back, stepTempo, seek, seekAndPlay])

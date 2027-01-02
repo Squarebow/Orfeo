@@ -24,6 +24,7 @@ import { useSessionOpen, toggleSession } from './SessionPanel'
 import { tickPath } from '../../practice/songTicks'
 import { songTitle, versionWords } from '../../utils/songTitle'
 import LoopBars from './LoopBars'
+import { loopPlayStart, useLeadInStart } from '../../practice/leadIn'
 import {
   usePractice, leavePractice, tempoLimits, metronomeAllowed, speedPercent, setSpeedPercent, practisedHand,
   fixHandsFromPractice, editLessonFromPractice, setBandPreset, bandPreset, type BandPreset, setTrialCard } from '../../practice/practiceMode'
@@ -145,7 +146,7 @@ export default function PracticeTopBar() {
     if (isCountingIn()) cancelCountIn()
     if (holding) endHold(false)
     if (playing) pause()
-    const to = hasLoop && loopActive ? loopStart! : 0
+    const to = hasLoop && loopActive ? loopPlayStart()! : 0
     // the run's words are written a moment after it stops (practice/session.ts);
     // opened only when this stop wrote some (never an old card instead)
     const before = useSession.getState().card
@@ -415,6 +416,7 @@ function SongTicks({ hasLoop }: { hasLoop: boolean }) {
   const currentTime = useStore(s => s.currentTime)
   const loopStart = useStore(s => s.loopStart)
   const loopEnd = useStore(s => s.loopEnd)
+  const leadIn = useLeadInStart()
   const { pause, seek, seekAndPlay } = usePlayback()
   const ref = useRef<HTMLDivElement>(null)
   const drag = useRef<{ wasPlaying: boolean } | null>(null)
@@ -461,6 +463,10 @@ function SongTicks({ hasLoop }: { hasLoop: boolean }) {
         style={{ position: 'relative', height: dur ? H : 14, margin: '0 0 4px', cursor: dur ? 'pointer' : 'default', transition: 'height .3s', touchAction: 'none' }}>
         {dur > 0 && hasLoop && (
           <div style={{ position: 'absolute', top: 0, bottom: 0, left: `${(loopStart! / dur) * 100}%`, width: `${((loopEnd! - loopStart!) / dur) * 100}%`, background: 'var(--accent-amber-subtle)' }} />
+        )}
+        {/* the lead-in bar: fainter than the bars that count */}
+        {dur > 0 && hasLoop && leadIn !== null && (
+          <div style={{ position: 'absolute', top: 0, bottom: 0, left: `${(leadIn / dur) * 100}%`, width: `${((loopStart! - leadIn) / dur) * 100}%`, background: 'var(--accent-amber-subtle)', opacity: 0.5 }} />
         )}
         {dur > 0 && w > 0 && (
           <svg width={w} height="100%" viewBox={`0 0 ${w} 100`} preserveAspectRatio="none" aria-hidden

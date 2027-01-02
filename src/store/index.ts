@@ -270,6 +270,8 @@ interface OrfeoStore {
   setPracticeButtonEnabled: (v: boolean) => void
   themeFollowsSystem: boolean              // Theme › System: appTheme is then Dark or Light, as the computer is (App.tsx)
   setThemeFollowsSystem: (v: boolean) => void
+  loopLeadIn: boolean                      // practice mode: the loop starts a bar early, and that bar isn't counted
+  setLoopLeadIn: (v: boolean) => void
   practiceSummaryEnabled: boolean          // practice mode: a few words on how it went, after playing
   scoreOptions: ScoreOptions               // practice mode: how the score is written and looks (Settings › Score)
   setScoreOptions: (patch: Partial<ScoreOptions>) => void
@@ -1110,6 +1112,8 @@ export const useStore = create<OrfeoStore>((set, get) => ({
   setPracticeButtonEnabled: (practiceButtonEnabled) => set({ practiceButtonEnabled }),
   themeFollowsSystem: rememberedFollows(),
   setThemeFollowsSystem: (themeFollowsSystem) => set({ themeFollowsSystem, ...(themeFollowsSystem ? { appTheme: systemTheme() } : {}) }),
+  loopLeadIn: false,
+  setLoopLeadIn: (loopLeadIn) => set({ loopLeadIn }),
   practiceSummaryEnabled: true,
   scoreOptions: DEFAULT_SCORE_OPTIONS,
   setScoreOptions: (patch) => set((s) => ({ scoreOptions: { ...s.scoreOptions, ...patch } })),
@@ -1673,6 +1677,7 @@ async function restoreLibraryPrefs() {
     if (typeof prefs.noteEditorEnabled === 'boolean') store.setNoteEditorEnabled(prefs.noteEditorEnabled)
     if (typeof prefs.practiceModeEnabled === 'boolean') store.setPracticeModeEnabled(prefs.practiceModeEnabled)
     if (typeof prefs.practiceButtonEnabled === 'boolean') store.setPracticeButtonEnabled(prefs.practiceButtonEnabled)
+    if (typeof prefs.loopLeadIn === 'boolean') store.setLoopLeadIn(prefs.loopLeadIn)
     if (typeof prefs.practiceSummaryEnabled === 'boolean') store.setPracticeSummaryEnabled(prefs.practiceSummaryEnabled)
     if (prefs.scoreOptions) useStore.setState({ scoreOptions: readScoreOptions(prefs.scoreOptions) })
     if (typeof prefs.practicePlaybar === 'boolean') store.setPracticePlaybar(prefs.practicePlaybar)
@@ -1934,6 +1939,7 @@ let _prevPracticeModeEnabled:  boolean | null = null
 let _prevPracticeButtonEnabled: boolean | null = null
 let _prevThemeFollowsSystem: boolean | null = null
 let _prevPracticeSummaryEnabled: boolean | null = null
+let _prevLoopLeadIn: boolean | null = null
 let _prevScoreOptions: ScoreOptions | null = null
 let _prevPracticePlaybar: boolean | null = null
 let _prevPracticeFingering: boolean | null = null
@@ -2037,6 +2043,7 @@ const _unsubPrefs = useStore.subscribe((state) => {
     _prevPracticeButtonEnabled = state.practiceButtonEnabled
     _prevThemeFollowsSystem = state.themeFollowsSystem
     _prevPracticeSummaryEnabled = state.practiceSummaryEnabled
+    _prevLoopLeadIn = state.loopLeadIn
     _prevScoreOptions = state.scoreOptions
     _prevPracticePlaybar = state.practicePlaybar
     _prevPracticeFingering = state.practiceFingering
@@ -2141,6 +2148,7 @@ const _unsubPrefs = useStore.subscribe((state) => {
     state.practiceButtonEnabled !== _prevPracticeButtonEnabled ||
     state.themeFollowsSystem !== _prevThemeFollowsSystem ||
     state.practiceSummaryEnabled !== _prevPracticeSummaryEnabled ||
+    state.loopLeadIn !== _prevLoopLeadIn ||
     state.scoreOptions !== _prevScoreOptions ||
     state.practicePlaybar !== _prevPracticePlaybar ||
     state.practiceFingering !== _prevPracticeFingering ||
@@ -2240,6 +2248,7 @@ const _unsubPrefs = useStore.subscribe((state) => {
     _prevPracticeButtonEnabled = state.practiceButtonEnabled
     _prevThemeFollowsSystem = state.themeFollowsSystem
     _prevPracticeSummaryEnabled = state.practiceSummaryEnabled
+    _prevLoopLeadIn = state.loopLeadIn
     _prevScoreOptions = state.scoreOptions
     _prevPracticePlaybar = state.practicePlaybar
     _prevPracticeFingering = state.practiceFingering
@@ -2342,6 +2351,7 @@ const _unsubPrefs = useStore.subscribe((state) => {
       practiceButtonEnabled: state.practiceButtonEnabled,
       themeFollowsSystem: state.themeFollowsSystem,
       practiceSummaryEnabled: state.practiceSummaryEnabled,
+      loopLeadIn: state.loopLeadIn,
       scoreOptions: state.scoreOptions,
       practicePlaybar: state.practicePlaybar,
       practiceFingering: state.practiceFingering,

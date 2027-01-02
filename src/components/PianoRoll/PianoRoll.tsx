@@ -27,6 +27,7 @@ import { drainHitEffects } from '../../utils/hitEffectQueue'
 import { isOnRoll } from '../../utils/trackShown'
 import { usePractice, practisedHand as practisedHandOf } from '../../practice/practiceMode'
 import { useReview } from '../../practice/reviewState'
+import { useLeadInStart } from '../../practice/leadIn'
 import { reviewMarks, REVIEW_COLORS } from '../../practice/review'
 import { t } from '../../utils/i18n'
 import { PLAYHEAD_RATIO, hitLineY, rollGeometry, yAtTime, timeAtY, shownTimes, soundsUntil, firstSounding } from '../../utils/rollGeometry'
@@ -249,6 +250,7 @@ function LoopOverlay() {
   const noteEditorActive   = useStore(s => s.noteEditorActive)
   const midi               = useStore(s => s.midi)
   const checkingHands      = useStore(s => s.handCheck !== null)
+  const leadIn             = useLeadInStart()
   // the hit line moves with the playbar and the keyboard: the loop follows it
   useStore(playbarOn)
   useStore(s => s.keyboardTopY)
@@ -366,6 +368,8 @@ function LoopOverlay() {
   const topPct    = hasSelection ? Math.max(0, Math.min(100, timeToPct(loopEnd!)))   : 0
   const botPct    = hasSelection ? Math.max(0, Math.min(100, timeToPct(loopStart!))) : 0
   const heightPct = botPct - topPct
+  // practice mode's lead-in bar, just before the loop: fainter, as it isn't counted
+  const leadPct   = hasSelection && leadIn !== null ? Math.max(0, Math.min(100, timeToPct(leadIn))) : botPct
 
   const amber     = loopRegionActive ? 'var(--accent-amber-loop-border)' : 'var(--accent-amber-loop-border-dim)'
   const amberFill = loopRegionActive ? 'var(--accent-amber-active-bg)'   : 'var(--accent-amber-loop-fill-dim)'
@@ -414,6 +418,12 @@ function LoopOverlay() {
         cursor: 'crosshair',
       }}
     >
+      {leadPct > botPct && (
+        <div style={{
+          position: 'absolute', left: 0, right: 0, top: `${botPct}%`, height: `${leadPct - botPct}%`,
+          background: 'var(--accent-amber-loop-fill-dim)', pointerEvents: 'none',
+        }} />
+      )}
       {hasSelection && heightPct > 0 && (<>
         <div style={{
           position: 'absolute', left: 0, right: 0,

@@ -1,4 +1,4 @@
-import { barAt, barsOfLoop, loopOfBars } from './loopBars'
+import { barAt, barsOfLoop, leadInOf, loopOfBars } from './loopBars'
 
 export function runLoopBarsTest(): number {
   console.group('[loopBars] self-check')
@@ -14,6 +14,9 @@ export function runLoopBarsTest(): number {
   const b = barsOfLoop(2, 6, bars)
   check(b.from === 2 && b.to === 3, 'a loop ending on a bar line: that bar not counted')
   check(barsOfLoop(3, 5, bars).from === 2 && barsOfLoop(3, 5, bars).to === 3, 'a loop across a bar line')
+  check(leadInOf(4, bars) === 2, 'the lead-in: a whole bar before the loop')
+  check(leadInOf(0, bars) === null, 'a loop from bar 1 has no lead-in')
+  check(leadInOf(5.5, bars) === 4 && leadInOf(4.5, bars) === 2, 'a loop from inside a bar: that bar\'s line, or the one before when it\'s too close')
   console.log(`${pass} passed, ${fail} failed`)
   console.groupEnd()
   return fail

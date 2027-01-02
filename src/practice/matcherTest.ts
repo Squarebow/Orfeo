@@ -69,6 +69,23 @@ export function runMatcherTest(): number {
     late.play({ midi: 60, time: 0.95 })
     check(Math.abs(late.summary().meanOffset + 0.05) < 1e-9, 'the average counts only this time round')
   }
+  // the loop's lead-in bar: played along, not counted
+  {
+    const m = new Matcher([E(60, 1, 'R', 1), E(62, 1.5, 'R', 1), E(64, 2, 'R', 2), E(65, 3, 'R', 2)], W, t => (t < 2 ? 1 : 2))
+    m.restartAt(0, 2)
+    check(m.play({ midi: 60, time: 1 }).kind === 'hit', 'a right note in the lead-in is no wrong note')
+    m.play({ midi: 71, time: 1.4 }); m.advance(1.8)
+    let s = m.summary()
+    check(s.hit === 0 && s.missed === 0 && s.extra === 0 && s.perBar.size === 0 && s.hitOffsets.length === 0, 'nothing in the lead-in is counted, right, missed or wrong')
+    const first = m.play({ midi: 64, time: 1.9 })
+    s = m.summary()
+    check(first.kind === 'hit' && s.hit === 1, 'the loop\'s first note, played a little early, counts')
+    m.play({ midi: 70, time: 2.5 }); m.advance(4)
+    s = m.summary()
+    check(s.extra === 1 && s.missed === 1 && s.pending === 0, 'from the loop\'s first bar on, slips count')
+    m.restartAt(0); m.advance(9)
+    check(m.summary().missed === 4, 'without a lead-in every note counts again')
+  }
   // notes the keyboard can't reach are left out
   {
     const m = new Matcher([E(24, 1, 'L'), E(60, 1)], W)

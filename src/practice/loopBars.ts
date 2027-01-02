@@ -16,6 +16,19 @@ export function barsOfLoop(start: number, end: number, barStarts: number[]): { f
   return { from, to: Math.max(from, to) }
 }
 
+/** Where a lead-in bar before a loop starts: one whole bar earlier. A loop that
+ *  starts inside a bar takes that bar's line, if at least half a bar of run-up
+ *  is left, else the one before. Null: no bar before it. */
+export function leadInOf(start: number, barStarts: number[]): number | null {
+  for (let i = barStarts.length - 1; i >= 0; i--) {
+    const b = barStarts[i]
+    if (b >= start - 1e-3) continue
+    const len = (barStarts[i + 1] ?? start) - b
+    if (start - b >= len / 2 - 1e-3) return b
+  }
+  return null
+}
+
 /** From the start of bar `from` to the end of bar `to` */
 export function loopOfBars(from: number, to: number, barStarts: number[], duration: number): { start: number; end: number } {
   const n = Math.max(1, barStarts.length)

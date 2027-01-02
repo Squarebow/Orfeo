@@ -45,6 +45,9 @@ export class Matcher {
   private offsets: (number | null)[]
   private outOfReach: boolean[]
   private nextMiss = 0                     // first index that may still be pending
+  /** The loop's lead-in bar: what you play before this place is paired as
+   *  always (so it's never a wrong note), but isn't in the numbers */
+  countFrom = -Infinity
   constructor(expected: Expected[], private window: number, private barOf: (t: number) => number = () => 1) {
     this.exp = [...expected].sort((a, b) => a.time - b.time || a.midi - b.midi)
     this.state = this.exp.map(() => 'pending')
@@ -92,7 +95,8 @@ export class Matcher {
 
   /** Playing from `time` (a seek, the loop going round): a fresh take from
    *  there. What lies before isn't part of it; everything after is to play */
-  restartAt(time: number): void {
+  restartAt(time: number, countFrom: number | null = null): void {
+    this.countFrom = countFrom ?? -Infinity
     for (let i = 0; i < this.exp.length; i++) {
       const inTake = this.exp[i].time >= time - 1e-6
       this.state[i] = inTake && !this.outOfReach[i] ? 'pending' : 'skip'
@@ -116,14 +120,16 @@ export class Matcher {
   summary(): Summary {
     const s: Summary = { ...tally(), pending: 0, perHand: { L: tally(), R: tally() }, perBar: new Map(), meanOffset: 0, spread: 0, hitOffsets: [] }
     const bar = (b: number) => { let t = s.perBar.get(b); if (!t) { t = tally(); s.perBar.set(b, t) } return t }
+    const counts = (t: number) => t >= this.countFrom - 1e-6
     this.exp.forEach((e, i) => {
+      if (!counts(e.time)) return
       const st = this.state[i]
       if (st === 'pending') { s.pending++; return }
       if (st === 'skip') return
       s[st]++; s.perHand[e.hand][st]++; bar(e.bar)[st]++
     })
-    for (const x of this.extras) { s.extra++; bar(x.bar).extra++ }
-    this.exp.forEach((e, i) => { const o = this.offsets[i]; if (o !== null && this.state[i] === 'hit') s.hitOffsets.push({ bar: e.bar, hand: e.hand, offset: o }) })
+    for (const x of this.extras) if (counts(x.played.time)) { s.extra++; bar(x.bar).extra++ }
+    this.exp.forEach((e, i) => { const o = this.offsets[i]; if (o !== null && counts(e.time) && this.state[i] === 'hit') s.hitOffsets.push({ bar: e.bar, hand: e.hand, offset: o }) })
     const offs = s.hitOffsets.map(h => h.offset)
     s.meanOffset = offs.length ? offs.reduce((a, b) => a + b, 0) / offs.length : 0
     s.spread = offs.length > 1 ? Math.sqrt(offs.reduce((a, b) => a + (b - s.meanOffset) ** 2, 0) / offs.length) : 0

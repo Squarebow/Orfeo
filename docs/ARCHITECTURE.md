@@ -845,6 +845,10 @@ one:
   song's place in the Library, so renames and moves in Orfeo only rewrite the
   index. Songs moved outside Orfeo are found again by their notes
   (`electron/movedSongs.ts`, `utils/songIdentity.ts`).
+- **The loop's lead-in bar** (`leadIn.ts`): with it on, a round plays from a bar
+  before `loopStart`, which stays the first bar that counts. Anything that sends
+  the song to the loop's start uses `loopPlayStart()`. Notes in the lead-in are
+  still paired, but the matcher's numbers, the take and its waits leave them out.
 - **Review and progress** (`review.ts`, `progress.ts`, `SessionPanel.tsx`): read
   only from what history already keeps. Progress compares like with like —
   the same way of playing, hand, level and waiting.

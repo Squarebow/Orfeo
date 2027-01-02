@@ -2,6 +2,7 @@ import { useEffect, useRef, useCallback } from 'react'
 import { useStore } from '../store'
 import { startCountIn } from '../utils/countInRunner'
 import { gmJumped } from './useAudioEngine'
+import { loopPlayStart } from '../practice/leadIn'
 // the screen's refresh, with a backup tick while a tablet or phone follows (remote/)
 import { nextFrame, cancelFrame } from '../utils/frameClock'
 
@@ -49,10 +50,11 @@ export function usePlayback() {
             // (a loop reaching past the song's end turns at the end: 17. 12., a
             // place at the last bars played on into the song's start)
             if (loopRegionActive && loopStart !== null && loopEnd !== null && secs >= Math.min(loopEnd, duration > 0 ? duration : Infinity)) {
-              try { player.play(); player.jumpMS(Math.floor(loopStart * 1000)) } catch {}
+              const from = loopPlayStart() ?? loopStart   // practice mode may come in a bar early
+              try { player.play(); player.jumpMS(Math.floor(from * 1000)) } catch {}
               fallbackStartPerfRef.current = performance.now()
-              fallbackStartTimeRef.current = loopStart
-              useStore.setState({ currentTime: loopStart })
+              fallbackStartTimeRef.current = from
+              useStore.setState({ currentTime: from })
               gmJumped()   // the key lights start over with the music
               rafRef.current = nextFrame(tick)
               return
@@ -88,7 +90,7 @@ export function usePlayback() {
       // ── Loop region seek (fallback/samples path) ─────────────────────────
       if (loopRegionActive && loopStart !== null && loopEnd !== null && newTime >= Math.min(loopEnd, duration > 0 ? duration : Infinity)) {
         stopRaf()
-        useStore.setState({ currentTime: loopStart, playbackState: 'paused' })
+        useStore.setState({ currentTime: loopPlayStart() ?? loopStart, playbackState: 'paused' })
         Promise.resolve().then(() => useStore.setState({ playbackState: 'playing' }))
         return
       }
