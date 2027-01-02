@@ -16,6 +16,7 @@
 
 ### Fixed
 - **Dorian is a minor scale.** In the Scales Explorer, C Dorian now shows its key as Cm and marks Cm on the circle, not C major.
+- **Orfeo's own icon on Linux.** The AppImage showed the desktop's generic icon in the taskbar on Wayland. The window now brings its own, and the menu entry matches it, so tools that add AppImages to the menu link the two ([#18](https://github.com/Squarebow/Orfeo/issues/18), thanks to popsUlfr).
 - **"Enjoying Orfeo?" in the Microsoft Store version.** In languages with long words, the buttons no longer run over the edge of the note.
 
 ## [2.1] — 30. 12. 2026 — Themes, a second screen, and Fix timing

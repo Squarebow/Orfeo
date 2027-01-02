@@ -1,5 +1,6 @@
 {
   "name": "orfeo",
+  "desktopName": "orfeo.desktop",
   "version": "2.1.0",
   "description": "Modern piano learning app with MIDI visualization",
   "author": "SquareBow",
@@ -168,6 +169,13 @@
     },
     "linux": {
       "icon": "build/appx/Square310x310Logo.png",
+      "syncDesktopName": true,
+      "extraResources": [
+        {
+          "from": "build/appx/Square310x310Logo.png",
+          "to": "orfeo.png"
+        }
+      ],
       "category": "Audio",
       "synopsis": "Learn piano from MIDI files",
       "maintainer": "SquareBow <info@squarebow.com>",

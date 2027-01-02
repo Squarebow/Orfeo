@@ -233,6 +233,9 @@ function createWindow() {
     // the saved theme's colours, so the window never flashes another theme at start
     backgroundColor: startTheme.bg,
     show: false,
+    // Linux: the window brings its own icon. An AppImage installs no menu entry
+    // for the desktop to take it from, so it showed a generic one (issue #18).
+    ...(process.platform === 'linux' && app.isPackaged ? { icon: join(process.resourcesPath, 'orfeo.png') } : {}),
     titleBarStyle: 'hidden',
     titleBarOverlay: { ...startTheme.bar, height: 40 },
     webPreferences: {
