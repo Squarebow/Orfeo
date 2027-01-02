@@ -198,7 +198,7 @@ jobs:
             local w ids="" icon=no
             for w in $(xdotool search --name "Orfeo" 2>/dev/null); do
               ids="$ids $(xprop -id "$w" WM_CLASS 2>/dev/null)"
-              xprop -id "$w" _NET_WM_ICON 2>/dev/null | grep -q "Icon (" && icon=yes
+              xprop -len 4000000 -id "$w" _NET_WM_ICON 2>/dev/null | grep -q "Icon (" && icon=yes
             done
             echo "- **$label:** window name:$ids; icon: $icon" >> "$GITHUB_STEP_SUMMARY"
             [ "$icon" = yes ] && grep -q '"orfeo"' <<< "$ids" || echo "::warning::$label: the window lacks its icon or isn't named orfeo (name:$ids; icon: $icon)"
